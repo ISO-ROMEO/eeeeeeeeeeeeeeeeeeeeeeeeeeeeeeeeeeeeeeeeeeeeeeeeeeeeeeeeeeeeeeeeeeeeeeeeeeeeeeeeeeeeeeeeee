@@ -1,0 +1,433 @@
+name: Full Multi-Platform Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.2)'
+        required: false
+        default: 'v1.0.2'
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Verify Quran Data, Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          npm install --legacy-peer-deps
+          npm run verify:quran && npm test && npm run build
+
+  android:
+    name: Android Installer (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - env:
+          CI: 'true'
+          RECITER_ICON_URL: ${{ vars.RECITER_ICON_URL || secrets.RECITER_ICON_URL }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          npm install --legacy-peer-deps
+          if [ -n "$RECITER_ICON_URL" ]; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+            curl -fsSL "$RECITER_ICON_URL" -o /tmp/reciter-latest-icon
+            node scripts/generate-assets.mjs --portrait /tmp/reciter-latest-icon
+          fi
+          npm run build
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            set +o pipefail
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platforms;android-35" "build-tools;35.0.0" || true
+            "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" || "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" || true
+          fi
+          npm install --no-save --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/android@^9.2.0 @capacitor/assets@^4.0.0
+          rm -rf android
+          npx cap add android
+          if [ -n "$GOOGLE_SERVICES_JSON" ] || [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            node -e '
+              const fs = require("node:fs");
+              const rawJsonSecret = (process.env.GOOGLE_SERVICES_JSON || "").trim();
+              const rawB64Secret = (process.env.GOOGLE_SERVICES_JSON_BASE64 || "").trim();
+              const rawInput = rawJsonSecret || rawB64Secret;
+              const mode = rawJsonSecret ? "GOOGLE_SERVICES_JSON" : "GOOGLE_SERVICES_JSON_BASE64";
+              let text = rawInput;
+              if (!text.startsWith("{")) {
+                let clean = text
+                  .replace(/^\uFEFF/, "")
+                  .replace(/^["'\'']|["'\'']$/g, "")
+                  .replace(/[\s\r\n]+/g, "")
+                  .replace(/-/g, "+")
+                  .replace(/_/g, "/");
+                const mod = clean.length % 4;
+                if (mod === 2) clean += "==";
+                else if (mod === 3) clean += "=";
+                else if (mod === 1) {
+                  console.error(`::error::${mode} length (${clean.length}) mod 4 === 1 (truncated or corrupted secret).`);
+                  process.exit(1);
+                }
+                text = Buffer.from(clean, "base64").toString("utf8");
+              }
+              text = text.replace(/^\uFEFF/, "").trim();
+              const parsed = JSON.parse(text);
+              const clients = Array.isArray(parsed.client) ? parsed.client : [];
+              const hasApp = clients.some(
+                (c) => c?.client_info?.android_client_info?.package_name === "com.islamramadan.fareedhussein"
+              );
+              if (!hasApp) {
+                console.error("::error::google-services.json does not contain package_name com.islamramadan.fareedhussein.");
+                process.exit(1);
+              }
+              fs.writeFileSync("android/app/google-services.json", JSON.stringify(parsed, null, 2) + "\n", "utf8");
+            '
+          fi
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            node -e '
+              const fs = require("node:fs");
+              let clean = (process.env.KEYSTORE_BASE64 || "").replace(/^\uFEFF/, "").replace(/[\s\r\n]+/g, "");
+              fs.writeFileSync("android/app/release.keystore", Buffer.from(clean, "base64"));
+            '
+          fi
+          node scripts/configure-android-release.mjs
+          npx capacitor-assets generate --android --assetPath resources --androidProject android
+          npx cap sync android
+          chmod +x android/gradlew
+          mkdir -p release-files
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3072m" ./gradlew assembleRelease --no-daemon)
+            cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" release-files/FareedHusseinQuran.apk
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secrets are not configured; debug builds cannot install over previous builds without uninstalling."
+            (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3072m" ./gradlew assembleDebug --no-daemon)
+            cp "$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)" release-files/FareedHusseinQuran.apk
+          fi
+          SHA_INFO=""
+          if [ -f android/app/release.keystore ] && [ -n "$KEYSTORE_PASS" ]; then
+            SHA_INFO="$(keytool -list -v -keystore android/app/release.keystore -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
+          elif [ -f "$HOME/.android/debug.keystore" ]; then
+            SHA_INFO="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
+          fi
+          if [ -n "$SHA_INFO" ]; then
+            {
+              echo "### Android Firebase Google Sign-In Fingerprints (\`com.islamramadan.fareedhussein\`)"
+              echo "$SHA_INFO" | sed 's/^[[:space:]]*/- /'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ls -lh release-files/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: release-files/FareedHusseinQuran.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS Installer (IPA)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies & build web bundle
+        run: |
+          npm install --legacy-peer-deps
+          npm run build
+      - name: Prepare Capacitor iOS project
+        env:
+          CI: 'true'
+          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          npm install --no-save --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/ios@^9.2.0 @capacitor/assets@^4.0.0
+          rm -rf ios
+          npx cap add ios
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | tr -d '[:space:]' | base64 --decode > ios/App/App/GoogleService-Info.plist
+          fi
+          npx capacitor-assets generate --ios --assetPath resources --iosProject ios/App
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg || true
+          fi
+          node scripts/configure-ios-audio.mjs
+          npx cap sync ios
+      - name: Build & Package Installable IPA
+        working-directory: ios/App
+        run: |
+          XCODE_FLAG="-project App.xcodeproj"
+          if [ -d "App.xcworkspace" ]; then
+            XCODE_FLAG="-workspace App.xcworkspace"
+          fi
+          rm -rf build
+          xcodebuild -resolvePackageDependencies $XCODE_FLAG -scheme App -skipPackagePluginValidation -skipMacroValidation
+          xcodebuild \
+            $XCODE_FLAG \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/App.xcarchive" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER=""
+          mkdir -p build/Payload ../../release-files
+          cp -R build/App.xcarchive/Products/Applications/*.app build/Payload/
+          if ! ls build/Payload/*.app >/dev/null 2>&1; then
+            echo "::error::No .app bundle found in App.xcarchive"
+            exit 1
+          fi
+          (cd build && zip -ry ../../../release-files/FareedHusseinQuran.ipa Payload)
+          ls -lh ../../release-files/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: release-files/FareedHusseinQuran.ipa
+          if-no-files-found: error
+
+  desktop:
+    name: Desktop Installer (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            rust_targets: x86_64-pc-windows-msvc
+            tauri_target: x86_64-pc-windows-msvc
+            bundles: nsis
+            label: windows
+          - platform: macos-latest
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            tauri_target: universal-apple-darwin
+            bundles: dmg
+            label: macos
+          - platform: ubuntu-latest
+            rust_targets: x86_64-unknown-linux-gnu
+            tauri_target: x86_64-unknown-linux-gnu
+            bundles: appimage
+            label: linux
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Enable Windows long paths before checkout
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          git config --system core.longpaths true
+          try { Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -Type DWord -Force } catch { Write-Warning $_ }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - if: matrix.platform == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev curl wget file
+          sudo apt-get install -y libfuse2t64 || sudo apt-get install -y libfuse2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+      - name: Configure short Cargo target dir on Windows
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        run: |
+          if [ -d /d ]; then
+            mkdir -p /d/t
+            echo "CARGO_TARGET_DIR=D:/t" >> "$GITHUB_ENV"
+          else
+            mkdir -p /c/t
+            echo "CARGO_TARGET_DIR=C:/t" >> "$GITHUB_ENV"
+          fi
+      - shell: bash
+        env:
+          CI: 'true'
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: 'true'
+        run: |
+          npm install --legacy-peer-deps
+          npm install --no-save --legacy-peer-deps @tauri-apps/cli@^2
+          if [ -n "${CARGO_TARGET_DIR:-}" ]; then
+            BUNDLE_DIR="${CARGO_TARGET_DIR}/${{ matrix.tauri_target }}/release/bundle"
+          else
+            BUNDLE_DIR="src-tauri/target/${{ matrix.tauri_target }}/release/bundle"
+          fi
+          if [ "${{ matrix.platform }}" = "macos-latest" ]; then
+            npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
+              echo "::warning::Retrying macOS Tauri build once (handles transient hdiutil Resource busy errors)..."
+              sleep 8
+              npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
+            }
+          else
+            npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
+          fi
+          if [ ! -d "$BUNDLE_DIR" ]; then
+            echo "::error::Bundle directory not found: $BUNDLE_DIR"
+            exit 1
+          fi
+          mkdir -p release-files
+          if [ "${{ matrix.platform }}" = "windows-latest" ]; then
+            SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.exe" | head -n 1)"
+            cp "$SRC" release-files/FareedHusseinQuran-Setup.exe
+          elif [ "${{ matrix.platform }}" = "macos-latest" ]; then
+            SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.dmg" | head -n 1)"
+            cp "$SRC" release-files/FareedHusseinQuran.dmg
+          else
+            SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.AppImage" | head -n 1)"
+            cp "$SRC" release-files/FareedHusseinQuran.AppImage
+          fi
+          ls -lh release-files/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.label }}
+          path: release-files/*
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish Installers Only & 3D Download Page
+    needs: [verify, android, ios, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            public/download.html
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-release-files
+          merge-multiple: true
+      - name: Enforce installer-only artifacts (.apk, .ipa, .exe, .dmg, .AppImage)
+        run: |
+          mkdir -p installers-only
+          find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" \) -exec cp {} installers-only/ \;
+          echo "=== Verified native installer packages ==="
+          ls -lh installers-only/
+          if [ -z "$(ls -A installers-only)" ]; then
+            echo "::error::No native installer files found!"
+            exit 1
+          fi
+      - name: Publish GitHub Release (Installers Only)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.0.2' }}
+          files: installers-only/*
+          generate_release_notes: true
+      - name: Mirror installers & 3D download hub to public releases repo (if configured)
+        env:
+          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO }}
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.0.2' }}
+        run: |
+          if [ -z "$PUBLIC_RELEASES_REPO" ] || [ -z "$PUBLIC_RELEASES_TOKEN" ]; then
+            echo "PUBLIC_RELEASES_REPO / PUBLIC_RELEASES_TOKEN not configured; skipping public mirror."
+            exit 0
+          fi
+          rm -rf /tmp/public-download-site
+          mkdir -p /tmp/public-download-site
+          sed "s|__RELEASES_REPO__|${PUBLIC_RELEASES_REPO}|g" public/download.html > /tmp/public-download-site/index.html
+          touch /tmp/public-download-site/.nojekyll
+          (
+            cd /tmp/public-download-site
+            git init -b gh-pages
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add index.html .nojekyll
+            git commit -m "chore: update 3D download hub for ${RELEASE_TAG}"
+            git push --force "https://x-access-token:${PUBLIC_RELEASES_TOKEN}@github.com/${PUBLIC_RELEASES_REPO}.git" gh-pages
+          ) || {
+            echo "::error::Failed pushing gh-pages to ${PUBLIC_RELEASES_REPO}. Verify PUBLIC_RELEASES_TOKEN has Contents: Read and write permission."
+            exit 1
+          }
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            (async () => {
+              const repo = process.env.PUBLIC_RELEASES_REPO;
+              const token = process.env.PUBLIC_RELEASES_TOKEN;
+              const tag = process.env.RELEASE_TAG;
+              const headers = {
+                Authorization: `Bearer ${token}`,
+                Accept: "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "fareed-hussein-release-mirror"
+              };
+              const failWithHint = async (label, res) => {
+                const body = await res.text();
+                if (res.status === 403 || res.status === 401) {
+                  console.error(`::error::${label} (${res.status}). Update PUBLIC_RELEASES_TOKEN in GitHub Secrets: Fine-grained PAT must select ONLY ${repo} and grant Repository permissions -> Contents: Read and write (or Classic PAT with repo scope).`);
+                }
+                throw new Error(`${label}: ${res.status} ${body}`);
+              };
+              let res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`, { headers });
+              let release;
+              if (res.status === 404) {
+                res = await fetch(`https://api.github.com/repos/${repo}/releases`, {
+                  method: "POST",
+                  headers: { ...headers, "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    tag_name: tag,
+                    target_commitish: "gh-pages",
+                    name: `القارئ فريد حسين — ${tag}`,
+                    draft: false,
+                    prerelease: false
+                  })
+                });
+                if (!res.ok) await failWithHint("Create release failed", res);
+                release = await res.json();
+              } else if (res.ok) {
+                release = await res.json();
+              } else {
+                await failWithHint("Fetch release failed", res);
+              }
+              const uploadBase = release.upload_url.replace(/\{.*$/, "");
+              const existing = Array.isArray(release.assets) ? release.assets : [];
+              const dir = "installers-only";
+              const allowed = /\.(apk|ipa|exe|dmg|appimage)$/i;
+              // Remove any legacy non-installer assets (e.g. .zip, .html, .json)
+              for (const old of existing) {
+                if (!allowed.test(old.name || "")) {
+                  await fetch(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers });
+                  console.log(`Removed legacy non-installer asset: ${old.name}`);
+                }
+              }
+              for (const file of fs.readdirSync(dir)) {
+                if (!allowed.test(file)) continue;
+                const full = path.join(dir, file);
+                if (!fs.statSync(full).isFile()) continue;
+                const old = existing.find((a) => a.name === file);
+                if (old) {
+                  await fetch(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers });
+                }
+                const data = fs.readFileSync(full);
+                const up = await fetch(`${uploadBase}?name=${encodeURIComponent(file)}`, {
+                  method: "POST",
+                  headers: { ...headers, "Content-Type": "application/octet-stream", "Content-Length": String(data.length) },
+                  body: data
+                });
+                if (!up.ok) await failWithHint(`Upload ${file} failed`, up);
+                console.log(`Mirrored ${file} (${data.length} bytes) to ${repo}@${tag}`);
+              }
+            })().catch((err) => { console.error(err); process.exit(1); });
+          '

@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>تحميل تطبيق القارئ فريد حسين — ملفات التثبيت الرسمية</title>
+  <meta name="description" content="صفحة التحميل الرسمية لملفات التثبيت المباشرة لتطبيق القارئ فريد حسين لأندرويد (APK) وآيفون (IPA) وماك (DMG) وويندوز (EXE) ولينكس (AppImage)." />
+  <meta name="theme-color" content="#0E5A4A" />
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --canvas: #F6F1E6;
+      --surface: #FFFDF8;
+      --surface-2: #EDE5D4;
+      --ink: #1C1915;
+      --ink-2: #595248;
+      --emerald-light: #188B72;
+      --emerald: #0E5A4A;
+      --emerald-deep: #07392E;
+      --gold-light: #F7E5AE;
+      --gold: #C8992E;
+      --gold-deep: #8A6412;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "IBM Plex Sans Arabic", Arial, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -8%, rgba(14, 90, 74, 0.16) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 45% at 10% 92%, rgba(200, 153, 46, 0.14) 0%, transparent 60%),
+        linear-gradient(180deg, #FBF8F1 0%, #F2EBDC 100%);
+    }
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+    .hero {
+      text-align: center;
+      padding: 10px 0 32px;
+    }
+    .emblem-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 20px;
+    }
+    .emblem-glow {
+      position: absolute;
+      inset: -14px;
+      border-radius: 34px;
+      background: radial-gradient(circle, rgba(200, 153, 46, 0.34) 0%, rgba(14, 90, 74, 0.18) 48%, transparent 72%);
+      filter: blur(12px);
+      animation: pulseGlow 4s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.72; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    .emblem {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      border-radius: 26px;
+      box-shadow:
+        0 8px 0 #05261E,
+        0 20px 38px rgba(7, 57, 46, 0.32),
+        inset 0 2px 2px rgba(255, 245, 210, 0.45);
+      border: 2px solid rgba(233, 210, 151, 0.65);
+      overflow: hidden;
+    }
+    .emblem svg { display: block; width: 100%; height: 100%; }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--emerald-deep);
+      letter-spacing: -0.015em;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .subtitle {
+      margin: 0 auto;
+      max-width: 600px;
+      font-size: 15px;
+      color: var(--ink-2);
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F4EDE0 100%);
+      border: 1.5px solid rgba(200, 153, 46, 0.45);
+      font-size: 13px;
+      color: var(--emerald-deep);
+      font-weight: 700;
+      box-shadow:
+        0 3px 0 rgba(138, 100, 18, 0.18),
+        0 8px 18px rgba(28, 25, 21, 0.08),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
+    }
+    .meta-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #10B981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+    .recommended {
+      margin: 0 auto 30px;
+      max-width: 780px;
+      padding: 24px 26px;
+      background: linear-gradient(145deg, #167A64 0%, #0E5A4A 48%, #07392E 100%);
+      color: #FFFFFF;
+      border-radius: 26px;
+      box-shadow:
+        0 7px 0 #04221B,
+        0 24px 48px rgba(7, 57, 46, 0.34),
+        inset 0 2px 0 rgba(255, 245, 210, 0.36);
+      border: 1.5px solid rgba(243, 220, 153, 0.56);
+      display: none;
+      text-align: right;
+    }
+    .recommended.is-visible { display: block; }
+    .rec-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .rec-eyebrow {
+      font-size: 12px;
+      color: var(--gold-light);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .rec-title {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .rec-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 13px 22px;
+      border-radius: 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1), filter 130ms ease;
+    }
+    .btn:hover:not(.btn-disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn:active:not(.btn-disabled) { transform: translateY(3px); }
+    .btn-gold {
+      background: linear-gradient(180deg, #F6E2A5 0%, #D9AA3C 55%, #A67916 100%);
+      color: #1F1503;
+      border-color: rgba(255, 248, 220, 0.78);
+      box-shadow:
+        0 5px 0 #6A4B09,
+        0 10px 22px rgba(0, 0, 0, 0.28),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
+      text-shadow: 0 1px 0 rgba(255, 245, 210, 0.45);
+    }
+    .btn-gold:active:not(.btn-disabled) {
+      box-shadow: 0 1px 0 #6A4B09, 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #1A8F76 0%, #0E6653 56%, #084336 100%);
+      color: #FDFBF4;
+      border-color: rgba(243, 220, 153, 0.54);
+      box-shadow:
+        0 5px 0 #052C23,
+        0 9px 18px rgba(7, 57, 46, 0.28),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.38);
+      text-shadow: 0 1px 1px rgba(4, 34, 27, 0.5);
+      width: 100%;
+    }
+    .btn-primary:active:not(.btn-disabled) {
+      box-shadow: 0 1px 0 #052C23, 0 2px 8px rgba(7, 57, 46, 0.25);
+    }
+    .btn-disabled {
+      background: linear-gradient(180deg, #ECE5D8 0%, #DDD4C3 100%);
+      color: #776E62;
+      border-color: rgba(28, 25, 21, 0.12);
+      box-shadow: 0 2px 0 rgba(28, 25, 21, 0.08);
+      pointer-events: none;
+      cursor: default;
+    }
+    .status-note {
+      margin: 0 auto 24px;
+      max-width: 780px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: center;
+      display: none;
+    }
+    .status-note.is-warn {
+      display: block;
+      background: linear-gradient(180deg, #FFFBF0 0%, #FBF0D1 100%);
+      border: 1.5px solid rgba(200, 153, 46, 0.45);
+      color: #6B4A08;
+      box-shadow: 0 4px 0 rgba(138, 100, 18, 0.14);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      position: relative;
+      background: linear-gradient(170deg, #FFFFFF 0%, #F8F3E8 100%);
+      border: 1.5px solid rgba(200, 153, 46, 0.30);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow:
+        0 6px 0 rgba(28, 25, 21, 0.09),
+        0 18px 34px rgba(28, 25, 21, 0.08),
+        inset 0 2px 0 rgba(255, 255, 255, 0.92);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(14, 90, 74, 0.52);
+      box-shadow:
+        0 9px 0 rgba(14, 90, 74, 0.14),
+        0 24px 40px rgba(14, 90, 74, 0.14),
+        inset 0 2px 0 rgba(255, 255, 255, 0.96);
+    }
+    .card.is-detected {
+      border-color: var(--emerald);
+      background: linear-gradient(170deg, #FFFFFF 0%, #ECF7F3 100%);
+      box-shadow:
+        0 7px 0 rgba(14, 90, 74, 0.24),
+        0 22px 42px rgba(14, 90, 74, 0.18),
+        inset 0 2px 0 rgba(255, 255, 255, 0.95);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .os-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(160deg, #17826B 0%, #094437 100%);
+      color: #F6E2A5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(243, 220, 153, 0.5);
+      box-shadow:
+        0 4px 0 #05261E,
+        0 8px 16px rgba(9, 68, 55, 0.24),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.34);
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #FBF0C9 0%, #EAD18A 100%);
+      color: #5C4007;
+      border: 1px solid rgba(138, 100, 18, 0.28);
+      box-shadow: 0 2px 0 rgba(138, 100, 18, 0.14);
+      direction: ltr;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .card p {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .file-info {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+      background: rgba(14, 90, 74, 0.08);
+      border: 1px solid rgba(14, 90, 74, 0.16);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 14px;
+      direction: ltr;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .panel-3d {
+      margin-top: 28px;
+      padding: 24px;
+      background: linear-gradient(170deg, #FFFFFF 0%, #F6EFE2 100%);
+      border: 1.5px solid rgba(200, 153, 46, 0.32);
+      border-radius: 24px;
+      box-shadow:
+        0 6px 0 rgba(28, 25, 21, 0.08),
+        0 18px 34px rgba(28, 25, 21, 0.07),
+        inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    }
+    .panel-3d h3 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--emerald-deep);
+    }
+    .release-notes {
+      font-size: 13.5px;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      line-height: 1.8;
+      background: rgba(255, 253, 248, 0.8);
+      border: 1px solid rgba(28, 25, 21, 0.09);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .tips ul {
+      margin: 0;
+      padding: 0 18px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .tips li { margin-bottom: 9px; }
+    .tips strong { color: var(--emerald-deep); }
+    footer {
+      margin-top: 38px;
+      text-align: center;
+      font-size: 12.5px;
+      color: #6B6257;
+      font-weight: 600;
+    }
+    @media (max-width: 560px) {
+      .wrap { padding: 26px 14px 48px; }
+      h1 { font-size: 26px; }
+      .btn-gold { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="emblem-wrap" aria-hidden="true">
+        <div class="emblem-glow"></div>
+        <div class="emblem">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+            <defs>
+              <linearGradient id="sakina-bg" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#177A64" />
+                <stop offset="48%" stop-color="#0E5A4A" />
+                <stop offset="100%" stop-color="#062F26" />
+              </linearGradient>
+              <radialGradient id="sakina-glow" cx="50%" cy="38%" r="58%">
+                <stop offset="0%" stop-color="#F6E2A5" stop-opacity="0.34" />
+                <stop offset="58%" stop-color="#177A64" stop-opacity="0.06" />
+                <stop offset="100%" stop-color="#062F26" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="sakina-gold" x1="140" y1="72" x2="372" y2="432" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FBF0C7" />
+                <stop offset="45%" stop-color="#E1BC64" />
+                <stop offset="100%" stop-color="#A87A1D" />
+              </linearGradient>
+            </defs>
+            <rect width="512" height="512" rx="116" fill="url(#sakina-bg)" />
+            <rect width="512" height="512" rx="116" fill="url(#sakina-glow)" />
+            <rect x="20" y="20" width="472" height="472" rx="98" stroke="url(#sakina-gold)" stroke-opacity="0.28" stroke-width="5" />
+            <path d="M116 410 V232 C116 150 178 98 256 68 C334 98 396 150 396 232 V410 C396 418 390 424 382 424 H130 C122 424 116 418 116 410 Z" fill="rgba(5, 38, 30, 0.52)" stroke="url(#sakina-gold)" stroke-width="16" stroke-linejoin="round" />
+            <circle cx="256" cy="156" r="26" stroke="url(#sakina-gold)" stroke-width="8" stroke-opacity="0.9" />
+            <path d="M256 126 L265 147 L286 156 L265 165 L256 186 L247 165 L226 156 L247 147 Z" fill="url(#sakina-gold)" />
+            <rect x="176" y="272" width="18" height="64" rx="9" fill="url(#sakina-gold)" fill-opacity="0.86" />
+            <rect x="212" y="240" width="20" height="112" rx="10" fill="url(#sakina-gold)" fill-opacity="0.94" />
+            <rect x="245.5" y="208" width="21" height="160" rx="10.5" fill="url(#sakina-gold)" />
+            <rect x="280" y="240" width="20" height="112" rx="10" fill="url(#sakina-gold)" fill-opacity="0.94" />
+            <rect x="318" y="272" width="18" height="64" rx="9" fill="url(#sakina-gold)" fill-opacity="0.86" />
+            <rect x="154" y="386" width="204" height="10" rx="5" fill="url(#sakina-gold)" fill-opacity="0.65" />
+          </svg>
+        </div>
+      </div>
+      <h1>القارئ فريد حسين</h1>
+      <p class="subtitle">
+        ملفات التثبيت الرسمية المباشرة فقط لجميع الأجهزة — أندرويد، آيفون، ماك، ويندوز، ولينكس بدون تسجيل دخول.
+      </p>
+      <div class="meta-row">
+        <div id="version-badge" class="meta-pill">
+          <span class="meta-dot"></span>
+          <span>جاري جلب أحدث إصدار...</span>
+        </div>
+        <div class="meta-pill">ملفات تثبيت أصلية فقط (.APK · .IPA · .DMG · .EXE · .AppImage)</div>
+      </div>
+    </header>
+
+    <section id="recommended-box" class="recommended" aria-live="polite">
+      <div class="rec-row">
+        <div>
+          <div class="rec-eyebrow">النسخة المقترحة تلقائيًا لجهازك</div>
+          <h2 id="rec-title" class="rec-title"></h2>
+          <p id="rec-desc" class="rec-desc"></p>
+        </div>
+        <a id="rec-btn" class="btn btn-gold" href="#">تحميل المثبت المباشر</a>
+      </div>
+    </section>
+
+    <div id="status-note" class="status-note" role="alert"></div>
+
+    <main class="grid" id="platform-grid">
+      <article class="card" data-platform="android">
+        <div>
+          <div class="card-head">
+            <div class="os-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+            </div>
+            <span class="badge">APK</span>
+          </div>
+          <h2>أندرويد (Android)</h2>
+          <p>ملف تثبيت مباشر للهواتف والأجهزة اللوحية مع دعم التحديث فوق النسخة السابقة.</p>
+          <div class="file-info" id="info-android">FareedHusseinQuran.apk</div>
+        </div>
+        <a class="btn btn-primary btn-disabled" id="dl-android" href="#">جاري التحقق...</a>
+      </article>
+
+      <article class="card" data-platform="ios">
+        <div>
+          <div class="card-head">
+            <div class="os-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.71 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.07-.52 2.71-1.3z"/></svg>
+            </div>
+            <span class="badge">IPA</span>
+          </div>
+          <h2>آيفون وآيباد (iOS)</h2>
+          <p>حزمة تثبيت أصلية لهواتف iPhone و iPad جاهزة للتثبيت عبر AltStore أو Sideloadly أو TrollStore.</p>
+          <div class="file-info" id="info-ios">FareedHusseinQuran.ipa</div>
+        </div>
+        <a class="btn btn-primary btn-disabled" id="dl-ios" href="#">جاري التحقق...</a>
+      </article>
+
+      <article class="card" data-platform="macos">
+        <div>
+          <div class="card-head">
+            <div class="os-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.71 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.07-.52 2.71-1.3z"/></svg>
+            </div>
+            <span class="badge">DMG Universal</span>
+          </div>
+          <h2>ماك (macOS)</h2>
+          <p>ملف تثبيت شامل يعمل على معالجات Apple Silicon (M1–M4) و Intel.</p>
+          <div class="file-info" id="info-macos">FareedHusseinQuran.dmg</div>
+        </div>
+        <a class="btn btn-primary btn-disabled" id="dl-macos" href="#">جاري التحقق...</a>
+      </article>
+
+      <article class="card" data-platform="windows">
+        <div>
+          <div class="card-head">
+            <div class="os-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3v-6zm8.5-1.1L21 3v8.5h-9.5V4.4zM3 12.5h7.5v7L3 18.5v-6zm8.5 0H21V21l-9.5-1.4v-7.1z"/></svg>
+            </div>
+            <span class="badge">EXE 64-bit</span>
+          </div>
+          <h2>ويندوز (Windows)</h2>
+          <p>مثبت تنفيذي مباشر لنظام ويندوز 10 و 11 (معمارية 64-bit).</p>
+          <div class="file-info" id="info-windows">FareedHusseinQuran-Setup.exe</div>
+        </div>
+        <a class="btn btn-primary btn-disabled" id="dl-windows" href="#">جاري التحقق...</a>
+      </article>
+
+      <article class="card" data-platform="linux">
+        <div>
+          <div class="card-head">
+            <div class="os-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </div>
+            <span class="badge">AppImage</span>
+          </div>
+          <h2>لينكس (Linux)</h2>
+          <p>حزمة تشغيل وتثبيت مباشرة لمعظم توزيعات لينكس (Ubuntu / Fedora / Debian).</p>
+          <div class="file-info" id="info-linux">FareedHusseinQuran.AppImage</div>
+        </div>
+        <a class="btn btn-primary btn-disabled" id="dl-linux" href="#">جاري التحقق...</a>
+      </article>
+    </main>
+
+    <section class="panel-3d" id="changelog-panel" style="display:none;">
+      <h3>ما الجديد في هذا التحديث</h3>
+      <div id="release-notes" class="release-notes"></div>
+    </section>
+
+    <section class="panel-3d tips">
+      <h3>إرشادات سريعة لتثبيت ملفات التطبيق</h3>
+      <ul>
+        <li><strong>أندرويد (APK):</strong> بعد التنزيل افتح الملف مباشرة، ووافق على خيار السماح بالتثبيت من المتصفح عند الطلب.</li>
+        <li><strong>آيفون وآيباد (IPA):</strong> نزّل ملف <code>FareedHusseinQuran.ipa</code> وثبّته عبر AltStore أو Sideloadly أو TrollStore (أو وقّعه بشهادة Apple Developer للتثبيت المباشر).</li>
+        <li><strong>ماك (DMG):</strong> افتح الملف واسحب التطبيق إلى مجلد Applications. في المرة الأولى إذا ظهر تنبيه أمان، انقر بالزر الأيمن واختر Open.</li>
+        <li><strong>ويندوز (EXE):</strong> شغّل المثبت، وإذا ظهرت رسالة SmartScreen اضغط More info ثم Run anyway.</li>
+        <li><strong>لينكس (AppImage):</strong> فعّل صلاحية التشغيل من خصائص الملف (Allow executing file as program) ثم افتحه مباشرة.</li>
+      </ul>
+    </section>
+
+    <footer>
+      القارئ فريد حسين — صفحة التحميل الرسمية لملفات التثبيت فقط
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var PLACEHOLDER = '__RELEASES_' + 'REPO__';
+      var CONFIGURED_REPO = '__RELEASES_REPO__';
+      var FALLBACK_REPO = 'iso84268e-ship-it/T6ff5v5f6gb6hn7h6hnf5v3dd3ws3d5gyuhf5d4f6dts3s4s4s4s4drdtftbyubun7hf55d';
+
+      var queryRepo = '';
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var candidate = params.get('repo') || '';
+        if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(candidate)) {
+          queryRepo = candidate;
+        }
+      } catch (e) {}
+
+      var repo = queryRepo || (CONFIGURED_REPO !== PLACEHOLDER ? CONFIGURED_REPO : FALLBACK_REPO);
+
+      function detectPlatform() {
+        var ua = (navigator.userAgent || '').toLowerCase();
+        if (/android/.test(ua)) return 'android';
+        if (/iphone|ipad|ipod/.test(ua)) return 'ios';
+        if (/macintosh|mac os x/.test(ua)) return 'macos';
+        if (/windows/.test(ua)) return 'windows';
+        if (/linux/.test(ua)) return 'linux';
+        return '';
+      }
+
+      var detected = detectPlatform();
+
+      var platformMeta = {
+        android: {
+          title: 'تحميل مثبت أندرويد (APK)',
+          desc: 'ملف تثبيت مباشر لهاتفك الأندرويد بدون الحاجة لتسجيل الدخول.',
+          match: function (name) { return /\.apk$/i.test(name); },
+          btnId: 'dl-android',
+          infoId: 'info-android',
+          label: 'تحميل APK لأندرويد'
+        },
+        ios: {
+          title: 'تحميل مثبت آيفون وآيباد (IPA)',
+          desc: 'حزمة تثبيت أصلية لنظام iOS جاهزة عبر AltStore أو Sideloadly.',
+          match: function (name) { return /\.ipa$/i.test(name); },
+          btnId: 'dl-ios',
+          infoId: 'info-ios',
+          label: 'تحميل IPA لآيفون'
+        },
+        macos: {
+          title: 'تحميل مثبت ماك (DMG)',
+          desc: 'ملف تثبيت شامل يدعم Apple Silicon و Intel.',
+          match: function (name) { return /\.dmg$/i.test(name); },
+          btnId: 'dl-macos',
+          infoId: 'info-macos',
+          label: 'تحميل DMG لماك'
+        },
+        windows: {
+          title: 'تحميل مثبت ويندوز (EXE)',
+          desc: 'مثبت مباشر لويندوز 10 و 11 (64-bit).',
+          match: function (name) { return /\.exe$/i.test(name); },
+          btnId: 'dl-windows',
+          infoId: 'info-windows',
+          label: 'تحميل EXE لويندوز'
+        },
+        linux: {
+          title: 'تحميل حزمة لينكس (AppImage)',
+          desc: 'تشغيل مباشر على توزيعات لينكس الحديثة.',
+          match: function (name) { return /\.appimage$/i.test(name); },
+          btnId: 'dl-linux',
+          infoId: 'info-linux',
+          label: 'تحميل AppImage للينكس'
+        }
+      };
+
+      function formatSize(bytes) {
+        if (!bytes || bytes <= 0) return '';
+        var mb = bytes / (1024 * 1024);
+        if (mb >= 1) return mb.toFixed(1) + ' MB';
+        return Math.round(bytes / 1024) + ' KB';
+      }
+
+      function showWarning(msg) {
+        var el = document.getElementById('status-note');
+        el.textContent = msg;
+        el.className = 'status-note is-warn';
+      }
+
+      function setVersionText(text) {
+        var badge = document.getElementById('version-badge');
+        badge.innerHTML = '<span class="meta-dot"></span><span></span>';
+        badge.lastChild.textContent = text;
+      }
+
+      function applyRelease(release) {
+        var tag = release.tag_name || 'أحدث إصدار';
+        var dateText = '';
+        if (release.published_at) {
+          try {
+            var d = new Date(release.published_at);
+            dateText = ' • ' + d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+          } catch (e) {}
+        }
+        setVersionText('أحدث إصدار: ' + tag + dateText);
+
+        if (release.body && String(release.body).trim()) {
+          var notesPanel = document.getElementById('changelog-panel');
+          var notesEl = document.getElementById('release-notes');
+          notesEl.textContent = String(release.body).trim().slice(0, 1800);
+          notesPanel.style.display = 'block';
+        }
+
+        var assets = Array.isArray(release.assets) ? release.assets : [];
+        var keys = ['android', 'ios', 'macos', 'windows', 'linux'];
+
+        for (var i = 0; i < keys.length; i++) {
+          var key = keys[i];
+          var meta = platformMeta[key];
+          var matched = null;
+          for (var j = 0; j < assets.length; j++) {
+            if (meta.match(assets[j].name || '')) {
+              matched = assets[j];
+              break;
+            }
+          }
+          var btn = document.getElementById(meta.btnId);
+          var info = document.getElementById(meta.infoId);
+          if (matched && matched.browser_download_url) {
+            btn.href = matched.browser_download_url;
+            btn.className = 'btn btn-primary';
+            btn.textContent = meta.label;
+            var sz = formatSize(matched.size);
+            info.textContent = matched.name + (sz ? ' (' + sz + ')' : '');
+
+            if (key === detected) {
+              var card = document.querySelector('[data-platform="' + key + '"]');
+              if (card) card.className = 'card is-detected';
+              var recBox = document.getElementById('recommended-box');
+              document.getElementById('rec-title').textContent = meta.title;
+              document.getElementById('rec-desc').textContent = meta.desc + (sz ? ' • الحجم: ' + sz : '');
+              var recBtn = document.getElementById('rec-btn');
+              recBtn.href = matched.browser_download_url;
+              recBtn.textContent = meta.label + ' (' + tag + ')';
+              recBox.className = 'recommended is-visible';
+            }
+          } else {
+            btn.textContent = 'غير متوفر في هذا الإصدار';
+            btn.className = 'btn btn-disabled';
+          }
+        }
+      }
+
+      function markUnavailable() {
+        var keys = ['android', 'ios', 'macos', 'windows', 'linux'];
+        for (var i = 0; i < keys.length; i++) {
+          var btn = document.getElementById(platformMeta[keys[i]].btnId);
+          btn.textContent = 'بانتظار نشر الإصدار';
+          btn.className = 'btn btn-disabled';
+        }
+      }
+
+      var apiUrl = 'https://api.github.com/repos/' + repo + '/releases/latest';
+
+      fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(applyRelease)
+        .catch(function () {
+          setVersionText('لا يوجد إصدار منشور بعد');
+          markUnavailable();
+          showWarning('لم يتم العثور على إصدار عام جاهز للتحميل حاليًا. أنشئ وسم إصدار (مثل v1.0.2) وارفعه إلى GitHub ليبدأ بناء ملفات التثبيت (.apk / .ipa / .exe / .dmg / .AppImage) تلقائيًا.');
+        });
+    })();
+  </script>
+</body>
+</html>
