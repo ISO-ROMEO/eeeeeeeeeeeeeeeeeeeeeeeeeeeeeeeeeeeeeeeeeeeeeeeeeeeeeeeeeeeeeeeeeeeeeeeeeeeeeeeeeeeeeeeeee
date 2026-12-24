@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildGoogleDriveStreamUrl,
+  disconnectGoogleDrive,
   extractGoogleDriveFileId,
+  getGoogleDriveConnectionState,
   GOOGLE_DRIVE_SCOPES,
   isGoogleDriveAudio,
   makeGoogleDriveStoragePath,
   sanitizeDriveAudioFilename,
 } from '../services/googleDriveStore';
+import { PUBLIC_RELEASES_BASE_URL } from '../services/appUpdateChecker';
 import { isSafeAudioUrl } from '../services/offlineLibrary';
 
 describe('Google Drive recitation audio helpers', () => {
@@ -37,5 +40,21 @@ describe('Google Drive recitation audio helpers', () => {
     expect(mp3).toMatch(/^surah-076-\d+\.mp3$/);
     const m4a = sanitizeDriveAudioFilename(2, 'تلاوة البقرة.M4A');
     expect(m4a).toMatch(/^surah-002-\d+\.m4a$/);
+  });
+
+  it('exposes rememberedEmail/needsReconnect state shape and clears cleanly on disconnect', () => {
+    disconnectGoogleDrive();
+    const state = getGoogleDriveConnectionState();
+    expect(state.connected).toBe(false);
+    expect(state.email).toBeNull();
+    expect(state.rememberedEmail).toBeNull();
+    expect(state.needsReconnect).toBe(false);
+    expect(state.expiresAt).toBeNull();
+  });
+
+  it('points app updater to the active ISO-ROMEO/FARIED-DOWNLOADER-APP releases repo', () => {
+    expect(PUBLIC_RELEASES_BASE_URL).toBe(
+      'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/latest/download'
+    );
   });
 });

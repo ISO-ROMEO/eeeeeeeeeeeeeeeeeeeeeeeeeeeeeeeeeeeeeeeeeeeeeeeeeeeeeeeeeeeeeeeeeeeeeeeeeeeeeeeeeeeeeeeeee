@@ -19,6 +19,7 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
       - run: npm run verify:quran
+      - run: npm run check:contrast
       - run: npm run lint
       - run: npm test
       - run: npm run build

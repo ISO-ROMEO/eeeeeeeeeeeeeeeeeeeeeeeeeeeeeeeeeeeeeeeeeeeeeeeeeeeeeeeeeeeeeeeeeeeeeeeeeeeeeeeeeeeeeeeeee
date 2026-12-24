@@ -21,7 +21,7 @@ export function isNativePlatform(): boolean {
   return getPlatformKind() !== 'web';
 }
 
-const PUBLIC_APP_URL = 'https://iso84268e-ship-it.github.io/Fareeed/';
+const PUBLIC_APP_URL = 'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/';
 
 export function getShareableAppUrl(query?: string): string {
   const cleanQuery = query ? `?${query.replace(/^\?/, '')}` : '';

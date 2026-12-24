@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    tags: ['v*']
 
 jobs:
   android:
@@ -164,7 +163,8 @@ jobs:
           node scripts/build-update-pack.mjs --out artifacts/ota
           SHA_INFO=""
           if [ -f android/app/release.keystore ] && [ -n "$KEYSTORE_PASS" ]; then
-            SHA_INFO="$(keytool -list -v -keystore android/app/release.keystore -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
+            CLEAN_KS_PASS="$(printf '%s' "$KEYSTORE_PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            SHA_INFO="$(keytool -list -v -keystore android/app/release.keystore -storepass "$CLEAN_KS_PASS" 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
           elif [ -f "$HOME/.android/debug.keystore" ]; then
             SHA_INFO="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
           fi

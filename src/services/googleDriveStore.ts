@@ -1,5 +1,7 @@
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'firebase/auth';
-import { auth } from './firebase';
+import firebaseConfig from '../../firebase-applet-config.json';
+import { isNativePlatform } from '../platform';
+import { auth, NativeGoogleAuth } from './firebase';
 
 export const GOOGLE_DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'] as const;
 export const GOOGLE_DRIVE_STORAGE_PREFIX = 'gdrive:';
@@ -8,10 +10,53 @@ export const MAX_DRIVE_AUDIO_BYTES = 250 * 1024 * 1024; // 250 MB safety cap
 
 const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
+const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
+const DRIVE_META_STORAGE_KEY = 'fareed_gdrive_meta_v1'; // Non-secret metadata ONLY (never stores access tokens)
+const TOKEN_SAFETY_BUFFER_MS = 60_000;
+
+interface StoredDriveMeta {
+  email: string;
+  folderId?: string | null;
+  connectedAt: number;
+}
+
+interface GisTokenResponse {
+  access_token?: string;
+  expires_in?: number;
+  error?: string;
+  error_description?: string;
+}
+
+interface GisTokenClient {
+  requestAccessToken: (overrideConfig?: {
+    prompt?: string;
+    hint?: string;
+    login_hint?: string;
+  }) => void;
+}
+
+interface GoogleGisWindow {
+  google?: {
+    accounts?: {
+      oauth2?: {
+        initTokenClient: (config: {
+          client_id: string;
+          scope: string;
+          callback: (resp: GisTokenResponse) => void;
+          error_callback?: (err: { type?: string; message?: string }) => void;
+        }) => GisTokenClient;
+        revoke?: (token: string, done?: () => void) => void;
+      };
+    };
+  };
+}
 
 export interface GoogleDriveConnectionState {
   connected: boolean;
   email: string | null;
+  rememberedEmail: string | null;
+  needsReconnect: boolean;
+  expiresAt: number | null;
 }
 
 export interface GoogleDriveUploadProgress {
@@ -38,12 +83,87 @@ export interface GoogleDriveFileItem {
   webViewLink?: string;
 }
 
+export interface ConnectGoogleDriveOptions {
+  /** Force account picker so the user can choose a different Gmail for Drive. */
+  switchAccount?: boolean;
+  /** Attempt non-interactive renewal without showing UI (best-effort on reload). */
+  silent?: boolean;
+}
+
 // Strictly in-memory token cache (never stored in localStorage or sessionStorage).
 let cachedDriveAccessToken: string | null = null;
+let cachedDriveTokenExpiresAt: number | null = null;
 let cachedDriveEmail: string | null = null;
 let cachedFolderId: string | null = null;
 let authListenerAttached = false;
+let gisLoadPromise: Promise<boolean> | null = null;
+let autoRefreshTimer: number | null = null;
+let silentAttemptedThisPage = false;
+
 const stateListeners = new Set<(state: GoogleDriveConnectionState) => void>();
+
+function readStoredDriveMeta(): StoredDriveMeta | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(DRIVE_META_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredDriveMeta>;
+    if (!parsed || typeof parsed.email !== 'string' || !parsed.email.includes('@')) {
+      return null;
+    }
+    return {
+      email: parsed.email.trim(),
+      folderId: typeof parsed.folderId === 'string' && parsed.folderId.trim() ? parsed.folderId.trim() : null,
+      connectedAt: typeof parsed.connectedAt === 'number' ? parsed.connectedAt : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredDriveMeta(meta: StoredDriveMeta | null): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    if (!meta) {
+      window.localStorage.removeItem(DRIVE_META_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(
+      DRIVE_META_STORAGE_KEY,
+      JSON.stringify({
+        email: meta.email.trim(),
+        folderId: meta.folderId || null,
+        connectedAt: meta.connectedAt || Date.now(),
+      })
+    );
+  } catch {
+    // Ignore storage errors in restricted WebViews
+  }
+}
+
+function isTokenUsable(): boolean {
+  if (!cachedDriveAccessToken) return false;
+  if (cachedDriveTokenExpiresAt && Date.now() >= cachedDriveTokenExpiresAt - TOKEN_SAFETY_BUFFER_MS) {
+    return false;
+  }
+  return true;
+}
+
+function clearAutoRefreshTimer(): void {
+  if (autoRefreshTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(autoRefreshTimer);
+    autoRefreshTimer = null;
+  }
+}
+
+function scheduleSilentRefresh(): void {
+  clearAutoRefreshTimer();
+  if (typeof window === 'undefined' || !cachedDriveTokenExpiresAt) return;
+  const delayMs = Math.max(30_000, cachedDriveTokenExpiresAt - Date.now() - 120_000);
+  autoRefreshTimer = window.setTimeout(() => {
+    void attemptSilentGoogleDriveReconnect();
+  }, delayMs);
+}
 
 function emitConnectionState(): void {
   const snapshot = getGoogleDriveConnectionState();
@@ -52,19 +172,67 @@ function emitConnectionState(): void {
   }
 }
 
-function clearInMemoryDriveSession(): void {
+function setInMemoryDriveSession(params: {
+  accessToken: string;
+  email: string | null;
+  expiresInSec?: number;
+  folderId?: string | null;
+}): void {
+  cachedDriveAccessToken = params.accessToken;
+  const ttlSec =
+    typeof params.expiresInSec === 'number' && Number.isFinite(params.expiresInSec) && params.expiresInSec > 0
+      ? params.expiresInSec
+      : 3500;
+  cachedDriveTokenExpiresAt = Date.now() + ttlSec * 1000;
+
+  const existingMeta = readStoredDriveMeta();
+  const resolvedEmail = (params.email || existingMeta?.email || '').trim() || null;
+  cachedDriveEmail = resolvedEmail;
+  if (params.folderId !== undefined) {
+    cachedFolderId = params.folderId;
+  } else if (!cachedFolderId && existingMeta?.email === resolvedEmail && existingMeta?.folderId) {
+    cachedFolderId = existingMeta.folderId;
+  }
+
+  if (resolvedEmail) {
+    writeStoredDriveMeta({
+      email: resolvedEmail,
+      folderId: cachedFolderId,
+      connectedAt: Date.now(),
+    });
+  }
+
+  scheduleSilentRefresh();
+  emitConnectionState();
+}
+
+function clearInMemoryDriveSession(options?: { forgetAccount?: boolean }): void {
+  clearAutoRefreshTimer();
   cachedDriveAccessToken = null;
-  cachedDriveEmail = null;
-  cachedFolderId = null;
+  cachedDriveTokenExpiresAt = null;
+  if (options?.forgetAccount) {
+    cachedDriveEmail = null;
+    cachedFolderId = null;
+    writeStoredDriveMeta(null);
+  }
   emitConnectionState();
 }
 
 export function initGoogleDriveAuthObserver(): void {
-  if (authListenerAttached || typeof window === 'undefined') return;
+  if (typeof window === 'undefined') return;
+  if (!cachedDriveEmail) {
+    const meta = readStoredDriveMeta();
+    if (meta) {
+      cachedDriveEmail = meta.email;
+      cachedFolderId = meta.folderId || null;
+    }
+  }
+  if (authListenerAttached) return;
   authListenerAttached = true;
   onAuthStateChanged(auth, (user) => {
     if (!user) {
-      clearInMemoryDriveSession();
+      // Only clear the in-memory token on sign-out; forget metadata only on explicit disconnect
+      clearInMemoryDriveSession({ forgetAccount: false });
     }
   });
 }
@@ -81,14 +249,20 @@ export function subscribeGoogleDriveConnection(
 }
 
 export function getGoogleDriveConnectionState(): GoogleDriveConnectionState {
+  const meta = readStoredDriveMeta();
+  const rememberedEmail = cachedDriveEmail || meta?.email || null;
+  const connected = isTokenUsable();
   return {
-    connected: Boolean(cachedDriveAccessToken),
-    email: cachedDriveEmail,
+    connected,
+    email: connected ? rememberedEmail : null,
+    rememberedEmail,
+    needsReconnect: !connected && Boolean(rememberedEmail),
+    expiresAt: connected ? cachedDriveTokenExpiresAt : null,
   };
 }
 
 export function getGoogleDriveAccessToken(): string | null {
-  return cachedDriveAccessToken;
+  return isTokenUsable() ? cachedDriveAccessToken : null;
 }
 
 export function isGoogleDriveStoragePath(raw?: string | null): boolean {
@@ -166,51 +340,313 @@ function inferDriveMimeType(file: File | Blob, filename = ''): string {
 
 function createAuthExpiredError(): Error {
   const err = new Error(
-    'انتهت صلاحية جلسة Google Drive. يرجى الضغط على «إعادة ربط Google Drive» ثم المحاولة مجددًا.'
+    'انتهت صلاحية جلسة Google Drive. اضغط على «تجديد الربط» ثم أعد المحاولة.'
   ) as Error & { status?: number };
   err.status = 401;
   return err;
 }
 
-function requireAccessToken(): string {
-  if (!cachedDriveAccessToken) {
-    const err = new Error(
-      'لم يتم ربط Google Drive في هذه الجلسة بعد. اضغط على «ربط Google Drive» أولًا.'
-    ) as Error & { status?: number };
-    err.status = 401;
-    throw err;
+function getCurrentHostLabel(): string {
+  try {
+    return typeof window !== 'undefined' && window.location?.hostname
+      ? window.location.hostname
+      : 'هذا النطاق';
+  } catch {
+    return 'هذا النطاق';
   }
-  return cachedDriveAccessToken;
 }
 
-async function driveFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  const token = requireAccessToken();
-  const headers = new Headers(init.headers || {});
-  headers.set('Authorization', `Bearer ${token}`);
-  const res = await fetch(url, { ...init, headers });
-  if (res.status === 401) {
-    clearInMemoryDriveSession();
-    throw createAuthExpiredError();
+function formatDriveConnectError(err: unknown): Error {
+  const code = String((err as { code?: string })?.code || '');
+  const message = String((err as { message?: string })?.message || '');
+  const host = getCurrentHostLabel();
+
+  if (code === 'auth/unauthorized-domain') {
+    return new Error(
+      `النطاق (${host}) غير مضاف بعد ضمن Authorized domains في مشروع Firebase (farid-hussain-reader-app). أضفه من Authentication → Settings → Authorized domains ثم أعد المحاولة.`
+    );
   }
-  return res;
+  if (code === 'auth/popup-blocked' || /popup_failed_to_open/i.test(message)) {
+    return new Error(
+      'المتصفح منع نافذة ربط Google. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة، أو استخدم «رفع مباشر مجاني».'
+    );
+  }
+  if (
+    code === 'auth/popup-closed-by-user' ||
+    code === 'auth/cancelled-popup-request' ||
+    code === 'auth/user-cancelled' ||
+    code === 'CANCELLED'
+  ) {
+    return new Error('تم إلغاء ربط Google Drive قبل إتمام الموافقة.');
+  }
+  if (code === 'auth/account-exists-with-different-credential') {
+    return new Error(
+      'هذا البريد مسجل بطريقة دخول أخرى داخل التطبيق. افتح الربط مرة أخرى عبر نافذة Google Drive المستقلة أو اختر الحساب من النافذة.'
+    );
+  }
+  if (code === 'auth/operation-not-supported-in-this-environment') {
+    return new Error(
+      'ربط Google Drive عبر النافذة غير مدعوم داخل هذا المتصفح الداخلي؛ افتح الاستوديو من المتصفح الرئيسي أو استخدم الرفع المباشر المجاني.'
+    );
+  }
+  if (code === 'auth/web-storage-unsupported') {
+    return new Error(
+      'المتصفح يمنع تخزين الجلسات أو ملفات تعريف الارتباط للطرف الثالث. فعّل الكوكيز لهذا الموقع أو جرّب متصفح Chrome الرئيسي.'
+    );
+  }
+  if (code === 'auth/network-request-failed' || code === 'NETWORK_ERROR') {
+    return new Error(
+      'تعذر الاتصال بخدمة Google Drive (تحقق من الإنترنت أو مانع الإعلانات/الـ VPN) ثم أعد المحاولة.'
+    );
+  }
+  if (code === 'DEVELOPER_ERROR') {
+    return new Error(
+      'يلزم إضافة بصمة SHA-1 و SHA-256 الخاصة بملف APK في Firebase Console (مشروع farid-hussain-reader-app) لتطبيق com.isoromeo.faridhussain.reader.'
+    );
+  }
+  if (code === 'PLAY_SERVICES_UNAVAILABLE') {
+    return new Error(
+      'خدمات Google Play غير متوفرة أو تحتاج إلى تحديث على هذا الجهاز؛ يمكنك استخدام «رفع مباشر مجاني» مؤقتًا.'
+    );
+  }
+  if (message && /[\u0600-\u06FF]/.test(message)) {
+    return err instanceof Error ? err : new Error(message);
+  }
+  return new Error(
+    `تعذر إتمام ربط Google Drive (${code || message || 'خطأ غير متوقع'}). تأكد من إضافة (${host}) في إعدادات OAuth / Firebase ثم أعد المحاولة.`
+  );
+}
+
+async function fetchGoogleAccountEmail(accessToken: string): Promise<string | null> {
+  try {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (res.ok) {
+      const info = (await res.json()) as { email?: string };
+      if (info.email && info.email.includes('@')) {
+        return info.email.trim();
+      }
+    }
+  } catch {
+    // Non-fatal; Drive About API fallback below
+  }
+  try {
+    const res = await fetch(`${DRIVE_API_BASE}/about?fields=user(emailAddress)`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (res.ok) {
+      const info = (await res.json()) as { user?: { emailAddress?: string } };
+      if (info.user?.emailAddress && info.user.emailAddress.includes('@')) {
+        return info.user.emailAddress.trim();
+      }
+    }
+  } catch {
+    // Non-fatal
+  }
+  return null;
+}
+
+function loadGoogleGisScript(): Promise<boolean> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.resolve(false);
+  }
+  const win = window as unknown as GoogleGisWindow;
+  if (win.google?.accounts?.oauth2?.initTokenClient) {
+    return Promise.resolve(true);
+  }
+  if (gisLoadPromise) return gisLoadPromise;
+
+  gisLoadPromise = new Promise<boolean>((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SCRIPT_URL}"]`);
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      window.setTimeout(() => resolve(Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient)), 5000);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = GIS_SCRIPT_URL;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      resolve(Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient));
+    };
+    script.onerror = () => {
+      gisLoadPromise = null;
+      resolve(false);
+    };
+    document.head.appendChild(script);
+  });
+
+  return gisLoadPromise;
 }
 
 /**
- * Connects the user's Google Drive using Firebase Auth popup on the existing app instance.
- * Stores the access token strictly in memory (never localStorage/sessionStorage).
+ * Connects Google Drive via Google Identity Services (GIS) Token Client.
+ * Keeps the user's existing Firebase Auth session untouched — so Drive can use
+ * a completely separate Gmail account — and never triggers a full-page browser redirect.
  */
-export async function connectGoogleDrive(): Promise<GoogleDriveConnectionState> {
-  initGoogleDriveAuthObserver();
+async function connectViaGisTokenClient(options: {
+  prompt: '' | 'none' | 'select_account' | 'consent';
+  hint?: string;
+}): Promise<GoogleDriveConnectionState | null> {
+  const clientId = ((firebaseConfig as { oAuthClientId?: string }).oAuthClientId || '').trim();
+  if (!clientId) return null;
 
+  const loaded = await loadGoogleGisScript();
+  if (!loaded) return null;
+
+  const oauth2 = (window as unknown as GoogleGisWindow).google?.accounts?.oauth2;
+  if (!oauth2?.initTokenClient) return null;
+
+  return new Promise<GoogleDriveConnectionState | null>((resolve, reject) => {
+    let settled = false;
+    const finishResolve = (val: GoogleDriveConnectionState | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const finishReject = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+
+    const client = oauth2.initTokenClient({
+      client_id: clientId,
+      scope: GOOGLE_DRIVE_SCOPES.join(' '),
+      callback: async (resp) => {
+        if (resp.error || !resp.access_token) {
+          if (options.prompt === 'none') {
+            finishResolve(null);
+            return;
+          }
+          if (resp.error === 'access_denied') {
+            finishReject(new Error('تم إلغاء منح صلاحية Google Drive.'));
+            return;
+          }
+          if (resp.error === 'origin_mismatch' || resp.error === 'invalid_client') {
+            finishReject(
+              Object.assign(new Error(resp.error_description || resp.error), {
+                code: 'GIS_FALLBACK_REQUIRED',
+              })
+            );
+            return;
+          }
+          finishReject(
+            new Error(resp.error_description || 'لم يتم الحصول على إذن الوصول إلى Google Drive.')
+          );
+          return;
+        }
+        const email =
+          (await fetchGoogleAccountEmail(resp.access_token)) || options.hint || readStoredDriveMeta()?.email || null;
+        setInMemoryDriveSession({
+          accessToken: resp.access_token,
+          email,
+          expiresInSec: Number(resp.expires_in) || 3500,
+        });
+        finishResolve(getGoogleDriveConnectionState());
+      },
+      error_callback: (err) => {
+        if (options.prompt === 'none') {
+          finishResolve(null);
+          return;
+        }
+        const type = String(err?.type || '');
+        if (type === 'popup_closed') {
+          finishReject(new Error('تم إلغاء ربط Google Drive قبل إتمام الموافقة.'));
+          return;
+        }
+        if (type === 'popup_failed_to_open') {
+          finishReject(
+            Object.assign(new Error('popup_failed_to_open'), { code: 'auth/popup-blocked' })
+          );
+          return;
+        }
+        finishReject(
+          Object.assign(new Error(err?.message || type || 'gis_error'), {
+            code: 'GIS_FALLBACK_REQUIRED',
+          })
+        );
+      },
+    });
+
+    try {
+      const override: { prompt?: string; hint?: string } = {
+        prompt: options.prompt,
+      };
+      if (options.hint) {
+        override.hint = options.hint;
+      }
+      client.requestAccessToken(override);
+    } catch (err) {
+      if (options.prompt === 'none') {
+        finishResolve(null);
+        return;
+      }
+      finishReject(
+        Object.assign(err instanceof Error ? err : new Error(String(err)), {
+          code: 'GIS_FALLBACK_REQUIRED',
+        })
+      );
+    }
+  });
+}
+
+async function connectViaNativeAndroid(options: {
+  interactive: boolean;
+  emailHint?: string | null;
+}): Promise<GoogleDriveConnectionState | null> {
+  if (typeof NativeGoogleAuth.requestDriveAccessToken !== 'function') {
+    return null;
+  }
+  const webClientId = ((firebaseConfig as { oAuthClientId?: string }).oAuthClientId || '').trim();
+  try {
+    const res = await NativeGoogleAuth.requestDriveAccessToken({
+      webClientId,
+      scope: GOOGLE_DRIVE_SCOPES[0],
+      email: options.emailHint || undefined,
+      interactive: options.interactive,
+    });
+    if (!res?.accessToken) {
+      return null;
+    }
+    setInMemoryDriveSession({
+      accessToken: res.accessToken,
+      email: res.email || options.emailHint || null,
+      expiresInSec: res.expiresInSec || 3300,
+    });
+    return getGoogleDriveConnectionState();
+  } catch (err) {
+    const code = String((err as { code?: string })?.code || '').toUpperCase();
+    const msg = String((err as { message?: string })?.message || '').toLowerCase();
+    const isUnimplemented =
+      code === 'UNIMPLEMENTED' || code === 'UNAVAILABLE' || msg.includes('not implemented');
+    if (isUnimplemented || !options.interactive) {
+      return null;
+    }
+    throw formatDriveConnectError(err);
+  }
+}
+
+async function connectViaFirebasePopup(options: {
+  switchAccount?: boolean;
+  emailHint?: string | null;
+}): Promise<GoogleDriveConnectionState> {
   const driveProvider = new GoogleAuthProvider();
   for (const scope of GOOGLE_DRIVE_SCOPES) {
     driveProvider.addScope(scope);
   }
-  const params: Record<string, string> = {
-    prompt: 'consent',
-  };
-  if (auth.currentUser?.email) {
-    params.login_hint = auth.currentUser.email;
+  const params: Record<string, string> = {};
+  if (options.switchAccount) {
+    params.prompt = 'select_account';
+  } else if (options.emailHint) {
+    params.login_hint = options.emailHint;
+    params.prompt = '';
+  } else {
+    params.prompt = 'select_account';
   }
   driveProvider.setCustomParameters(params);
 
@@ -218,33 +654,160 @@ export async function connectGoogleDrive(): Promise<GoogleDriveConnectionState> 
     const result = await signInWithPopup(auth, driveProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
-      throw new Error('لم يتم الحصول على إذن الوصول إلى Google Drive. تأكد من الموافقة على الصلاحية المطلوبة.');
+      throw new Error(
+        'لم يتم الحصول على إذن الوصول إلى Google Drive. تأكد من الموافقة على صلاحية Google Drive في نافذة Google.'
+      );
     }
-    cachedDriveAccessToken = credential.accessToken;
-    cachedDriveEmail = result.user.email || auth.currentUser?.email || null;
-    cachedFolderId = null;
-    emitConnectionState();
+    const email = result.user.email || options.emailHint || (await fetchGoogleAccountEmail(credential.accessToken));
+    setInMemoryDriveSession({
+      accessToken: credential.accessToken,
+      email,
+      expiresInSec: 3500,
+    });
     return getGoogleDriveConnectionState();
   } catch (err) {
-    const code = String((err as { code?: string })?.code || '');
-    if (code === 'auth/popup-blocked') {
-      throw new Error('المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.');
-    }
-    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-      throw new Error('تم إلغاء ربط Google Drive قبل إتمام الموافقة.');
-    }
-    if (code === 'auth/operation-not-supported-in-this-environment') {
-      throw new Error('ربط Google Drive عبر النافذة غير مدعوم في هذا المتصفح الداخلي؛ افتح الاستوديو من المتصفح الرئيسي أو استخدم الرفع المباشر المجاني.');
-    }
-    if (code === 'auth/network-request-failed') {
-      throw new Error('تعذر الاتصال بنافذة مصادقة Google (تحقق من الإنترنت أو مانع الإعلانات/الـ VPN)، أو افتح الاستوديو في تبويب متصفح مباشر ثم أعد المحاولة.');
-    }
-    throw err;
+    throw formatDriveConnectError(err);
   }
 }
 
+/**
+ * Best-effort silent reconnect on page refresh / app relaunch.
+ * Never opens a popup or redirects to a browser.
+ */
+export async function attemptSilentGoogleDriveReconnect(): Promise<GoogleDriveConnectionState> {
+  initGoogleDriveAuthObserver();
+  if (isTokenUsable()) return getGoogleDriveConnectionState();
+
+  const meta = readStoredDriveMeta();
+  if (!meta?.email) return getGoogleDriveConnectionState();
+
+  if (isNativePlatform()) {
+    try {
+      const nativeState = await connectViaNativeAndroid({
+        interactive: false,
+        emailHint: meta.email,
+      });
+      if (nativeState?.connected) return nativeState;
+    } catch {
+      // Ignore silent failure
+    }
+    return getGoogleDriveConnectionState();
+  }
+
+  try {
+    const gisState = await connectViaGisTokenClient({
+      prompt: 'none',
+      hint: meta.email,
+    });
+    if (gisState?.connected) return gisState;
+  } catch {
+    // Silent failure keeps rememberedEmail visible for 1-click reconnect
+  }
+  return getGoogleDriveConnectionState();
+}
+
+export async function runInitialSilentDriveRestoreOnce(): Promise<GoogleDriveConnectionState> {
+  if (silentAttemptedThisPage) return getGoogleDriveConnectionState();
+  silentAttemptedThisPage = true;
+  return attemptSilentGoogleDriveReconnect();
+}
+
+async function ensureUsableAccessToken(): Promise<string> {
+  if (isTokenUsable() && cachedDriveAccessToken) {
+    return cachedDriveAccessToken;
+  }
+  const restored = await attemptSilentGoogleDriveReconnect();
+  if (restored.connected && cachedDriveAccessToken) {
+    return cachedDriveAccessToken;
+  }
+  const err = new Error(
+    restored.rememberedEmail
+      ? `انتهت جلسة Google Drive المؤقتة للحساب (${restored.rememberedEmail}). اضغط «تجديد الربط» للمتابعة.`
+      : 'لم يتم ربط Google Drive في هذه الجلسة بعد. اضغط على «ربط Google Drive» أولًا.'
+  ) as Error & { status?: number };
+  err.status = 401;
+  throw err;
+}
+
+async function driveFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const token = await ensureUsableAccessToken();
+  const headers = new Headers(init.headers || {});
+  headers.set('Authorization', `Bearer ${token}`);
+  const res = await fetch(url, { ...init, headers });
+  if (res.status === 401) {
+    clearInMemoryDriveSession({ forgetAccount: false });
+    throw createAuthExpiredError();
+  }
+  return res;
+}
+
+/**
+ * Connects the user's Google Drive without full-page browser redirects.
+ * - On Android native: uses Play Services native account/Drive token flow (zero browser hop).
+ * - On Web: prefers Google Identity Services (GIS) Token Client so the user's Firebase session
+ *   is never overwritten and a separate Gmail account can be used for Drive.
+ *   Falls back cleanly to Firebase signInWithPopup if GIS is unavailable or blocked.
+ * - Never stores raw OAuth access tokens in localStorage or sessionStorage.
+ */
+export async function connectGoogleDrive(
+  options: ConnectGoogleDriveOptions = {}
+): Promise<GoogleDriveConnectionState> {
+  initGoogleDriveAuthObserver();
+
+  if (options.silent) {
+    return attemptSilentGoogleDriveReconnect();
+  }
+
+  const rememberedEmail = options.switchAccount ? null : readStoredDriveMeta()?.email || null;
+
+  // 1. Native Android Play Services flow (in-app dialog, zero external browser redirect)
+  if (isNativePlatform()) {
+    const nativeRes = await connectViaNativeAndroid({
+      interactive: true,
+      emailHint: rememberedEmail,
+    });
+    if (nativeRes) return nativeRes;
+
+    throw new Error(
+      'هذه النسخة المثبتة لا تحتوي بعد على الربط الداخلي لـ Google Drive. حدّث التطبيق لآخر إصدار APK أو استخدم خيار «رفع مباشر مجاني».'
+    );
+  }
+
+  // 2. Web GIS Token Client (keeps Firebase user untouched, allows separate Gmail, supports silent refresh)
+  try {
+    const gisState = await connectViaGisTokenClient({
+      prompt: options.switchAccount ? 'select_account' : rememberedEmail ? '' : 'select_account',
+      hint: rememberedEmail || undefined,
+    });
+    if (gisState) return gisState;
+  } catch (err) {
+    const code = String((err as { code?: string })?.code || '');
+    if (code !== 'GIS_FALLBACK_REQUIRED') {
+      throw formatDriveConnectError(err);
+    }
+    // Fall back to Firebase signInWithPopup when GIS reports origin_mismatch/error
+  }
+
+  // 3. Fallback: Firebase Auth popup (works whenever domain is allowlisted in Firebase Console)
+  return connectViaFirebasePopup({
+    switchAccount: options.switchAccount,
+    emailHint: rememberedEmail,
+  });
+}
+
 export function disconnectGoogleDrive(): void {
-  clearInMemoryDriveSession();
+  const token = cachedDriveAccessToken;
+  if (token && typeof window !== 'undefined') {
+    const revoke = (window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.revoke;
+    if (typeof revoke === 'function') {
+      try {
+        revoke(token, () => {});
+      } catch {
+        // Ignore revoke errors on disconnect
+      }
+    }
+  }
+  clearInMemoryDriveSession({ forgetAccount: true });
 }
 
 async function ensureRecitationsFolder(): Promise<string> {
@@ -256,13 +819,18 @@ async function ensureRecitationsFolder(): Promise<string> {
   const searchRes = await driveFetch(
     `${DRIVE_API_BASE}/files?q=${query}&pageSize=1&fields=files(id,name)`
   );
-  if (searchRes.ok) {
-    const data = (await searchRes.json()) as { files?: Array<{ id?: string }> };
-    const existingId = data.files?.[0]?.id;
-    if (existingId) {
-      cachedFolderId = existingId;
-      return existingId;
-    }
+  if (!searchRes.ok) {
+    throw new Error(
+      `تعذّر البحث عن مجلد التلاوات على Google Drive (${searchRes.status}).`
+    );
+  }
+  const data = (await searchRes.json()) as { files?: Array<{ id?: string }> };
+  const existingId = data.files?.[0]?.id;
+  if (existingId) {
+    cachedFolderId = existingId;
+    const meta = readStoredDriveMeta();
+    if (meta) writeStoredDriveMeta({ ...meta, folderId: existingId });
+    return existingId;
   }
 
   const createRes = await driveFetch(`${DRIVE_API_BASE}/files?fields=id`, {
@@ -281,6 +849,8 @@ async function ensureRecitationsFolder(): Promise<string> {
     throw new Error('تعذّر قراءة معرّف مجلد التلاوات في Google Drive.');
   }
   cachedFolderId = created.id;
+  const meta = readStoredDriveMeta();
+  if (meta) writeStoredDriveMeta({ ...meta, folderId: created.id });
   return created.id;
 }
 
@@ -296,7 +866,7 @@ async function makeDriveFilePublicReadable(fileId: string): Promise<void> {
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
     throw new Error(
-      `تم رفع الملف لكن تعذّر تفعيل رابط الاستماع العام للمستخدمين (${res.status}). ${txt ? 'تحقق من مشاركة الملف في Google Drive.' : ''}`
+      `تم رفع الملف لكن تعذّر تفعيل رابط الاستماع العام للمستخدمين (${res.status}). ${txt ? 'تحقق من إعدادات مشاركة Google Drive.' : ''}`
     );
   }
 }
@@ -347,6 +917,9 @@ export async function uploadRecitationAudioToDrive(params: {
   signal?: AbortSignal;
 }): Promise<GoogleDriveUploadResult> {
   const { file, surahNumber, onProgress, signal } = params;
+  if (signal?.aborted) {
+    throw new Error('تم إلغاء رفع الملف.');
+  }
   if (!file || file.size <= 0) {
     throw new Error('الملف الصوتي فارغ أو غير صالح.');
   }
@@ -360,6 +933,10 @@ export async function uploadRecitationAudioToDrive(params: {
   const cleanName = sanitizeDriveAudioFilename(surahNumber, rawName);
   const mimeType = inferDriveMimeType(file, rawName);
   const folderId = await ensureRecitationsFolder();
+
+  if (signal?.aborted) {
+    throw new Error('تم إلغاء رفع الملف.');
+  }
 
   onProgress?.({ percent: 1, uploadedBytes: 0, totalBytes: file.size });
 
@@ -396,8 +973,14 @@ export async function uploadRecitationAudioToDrive(params: {
       xhr.open('PUT', uploadUrl, true);
       xhr.setRequestHeader('Content-Type', mimeType);
 
+      const onAbort = () => xhr.abort();
+      const cleanup = () => {
+        if (signal) {
+          signal.removeEventListener('abort', onAbort);
+        }
+      };
+
       if (signal) {
-        const onAbort = () => xhr.abort();
         if (signal.aborted) {
           reject(new Error('تم إلغاء رفع الملف.'));
           return;
@@ -417,14 +1000,17 @@ export async function uploadRecitationAudioToDrive(params: {
       };
 
       xhr.onerror = () => {
+        cleanup();
         reject(new Error('تعذّر الاتصال بـ Google Drive أثناء رفع الملف. تحقق من الإنترنت ثم حاول مجددًا.'));
       };
       xhr.onabort = () => {
+        cleanup();
         reject(new Error('تم إلغاء رفع الملف إلى Google Drive.'));
       };
       xhr.onload = () => {
+        cleanup();
         if (xhr.status === 401) {
-          clearInMemoryDriveSession();
+          clearInMemoryDriveSession({ forgetAccount: false });
           reject(createAuthExpiredError());
           return;
         }
@@ -456,7 +1042,8 @@ export async function uploadRecitationAudioToDrive(params: {
   try {
     await makeDriveFilePublicReadable(fileId);
   } catch (permErr) {
-    // Clean up non-public partial upload only if permission call returned non-auth error? Keep safer error message
+    // Clean up non-public partial upload so listeners/Drive don't accumulate broken private files
+    await deleteGoogleDriveFile(fileId).catch(() => {});
     throw permErr;
   }
 

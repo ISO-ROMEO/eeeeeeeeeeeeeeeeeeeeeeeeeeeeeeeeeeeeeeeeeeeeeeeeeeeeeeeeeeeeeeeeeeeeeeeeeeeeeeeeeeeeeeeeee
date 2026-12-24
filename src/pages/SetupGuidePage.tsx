@@ -45,16 +45,28 @@ const FB_BASE = `https://console.firebase.google.com/project/${firebaseConfig.pr
 const FB_PROVIDERS_URL = `${FB_BASE}/authentication/providers`;
 const FB_AUTH_SETTINGS_URL = `${FB_BASE}/authentication/settings`;
 const FB_EMAILS_URL = `${FB_BASE}/authentication/emails`;
-const FB_GENERAL_URL = `${FB_BASE}/settings/general`;
+const FB_GENERAL_URL = `${FB_BASE}/settings/general/ios:${PACKAGE_ID}`;
 const FB_FIRESTORE_RULES_URL = `${FB_BASE}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/security/rules`;
 const FB_STORAGE_RULES_URL = `${FB_BASE}/storage/rules`;
 
-const AUTHORIZED_DOMAINS = [
-  firebaseConfig.authDomain,
-  'iso-romeo.github.io',
-  'ais-dev-qqhrtddg2nnecuty3cu764-122669853714.europe-west2.run.app',
-  'ais-pre-qqhrtddg2nnecuty3cu764-122669853714.europe-west2.run.app',
-];
+const CURRENT_HOST =
+  typeof window !== 'undefined' && window.location?.hostname
+    ? window.location.hostname.toLowerCase()
+    : '';
+
+const AUTHORIZED_DOMAINS = Array.from(
+  new Set(
+    [
+      firebaseConfig.authDomain,
+      'iso-romeo.github.io',
+      CURRENT_HOST && CURRENT_HOST !== 'localhost' && CURRENT_HOST !== '127.0.0.1'
+        ? CURRENT_HOST
+        : '',
+      'ais-dev-jk6y3a57rmixl6uznapvdy-765377571859.europe-west1.run.app',
+      'ais-pre-jk6y3a57rmixl6uznapvdy-765377571859.europe-west1.run.app',
+    ].filter(Boolean)
+  )
+);
 
 const GIT_PUSH_PRIVATE_CMD = `git remote set-url origin ${PRIVATE_REPO_URL}.git
 git add .

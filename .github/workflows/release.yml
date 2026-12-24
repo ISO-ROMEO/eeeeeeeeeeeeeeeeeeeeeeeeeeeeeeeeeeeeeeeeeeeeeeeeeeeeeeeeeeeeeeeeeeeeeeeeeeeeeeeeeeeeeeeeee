@@ -24,10 +24,11 @@ jobs:
           node-version: '24'
       - run: |
           npm install --legacy-peer-deps
-          npm run verify:quran && npm test && npm run build
+          npm run verify:quran && npm run lint && npm test && npm run build
 
   android:
     name: Android Installer (APK)
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -138,7 +139,8 @@ jobs:
           fi
           SHA_INFO=""
           if [ -f android/app/release.keystore ] && [ -n "$KEYSTORE_PASS" ]; then
-            SHA_INFO="$(keytool -list -v -keystore android/app/release.keystore -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
+            CLEAN_KS_PASS="$(printf '%s' "$KEYSTORE_PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            SHA_INFO="$(keytool -list -v -keystore android/app/release.keystore -storepass "$CLEAN_KS_PASS" 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
           elif [ -f "$HOME/.android/debug.keystore" ]; then
             SHA_INFO="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
           fi
@@ -148,15 +150,17 @@ jobs:
               echo "$SHA_INFO" | sed 's/^[[:space:]]*/- /'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+          node scripts/build-update-pack.mjs --out release-files || true
           ls -lh release-files/
       - uses: actions/upload-artifact@v4
         with:
           name: release-android
-          path: release-files/FareedHusseinQuran.apk
+          path: release-files/*
           if-no-files-found: error
 
   ios:
     name: iOS Installer (IPA)
+    needs: verify
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -227,6 +231,7 @@ jobs:
 
   desktop:
     name: Desktop Installer (${{ matrix.label }})
+    needs: verify
     strategy:
       fail-fast: false
       matrix:
@@ -334,11 +339,11 @@ jobs:
         with:
           path: all-release-files
           merge-multiple: true
-      - name: Enforce installer-only artifacts (.apk, .ipa, .exe, .dmg, .AppImage)
+      - name: Collect installers and OTA update manifest
         run: |
           mkdir -p installers-only
-          find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" \) -exec cp {} installers-only/ \;
-          echo "=== Verified native installer packages ==="
+          find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" -o -name "update-manifest.json" -o -name "FareedHusseinQuran-delta-web.zip" \) -exec cp {} installers-only/ \;
+          echo "=== Verified release packages ==="
           ls -lh installers-only/
           if [ -z "$(ls -A installers-only)" ]; then
             echo "::error::No native installer files found!"
@@ -420,12 +425,12 @@ jobs:
               const uploadBase = release.upload_url.replace(/\{.*$/, "");
               const existing = Array.isArray(release.assets) ? release.assets : [];
               const dir = "installers-only";
-              const allowed = /\.(apk|ipa|exe|dmg|appimage)$/i;
-              // Remove any legacy non-installer assets (e.g. .zip, .html, .json)
+              const allowed = /\.(apk|ipa|exe|dmg|appimage)$|^update-manifest\.json$|^FareedHusseinQuran-delta-web\.zip$/i;
+              // Remove any legacy non-release assets (keeping installers + OTA update pack)
               for (const old of existing) {
                 if (!allowed.test(old.name || "")) {
                   await fetch(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers });
-                  console.log(`Removed legacy non-installer asset: ${old.name}`);
+                  console.log(`Removed legacy non-release asset: ${old.name}`);
                 }
               }
               for (const file of fs.readdirSync(dir)) {

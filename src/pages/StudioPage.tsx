@@ -35,6 +35,7 @@ import {
   disconnectGoogleDrive,
   isGoogleDriveAudio,
   listGoogleDriveRecitationFiles,
+  runInitialSilentDriveRestoreOnce,
   subscribeGoogleDriveConnection,
   type GoogleDriveConnectionState,
   type GoogleDriveFileItem,
@@ -83,10 +84,13 @@ export const StudioPage: React.FC = () => {
   const [tab, setTab] = useState<StudioTab>('catalog');
   const [coverageFilter, setCoverageFilter] = useState<CoverageFilter>('all');
 
-  // Google Drive connection & live file list state (token lives in memory only)
+  // Google Drive connection & live file list state (access token lives strictly in memory; only non-secret email metadata persists)
   const [driveState, setDriveState] = useState<GoogleDriveConnectionState>({
     connected: false,
     email: null,
+    rememberedEmail: null,
+    needsReconnect: false,
+    expiresAt: null,
   });
   const [connectingDrive, setConnectingDrive] = useState(false);
   const [driveError, setDriveError] = useState<string | null>(null);
@@ -174,12 +178,14 @@ export const StudioPage: React.FC = () => {
   }, [reciterProfile]);
 
   useEffect(() => {
-    return subscribeGoogleDriveConnection((state) => {
+    const unsubscribe = subscribeGoogleDriveConnection((state) => {
       setDriveState(state);
       if (state.connected) {
         setDriveError(null);
       }
     });
+    void runInitialSilentDriveRestoreOnce();
+    return unsubscribe;
   }, []);
 
   const recitationBySurah = useMemo(() => {
@@ -305,11 +311,11 @@ export const StudioPage: React.FC = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleConnectDrive = async () => {
+  const handleConnectDrive = async (switchAccount = false) => {
     setConnectingDrive(true);
     setDriveError(null);
     try {
-      const next = await connectGoogleDrive();
+      const next = await connectGoogleDrive({ switchAccount });
       setDriveState(next);
       setStorageTarget('gdrive');
       showToast('تم ربط حسابك في Google Drive بنجاح.', 'success');
@@ -602,11 +608,11 @@ export const StudioPage: React.FC = () => {
         /^https?:\/\/.+/i.test(directAudioUrl.trim()))
   );
 
-  const renderGoogleSignInButton = (label: string) => (
+  const renderGoogleSignInButton = (label: string, switchAccount = false) => (
     <button
       type="button"
       disabled={connectingDrive}
-      onClick={handleConnectDrive}
+      onClick={() => void handleConnectDrive(switchAccount)}
       className="gsi-material-button inline-flex items-center justify-center gap-2.5 px-4 min-h-[42px] rounded-sm border border-[var(--line-strong)] bg-white text-[#1f1f1f] text-sm font-medium cursor-pointer hover:bg-[#f7f8f8] transition-colors disabled:opacity-60"
     >
       {connectingDrive ? (
@@ -634,12 +640,18 @@ export const StudioPage: React.FC = () => {
           )}
           <div className="min-w-0">
             <div className="text-sm font-bold text-[var(--ink)]">
-              {driveState.connected ? 'حساب Google Drive متصل' : 'ربط Google Drive لتخزين التلاوات'}
+              {driveState.connected
+                ? 'حساب Google Drive متصل'
+                : driveState.needsReconnect
+                  ? 'حساب Google Drive محفوظ (يلزم تجديد الجلسة)'
+                  : 'ربط Google Drive لتخزين التلاوات'}
             </div>
-            <div className="text-xs text-[var(--ink-2)] mt-0.5">
+            <div className="text-xs text-[var(--ink-2)] mt-0.5 leading-relaxed">
               {driveState.connected
                 ? `متصل بالحساب: ${driveState.email || 'Google Account'} · رفع واستبدال وحذف مباشر على مساحتك المجانية.`
-                : 'اربط حسابك في Google Drive لرفع واستبدال وحذف ملفات التلاوات الصوتية مباشرة على مساحتك المجانية (١٥ جيجابايت).'}
+                : driveState.needsReconnect
+                  ? `الحساب المرتبط: ${driveState.rememberedEmail} · لحماية الأمان يُحفظ الحساب دون تخزين مفتاح الدخول بعد تحديث الصفحة. اضغط «تجديد الربط» لإكمال الاتصال فورًا.`
+                  : 'اربط أي حساب Google Drive (حتى لو كان مختلفًا عن بريد التطبيق) لرفع واستبدال وحذف التلاوات مباشرة دون مغادرة التطبيق.'}
             </div>
           </div>
         </div>
@@ -654,12 +666,33 @@ export const StudioPage: React.FC = () => {
               >
                 ملفات Drive
               </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void handleConnectDrive(true)}
+              >
+                تبديل الحساب
+              </Button>
               <Button variant="ghost" size="sm" onClick={handleDisconnectDrive}>
                 فصل
               </Button>
             </>
+          ) : driveState.needsReconnect ? (
+            <>
+              {renderGoogleSignInButton('تجديد الربط', false)}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleConnectDrive(true)}
+              >
+                تبديل الحساب
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleDisconnectDrive}>
+                إزالة
+              </Button>
+            </>
           ) : (
-            renderGoogleSignInButton('تسجيل الدخول وربط Google Drive')
+            renderGoogleSignInButton('ربط Google Drive', true)
           )}
         </div>
       </div>
@@ -667,7 +700,7 @@ export const StudioPage: React.FC = () => {
       {driveError && (
         <div className="text-xs text-[var(--danger)] font-semibold flex items-start gap-1.5">
           <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          <span>{driveError}</span>
+          <span className="leading-relaxed">{driveError}</span>
         </div>
       )}
     </Surface>

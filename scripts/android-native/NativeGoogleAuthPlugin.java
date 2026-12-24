@@ -1,5 +1,7 @@
 package com.isoromeo.faridhussain.reader;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -14,6 +16,9 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.gms.auth.GoogleAuthException;
+import com.google.android.gms.auth.GoogleAuthUtil;
+import com.google.android.gms.auth.UserRecoverableAuthException;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
@@ -25,13 +30,22 @@ import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.tasks.Task;
 
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 /**
- * Native Google Play Services account picker plugin for Capacitor Android.
- * Always opens the system "Choose an account" dialog (including "Add another account")
- * and returns a Firebase-compatible Google ID token for signInWithCredential().
+ * Native Google Play Services account picker & Google Drive OAuth token plugin for Capacitor Android.
+ * Opens the system account chooser / consent dialog directly inside the app (zero browser redirect)
+ * and returns either a Firebase ID token or a scoped Drive OAuth access token.
  */
 @CapacitorPlugin(name = "NativeGoogleAuth")
 public class NativeGoogleAuthPlugin extends Plugin {
+
+    private static final String DEFAULT_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private String pendingDriveEmail = null;
+    private String pendingDriveScope = DEFAULT_DRIVE_SCOPE;
 
     private String resolveWebClientId(PluginCall call, Activity activity) {
         String passed = call != null ? call.getString("webClientId", "") : "";
@@ -106,6 +120,132 @@ public class NativeGoogleAuthPlugin extends Plugin {
                 startActivityForResult(call, signInIntent, "handleGoogleSignInResult");
             });
         }
+    }
+
+    /**
+     * Obtains a scoped Google Drive OAuth2 access token natively via Play Services.
+     * Runs entirely inside Android without redirecting to an external browser.
+     */
+    @PluginMethod
+    public void requestDriveAccessToken(PluginCall call) {
+        Activity activity = getActivity();
+        Context context = getContext();
+        if (activity == null || context == null) {
+            call.reject("Android activity is not available.", "SIGN_IN_FAILED");
+            return;
+        }
+
+        int playStatus = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context);
+        if (playStatus != ConnectionResult.SUCCESS) {
+            call.reject(
+                "Google Play Services is unavailable or outdated on this device (status " + playStatus + ").",
+                "PLAY_SERVICES_UNAVAILABLE"
+            );
+            return;
+        }
+
+        String rawScope = call.getString("scope", DEFAULT_DRIVE_SCOPE);
+        String scope = !TextUtils.isEmpty(rawScope) ? rawScope.trim() : DEFAULT_DRIVE_SCOPE;
+        String email = call.getString("email", "");
+        boolean interactive = call.getBoolean("interactive", true);
+
+        pendingDriveScope = scope;
+
+        if (!TextUtils.isEmpty(email)) {
+            pendingDriveEmail = email.trim();
+            fetchDriveTokenOnBackground(call, pendingDriveEmail, scope, interactive);
+            return;
+        }
+
+        if (!interactive) {
+            call.reject("No remembered Drive account for silent restore.", "CANCELLED");
+            return;
+        }
+
+        pendingDriveEmail = null;
+        Intent chooseIntent = AccountManager.newChooseAccountIntent(
+            null,
+            null,
+            new String[]{"com.google"},
+            false,
+            null,
+            null,
+            null,
+            null
+        );
+        activity.runOnUiThread(() ->
+            startActivityForResult(call, chooseIntent, "handleDriveAccountChosen")
+        );
+    }
+
+    @ActivityCallback
+    private void handleDriveAccountChosen(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result == null || result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            call.reject("Google Drive account selection cancelled.", "CANCELLED");
+            return;
+        }
+        String accountName = result.getData().getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+        if (TextUtils.isEmpty(accountName)) {
+            call.reject("No Google account returned.", "SIGN_IN_FAILED");
+            return;
+        }
+        pendingDriveEmail = accountName.trim();
+        fetchDriveTokenOnBackground(call, pendingDriveEmail, pendingDriveScope, true);
+    }
+
+    @ActivityCallback
+    private void handleDriveConsentResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result == null || result.getResultCode() != Activity.RESULT_OK) {
+            call.reject("Google Drive permission cancelled.", "CANCELLED");
+            return;
+        }
+        if (TextUtils.isEmpty(pendingDriveEmail)) {
+            call.reject("Drive account context was lost.", "SIGN_IN_FAILED");
+            return;
+        }
+        fetchDriveTokenOnBackground(call, pendingDriveEmail, pendingDriveScope, false);
+    }
+
+    private void fetchDriveTokenOnBackground(PluginCall call, String email, String scope, boolean interactive) {
+        Context context = getContext();
+        Activity activity = getActivity();
+        if (context == null || activity == null) {
+            call.reject("Android context unavailable.", "SIGN_IN_FAILED");
+            return;
+        }
+        final String oauthScope = scope.startsWith("oauth2:") ? scope : "oauth2:" + scope;
+        executor.execute(() -> {
+            try {
+                Account account = new Account(email, "com.google");
+                String token = GoogleAuthUtil.getToken(context, account, oauthScope);
+                if (TextUtils.isEmpty(token)) {
+                    call.reject("Google returned an empty Drive token.", "SIGN_IN_FAILED");
+                    return;
+                }
+                JSObject ret = new JSObject();
+                ret.put("accessToken", token);
+                ret.put("email", email);
+                ret.put("expiresInSec", 3300);
+                call.resolve(ret);
+            } catch (UserRecoverableAuthException e) {
+                if (interactive && e.getIntent() != null) {
+                    Intent consentIntent = e.getIntent();
+                    activity.runOnUiThread(() ->
+                        startActivityForResult(call, consentIntent, "handleDriveConsentResult")
+                    );
+                } else {
+                    call.reject("Google Drive authorization required.", "CANCELLED");
+                }
+            } catch (IOException e) {
+                call.reject("Network error obtaining Google Drive token.", "NETWORK_ERROR");
+            } catch (GoogleAuthException e) {
+                call.reject("Google Drive auth failed: " + e.getMessage(), "DEVELOPER_ERROR");
+            } catch (Exception e) {
+                call.reject("Unexpected Drive auth error: " + e.getMessage(), "SIGN_IN_FAILED");
+            }
+        });
     }
 
     @ActivityCallback

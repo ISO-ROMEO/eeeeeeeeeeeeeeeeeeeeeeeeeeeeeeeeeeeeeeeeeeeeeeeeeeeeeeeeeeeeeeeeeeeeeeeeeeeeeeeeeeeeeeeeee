@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export const PUBLIC_RELEASES_BASE_URL =
-  'https://github.com/iso84268e-ship-it/fareed-hussein-downloads/releases/latest/download';
+  'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/latest/download';
 
 export interface UpdateManifest {
   schemaVersion: number;

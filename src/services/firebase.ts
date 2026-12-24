@@ -697,10 +697,20 @@ interface NativeGoogleAuthBridge {
     displayName?: string;
     photoUrl?: string;
   }>;
+  requestDriveAccessToken?: (options?: {
+    webClientId?: string;
+    scope?: string;
+    email?: string;
+    interactive?: boolean;
+  }) => Promise<{
+    accessToken?: string;
+    email?: string;
+    expiresInSec?: number;
+  }>;
   signOut(options?: { webClientId?: string }): Promise<void>;
 }
 
-const NativeGoogleAuth = registerPlugin<NativeGoogleAuthBridge>('NativeGoogleAuth');
+export const NativeGoogleAuth = registerPlugin<NativeGoogleAuthBridge>('NativeGoogleAuth');
 
 interface NativeGoogleAuthPlugin {
   initialize?: (opts?: Record<string, unknown>) => Promise<void>;
