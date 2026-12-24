@@ -91,11 +91,14 @@ export function patchBuildGradle(gradleContent, options) {
   if (enableReleaseSigning) {
     const releaseConfigBody = `        release {
             def ksFile = file("${storeFilePath}")
-            if (ksFile.exists() && System.getenv("KEYSTORE_PASS")) {
+            def ksPass = (System.getenv("KEYSTORE_PASS") ?: "").trim()
+            def ksAlias = (System.getenv("KEY_ALIAS") ?: "").trim()
+            def kPass = (System.getenv("KEY_PASS") ?: "").trim() ?: ksPass
+            if (ksFile.exists() && ksPass) {
                 storeFile ksFile
-                storePassword System.getenv("KEYSTORE_PASS")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASS")
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword kPass
                 enableV1Signing true
                 enableV2Signing true
                 enableV3Signing true
