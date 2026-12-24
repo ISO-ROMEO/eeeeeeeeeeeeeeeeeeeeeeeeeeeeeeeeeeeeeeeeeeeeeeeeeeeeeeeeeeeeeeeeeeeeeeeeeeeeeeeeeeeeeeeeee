@@ -4,9 +4,19 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'public/assets/aistudio/**'
+      - '.github/ISSUE_TEMPLATE/**'
+
+concurrency:
+  group: desktop-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-tauri:
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -72,9 +82,20 @@ jobs:
         run: |
           if [ "${{ matrix.platform }}" = "macos-latest" ]; then
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
-              echo "::warning::Retrying macOS Tauri build once (handles transient hdiutil Resource busy errors)..."
+              echo "::warning::Retrying macOS Tauri DMG build once (handles transient hdiutil Resource busy errors)..."
               sleep 8
-              npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
+              npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
+                echo "::warning::Tauri bundle_dmg.sh failed; falling back to building .app + direct hdiutil DMG..."
+                npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles app
+                BUNDLE_DIR="src-tauri/target/${{ matrix.tauri_target }}/release/bundle"
+                APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
+                if [ -z "$APP_SRC" ]; then
+                  echo "::error::No .app bundle found under $BUNDLE_DIR/macos"
+                  exit 1
+                fi
+                mkdir -p "$BUNDLE_DIR/dmg"
+                hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+              }
             }
           else
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}

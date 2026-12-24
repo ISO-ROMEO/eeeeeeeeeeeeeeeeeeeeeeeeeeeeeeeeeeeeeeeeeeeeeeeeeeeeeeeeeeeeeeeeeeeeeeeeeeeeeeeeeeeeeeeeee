@@ -7,8 +7,17 @@ on:
         description: 'Release tag (e.g. v1.0.2)'
         required: false
         default: 'v1.0.2'
+      skip_apple:
+        description: 'Skip macOS & iOS if GitHub macOS runners are congested'
+        type: boolean
+        required: false
+        default: false
   push:
     tags: ['v*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -29,6 +38,7 @@ jobs:
   android:
     name: Android Installer (APK)
     needs: verify
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -161,6 +171,8 @@ jobs:
   ios:
     name: iOS Installer (IPA)
     needs: verify
+    if: ${{ !inputs.skip_apple }}
+    timeout-minutes: 45
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -232,25 +244,11 @@ jobs:
   desktop:
     name: Desktop Installer (${{ matrix.label }})
     needs: verify
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: windows-latest
-            rust_targets: x86_64-pc-windows-msvc
-            tauri_target: x86_64-pc-windows-msvc
-            bundles: nsis
-            label: windows
-          - platform: macos-latest
-            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
-            tauri_target: universal-apple-darwin
-            bundles: dmg
-            label: macos
-          - platform: ubuntu-latest
-            rust_targets: x86_64-unknown-linux-gnu
-            tauri_target: x86_64-unknown-linux-gnu
-            bundles: appimage
-            label: linux
+        include: ${{ fromJSON(inputs.skip_apple && '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","label":"windows"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","label":"linux"}]' || '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","label":"windows"},{"platform":"macos-latest","rust_targets":"aarch64-apple-darwin,x86_64-apple-darwin","tauri_target":"universal-apple-darwin","bundles":"dmg","label":"macos"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","label":"linux"}]') }}
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Enable Windows long paths before checkout
@@ -297,9 +295,19 @@ jobs:
           fi
           if [ "${{ matrix.platform }}" = "macos-latest" ]; then
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
-              echo "::warning::Retrying macOS Tauri build once (handles transient hdiutil Resource busy errors)..."
+              echo "::warning::Retrying macOS Tauri DMG build once (handles transient hdiutil Resource busy errors)..."
               sleep 8
-              npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
+              npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
+                echo "::warning::Tauri bundle_dmg.sh failed; falling back to building .app + direct hdiutil DMG..."
+                npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles app
+                APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
+                if [ -z "$APP_SRC" ]; then
+                  echo "::error::No .app bundle found under $BUNDLE_DIR/macos"
+                  exit 1
+                fi
+                mkdir -p "$BUNDLE_DIR/dmg"
+                hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+              }
             }
           else
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
@@ -329,6 +337,7 @@ jobs:
   publish-release:
     name: Publish Installers Only & 3D Download Page
     needs: [verify, android, ios, desktop]
+    if: ${{ always() && needs.verify.result == 'success' && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.desktop.result == 'success' || needs.desktop.result == 'failure') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -345,6 +354,15 @@ jobs:
           find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" -o -name "update-manifest.json" -o -name "FareedHusseinQuran-delta-web.zip" \) -exec cp {} installers-only/ \;
           echo "=== Verified release packages ==="
           ls -lh installers-only/
+          {
+            echo "### Published Release Status"
+            echo "- Android job: \`${{ needs.android.result }}\`"
+            echo "- iOS job: \`${{ needs.ios.result }}\`"
+            echo "- Desktop matrix job: \`${{ needs.desktop.result }}\`"
+            echo ""
+            echo "#### Included Files"
+            ls -1 installers-only/ | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
           if [ -z "$(ls -A installers-only)" ]; then
             echo "::error::No native installer files found!"
             exit 1
