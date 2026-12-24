@@ -1,4 +1,4 @@
-package com.islamramadan.fareedhussein;
+package com.isoromeo.faridhussain.reader;
 
 import android.Manifest;
 import android.annotation.SuppressLint;

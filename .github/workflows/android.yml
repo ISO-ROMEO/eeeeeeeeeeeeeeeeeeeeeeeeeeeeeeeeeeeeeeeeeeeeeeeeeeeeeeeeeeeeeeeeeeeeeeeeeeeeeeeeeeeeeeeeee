@@ -90,10 +90,10 @@ jobs:
               }
               const clients = Array.isArray(parsed.client) ? parsed.client : [];
               const hasApp = clients.some(
-                (c) => c?.client_info?.android_client_info?.package_name === "com.islamramadan.fareedhussein"
+                (c) => c?.client_info?.android_client_info?.package_name === "com.isoromeo.faridhussain.reader"
               );
               if (!hasApp) {
-                console.error("::error::google-services.json does not contain package_name com.islamramadan.fareedhussein.");
+                console.error("::error::google-services.json does not contain package_name com.isoromeo.faridhussain.reader.");
                 process.exit(1);
               }
               const hasAndroidOAuth = clients.some(
@@ -105,6 +105,9 @@ jobs:
               fs.writeFileSync("android/app/google-services.json", JSON.stringify(parsed, null, 2) + "\n", "utf8");
               console.log(`Validated android/app/google-services.json from ${mode} (bytes=${Buffer.byteLength(text, "utf8")}, project=${parsed?.project_info?.project_id || "unknown"}, clients=${clients.length}, androidOAuth=${hasAndroidOAuth})`);
             '
+          elif [ -f native-config/google-services.json ]; then
+            cp native-config/google-services.json android/app/google-services.json
+            echo "Using bundled native-config/google-services.json (no GitHub secret required)."
           fi
           if [ -n "$KEYSTORE_BASE64" ]; then
             node -e '
@@ -163,7 +166,7 @@ jobs:
               echo "- **In-place updates:** WARNING — Debug keystore used. If an older APK signed with a different key is already installed, uninstall it once before installing, or configure ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD secrets."
             fi
             if [ -n "$SHA_INFO" ]; then
-              echo "- **Firebase Console SHA Fingerprints (for Google Sign-In on \`com.islamramadan.fareedhussein\`):**"
+              echo "- **Firebase Console SHA Fingerprints (for Google Sign-In on \`com.isoromeo.faridhussain.reader\`):**"
               echo "$SHA_INFO" | sed 's/^[[:space:]]*/  - /'
             fi
             echo "- **APK Download:** Contains only \`FareedHusseinQuran.apk\`"

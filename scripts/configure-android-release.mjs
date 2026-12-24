@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const APP_ID = 'com.islamramadan.fareedhussein';
+export const APP_ID = 'com.isoromeo.faridhussain.reader';
 
 /**
  * Pure patcher for Capacitor's generated `android/app/build.gradle`.
  * Ensures:
- *  - `applicationId` stays locked forever to `com.islamramadan.fareedhussein`
+ *  - `applicationId` stays locked forever to `com.isoromeo.faridhussain.reader`
  *  - `versionCode` strictly increases on every CI build (enabling in-place updates)
  *  - `versionName` tracks `package.json` version
  *  - Universal ABI support (32-bit armeabi-v7a, 64-bit arm64-v8a, x86, x86_64)
@@ -404,7 +404,7 @@ function main() {
   }
 
   // Copy native Java alarm/foreground service/plugin classes & updated MainActivity.java
-  const javaDstDir = path.join(root, 'android/app/src/main/java/com/islamramadan/fareedhussein');
+  const javaDstDir = path.join(root, 'android/app/src/main/java/com/isoromeo/faridhussain/reader');
   const javaCount = copyDirectoryFiles(path.join(root, 'scripts/android-native'), javaDstDir, '.java');
   fs.mkdirSync(javaDstDir, { recursive: true });
   fs.writeFileSync(path.join(javaDstDir, 'MainActivity.java'), buildMainActivityJava(), 'utf8');

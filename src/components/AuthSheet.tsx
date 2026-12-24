@@ -45,7 +45,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
       const code = (err as { code?: string })?.code;
       if (code === 'auth/google-sha1-mismatch') {
         setErrorMsg(
-          'لتشغيل نافذة اختيار حسابات Google في نسخة APK: أضف بصمة SHA-1 و SHA-256 (المطبوعة في ملخص بناء Android على GitHub) داخل Firebase Console لتطبيق com.islamramadan.fareedhussein ثم أعد التحديث.'
+          'لتشغيل نافذة اختيار حسابات Google في نسخة APK: أضف بصمة SHA-1 و SHA-256 (المطبوعة في ملخص بناء Android على GitHub) داخل Firebase Console لتطبيق com.isoromeo.faridhussain.reader ثم أعد التحديث.'
         );
       } else if (code === 'auth/play-services-unavailable') {
         setErrorMsg(
@@ -56,7 +56,9 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
           'هذه النسخة من التطبيق قديمة ولا تحتوي على نافذة حسابات Google الأصلية. حدّث التطبيق إلى آخر إصدار APK أو ادخل بالبريد الإلكتروني وكلمة المرور.'
         );
       } else if (code === 'auth/network-request-failed') {
-        setErrorMsg('تعذر الاتصال بخدمة تسجيل الدخول، يرجى التحقق من اتصال الإنترنت.');
+        setErrorMsg(
+          'تعذر الاتصال بنافذة Google (قد يكون بسبب ضعف الشبكة أو مانع الإعلانات أو قيود المتصفح الداخلي). افتح التطبيق في متصفح مباشر أو ادخل فورًا بالبريد الإلكتروني وكلمة المرور أدناه.'
+        );
       } else if (
         code === 'auth/popup-closed-by-user' ||
         code === 'auth/cancelled-popup-request'

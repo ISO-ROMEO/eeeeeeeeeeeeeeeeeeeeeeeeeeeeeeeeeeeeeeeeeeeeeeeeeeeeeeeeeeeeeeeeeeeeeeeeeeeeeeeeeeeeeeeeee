@@ -1,4 +1,4 @@
-package com.islamramadan.fareedhussein;
+package com.isoromeo.faridhussain.reader;
 
 import android.content.Context;
 import android.content.SharedPreferences;

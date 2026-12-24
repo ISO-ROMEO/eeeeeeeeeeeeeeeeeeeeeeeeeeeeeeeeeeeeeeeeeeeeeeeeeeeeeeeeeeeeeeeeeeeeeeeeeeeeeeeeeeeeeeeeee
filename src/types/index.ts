@@ -248,6 +248,10 @@ export interface AppMakerConfig {
   makerHoldDurationMs?: number;
   makerSlideDurationMs?: number;
   reciterDurationMs?: number;
+  shareEnabled?: boolean;
+  shareButtonLabel?: string;
+  shareUrl?: string;
+  shareMessage?: string;
   channels: MakerChannel[];
   updatedAt: number;
 }

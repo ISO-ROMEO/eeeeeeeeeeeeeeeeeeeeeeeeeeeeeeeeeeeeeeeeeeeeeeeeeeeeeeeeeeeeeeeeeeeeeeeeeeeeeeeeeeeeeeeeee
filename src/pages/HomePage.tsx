@@ -12,6 +12,7 @@ import {
   Navigation,
   Pause,
   Play,
+  Share2,
   Sparkles,
 } from 'lucide-react';
 import type { Recitation } from '../types';
@@ -19,6 +20,7 @@ import { getSurahMeta, SURAHS_META } from '../data/quranData';
 import { getResolvedPrayerTimesFromPrefs } from '../services/prayerTimes';
 import { PRAYER_PREFS_UPDATED_EVENT } from '../services/permissions';
 import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
+import { getEffectiveShareConfig, shareAppDownloadLink } from '../utils/shareApp';
 import {
   Button,
   ListGroup,
@@ -26,7 +28,7 @@ import {
   Surface,
 } from '../design/ui';
 import { ReciterPortrait } from '../components/ReciterPortrait';
-import { usePlayerStore, useUserDataStore } from '../stores';
+import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
 
 interface HomePageProps {
   onSelectSurah: (surahNumber: number, autoPlay?: boolean, targetRoute?: 'now' | 'read') => void;
@@ -49,8 +51,11 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const recitations = usePlayerStore((s) => s.recitations);
   const reciterProfile = usePlayerStore((s) => s.reciterProfile);
+  const makerConfig = usePlayerStore((s) => s.makerConfig);
   const selectedSurahNumber = usePlayerStore((s) => s.selectedSurahNumber);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const showToast = useUiStore((s) => s.showToast);
+  const shareCfg = useMemo(() => getEffectiveShareConfig(makerConfig), [makerConfig]);
 
   const settings = useUserDataStore((s) => s.settings);
   const history = useUserDataStore((s) => s.history);
@@ -151,23 +156,46 @@ export const HomePage: React.FC<HomePageProps> = ({
           </h1>
         </div>
 
-        <Link
-          to="/prayer/qibla"
-          aria-label="اتجاه القبلة ومواقيت الصلاة"
-          className="qibla-header-btn shrink-0 min-h-[48px] px-3 py-1.5 rounded-2xl inline-flex items-center gap-2.5 text-start cursor-pointer"
-        >
-          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] flex items-center justify-center shrink-0">
-            <Navigation className="w-4 h-4 -rotate-45" strokeWidth={2.2} />
-          </span>
-          <span className="flex flex-col leading-tight min-w-0">
-            <span className="text-xs font-bold text-[var(--ink)] whitespace-nowrap">
-              اتجاه القبلة
+        <div className="flex items-center gap-2 shrink-0">
+          {shareCfg.enabled && (
+            <button
+              type="button"
+              aria-label={shareCfg.label}
+              title={shareCfg.label}
+              onClick={async () => {
+                const outcome = await shareAppDownloadLink(makerConfig);
+                if (outcome === 'copied') {
+                  showToast('تم نسخ رابط تحميل التطبيق للمشاركة', 'success');
+                } else if (outcome === 'shared') {
+                  showToast('تم فتح نافذة المشاركة', 'success');
+                } else if (outcome === 'failed') {
+                  showToast('تعذرت مشاركة الرابط الآن', 'warning');
+                }
+              }}
+              className="btn-3d-gold shrink-0 w-12 h-12 rounded-2xl inline-flex items-center justify-center cursor-pointer"
+            >
+              <Share2 className="w-5 h-5 text-[#1A1305]" strokeWidth={2.2} />
+            </button>
+          )}
+
+          <Link
+            to="/prayer/qibla"
+            aria-label="اتجاه القبلة ومواقيت الصلاة"
+            className="qibla-header-btn shrink-0 min-h-[48px] px-3 py-1.5 rounded-2xl inline-flex items-center gap-2.5 text-start cursor-pointer"
+          >
+            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] flex items-center justify-center shrink-0">
+              <Navigation className="w-4 h-4 -rotate-45" strokeWidth={2.2} />
             </span>
-            <span className="text-[10px] font-medium text-[var(--gold)] whitespace-nowrap">
-              البوصلة الحية
+            <span className="flex flex-col leading-tight min-w-0">
+              <span className="text-xs font-bold text-[var(--ink)] whitespace-nowrap">
+                اتجاه القبلة
+              </span>
+              <span className="text-[10px] font-medium text-[var(--gold)] whitespace-nowrap">
+                البوصلة الحية
+              </span>
             </span>
-          </span>
-        </Link>
+          </Link>
+        </div>
       </header>
 
       {/* Architectural Hero Showcase */}

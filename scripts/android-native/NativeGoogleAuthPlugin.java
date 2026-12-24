@@ -1,4 +1,4 @@
-package com.islamramadan.fareedhussein;
+package com.isoromeo.faridhussain.reader;
 
 import android.app.Activity;
 import android.content.Context;
@@ -152,7 +152,7 @@ public class NativeGoogleAuthPlugin extends Plugin {
                 call.reject("Google sign-in cancelled.", "CANCELLED");
             } else if (code == CommonStatusCodes.DEVELOPER_ERROR) {
                 call.reject(
-                    "Google Sign-In DEVELOPER_ERROR (10): add this APK's SHA-1 & SHA-256 fingerprint to Firebase Console for com.islamramadan.fareedhussein.",
+                    "Google Sign-In DEVELOPER_ERROR (10): add this APK's SHA-1 & SHA-256 fingerprint to Firebase Console for com.isoromeo.faridhussain.reader.",
                     "DEVELOPER_ERROR"
                 );
             } else if (code == CommonStatusCodes.NETWORK_ERROR) {

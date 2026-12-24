@@ -236,6 +236,9 @@ export async function connectGoogleDrive(): Promise<GoogleDriveConnectionState> 
     if (code === 'auth/operation-not-supported-in-this-environment') {
       throw new Error('ربط Google Drive عبر النافذة غير مدعوم في هذا المتصفح الداخلي؛ افتح الاستوديو من المتصفح الرئيسي أو استخدم الرفع المباشر المجاني.');
     }
+    if (code === 'auth/network-request-failed') {
+      throw new Error('تعذر الاتصال بنافذة مصادقة Google (تحقق من الإنترنت أو مانع الإعلانات/الـ VPN)، أو افتح الاستوديو في تبويب متصفح مباشر ثم أعد المحاولة.');
+    }
     throw err;
   }
 }

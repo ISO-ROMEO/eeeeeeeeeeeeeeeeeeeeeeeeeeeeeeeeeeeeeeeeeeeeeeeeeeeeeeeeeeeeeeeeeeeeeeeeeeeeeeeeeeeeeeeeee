@@ -12,9 +12,9 @@ const root = process.cwd();
 
 const SAMPLE_GRADLE = `
 android {
-    namespace "com.islamramadan.fareedhussein"
+    namespace "com.isoromeo.faridhussain.reader"
     defaultConfig {
-        applicationId "com.islamramadan.fareedhussein"
+        applicationId "com.isoromeo.faridhussain.reader"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -54,7 +54,7 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
       storeFilePath: 'release.keystore',
     });
 
-    expect(patched).toContain('applicationId "com.islamramadan.fareedhussein"');
+    expect(patched).toContain('applicationId "com.isoromeo.faridhussain.reader"');
     expect(patched).toContain('versionCode 1008');
     expect(patched).toContain('versionName "1.0.1"');
     expect(patched).toContain('multiDexEnabled true');

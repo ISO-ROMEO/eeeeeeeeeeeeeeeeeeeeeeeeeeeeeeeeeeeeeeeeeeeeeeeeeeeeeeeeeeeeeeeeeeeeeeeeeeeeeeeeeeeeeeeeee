@@ -100,7 +100,7 @@ describe('Adhan Fajr-only guard, silent Azkar, mistake-tolerant sync & delta upd
     };
     const manifest = {
       schemaVersion: 1,
-      appId: 'com.islamramadan.fareedhussein',
+      appId: 'com.isoromeo.faridhussain.reader',
       versionName: '1.0.2',
       versionCode: 1008,
       minNativeVersionCode: 1001,

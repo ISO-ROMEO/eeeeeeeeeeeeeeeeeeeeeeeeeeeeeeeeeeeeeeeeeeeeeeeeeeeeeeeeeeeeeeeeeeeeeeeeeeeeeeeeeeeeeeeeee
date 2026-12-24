@@ -1,4 +1,4 @@
-package com.islamramadan.fareedhussein;
+package com.isoromeo.faridhussain.reader;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -18,9 +18,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
     public static final String PREFS_NAME = "fareed_adhan_alarms_v1";
     public static final String PREFS_KEY_ALARMS = "alarms_json";
 
-    public static final String ACTION_FIRE = "com.islamramadan.fareedhussein.ACTION_FIRE_ALARM";
-    public static final String ACTION_STOP = "com.islamramadan.fareedhussein.ACTION_STOP_ALARM";
-    public static final String ACTION_SNOOZE = "com.islamramadan.fareedhussein.ACTION_SNOOZE_ALARM";
+    public static final String ACTION_FIRE = "com.isoromeo.faridhussain.reader.ACTION_FIRE_ALARM";
+    public static final String ACTION_STOP = "com.isoromeo.faridhussain.reader.ACTION_STOP_ALARM";
+    public static final String ACTION_SNOOZE = "com.isoromeo.faridhussain.reader.ACTION_SNOOZE_ALARM";
 
     @Override
     public void onReceive(Context context, Intent intent) {

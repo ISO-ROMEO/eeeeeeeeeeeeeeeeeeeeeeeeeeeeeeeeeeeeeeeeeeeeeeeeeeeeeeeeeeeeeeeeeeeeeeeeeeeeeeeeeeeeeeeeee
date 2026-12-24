@@ -10,7 +10,7 @@ interface CapacitorAppConfig {
 }
 
 const config: CapacitorAppConfig = {
-  appId: 'com.islamramadan.fareedhussein',
+  appId: 'com.isoromeo.faridhussain.reader',
   appName: 'القارئ فريد حسين',
   webDir: 'dist',
   server: {

@@ -1,4 +1,4 @@
-package com.islamramadan.fareedhussein;
+package com.isoromeo.faridhussain.reader;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -23,8 +23,8 @@ public class AdhanPlaybackService extends Service {
     public static final String CHANNEL_ID = "sakina_adhan_service_v2";
     public static final int NOTIFICATION_ID = 7701;
 
-    public static final String ACTION_PLAY = "com.islamramadan.fareedhussein.ACTION_PLAY_ADHAN";
-    public static final String ACTION_STOP = "com.islamramadan.fareedhussein.ACTION_STOP_ADHAN";
+    public static final String ACTION_PLAY = "com.isoromeo.faridhussain.reader.ACTION_PLAY_ADHAN";
+    public static final String ACTION_STOP = "com.isoromeo.faridhussain.reader.ACTION_STOP_ADHAN";
 
     public static final String EXTRA_RES_NAME = "resName";
     public static final String EXTRA_TITLE = "title";

@@ -14,6 +14,7 @@ import {
   Mic,
   Rocket,
   Settings,
+  Share2,
   Shield,
   Sparkles,
   User as UserIcon,
@@ -33,6 +34,7 @@ import {
   resendCurrentUserVerification,
 } from '../services/firebase';
 import { toArabicDigits } from '../utils/arabicNumbers';
+import { getEffectiveShareConfig, shareAppDownloadLink } from '../utils/shareApp';
 import { MakerSignature } from '../brand';
 import { PWAInstallRow } from '../components/PWAInstallButton';
 import {
@@ -181,6 +183,47 @@ export const MorePage: React.FC = () => {
             </>
           )}
         </Surface>
+
+        {(() => {
+          const shareCfg = getEffectiveShareConfig(makerConfig);
+          if (!shareCfg.enabled) return null;
+          return (
+            <button
+              type="button"
+              onClick={async () => {
+                const outcome = await shareAppDownloadLink(makerConfig);
+                if (outcome === 'copied') {
+                  showToast('تم نسخ رابط تحميل التطبيق للمشاركة', 'success');
+                } else if (outcome === 'shared') {
+                  showToast('تم فتح نافذة المشاركة', 'success');
+                } else if (outcome === 'failed') {
+                  showToast('تعذرت مشاركة الرابط الآن', 'warning');
+                }
+              }}
+              className="btn-3d-gold w-full rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 text-start cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-[#0B4A3C] text-[#F6E2A5] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
+                  <Share2 className="w-5 h-5" strokeWidth={2.2} />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold text-[#1A1305] truncate">
+                    {shareCfg.label}
+                  </div>
+                  <div
+                    dir="ltr"
+                    className="text-[11px] font-mono text-[#3E2C0A]/90 truncate text-right"
+                  >
+                    {shareCfg.url}
+                  </div>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-[#0B4A3C]/15 text-[11px] font-extrabold text-[#1A1305] shrink-0">
+                إرسال الرابط
+              </span>
+            </button>
+          );
+        })()}
 
         {showVerifyBanner && (
           <Surface

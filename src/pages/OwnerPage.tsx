@@ -15,6 +15,7 @@ import {
   Rocket,
   RotateCcw,
   Search,
+  Share2,
   ShieldAlert,
   Sliders,
   Trash2,
@@ -33,6 +34,9 @@ import type {
 } from '../types';
 import {
   BOOTSTRAP_READER_EMAIL,
+  DEFAULT_APP_SHARE_LABEL,
+  DEFAULT_APP_SHARE_MESSAGE,
+  DEFAULT_APP_SHARE_URL,
   DEFAULT_MAKER_CONFIG,
   appendAuditLog,
   cacheMakerConfig,
@@ -62,6 +66,7 @@ import {
 } from '../services/studioActions';
 import { toArabicDigits } from '../utils/arabicNumbers';
 import { syncDynamicAppIcon } from '../utils/dynamicAppIcon';
+import { getEffectiveShareConfig, shareAppDownloadLink } from '../utils/shareApp';
 import { MakerSignature } from '../brand';
 import { SplashScreen } from '../components/SplashScreen';
 import { ReciterImageEditor } from '../components/ReciterImageEditor';
@@ -328,7 +333,7 @@ export const OwnerPage: React.FC = () => {
 
   const describeRoleError = (code: string): string => {
     if (code === 'permission-denied') {
-      return 'قواعد Firestore المنشورة حاليًا على مشروعك (analog-tuner-xdrm3) لا تسمح بعد بالكتابة في roles/{uid} أو لا تتعرّف على حساب المالك بدون حقل role. انسخ القواعد المحدّثة من زر «دليل النشر وFirebase» وانشرها في Firebase Console ← Firestore Database ← Rules.';
+      return 'قواعد Firestore المنشورة حاليًا على مشروعك في Firebase لا تسمح بعد بالكتابة في roles/{uid} أو لا تتعرّف على حساب المالك بدون حقل role. انسخ القواعد المحدّثة من زر «دليل النشر وFirebase» وانشرها في Firebase Console ← Firestore Database ← Rules.';
     }
     if (code === 'unauthenticated') {
       return 'انتهت جلسة تسجيل الدخول. سجّل الخروج ثم ادخل بحساب المالك مرة أخرى.';
@@ -1046,6 +1051,119 @@ export const OwnerPage: React.FC = () => {
                   ))}
                 </ListGroup>
               )}
+
+              <Surface variant="inset" padding="md" className="space-y-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#F4D98D] to-[#B78926] text-[#1A1305] flex items-center justify-center shrink-0 shadow-[0_3px_0_#7F5C13,inset_0_1px_0_rgba(255,255,255,0.6)]">
+                      <Share2 className="w-4 h-4" strokeWidth={2.3} />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-[var(--ink)]">
+                        زر مشاركة التطبيق
+                      </div>
+                      <div className="text-[11px] text-[var(--ink-2)]">
+                        يتحكم في الزر الظاهر للجميع في الرئيسية وصفحة المزيد لإرسال رابط التنزيل
+                      </div>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={makerDraft.shareEnabled !== false}
+                    onChange={(next) =>
+                      setMakerDraft((p) => ({ ...p, shareEnabled: next }))
+                    }
+                    ariaLabel="إظهار زر مشاركة التطبيق"
+                  />
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-[var(--ink-2)]">
+                    نص زر المشاركة
+                  </span>
+                  <input
+                    value={makerDraft.shareButtonLabel ?? DEFAULT_APP_SHARE_LABEL}
+                    onChange={(e) =>
+                      setMakerDraft((p) => ({
+                        ...p,
+                        shareButtonLabel: e.target.value,
+                      }))
+                    }
+                    placeholder={DEFAULT_APP_SHARE_LABEL}
+                    className="w-full min-h-[42px] px-3 rounded-lg bg-[var(--surface)] border border-[var(--line)] text-sm font-semibold"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-[var(--ink-2)]">
+                    رابط صفحة تنزيل التطبيق
+                  </span>
+                  <input
+                    dir="ltr"
+                    type="url"
+                    value={makerDraft.shareUrl ?? DEFAULT_APP_SHARE_URL}
+                    onChange={(e) =>
+                      setMakerDraft((p) => ({ ...p, shareUrl: e.target.value }))
+                    }
+                    placeholder={DEFAULT_APP_SHARE_URL}
+                    className="w-full min-h-[42px] px-3 rounded-lg bg-[var(--surface)] border border-[var(--line)] text-xs font-mono text-left"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-[var(--ink-2)]">
+                    رسالة المشاركة المرافقة للرابط
+                  </span>
+                  <textarea
+                    rows={2}
+                    value={makerDraft.shareMessage ?? DEFAULT_APP_SHARE_MESSAGE}
+                    onChange={(e) =>
+                      setMakerDraft((p) => ({
+                        ...p,
+                        shareMessage: e.target.value,
+                      }))
+                    }
+                    placeholder={DEFAULT_APP_SHARE_MESSAGE}
+                    className="w-full px-3 py-2 rounded-lg bg-[var(--surface)] border border-[var(--line)] text-xs leading-relaxed resize-y"
+                  />
+                </label>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const cfg = getEffectiveShareConfig(makerDraft);
+                      const outcome = await shareAppDownloadLink(makerDraft);
+                      if (outcome === 'copied') {
+                        showToast(`تم نسخ رابط المشاركة (${cfg.url})`, 'success');
+                      } else if (outcome === 'shared') {
+                        showToast('تم فتح نافذة المشاركة بنجاح', 'success');
+                      } else if (outcome === 'failed') {
+                        showToast('تعذرت المشاركة، تحقق من الرابط', 'warning');
+                      }
+                    }}
+                    className="btn-3d-gold min-h-[40px] px-3.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>تجربة المشاركة الآن</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMakerDraft((p) => ({
+                        ...p,
+                        shareEnabled: true,
+                        shareButtonLabel: DEFAULT_APP_SHARE_LABEL,
+                        shareUrl: DEFAULT_APP_SHARE_URL,
+                        shareMessage: DEFAULT_APP_SHARE_MESSAGE,
+                      }))
+                    }
+                    className="btn-3d-secondary min-h-[40px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>استعادة الرابط الرسمي</span>
+                  </button>
+                </div>
+              </Surface>
 
               <Button
                 variant="primary"

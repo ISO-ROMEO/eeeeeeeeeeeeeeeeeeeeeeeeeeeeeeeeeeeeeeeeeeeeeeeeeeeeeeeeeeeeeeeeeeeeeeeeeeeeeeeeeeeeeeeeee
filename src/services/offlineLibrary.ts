@@ -57,7 +57,7 @@ export function buildShareableLibraryPack(recitations: Recitation[]): ShareableL
 
   return {
     schemaVersion: SHAREABLE_LIBRARY_SCHEMA,
-    appId: 'com.islamramadan.fareedhussein',
+    appId: 'com.isoromeo.faridhussain.reader',
     exportedAt: new Date().toISOString(),
     includesUserAccount: false,
     entries,
@@ -95,7 +95,7 @@ export function parseShareableLibraryPack(rawJson: string): ShareableLibraryPack
 
   return {
     schemaVersion: SHAREABLE_LIBRARY_SCHEMA,
-    appId: 'com.islamramadan.fareedhussein',
+    appId: 'com.isoromeo.faridhussain.reader',
     exportedAt: String(parsed.exportedAt || new Date().toISOString()),
     includesUserAccount: false,
     entries: safeEntries,

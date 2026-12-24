@@ -129,6 +129,12 @@ export const BOOTSTRAP_OWNER_EMAIL = 'iso84268e@gmail.com';
 export const BOOTSTRAP_READER_EMAIL = 'fareedhosiensinger@gmail.com';
 const MAKER_CONFIG_CACHE_KEY = 'fareed_maker_config_cache_v1';
 
+export const DEFAULT_APP_SHARE_URL =
+  'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/';
+export const DEFAULT_APP_SHARE_LABEL = 'مشاركة التطبيق';
+export const DEFAULT_APP_SHARE_MESSAGE =
+  'حمّل تطبيق القارئ فريد حسين الرسمي (أندرويد · آيفون · ويندوز · ماك · لينكس) مباشرة بدون تسجيل دخول:';
+
 export const DEFAULT_MAKER_CONFIG: AppMakerConfig = {
   makerTitle: 'بقلم إسلام رمضان',
   makerName: 'إسلام رمضان',
@@ -145,6 +151,10 @@ export const DEFAULT_MAKER_CONFIG: AppMakerConfig = {
   makerHoldDurationMs: 700,
   makerSlideDurationMs: 1350,
   reciterDurationMs: 4400,
+  shareEnabled: true,
+  shareButtonLabel: DEFAULT_APP_SHARE_LABEL,
+  shareUrl: DEFAULT_APP_SHARE_URL,
+  shareMessage: DEFAULT_APP_SHARE_MESSAGE,
   channels: [],
   updatedAt: 0,
 };
@@ -237,6 +247,20 @@ export function normalizeMakerConfig(data: Partial<AppMakerConfig>): AppMakerCon
       800,
       12000
     ),
+    shareEnabled:
+      typeof data.shareEnabled === 'boolean' ? data.shareEnabled : true,
+    shareButtonLabel:
+      typeof data.shareButtonLabel === 'string' && data.shareButtonLabel.trim()
+        ? data.shareButtonLabel.trim().slice(0, 48)
+        : DEFAULT_APP_SHARE_LABEL,
+    shareUrl:
+      typeof data.shareUrl === 'string' && data.shareUrl.trim()
+        ? data.shareUrl.trim().slice(0, 512)
+        : DEFAULT_APP_SHARE_URL,
+    shareMessage:
+      typeof data.shareMessage === 'string' && data.shareMessage.trim()
+        ? data.shareMessage.trim().slice(0, 400)
+        : DEFAULT_APP_SHARE_MESSAGE,
     channels: Array.isArray(data.channels)
       ? [...data.channels].sort((a, b) => a.order - b.order)
       : [],
@@ -696,7 +720,7 @@ function mapNativeGoogleAuthError(nativeErr: unknown): Error & { code?: string }
   }
   if (code === 'DEVELOPER_ERROR' || code === 'MISSING_ID_TOKEN' || msg.includes('developer_error')) {
     const devErr = new Error(
-      'يلزم إضافة بصمة SHA-1 و SHA-256 الخاصة بملف APK في Firebase Console ضمن تطبيق Android (com.islamramadan.fareedhussein) لتفعيل نافذة حسابات Google.'
+      'يلزم إضافة بصمة SHA-1 و SHA-256 الخاصة بملف APK في Firebase Console ضمن تطبيق Android (com.isoromeo.faridhussain.reader) لتفعيل نافذة حسابات Google.'
     ) as Error & { code?: string };
     devErr.code = 'auth/google-sha1-mismatch';
     return devErr;
@@ -783,6 +807,28 @@ async function tryNativeGoogleIdToken(): Promise<string | null> {
   return null;
 }
 
+const GOOGLE_REDIRECT_PENDING_KEY = 'fareed_google_redirect_pending_v1';
+
+function setGoogleRedirectPending(pending: boolean): void {
+  try {
+    if (pending) {
+      sessionStorage.setItem(GOOGLE_REDIRECT_PENDING_KEY, '1');
+    } else {
+      sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+    }
+  } catch {
+    // ignore storage errors in restricted WebViews
+  }
+}
+
+function isGoogleRedirectPending(): boolean {
+  try {
+    return sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export const loginWithGoogle = async () => {
   if (isNativePlatform()) {
     try {
@@ -811,7 +857,13 @@ export const loginWithGoogle = async () => {
       code === 'auth/popup-blocked' ||
       code === 'auth/operation-not-supported-in-this-environment'
     ) {
-      await signInWithRedirect(auth, googleProvider);
+      setGoogleRedirectPending(true);
+      try {
+        await signInWithRedirect(auth, googleProvider);
+      } catch (redirectErr) {
+        setGoogleRedirectPending(false);
+        throw redirectErr;
+      }
       return null;
     }
     throw err;
@@ -820,6 +872,7 @@ export const loginWithGoogle = async () => {
 
 export const completeGoogleRedirectLogin = async (): Promise<UserProfile | null> => {
   if (isNativePlatform()) return null;
+  if (!isGoogleRedirectPending()) return null;
   try {
     const result = await getRedirectResult(auth);
     if (result?.user) {
@@ -828,6 +881,8 @@ export const completeGoogleRedirectLogin = async (): Promise<UserProfile | null>
     return null;
   } catch {
     return null;
+  } finally {
+    setGoogleRedirectPending(false);
   }
 };
 
