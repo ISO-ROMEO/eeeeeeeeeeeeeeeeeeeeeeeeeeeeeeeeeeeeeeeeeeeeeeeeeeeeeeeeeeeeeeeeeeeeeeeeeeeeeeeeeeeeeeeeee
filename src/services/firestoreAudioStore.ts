@@ -126,15 +126,26 @@ export function sliceAudioIntoChunks(
   return chunks;
 }
 
-export function inferRecitationMimeType(file: File | Blob, filename = ''): string {
-  if (file.type && file.type.startsWith('audio/')) return file.type;
-  const name = (filename || (file instanceof File ? file.name : '')).toLowerCase();
+export function normalizeAudioMimeType(raw?: string | null, filename = ''): string {
+  const lower = String(raw || '').toLowerCase().split(';')[0].trim();
+  if (lower === 'audio/mp3' || lower === 'audio/x-mp3' || lower === 'audio/mpeg3') return 'audio/mpeg';
+  if (lower === 'audio/x-m4a' || lower === 'audio/m4a' || lower === 'audio/mp4a-latm') return 'audio/mp4';
+  if (lower === 'audio/x-wav' || lower === 'audio/wave') return 'audio/wav';
+  if (lower === 'audio/x-aac') return 'audio/aac';
+  if (lower === 'audio/x-ogg') return 'audio/ogg';
+  if (lower.startsWith('audio/') && lower !== 'audio/octet-stream') return lower;
+  const name = filename.toLowerCase();
   if (name.endsWith('.m4a') || name.endsWith('.mp4')) return 'audio/mp4';
   if (name.endsWith('.aac')) return 'audio/aac';
   if (name.endsWith('.ogg') || name.endsWith('.opus')) return 'audio/ogg';
   if (name.endsWith('.wav')) return 'audio/wav';
   if (name.endsWith('.webm')) return 'audio/webm';
   return 'audio/mpeg';
+}
+
+export function inferRecitationMimeType(file: File | Blob, filename = ''): string {
+  const name = filename || (file instanceof File ? file.name : '');
+  return normalizeAudioMimeType(file.type, name);
 }
 
 function getCacheKey(recitationId: string, version: number | null): string {
@@ -153,9 +164,23 @@ function openAudioDb(): Promise<IDBDatabase | null> {
           db.createObjectStore(IDB_STORE, { keyPath: 'key' });
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onversionchange = () => {
+          db.close();
+          idbPromise = null;
+        };
+        db.onclose = () => {
+          idbPromise = null;
+        };
+        resolve(db);
+      };
+      req.onerror = () => {
+        idbPromise = null;
+        resolve(null);
+      };
     } catch {
+      idbPromise = null;
       resolve(null);
     }
   });
@@ -583,7 +608,8 @@ export async function fetchFirestoreAudioBlob(
         });
       }
 
-      const blob = new Blob(decodedParts, { type: mimeType });
+      const safeMime = normalizeAudioMimeType(mimeType);
+      const blob = new Blob(decodedParts, { type: safeMime });
       if (blob.size < 256) {
         throw new Error('حجم الملف الصوتي المسترجع غير صالح.');
       }

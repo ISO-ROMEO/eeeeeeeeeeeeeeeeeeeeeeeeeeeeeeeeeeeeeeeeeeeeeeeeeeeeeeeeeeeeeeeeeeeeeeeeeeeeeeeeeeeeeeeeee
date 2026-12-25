@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, ExternalLink, Share2 } from 'lucide-react';
 import { getShareableAppUrl, shareContent } from '../platform';
-import { ReciterPortrait } from '../components/ReciterPortrait';
+import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
 import {
   Button,
   EmptyState,
@@ -53,18 +53,35 @@ export const AboutPage: React.FC = () => {
 
       <div className="max-w-3xl w-full mx-auto px-4 py-4 space-y-5">
         <Surface variant="elevated" padding="none" className="overflow-hidden">
-          <div className="relative h-64 sm:h-72 w-full overflow-hidden">
-            <ReciterPortrait
-              src={reciterProfile.avatarUrl}
-              alt={reciterProfile.name}
-              size="hero"
-              fadeToSurface
-              fadeTarget="surface"
-              focalPoint={reciterProfile.portraitFocalPoint || { x: 50, y: 20 }}
-              className="w-full h-full"
+          <div className="relative h-72 sm:h-80 w-full overflow-hidden flex items-end justify-center pt-5 bg-gradient-to-b from-[var(--primary)]/8 via-transparent to-transparent">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-6 w-60 h-60 rounded-full bg-gradient-to-tr from-[var(--primary)]/18 via-[var(--gold)]/16 to-transparent blur-3xl"
             />
-            <div className="absolute bottom-3 inset-x-4 z-10">
-              <h2 className="font-amiri text-2xl font-bold text-[var(--ink)]">
+            <img
+              src={
+                reciterProfile.avatarUrl &&
+                /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                  ? reciterProfile.avatarUrl
+                  : reciterPortraitCutout
+              }
+              alt={reciterProfile.name}
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className={`relative z-[1] w-64 sm:w-72 h-auto max-h-68 sm:max-h-72 object-contain object-bottom select-none ${
+                reciterProfile.avatarUrl &&
+                /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                  ? 'portrait-dissolve-bottom'
+                  : ''
+              }`}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-[2] bg-gradient-to-t from-[var(--surface)] via-[var(--surface)]/80 to-transparent"
+            />
+            <div className="absolute bottom-3 inset-x-5 z-10 text-center sm:text-start">
+              <h2 className="font-amiri text-2xl sm:text-3xl font-bold text-[var(--ink)]">
                 {reciterProfile.name || 'القارئ فريد حسين'}
               </h2>
               <p className="text-xs font-semibold text-[var(--primary)]">

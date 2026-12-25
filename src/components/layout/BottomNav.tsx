@@ -50,7 +50,11 @@ export const PRIMARY_NAV_ROUTES = [
       path.startsWith('/tasbeeh') ||
       path.startsWith('/about') ||
       path.startsWith('/studio') ||
-      path.startsWith('/owner'),
+      path.startsWith('/owner') ||
+      path.startsWith('/reciters') ||
+      path.startsWith('/nasheeds') ||
+      path.startsWith('/islamiyat') ||
+      path.startsWith('/duas'),
   },
 ] as const;
 

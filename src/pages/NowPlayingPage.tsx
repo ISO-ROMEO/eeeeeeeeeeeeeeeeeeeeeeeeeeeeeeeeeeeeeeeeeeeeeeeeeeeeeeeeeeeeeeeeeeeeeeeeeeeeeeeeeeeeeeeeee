@@ -43,7 +43,7 @@ import {
   Surface,
   Switch,
 } from '../design/ui';
-import { ReciterPortrait } from '../components/ReciterPortrait';
+import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
 import { CameraZoomArcDial } from '../components/CameraZoomArcDial';
 import { SyncCalibrationSheet } from '../components/SyncCalibrationSheet';
 import { ShareCardModal, type ShareVerseInput } from '../components/ShareCardModal';
@@ -392,28 +392,40 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
         {/* Center Stage */}
         {activeTab === 'cover' ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-4 py-2">
-            {/* Ornate Halo Portrait Medallion */}
-            <div className="relative flex items-center justify-center">
+            {/* Frameless Floating Sanctuary Portrait */}
+            <div className="relative flex flex-col items-center justify-end w-full max-w-[300px] pt-2">
+              {/* Soft breathing ambient aura behind the portrait (no ring, no border, no frame) */}
               <div
                 aria-hidden="true"
-                className={`absolute -inset-4 rounded-full bg-gradient-to-tr from-[var(--primary)]/28 via-[var(--gold)]/24 to-[var(--primary)]/18 blur-xl ${
-                  isPlaying ? 'animate-sanctuary-aura' : 'opacity-45'
+                className={`pointer-events-none absolute top-4 w-56 h-56 rounded-full bg-gradient-to-tr from-[var(--primary)]/22 via-[var(--gold)]/18 to-[var(--primary)]/10 blur-3xl transition-opacity duration-700 ${
+                  isPlaying ? 'animate-sanctuary-aura opacity-90' : 'opacity-45'
                 }`}
               />
-              <div
-                aria-hidden="true"
-                className="absolute -inset-2 rounded-full border border-[var(--gold)]/45 border-dashed"
-              />
-              <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-full p-[4px] bg-gradient-to-br from-[var(--gold)] via-[var(--primary)] to-[var(--primary-deep)] shadow-[0_22px_48px_-14px_rgba(6,28,22,0.45)]">
-                <ReciterPortrait
-                  src={reciterProfile.avatarUrl}
+              <div className="relative flex items-end justify-center w-60 sm:w-72 -mb-5">
+                <img
+                  src={
+                    reciterProfile.avatarUrl &&
+                    /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                      ? reciterProfile.avatarUrl
+                      : reciterPortraitCutout
+                  }
                   alt={reciterProfile.name || 'القارئ فريد حسين'}
-                  size="hero"
-                  focalPoint={reciterProfile.portraitFocalPoint || { x: 50, y: 20 }}
-                  className="w-full h-full rounded-full"
+                  loading="eager"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className={`relative z-[1] w-60 sm:w-72 h-auto max-h-64 sm:max-h-72 object-contain object-bottom select-none ${
+                    reciterProfile.avatarUrl &&
+                    /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                      ? 'portrait-dissolve-bottom'
+                      : ''
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 z-[2] bg-gradient-to-t from-[var(--canvas)] via-[var(--canvas)]/75 to-transparent"
                 />
               </div>
-              <span className="absolute -bottom-2.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-[var(--primary-deep)] via-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] border border-[var(--gold)]/70 text-[11px] font-bold shadow-md tabular-nums">
+              <span className="relative z-10 mt-1 text-[11px] font-bold tracking-wide text-[var(--gold)] tabular-nums">
                 سورة رقم {toArabicDigits(selectedSurahNumber, settings.digitsMode)}
               </span>
             </div>

@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CheckCircle2,
   Download,
+  HardDrive,
   Headphones,
   Heart,
   Loader2,
@@ -11,6 +13,7 @@ import {
   Search,
   SkipBack,
   SkipForward,
+  Trash2,
   Volume2,
   WifiOff,
   X,
@@ -35,6 +38,14 @@ import { audioEngine } from '../engines/audioEngine';
 import { triggerHaptic } from '../platform';
 import { formatArabicClock, normalizeArabicForSearch, toArabicDigits } from '../utils/arabicNumbers';
 import { Button, Chip, EmptyState, ScreenHeader, Slider, Surface } from '../design/ui';
+import {
+  EXTERNAL_OFFLINE_UPDATED_EVENT,
+  downloadExternalTrackInApp,
+  loadSavedExternalTracks,
+  removeExternalTrackInApp,
+  resolveExternalPlayableUrl,
+  type SavedExternalTrack,
+} from '../services/externalAudioCache';
 import { useUiStore, useUserDataStore } from '../stores';
 
 interface ActiveStream {
@@ -66,15 +77,34 @@ export const RecitersPage: React.FC = () => {
   const [selectedReciterId, setSelectedReciterId] = useState<number | null>(null);
   const [selectedMoshafId, setSelectedMoshafId] = useState<number | null>(null);
 
-  // Dedicated online streaming audio state
+  // Dedicated online + offline streaming audio state
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
+  const activeStreamRef = useRef<ActiveStream | null>(null);
+  const playRequestIdRef = useRef(0);
   const [activeStream, setActiveStream] = useState<ActiveStream | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
+  const [isPlayingOffline, setIsPlayingOffline] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [autoPlayNext, setAutoPlayNext] = useState(true);
   const [playbackRate, setPlaybackRate] = useState(1);
+
+  // In-app offline downloads for Reciters
+  const [savedTracks, setSavedTracks] = useState<SavedExternalTrack[]>(() =>
+    loadSavedExternalTracks('reciter')
+  );
+  const [downloadingUrls, setDownloadingUrls] = useState<Record<string, boolean>>({});
+  const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const syncSaved = () => setSavedTracks(loadSavedExternalTracks('reciter'));
+    window.addEventListener(EXTERNAL_OFFLINE_UPDATED_EVENT, syncSaved);
+    return () => window.removeEventListener(EXTERNAL_OFFLINE_UPDATED_EVENT, syncSaved);
+  }, []);
+
+  const savedUrlSet = useMemo(() => new Set(savedTracks.map((t) => t.url)), [savedTracks]);
 
   const loadCatalog = useCallback(async (force = false) => {
     if (force) setRefreshing(true);
@@ -97,14 +127,23 @@ export const RecitersPage: React.FC = () => {
     void loadCatalog(false);
   }, [loadCatalog]);
 
+  useEffect(() => {
+    activeStreamRef.current = activeStream;
+  }, [activeStream]);
+
   // Clean up streaming audio on unmount
   useEffect(() => {
     return () => {
+      playRequestIdRef.current += 1;
       const el = audioRef.current;
       if (el) {
         el.pause();
         el.removeAttribute('src');
         el.load();
+      }
+      if (activeObjectUrlRef.current) {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+        activeObjectUrlRef.current = null;
       }
     };
   }, []);
@@ -163,7 +202,7 @@ export const RecitersPage: React.FC = () => {
   const filteredReciters = useMemo(() => {
     return reciters.filter((r) => {
       if (selectedRewaya === 'favorites' && !favoriteSet.has(r.id)) return false;
-      if (selectedRewaya !== 'all' && selectedRewaya !== 'favorites') {
+      if (selectedRewaya !== 'all' && selectedRewaya !== 'favorites' && selectedRewaya !== 'offline') {
         const needle = normalizeArabicForSearch(selectedRewaya);
         const matches = r.moshaf.some((m) => {
           const mName = normalizeArabicForSearch(m.name);
@@ -197,7 +236,7 @@ export const RecitersPage: React.FC = () => {
   };
 
   const playSurah = useCallback(
-    (reciter: Mp3QuranReciter, moshaf: Mp3QuranMoshaf, surahNumber: number) => {
+    async (reciter: Mp3QuranReciter, moshaf: Mp3QuranMoshaf, surahNumber: number) => {
       const url = buildSurahAudioUrl(moshaf.server, surahNumber);
       if (!url) {
         showToast('رابط التلاوة غير متاح لهذا المصحف.', 'warning');
@@ -222,18 +261,42 @@ export const RecitersPage: React.FC = () => {
 
       // Pause the app's primary player to prevent dual simultaneous playback
       audioEngine.pause();
+      const reqId = ++playRequestIdRef.current;
+      activeStreamRef.current = { reciter, moshaf, surahNumber, url };
 
       setActiveStream({ reciter, moshaf, surahNumber, url });
       setCurrentTime(0);
       setDuration(0);
       setIsBuffering(true);
 
-      el.src = url;
+      const playableUrl = await resolveExternalPlayableUrl(url);
+      if (reqId !== playRequestIdRef.current) {
+        if (playableUrl.startsWith('blob:') && playableUrl !== activeObjectUrlRef.current) {
+          URL.revokeObjectURL(playableUrl);
+        }
+        return;
+      }
+      if (activeObjectUrlRef.current && activeObjectUrlRef.current !== playableUrl) {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+        activeObjectUrlRef.current = null;
+      }
+      if (playableUrl.startsWith('blob:')) {
+        activeObjectUrlRef.current = playableUrl;
+      }
+      setIsPlayingOffline(playableUrl !== url);
+
+      el.src = playableUrl;
       el.playbackRate = playbackRate;
       el.load();
       el.play().catch(() => {
+        if (reqId !== playRequestIdRef.current) return;
         setIsBuffering(false);
-        showToast('تعذّر تشغيل هذه السورة الآن. تحقق من الاتصال أو جرّب مصحفًا آخر.', 'warning');
+        showToast(
+          savedUrlSet.has(url)
+            ? 'تعذّر تشغيل السورة المحفوظة.'
+            : 'تعذّر تشغيل هذه السورة الآن. تحقق من الاتصال أو جرّب مصحفًا آخر.',
+          'warning'
+        );
       });
 
       const updatedHistory = recordReciterHistory({
@@ -259,7 +322,116 @@ export const RecitersPage: React.FC = () => {
         }
       }
     },
-    [activeStream, playbackRate, showToast]
+    [activeStream, playbackRate, savedUrlSet, showToast]
+  );
+
+  const handleDownloadSurah = useCallback(
+    async (reciter: Mp3QuranReciter, moshaf: Mp3QuranMoshaf, surahNumber: number, surahName: string) => {
+      const url = buildSurahAudioUrl(moshaf.server, surahNumber);
+      if (!url || downloadingUrls[url]) return;
+
+      if (savedUrlSet.has(url)) {
+        await removeExternalTrackInApp(url);
+        showToast(`تم حذف سورة ${surahName} من التنزيلات داخل التطبيق`, 'info');
+        return;
+      }
+
+      setDownloadingUrls((prev) => ({ ...prev, [url]: true }));
+      setDownloadProgress((prev) => ({ ...prev, [url]: 5 }));
+      const ok = await downloadExternalTrackInApp(
+        {
+          url,
+          kind: 'reciter',
+          title: `سورة ${surahName}`,
+          artist: reciter.name,
+          subtitle: moshaf.name,
+          meta: { reciterId: reciter.id, moshafId: moshaf.id, surahNumber },
+        },
+        (pct) => setDownloadProgress((prev) => ({ ...prev, [url]: pct }))
+      );
+      setDownloadingUrls((prev) => {
+        const next = { ...prev };
+        delete next[url];
+        return next;
+      });
+      setDownloadProgress((prev) => {
+        const next = { ...prev };
+        delete next[url];
+        return next;
+      });
+      if (ok) {
+        triggerHaptic('medium', settings.hapticsEnabled);
+        showToast(`تم تنزيل سورة ${surahName} داخل التطبيق وتعمل بدون إنترنت`, 'success');
+      } else {
+        showToast(`تعذّر تنزيل سورة ${surahName}. تحقق من الاتصال بالإنترنت.`, 'danger');
+      }
+    },
+    [downloadingUrls, savedUrlSet, settings.hapticsEnabled, showToast]
+  );
+
+  const playSavedReciterTrack = useCallback(
+    async (saved: SavedExternalTrack) => {
+      const reciterId = Number(saved.meta?.reciterId || 0);
+      const moshafId = Number(saved.meta?.moshafId || 0);
+      const surahNumber = Number(saved.meta?.surahNumber || 1);
+      const foundReciter = reciters.find((r) => r.id === reciterId) || {
+        id: reciterId,
+        name: saved.artist,
+        letter: saved.artist.charAt(0),
+        moshaf: [],
+      };
+      const foundMoshaf: Mp3QuranMoshaf = foundReciter.moshaf.find((m) => m.id === moshafId) || {
+        id: moshafId,
+        name: saved.subtitle || 'مصحف محفوظ',
+        server: '',
+        surah_total: 1,
+        moshaf_type: 0,
+        surah_list: String(surahNumber),
+        rewaya_id: 0,
+      };
+      const el = audioRef.current;
+      if (!el) return;
+      if (activeStream && activeStream.url === saved.url) {
+        if (el.paused) {
+          audioEngine.pause();
+          el.play().catch(() => {});
+        } else {
+          el.pause();
+        }
+        return;
+      }
+      audioEngine.pause();
+      const reqId = ++playRequestIdRef.current;
+      activeStreamRef.current = { reciter: foundReciter, moshaf: foundMoshaf, surahNumber, url: saved.url };
+      setActiveStream({ reciter: foundReciter, moshaf: foundMoshaf, surahNumber, url: saved.url });
+      setCurrentTime(0);
+      setDuration(0);
+      setIsBuffering(true);
+      const playableUrl = await resolveExternalPlayableUrl(saved.url);
+      if (reqId !== playRequestIdRef.current) {
+        if (playableUrl.startsWith('blob:') && playableUrl !== activeObjectUrlRef.current) {
+          URL.revokeObjectURL(playableUrl);
+        }
+        return;
+      }
+      if (activeObjectUrlRef.current && activeObjectUrlRef.current !== playableUrl) {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+        activeObjectUrlRef.current = null;
+      }
+      if (playableUrl.startsWith('blob:')) {
+        activeObjectUrlRef.current = playableUrl;
+      }
+      setIsPlayingOffline(playableUrl !== saved.url);
+      el.src = playableUrl;
+      el.playbackRate = playbackRate;
+      el.load();
+      el.play().catch(() => {
+        if (reqId !== playRequestIdRef.current) return;
+        setIsBuffering(false);
+        showToast('تعذّر تشغيل التلاوة المحفوظة.', 'warning');
+      });
+    },
+    [activeStream, playbackRate, reciters, showToast]
   );
 
   const stepTrack = useCallback(
@@ -287,11 +459,36 @@ export const RecitersPage: React.FC = () => {
     }
   };
 
+  const closeDockedPlayer = useCallback(() => {
+    playRequestIdRef.current += 1;
+    activeStreamRef.current = null;
+    const el = audioRef.current;
+    if (el) {
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+    }
+    if (activeObjectUrlRef.current) {
+      URL.revokeObjectURL(activeObjectUrlRef.current);
+      activeObjectUrlRef.current = null;
+    }
+    setActiveStream(null);
+    setIsPlaying(false);
+    setIsBuffering(false);
+    setIsPlayingOffline(false);
+    setCurrentTime(0);
+    setDuration(0);
+  }, []);
+
   const handleSeek = (nextSec: number) => {
     const el = audioRef.current;
     if (!el || !Number.isFinite(nextSec)) return;
     const clamped = duration > 0 ? Math.min(duration, Math.max(0, nextSec)) : Math.max(0, nextSec);
-    el.currentTime = clamped;
+    try {
+      el.currentTime = clamped;
+    } catch {
+      // ignore InvalidStateError on strict WebViews
+    }
     setCurrentTime(clamped);
   };
 
@@ -330,6 +527,7 @@ export const RecitersPage: React.FC = () => {
           }
         }}
         onError={() => {
+          if (!activeStreamRef.current) return;
           setIsPlaying(false);
           setIsBuffering(false);
           showToast('تعذّر بث الملف الصوتي. تحقق من الإنترنت أو جرّب سورة أخرى.', 'warning');
@@ -512,24 +710,44 @@ export const RecitersPage: React.FC = () => {
                           </span>
                           <span className="block text-[11px] text-[var(--ink-2)] tabular-nums">
                             {surah.revelationType} · {toArabicDigits(surah.ayahCount, settings.digitsMode)} آية
+                            {savedUrlSet.has(url) ? (
+                              <span className="text-[var(--primary)] font-semibold"> · محفوظة بدون نت</span>
+                            ) : null}
                           </span>
                         </div>
                       </button>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        <a
-                          href={url}
-                          download={`${selectedReciter.name}-${surah.name}.mp3`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`تنزيل سورة ${surah.name}`}
-                          className="w-9 h-9 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center"
-                        >
-                          <Download className="w-4 h-4" />
-                        </a>
                         <button
                           type="button"
-                          onClick={() => playSurah(selectedReciter, selectedMoshaf, surah.number)}
+                          onClick={() => void handleDownloadSurah(selectedReciter, selectedMoshaf, surah.number, surah.name)}
+                          disabled={Boolean(downloadingUrls[url])}
+                          aria-label={
+                            savedUrlSet.has(url)
+                              ? `حذف سورة ${surah.name} من التنزيلات`
+                              : `تنزيل سورة ${surah.name} داخل التطبيق`
+                          }
+                          title={savedUrlSet.has(url) ? 'محفوظة بدون نت — اضغط للحذف' : 'تنزيل للتشغيل بدون إنترنت'}
+                          className={`min-w-[36px] h-9 px-2 rounded-sm border flex items-center justify-center gap-1 text-[10px] font-bold cursor-pointer transition-colors ${
+                            savedUrlSet.has(url)
+                              ? 'bg-[var(--primary-tint)] border-[var(--primary)]/35 text-[var(--primary)] hover:bg-[var(--danger-tint)] hover:text-[var(--danger)] hover:border-[var(--danger)]/35'
+                              : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)]'
+                          }`}
+                        >
+                          {downloadingUrls[url] ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--primary)]" />
+                              <span className="tabular-nums">{downloadProgress[url] || 0}%</span>
+                            </>
+                          ) : savedUrlSet.has(url) ? (
+                            <CheckCircle2 className="w-4 h-4" />
+                          ) : (
+                            <Download className="w-4 h-4" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void playSurah(selectedReciter, selectedMoshaf, surah.number)}
                           aria-label={isTrackPlaying ? 'إيقاف مؤقت' : `تشغيل سورة ${surah.name}`}
                           className="w-9 h-9 rounded-full bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center cursor-pointer"
                         >
@@ -674,6 +892,13 @@ export const RecitersPage: React.FC = () => {
                 الكل ({toArabicDigits(reciters.length, settings.digitsMode)})
               </Chip>
               <Chip
+                active={selectedRewaya === 'offline'}
+                onClick={() => setSelectedRewaya('offline')}
+                icon={<HardDrive className="w-3.5 h-3.5" />}
+              >
+                المحفوظة ({toArabicDigits(savedTracks.length, settings.digitsMode)})
+              </Chip>
+              <Chip
                 active={selectedRewaya === 'favorites'}
                 onClick={() => setSelectedRewaya('favorites')}
                 icon={<Heart className="w-3.5 h-3.5" />}
@@ -691,8 +916,60 @@ export const RecitersPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Reciters Grid */}
-            {filteredReciters.length === 0 ? (
+            {/* Saved Offline Tracks OR Reciters Grid */}
+            {selectedRewaya === 'offline' ? (
+              savedTracks.length === 0 ? (
+                <EmptyState
+                  icon={<HardDrive className="w-6 h-6" />}
+                  title="لا توجد تلاوات محفوظة بعد"
+                  description="افتح أي قارئ واضغط زر التنزيل بجانب السورة لحفظها وتشغيلها داخل التطبيق بدون إنترنت."
+                  actionLabel="عرض القُرّاء"
+                  onAction={() => setSelectedRewaya('all')}
+                />
+              ) : (
+                <div className="space-y-2">
+                  {savedTracks.map((saved) => {
+                    const isCurrent = activeStream?.url === saved.url;
+                    const isTrackPlaying = isCurrent && isPlaying;
+                    return (
+                      <Surface
+                        key={saved.url}
+                        padding="sm"
+                        className={`flex items-center justify-between gap-2.5 ${
+                          isCurrent ? 'border-[var(--primary)] bg-[var(--primary-tint)]/35' : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => void playSavedReciterTrack(saved)}
+                          className="flex items-center gap-3 min-w-0 flex-1 text-start cursor-pointer"
+                        >
+                          <span className="w-10 h-10 rounded-md bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
+                            {isTrackPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">
+                              {saved.title}
+                            </p>
+                            <p className="text-[11px] text-[var(--ink-2)] truncate">
+                              {saved.artist}{saved.subtitle ? ` · ${saved.subtitle}` : ''}
+                            </p>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void removeExternalTrackInApp(saved.url)}
+                          aria-label={`حذف ${saved.title}`}
+                          className="w-9 h-9 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </Surface>
+                    );
+                  })}
+                </div>
+              )
+            ) : filteredReciters.length === 0 ? (
               <EmptyState
                 icon={<Volume2 className="w-6 h-6" />}
                 title={
@@ -770,7 +1047,7 @@ export const RecitersPage: React.FC = () => {
       {/* Dedicated Docked Online Stream Player */}
       {activeStream && (
         <div
-          className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.2rem)] lg:bottom-4 start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
+          className="fixed bottom-[calc(66px+var(--nav-pad-bottom)+var(--miniplayer-height)+0.75rem)] lg:bottom-[calc(var(--miniplayer-height)+1rem)] start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
           role="region"
           aria-label="مشغل القُرّاء المباشر"
         >
@@ -782,6 +1059,7 @@ export const RecitersPage: React.FC = () => {
                 </p>
                 <p className="text-[11px] text-[var(--ink-2)] truncate">
                   {activeStream.reciter.name} · {activeStream.moshaf.name}
+                  {isPlayingOffline ? ' · تشغيل بدون إنترنت' : ''}
                 </p>
               </div>
 
@@ -843,10 +1121,7 @@ export const RecitersPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    audioRef.current?.pause();
-                    setActiveStream(null);
-                  }}
+                  onClick={closeDockedPlayer}
                   aria-label="إغلاق المشغل"
                   className="btn-3d-secondary w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
                 >

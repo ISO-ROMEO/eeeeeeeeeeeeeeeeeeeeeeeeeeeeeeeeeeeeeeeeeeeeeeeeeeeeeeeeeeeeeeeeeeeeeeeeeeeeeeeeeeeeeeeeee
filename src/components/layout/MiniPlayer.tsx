@@ -6,7 +6,7 @@ import { SURAHS_META } from '../../data/quranData';
 import { audioEngine, syncEngine } from '../../engines';
 import { formatArabicClock, toArabicDigits } from '../../utils/arabicNumbers';
 import { useUserDataStore } from '../../stores';
-import { ReciterPortrait } from '../ReciterPortrait';
+import reciterPortraitCutout from '../../assets/images/reciter_portrait_cutout.webp';
 
 export interface MiniPlayerProps {
   currentRecitation: Recitation | null;
@@ -116,16 +116,22 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
             aria-label={`فتح شاشة التشغيل الكاملة لسورة ${surahMeta?.name || currentRecitation.surahName}`}
             className="group min-w-0 flex-1 flex items-center gap-3 text-start cursor-pointer py-0.5 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
-            {/* Framed Mini Reciter Portrait + Surah Badge */}
-            <span className="relative shrink-0 w-12 h-12 rounded-[16px] p-[2px] bg-gradient-to-br from-[var(--gold)] via-[var(--primary)] to-[var(--primary-deep)] shadow-[0_6px_14px_-4px_rgba(14,90,74,0.45)]">
-              <ReciterPortrait
-                src={reciterProfile.avatarUrl}
+            {/* Frameless Mini Reciter Cutout + Surah Badge */}
+            <span className="relative shrink-0 w-12 h-12 flex items-end justify-center overflow-visible">
+              <img
+                src={
+                  reciterProfile.avatarUrl &&
+                  /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                    ? reciterProfile.avatarUrl
+                    : reciterPortraitCutout
+                }
                 alt={reciterProfile.name || 'القارئ فريد حسين'}
-                size="sm"
-                focalPoint={reciterProfile.portraitFocalPoint || { x: 50, y: 20 }}
-                className="w-full h-full rounded-[14px]"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-12 h-12 object-contain object-bottom select-none"
               />
-              <span className="absolute -bottom-1 -start-1 min-w-[20px] h-[18px] px-1 rounded-full bg-[var(--primary-deep)] text-[var(--gold-soft)] border border-[var(--gold)]/70 text-[10px] font-bold flex items-center justify-center tabular-nums shadow-xs">
+              <span className="absolute -bottom-0.5 -start-0.5 min-w-[19px] h-[17px] px-1 rounded-full bg-[var(--primary-deep)] text-[var(--gold-soft)] text-[9.5px] font-bold flex items-center justify-center tabular-nums shadow-xs">
                 {surahNumberLabel}
               </span>
             </span>

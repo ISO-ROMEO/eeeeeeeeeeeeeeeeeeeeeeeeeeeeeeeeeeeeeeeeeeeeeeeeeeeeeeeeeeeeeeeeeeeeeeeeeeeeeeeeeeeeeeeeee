@@ -342,8 +342,14 @@ export async function deleteMediaFile(storagePath?: string | null): Promise<bool
     if (!token) return false;
     const base = getConfiguredApiBase();
     try {
+      let decodedName = match[2];
+      try {
+        decodedName = decodeURIComponent(match[2]);
+      } catch {
+        // keep raw segment if percent-encoding is malformed
+      }
       const res = await fetch(
-        `${base}/api/media/${encodeURIComponent(match[1])}/${encodeURIComponent(decodeURIComponent(match[2]))}`,
+        `${base}/api/media/${encodeURIComponent(match[1])}/${encodeURIComponent(decodedName)}`,
         {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` },
@@ -377,21 +383,41 @@ export async function deleteMediaFile(storagePath?: string | null): Promise<bool
  * to detect newly uploaded local recitations immediately.
  */
 let consecutiveManifestMisses = 0;
-let versionPollingDisabled = false;
+let versionPollingDisabledPermanently = false;
+let versionPollingRetryAfterMs = 0;
+
+export function resetVersionPollingState(): void {
+  consecutiveManifestMisses = 0;
+  versionPollingDisabledPermanently = false;
+  versionPollingRetryAfterMs = 0;
+}
 
 export async function fetchRecitationsVersionManifest(): Promise<RecitationVersionManifest | null> {
-  if (versionPollingDisabled) return null;
+  if (versionPollingDisabledPermanently) return null;
+  if (versionPollingRetryAfterMs > 0 && Date.now() < versionPollingRetryAfterMs) {
+    return null;
+  }
   try {
     const res = await fetch('/api/recitations/version', { cache: 'no-store' });
     const ct = res.headers.get('content-type') || '';
-    if (!res.ok || !ct.includes('application/json')) {
+    if (res.status === 404 || res.status === 405 || (res.ok && !ct.includes('application/json'))) {
+      // Likely a static host without /api backend — stop after 3 confirmations
       consecutiveManifestMisses += 1;
       if (consecutiveManifestMisses >= 3) {
-        versionPollingDisabled = true;
+        versionPollingDisabledPermanently = true;
+      }
+      return null;
+    }
+    if (!res.ok) {
+      consecutiveManifestMisses += 1;
+      if (consecutiveManifestMisses >= 3) {
+        versionPollingRetryAfterMs = Date.now() + 60_000;
+        consecutiveManifestMisses = 0;
       }
       return null;
     }
     consecutiveManifestMisses = 0;
+    versionPollingRetryAfterMs = 0;
     const data = (await res.json()) as Partial<RecitationVersionManifest>;
     return {
       version: Number(data.version || 0),
@@ -399,9 +425,11 @@ export async function fetchRecitationsVersionManifest(): Promise<RecitationVersi
       files: Array.isArray(data.files) ? data.files : [],
     };
   } catch {
+    // Transient network error — retry after cooldown instead of disabling forever
     consecutiveManifestMisses += 1;
     if (consecutiveManifestMisses >= 3) {
-      versionPollingDisabled = true;
+      versionPollingRetryAfterMs = Date.now() + 60_000;
+      consecutiveManifestMisses = 0;
     }
     return null;
   }

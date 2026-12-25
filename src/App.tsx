@@ -27,6 +27,10 @@ import {
   isFirestoreAudioUrl,
   resolvePlayableFirestoreAudioUrl,
 } from './services/firestoreAudioStore';
+import {
+  extractGoogleDriveFileId,
+  getGoogleDrivePlaybackCandidates,
+} from './services/googleDriveStore';
 import { fetchRecitationsVersionManifest } from './services/mediaUpload';
 import {
   dismissRecitationUpdates,
@@ -111,6 +115,12 @@ const DuasPage = React.lazy(() =>
 );
 const RecitersPage = React.lazy(() =>
   import('./pages/RecitersPage').then((m) => ({ default: m.RecitersPage }))
+);
+const NasheedsPage = React.lazy(() =>
+  import('./pages/NasheedsPage').then((m) => ({ default: m.NasheedsPage }))
+);
+const IslamiyatPage = React.lazy(() =>
+  import('./pages/IslamiyatPage').then((m) => ({ default: m.IslamiyatPage }))
 );
 const TasbeehPage = React.lazy(() =>
   import('./pages/TasbeehPage').then((m) => ({ default: m.TasbeehPage }))
@@ -583,10 +593,18 @@ function AppContent() {
         setDurationSec(currentRecitation.duration || 0);
         const shouldAutoPlay = pendingAutoPlayRef.current;
         pendingAutoPlayRef.current = false;
+        const driveFallbacks = extractGoogleDriveFileId(currentRecitation.audioUrl)
+          ? getGoogleDrivePlaybackCandidates(currentRecitation.audioUrl)
+          : [];
+        const fallbackUrls = Array.from(
+          new Set(
+            [...driveFallbacks, currentRecitation.audioUrl].filter((u) => u && u !== url)
+          )
+        );
         audioEngine.loadTrack(url, {
           autoPlay: shouldAutoPlay,
           durationHintSec: currentRecitation.duration || 0,
-          fallbackUrl: url !== currentRecitation.audioUrl ? currentRecitation.audioUrl : undefined,
+          fallbackUrls,
         });
       })
       .catch(() => {
@@ -866,6 +884,8 @@ function AppContent() {
     if (!isBatchUpdating || pendingRecitationUpdates.length === 0) return;
     let stillActive = false;
     let completedAny = false;
+    let failedAny = false;
+    let firstError = '';
     for (const rec of pendingRecitationUpdates) {
       const t = downloadTasks[rec.id];
       if (!t) continue;
@@ -874,12 +894,21 @@ function AppContent() {
       } else if (t.status === 'completed') {
         markRecitationUpdated(rec);
         completedAny = true;
+      } else if (t.status === 'failed') {
+        failedAny = true;
+        if (!firstError && t.error) firstError = t.error;
       }
     }
     if (!stillActive && completedAny) {
       setIsBatchUpdating(false);
       setUpdateCheckTick((t) => t + 1);
       showToast('تم تنزيل التلاوات الجديدة بنجاح وأصبحت جاهزة دون إنترنت.', 'success');
+    } else if (!stillActive && failedAny) {
+      setIsBatchUpdating(false);
+      showToast(
+        firstError || 'تعذّر تنزيل التلاوة. تأكد من صلاحية مشاركة الملف والاتصال ثم أعد المحاولة.',
+        'danger'
+      );
     } else if (!stillActive && !pendingRecitationUpdates.some((r) => downloadTasks[r.id]?.status === 'queued' || downloadTasks[r.id]?.status === 'downloading')) {
       setIsBatchUpdating(false);
     }
@@ -942,7 +971,11 @@ function AppContent() {
       } else if (autoPlay) {
         if (resolvedAudioUrl) {
           void audioEngine.play();
-        } else if (targetRec?.audioUrl && !isFirestoreAudioUrl(targetRec.audioUrl)) {
+        } else if (
+          targetRec?.audioUrl &&
+          !isFirestoreAudioUrl(targetRec.audioUrl) &&
+          !extractGoogleDriveFileId(targetRec.audioUrl)
+        ) {
           audioEngine.loadTrack(targetRec.audioUrl, {
             autoPlay: true,
             durationHintSec: targetRec.duration || 0,
@@ -1198,6 +1231,8 @@ function AppContent() {
               <Route path="/azkar/:categoryId" element={<AzkarPage />} />
               <Route path="/duas" element={<DuasPage />} />
               <Route path="/reciters" element={<RecitersPage />} />
+              <Route path="/nasheeds" element={<NasheedsPage />} />
+              <Route path="/islamiyat" element={<IslamiyatPage />} />
               <Route path="/tasbeeh" element={<TasbeehPage />} />
               <Route path="/reels" element={<ReelsPage />} />
               <Route path="/more" element={<MorePage />} />

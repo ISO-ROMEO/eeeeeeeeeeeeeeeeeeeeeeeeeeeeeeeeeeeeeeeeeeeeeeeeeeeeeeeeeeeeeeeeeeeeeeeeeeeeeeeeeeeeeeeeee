@@ -12,12 +12,14 @@ import {
   LogIn,
   Menu,
   Mic,
+  Music2,
   PanelRightClose,
   PanelRightOpen,
   Pause,
   Play,
   Settings,
   Sparkles,
+  Tv,
 } from 'lucide-react';
 import type { AppMakerConfig, Recitation, ReciterProfile, UserProfile } from '../../types';
 import { SURAHS_META } from '../../data/quranData';
@@ -113,6 +115,18 @@ export const SideRail: React.FC<SideRailProps> = ({
         label: 'القُرّاء',
         Icon: Headphones,
         match: (path: string) => path.startsWith('/reciters'),
+      },
+      {
+        to: '/nasheeds',
+        label: 'الأناشيد الإسلامية',
+        Icon: Music2,
+        match: (path: string) => path.startsWith('/nasheeds'),
+      },
+      {
+        to: '/islamiyat',
+        label: 'إسلاميات',
+        Icon: Tv,
+        match: (path: string) => path.startsWith('/islamiyat'),
       },
       {
         to: '/duas',

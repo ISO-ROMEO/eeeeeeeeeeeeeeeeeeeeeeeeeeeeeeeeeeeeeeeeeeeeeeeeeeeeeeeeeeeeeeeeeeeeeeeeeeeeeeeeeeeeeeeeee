@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import crypto from 'node:crypto';
+import { Readable } from 'node:stream';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
@@ -151,6 +152,7 @@ async function verifyAdminCaller(req: Request): Promise<{ ok: true; uid: string;
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(8000),
       }
     );
     if (!lookupRes.ok) {
@@ -176,6 +178,7 @@ async function verifyAdminCaller(req: Request): Promise<{ ok: true; uid: string;
       `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${dbId}/documents/roles/${encodeURIComponent(uid)}`,
       {
         headers: { Authorization: `Bearer ${idToken}` },
+        signal: AbortSignal.timeout(8000),
       }
     );
     if (roleRes.ok) {
@@ -195,11 +198,27 @@ async function verifyAdminCaller(req: Request): Promise<{ ok: true; uid: string;
   }
 }
 
+let recitationsVersionCache: {
+  expiresAt: number;
+  data: {
+    version: number;
+    count: number;
+    files: Array<{ name: string; url: string; size: number; updatedAt: number }>;
+  };
+} | null = null;
+
+function invalidateRecitationsVersionCache(): void {
+  recitationsVersionCache = null;
+}
+
 async function scanRecitationsVersion(): Promise<{
   version: number;
   count: number;
   files: Array<{ name: string; url: string; size: number; updatedAt: number }>;
 }> {
+  if (recitationsVersionCache && Date.now() < recitationsVersionCache.expiresAt) {
+    return recitationsVersionCache.data;
+  }
   const dir = path.resolve(UPLOADS_ROOT, 'recitations');
   try {
     await fsp.mkdir(dir, { recursive: true });
@@ -224,11 +243,13 @@ async function scanRecitationsVersion(): Promise<{
     }
 
     files.sort((a, b) => b.updatedAt - a.updatedAt);
-    return {
+    const data = {
       version: latestMs,
       count: files.length,
       files,
     };
+    recitationsVersionCache = { data, expiresAt: Date.now() + 2000 };
+    return data;
   } catch {
     return { version: 0, count: 0, files: [] };
   }
@@ -302,6 +323,137 @@ async function startServer() {
   });
 
   /**
+   * Streams a publicly shared Google Drive audio file with proper audio MIME type,
+   * CORS headers, and HTTP Range (206 Partial Content) support so HTML5 <audio>
+   * and offline fetch caching work seamlessly across all browsers and WebViews.
+   */
+  app.get('/api/gdrive/stream/:fileId', async (req, res) => {
+    const fileId = String(req.params.fileId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{10,120}$/.test(fileId)) {
+      return res.status(400).json({ error: 'معرّف ملف Google Drive غير صالح.' });
+    }
+
+    const candidates = [
+      `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`,
+      `https://drive.google.com/uc?export=download&confirm=t&id=${encodeURIComponent(fileId)}`,
+    ];
+
+    const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range : '';
+    const upstreamHeaders: Record<string, string> = {
+      'User-Agent': 'Mozilla/5.0 (compatible; FareedHusseinQuran/1.0)',
+    };
+    if (rangeHeader) {
+      upstreamHeaders.Range = rangeHeader;
+    }
+
+    try {
+      let upstream: globalThis.Response | null = null;
+      let lastStatus = 502;
+
+      for (const candidateUrl of candidates) {
+        const resp = await fetch(candidateUrl, {
+          method: 'GET',
+          headers: upstreamHeaders,
+          redirect: 'follow',
+          signal: AbortSignal.timeout(15000),
+        });
+        lastStatus = resp.status;
+        if (!resp.ok && resp.status !== 206) {
+          continue;
+        }
+        const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+        if (ctype.includes('text/html')) {
+          // Try extracting confirmation token link from Google Drive virus-scan interstitial
+          const html = await resp.text();
+          const actionMatch = html.match(/action="(https:\/\/drive\.usercontent\.google\.com\/download[^"]*)"/i);
+          if (actionMatch?.[1]) {
+            let confirmUrl: URL | null = null;
+            try {
+              const parsed = new URL(actionMatch[1].replace(/&amp;/g, '&'));
+              if (parsed.protocol === 'https:' && parsed.hostname === 'drive.usercontent.google.com') {
+                confirmUrl = parsed;
+              }
+            } catch {
+              confirmUrl = null;
+            }
+            if (confirmUrl) {
+              const inputRe = /<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"/gi;
+              let m: RegExpExecArray | null;
+              while ((m = inputRe.exec(html)) !== null) {
+                confirmUrl.searchParams.set(m[1], m[2]);
+              }
+              const confirmed = await fetch(confirmUrl.toString(), {
+                method: 'GET',
+                headers: upstreamHeaders,
+                redirect: 'follow',
+                signal: AbortSignal.timeout(15000),
+              });
+              const confType = (confirmed.headers.get('content-type') || '').toLowerCase();
+              if ((confirmed.ok || confirmed.status === 206) && !confType.includes('text/html')) {
+                upstream = confirmed;
+                break;
+              }
+            }
+          }
+          continue;
+        }
+        upstream = resp;
+        break;
+      }
+
+      if (!upstream || !upstream.body) {
+        return res.status(lastStatus >= 400 && lastStatus < 600 ? lastStatus : 502).json({
+          error: 'تعذّر جلب الملف الصوتي من Google Drive. تأكد من أن المشاركة مضبوطة على «أي شخص لديه الرابط».',
+        });
+      }
+
+      const rawType = (upstream.headers.get('content-type') || '').toLowerCase();
+      let audioMime = 'audio/mpeg';
+      if (rawType.startsWith('audio/')) {
+        if (rawType.includes('mp3')) audioMime = 'audio/mpeg';
+        else if (rawType.includes('m4a')) audioMime = 'audio/mp4';
+        else audioMime = rawType.split(';')[0].trim();
+      } else {
+        const disp = upstream.headers.get('content-disposition') || '';
+        if (/\.m4a|\.mp4/i.test(disp)) audioMime = 'audio/mp4';
+        else if (/\.ogg|\.opus/i.test(disp)) audioMime = 'audio/ogg';
+        else if (/\.wav/i.test(disp)) audioMime = 'audio/wav';
+        else if (/\.aac/i.test(disp)) audioMime = 'audio/aac';
+        else if (/\.webm/i.test(disp)) audioMime = 'audio/webm';
+      }
+
+      res.status(upstream.status === 206 ? 206 : 200);
+      res.setHeader('Content-Type', audioMime);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+
+      const contentLength = upstream.headers.get('content-length');
+      if (contentLength) res.setHeader('Content-Length', contentLength);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+
+      const nodeStream = Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream);
+      const cleanup = () => {
+        if (!nodeStream.destroyed) nodeStream.destroy();
+      };
+      req.on('close', cleanup);
+      res.on('close', cleanup);
+      nodeStream.on('error', () => {
+        if (!res.headersSent) res.status(502).end();
+        else res.end();
+      });
+      nodeStream.pipe(res);
+    } catch (err) {
+      console.error('Google Drive stream proxy error:', err);
+      if (!res.headersSent) {
+        return res.status(502).json({ error: 'تعذّر بث الملف الصوتي من Google Drive حاليًا.' });
+      }
+      res.end();
+    }
+  });
+
+  /**
    * Direct server media upload (replaces Firebase Storage completely).
    * Restricted to verified Owner / Reader accounts matching firestore.rules.
    */
@@ -343,6 +495,9 @@ async function startServer() {
         await fsp.mkdir(categoryDir, { recursive: true });
         await fsp.writeFile(tmpPath, buffer);
         await fsp.rename(tmpPath, targetPath);
+        if (categoryRaw === 'recitations') {
+          invalidateRecitationsVersionCache();
+        }
 
         const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
         const mime = EXT_TO_MIME[sanitized.ext] || ALLOWED_CATEGORIES[categoryRaw].mimeFallback;
@@ -385,6 +540,9 @@ async function startServer() {
 
     try {
       await fsp.unlink(safePath);
+      if (categoryRaw === 'recitations') {
+        invalidateRecitationsVersionCache();
+      }
       return res.json({ deleted: true });
     } catch (err) {
       const code = (err as { code?: string })?.code;
@@ -412,7 +570,12 @@ async function startServer() {
 
     const isUploads = cleanUrl.startsWith('/uploads/');
     const baseRoot = isUploads ? UPLOADS_ROOT : BUNDLED_AUDIO_ROOT;
-    const relRaw = decodeURIComponent(cleanUrl.slice(isUploads ? '/uploads/'.length : '/audio/'.length));
+    let relRaw = '';
+    try {
+      relRaw = decodeURIComponent(cleanUrl.slice(isUploads ? '/uploads/'.length : '/audio/'.length));
+    } catch {
+      return null;
+    }
     const resolved = path.resolve(baseRoot, relRaw);
     if (!resolved.startsWith(baseRoot + path.sep)) {
       return null;
@@ -676,13 +839,36 @@ async function startServer() {
    * configured via ALIGNMENT_SERVICE_URL (never fabricates proportional timings).
    */
   app.post('/api/alignment/process', async (req, res) => {
-    const alignmentUrl = process.env.ALIGNMENT_SERVICE_URL;
-    if (!alignmentUrl) {
+    const auth = await verifyAdminCaller(req);
+    if (!auth.ok) {
+      return res.status(auth.status).json({
+        aligned: false,
+        code: 'UNAUTHORIZED',
+        message: auth.message,
+      });
+    }
+
+    const alignmentUrlRaw = process.env.ALIGNMENT_SERVICE_URL;
+    if (!alignmentUrlRaw) {
       return res.status(501).json({
         aligned: false,
         code: 'ALIGNER_NOT_CONFIGURED',
         message:
           'خدمة المحاذاة الخارجية (WhisperX / MFA) غير مضبوطة في متغيرات البيئة. استخدم زر «مزامنة ذكية بالذكاء الاصطناعي» أو «التتبع الصوتي الحيّ (مثل جوجل)» داخل الاستوديو.',
+      });
+    }
+
+    let alignmentBase: URL;
+    try {
+      alignmentBase = new URL(alignmentUrlRaw);
+      if (alignmentBase.protocol !== 'https:' && alignmentBase.protocol !== 'http:') {
+        throw new Error('Invalid scheme');
+      }
+    } catch {
+      return res.status(500).json({
+        aligned: false,
+        code: 'INVALID_ALIGNER_URL',
+        message: 'رابط خدمة المحاذاة الخارجية غير صالح.',
       });
     }
 
@@ -703,10 +889,12 @@ async function startServer() {
         headers.Authorization = `Bearer ${process.env.ALIGNMENT_SERVICE_SECRET}`;
       }
 
-      const upstream = await fetch(`${alignmentUrl.replace(/\/$/, '')}/align`, {
+      const endpoint = new URL('/align', alignmentBase.toString().replace(/\/?$/, '/'));
+      const upstream = await fetch(endpoint.toString(), {
         method: 'POST',
         headers,
         body: JSON.stringify({ recitationId, surahNumber, audioUrl, verses }),
+        signal: AbortSignal.timeout(45000),
       });
 
       const body = await upstream.json();
@@ -719,6 +907,26 @@ async function startServer() {
         message: 'تعذر إتمام المحاذاة عبر الخادم الخارجي. راجع سجل الخدمة.',
       });
     }
+  });
+
+  // Explicit JSON 404 for unknown API or media paths (prevents returning HTML SPA fallback)
+  app.all(['/api/*', '/uploads/*', '/audio/*'], (_req, res) => {
+    res.status(404).json({ error: 'المسار غير موجود.' });
+  });
+
+  // Express JSON error handler for oversized uploads or malformed JSON payloads
+  app.use((err: { type?: string; status?: number }, req: Request, res: Response, next: express.NextFunction) => {
+    if (res.headersSent) return next(err);
+    if (err?.type === 'entity.too.large' || err?.status === 413) {
+      return res.status(413).json({ error: 'حجم الملف يتجاوز الحد المسموح به للرفع.' });
+    }
+    if (err?.type === 'entity.parse.failed' || err?.status === 400) {
+      return res.status(400).json({ error: 'صيغة الطلب المرسل غير صالحة.' });
+    }
+    if (req.path.startsWith('/api/')) {
+      return res.status(500).json({ error: 'حدث خطأ داخلي في الخادم.' });
+    }
+    return next(err);
   });
 
   if (process.env.NODE_ENV !== 'production') {

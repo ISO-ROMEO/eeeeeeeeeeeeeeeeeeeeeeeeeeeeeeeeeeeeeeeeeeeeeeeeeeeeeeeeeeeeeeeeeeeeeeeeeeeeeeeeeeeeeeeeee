@@ -289,6 +289,112 @@ export function buildGoogleDriveStreamUrl(fileId: string): string {
   return `https://drive.usercontent.google.com/download?id=${clean}&export=download&confirm=t`;
 }
 
+export function buildGoogleDriveLegacyStreamUrl(fileId: string): string {
+  const clean = encodeURIComponent(fileId.trim());
+  return `https://drive.google.com/uc?export=download&confirm=t&id=${clean}`;
+}
+
+export function buildGoogleDriveProxyStreamUrl(fileId: string): string {
+  const clean = encodeURIComponent(fileId.trim());
+  return `/api/gdrive/stream/${clean}`;
+}
+
+export function canUseSameOriginDriveProxy(): boolean {
+  if (typeof window === 'undefined') return false;
+  const { protocol, hostname } = window.location;
+  if (protocol !== 'http:' && protocol !== 'https:') return false;
+  if (/\.github\.io$/i.test(hostname)) return false;
+  if (hostname === 'localhost' && window.location.port === '') return false;
+  return true;
+}
+
+export function getGoogleDrivePlaybackCandidates(rawUrlOrPath: string): string[] {
+  const fileId = extractGoogleDriveFileId(rawUrlOrPath);
+  if (!fileId) return rawUrlOrPath ? [rawUrlOrPath] : [];
+  const candidates: string[] = [];
+  if (canUseSameOriginDriveProxy()) {
+    candidates.push(buildGoogleDriveProxyStreamUrl(fileId));
+  }
+  candidates.push(buildGoogleDriveStreamUrl(fileId));
+  candidates.push(buildGoogleDriveLegacyStreamUrl(fileId));
+  return Array.from(new Set(candidates));
+}
+
+export async function fetchGoogleDriveAudioBlob(
+  fileId: string,
+  opts?: { onProgress?: (percent: number) => void; signal?: AbortSignal }
+): Promise<Blob | null> {
+  const cleanId = extractGoogleDriveFileId(fileId) || fileId.trim();
+  if (!/^[a-zA-Z0-9_-]{10,120}$/.test(cleanId)) return null;
+
+  // Prefer active authenticated Drive API download (CORS-safe even on static/APK builds)
+  const token = getGoogleDriveAccessToken();
+  const attempts: Array<{ url: string; headers?: Record<string, string> }> = [];
+  if (canUseSameOriginDriveProxy()) {
+    attempts.push({ url: buildGoogleDriveProxyStreamUrl(cleanId) });
+  }
+  if (token) {
+    attempts.push({
+      url: `${DRIVE_API_BASE}/files/${encodeURIComponent(cleanId)}?alt=media`,
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+  attempts.push({ url: buildGoogleDriveStreamUrl(cleanId) });
+  attempts.push({ url: buildGoogleDriveLegacyStreamUrl(cleanId) });
+
+  for (const attempt of attempts) {
+    if (opts?.signal?.aborted) throw new Error('تم إلغاء التحميل.');
+    try {
+      const resp = await fetch(attempt.url, {
+        headers: attempt.headers,
+        signal: opts?.signal,
+      });
+      if (!resp.ok) continue;
+      const rawType = (resp.headers.get('content-type') || '').toLowerCase();
+      if (rawType.includes('text/html') || rawType.includes('application/json')) {
+        continue;
+      }
+      const total = Number(resp.headers.get('content-length') || 0);
+      const reader = resp.body?.getReader();
+      const chunks: Uint8Array[] = [];
+      let loaded = 0;
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            chunks.push(value);
+            loaded += value.byteLength;
+            if (total > 0) {
+              opts?.onProgress?.(Math.min(96, Math.round((loaded / total) * 90) + 5));
+            }
+          }
+        }
+      } else {
+        const buf = new Uint8Array(await resp.arrayBuffer());
+        chunks.push(buf);
+        loaded = buf.byteLength;
+      }
+      if (loaded < 1024) {
+        chunks.length = 0;
+        continue;
+      }
+      const mime = rawType.startsWith('audio/')
+        ? rawType.includes('mp3')
+          ? 'audio/mpeg'
+          : rawType.split(';')[0].trim()
+        : 'audio/mpeg';
+      const blob = new Blob(chunks as BlobPart[], { type: mime });
+      chunks.length = 0;
+      opts?.onProgress?.(100);
+      return blob;
+    } catch (err) {
+      if (opts?.signal?.aborted) throw err;
+    }
+  }
+  return null;
+}
+
 export function extractGoogleDriveFileId(urlOrPath?: string | null): string | null {
   if (!urlOrPath || typeof urlOrPath !== 'string') return null;
   const trimmed = urlOrPath.trim();
@@ -460,9 +566,23 @@ function loadGoogleGisScript(): Promise<boolean> {
   gisLoadPromise = new Promise<boolean>((resolve) => {
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SCRIPT_URL}"]`);
     if (existing) {
-      existing.addEventListener('load', () => resolve(Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient)), { once: true });
-      existing.addEventListener('error', () => resolve(false), { once: true });
-      window.setTimeout(() => resolve(Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient)), 5000);
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (!ok) gisLoadPromise = null;
+        resolve(ok);
+      };
+      existing.addEventListener(
+        'load',
+        () => finish(Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient)),
+        { once: true }
+      );
+      existing.addEventListener('error', () => finish(false), { once: true });
+      window.setTimeout(
+        () => finish(Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient)),
+        5000
+      );
       return;
     }
 
@@ -471,7 +591,9 @@ function loadGoogleGisScript(): Promise<boolean> {
     script.async = true;
     script.defer = true;
     script.onload = () => {
-      resolve(Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient));
+      const ready = Boolean((window as unknown as GoogleGisWindow).google?.accounts?.oauth2?.initTokenClient);
+      if (!ready) gisLoadPromise = null;
+      resolve(ready);
     };
     script.onerror = () => {
       gisLoadPromise = null;

@@ -920,13 +920,60 @@ export interface FlexibleTimingParseResult {
  * - Detects seconds instead of milliseconds (e.g. start/end floats < 600 with decimals) and converts cleanly to ms.
  * - Automatically fills word-level timings via `buildAssistedWordTimings` if the JSON only contains verse bounds.
  */
+function parseFlexibleTimeValue(raw: unknown): { value: number; unitHint: 'ms' | 'sec' | 'unknown' } {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return { value: raw, unitHint: 'unknown' };
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim().replace(',', '.');
+    if (!trimmed) return { value: NaN, unitHint: 'unknown' };
+    // hh:mm:ss.ms or mm:ss.ms
+    if (trimmed.includes(':')) {
+      const parts = trimmed.split(':').map((p) => Number(p.trim()));
+      if (parts.every((n) => Number.isFinite(n))) {
+        let totalSec = 0;
+        for (const p of parts) {
+          totalSec = totalSec * 60 + p;
+        }
+        return { value: Math.round(totalSec * 1000), unitHint: 'ms' };
+      }
+    }
+    const asMs = trimmed.match(/^(-?\d+(?:\.\d+)?)\s*ms$/i);
+    if (asMs) return { value: Number(asMs[1]), unitHint: 'ms' };
+    const asSec = trimmed.match(/^(-?\d+(?:\.\d+)?)\s*s(?:ec(?:onds?)?)?$/i);
+    if (asSec) return { value: Number(asSec[1]), unitHint: 'sec' };
+    const num = Number(trimmed);
+    if (Number.isFinite(num)) return { value: num, unitHint: 'unknown' };
+  }
+  return { value: NaN, unitHint: 'unknown' };
+}
+
+function extractRawSegmentArray(parsed: unknown): Array<Record<string, unknown>> {
+  if (Array.isArray(parsed)) return parsed as Array<Record<string, unknown>>;
+  if (!parsed || typeof parsed !== 'object') return [];
+  const obj = parsed as Record<string, unknown>;
+  const directKeys = ['segments', 'ayahs', 'verses', 'timings', 'cues', 'items', 'entries'];
+  for (const key of directKeys) {
+    if (Array.isArray(obj[key])) return obj[key] as Array<Record<string, unknown>>;
+  }
+  // Support nested wrapper objects such as { timing: { segments: [...] } } or { data: { ... } }
+  const wrapperKeys = ['timing', 'data', 'result', 'output', 'payload'];
+  for (const wk of wrapperKeys) {
+    if (obj[wk]) {
+      const nested = extractRawSegmentArray(obj[wk]);
+      if (nested.length > 0) return nested;
+    }
+  }
+  return [];
+}
+
 export function parseFlexibleTimingJson(params: {
   rawText: string;
   verses: QuranVerse[];
   durationMs?: number;
 }): FlexibleTimingParseResult {
   const { rawText, verses, durationMs } = params;
-  let cleaned = String(rawText || '').trim();
+  let cleaned = String(rawText || '').trim().replace(/^\uFEFF/, '');
   if (!cleaned) {
     throw new Error('النص فارغ. الصق ملف JSON أو اختر ملفًا أولًا.');
   }
@@ -955,51 +1002,73 @@ export function parseFlexibleTimingJson(params: {
     }
   }
 
-  const rawList: Array<Record<string, unknown>> = Array.isArray(parsed)
-    ? (parsed as Array<Record<string, unknown>>)
-    : parsed && typeof parsed === 'object'
-      ? ((parsed as Record<string, unknown>).segments ||
-          (parsed as Record<string, unknown>).ayahs ||
-          (parsed as Record<string, unknown>).verses ||
-          []) as Array<Record<string, unknown>>
-      : [];
-
+  const rawList = extractRawSegmentArray(parsed);
   if (!Array.isArray(rawList) || rawList.length === 0) {
     throw new Error('لم يُعثر على أي مقاطع زمنية داخل ملف JSON (الحقل segments فارغ).');
   }
 
-  // Detect whether timestamps look like seconds rather than milliseconds
-  const sampleEnds = rawList
-    .map((item) => Number(item.endMs ?? item.end_ms ?? item.end ?? 0))
-    .filter((n) => Number.isFinite(n) && n > 0);
-  const maxSampleEnd = sampleEnds.length ? Math.max(...sampleEnds) : 0;
-  const usesSecondsField = rawList.some(
-    (item) => item.endMs === undefined && item.end_ms === undefined && item.end !== undefined
-  );
-  const scaleToMs =
-    usesSecondsField && (maxSampleEnd < 1800 || (durationMs && durationMs > 5000 && maxSampleEnd <= (durationMs / 1000) * 1.4))
-      ? 1000
-      : 1;
+  const readStart = (item: Record<string, unknown>) => {
+    if (item.startMs !== undefined) return { ...parseFlexibleTimeValue(item.startMs), field: 'ms' as const };
+    if (item.start_ms !== undefined) return { ...parseFlexibleTimeValue(item.start_ms), field: 'ms' as const };
+    if (item.startSec !== undefined) return { ...parseFlexibleTimeValue(item.startSec), field: 'sec' as const };
+    if (item.start_sec !== undefined) return { ...parseFlexibleTimeValue(item.start_sec), field: 'sec' as const };
+    const candidate = item.start ?? item.start_time ?? item.startTime ?? item.begin ?? item.from ?? item.timeStart;
+    const p = parseFlexibleTimeValue(candidate);
+    return { ...p, field: p.unitHint === 'ms' ? 'ms' as const : p.unitHint === 'sec' ? 'sec' as const : 'unknown' as const };
+  };
+
+  const readEnd = (item: Record<string, unknown>) => {
+    if (item.endMs !== undefined) return { ...parseFlexibleTimeValue(item.endMs), field: 'ms' as const };
+    if (item.end_ms !== undefined) return { ...parseFlexibleTimeValue(item.end_ms), field: 'ms' as const };
+    if (item.endSec !== undefined) return { ...parseFlexibleTimeValue(item.endSec), field: 'sec' as const };
+    if (item.end_sec !== undefined) return { ...parseFlexibleTimeValue(item.end_sec), field: 'sec' as const };
+    const candidate = item.end ?? item.end_time ?? item.endTime ?? item.stop ?? item.to ?? item.timeEnd;
+    const p = parseFlexibleTimeValue(candidate);
+    return { ...p, field: p.unitHint === 'ms' ? 'ms' as const : p.unitHint === 'sec' ? 'sec' as const : 'unknown' as const };
+  };
+
+  // Detect whether ambiguous numeric fields represent seconds rather than milliseconds
+  const parsedEnds = rawList.map(readEnd).filter((r) => Number.isFinite(r.value) && r.value > 0);
+  const hasExplicitSec = parsedEnds.some((r) => r.field === 'sec');
+  const hasUnknownUnit = parsedEnds.some((r) => r.field === 'unknown');
+  const unknownVals = parsedEnds.filter((r) => r.field === 'unknown').map((r) => r.value);
+  const maxUnknownEnd = unknownVals.length ? Math.max(...unknownVals) : 0;
+  const hasDecimals = unknownVals.some((v) => !Number.isInteger(v));
+  const unknownLooksLikeSeconds =
+    hasUnknownUnit &&
+    (hasDecimals ||
+      (durationMs && durationMs > 5000
+        ? maxUnknownEnd <= (durationMs / 1000) * 1.45
+        : maxUnknownEnd > 0 && maxUnknownEnd <= 1800));
+
+  const toMs = (parsedTime: { value: number; field: 'ms' | 'sec' | 'unknown' }): number => {
+    if (!Number.isFinite(parsedTime.value)) return NaN;
+    if (parsedTime.field === 'ms') return parsedTime.value;
+    if (parsedTime.field === 'sec') return parsedTime.value * 1000;
+    return unknownLooksLikeSeconds || (hasExplicitSec && !parsedEnds.some((r) => r.field === 'ms'))
+      ? parsedTime.value * 1000
+      : parsedTime.value;
+  };
 
   const verseById = new Map<number, QuranVerse>();
   for (const v of verses) verseById.set(v.id, v);
 
   let autoFilledWords = false;
   let totalWords = 0;
-  let prevEndMs = 0;
 
-  const normalized: TimingSegment[] = rawList.map((item, idx) => {
-    const rawKind = String(item.kind || 'ayah').toLowerCase();
+  const roughSegments: TimingSegment[] = rawList.map((item, idx) => {
+    const rawKind = String(item.kind || item.type || 'ayah').toLowerCase();
     const kind: TimingSegmentKind =
-      rawKind === 'basmalah' || rawKind === 'bismillah'
+      rawKind === 'basmalah' || rawKind === 'bismillah' || rawKind === 'basmala'
         ? 'basmalah'
-        : rawKind === 'istiazah' || rawKind === 'istiadah'
+        : rawKind === 'istiazah' || rawKind === 'istiadah' || rawKind === 'istiadha'
           ? 'istiazah'
           : rawKind === 'pause' || rawKind === 'silence'
             ? 'pause'
             : 'ayah';
 
-    const rawAyahNum = item.ayahNumber ?? item.ayah_number ?? item.ayah ?? item.verse ?? item.id;
+    const rawAyahNum =
+      item.ayahNumber ?? item.ayah_number ?? item.ayah ?? item.verse ?? item.verseNumber ?? item.number ?? item.id;
     const parsedAyahNum =
       kind === 'ayah' && Number.isFinite(Number(rawAyahNum)) && Number(rawAyahNum) > 0
         ? Math.floor(Number(rawAyahNum))
@@ -1007,12 +1076,13 @@ export function parseFlexibleTimingJson(params: {
           ? idx + 1
           : undefined;
 
-    const rawStart = Number(item.startMs ?? item.start_ms ?? item.start ?? 0) * scaleToMs;
-    const rawEnd = Number(item.endMs ?? item.end_ms ?? item.end ?? 0) * scaleToMs;
-
-    const startMs = Math.max(prevEndMs, Math.max(0, Math.round(Number.isFinite(rawStart) ? rawStart : prevEndMs)));
-    const endMs = Math.max(startMs + 150, Math.round(Number.isFinite(rawEnd) && rawEnd > 0 ? rawEnd : startMs + 2000));
-    prevEndMs = endMs;
+    const rawStartMs = toMs(readStart(item));
+    const rawEndMs = toMs(readEnd(item));
+    const startMs = Math.max(0, Math.round(Number.isFinite(rawStartMs) ? rawStartMs : 0));
+    const endMs = Math.max(
+      startMs + 150,
+      Math.round(Number.isFinite(rawEndMs) && rawEndMs > startMs ? rawEndMs : startMs + 2000)
+    );
 
     const confidenceRaw = Number(item.confidence ?? 0.92);
     const confidence = Number.isFinite(confidenceRaw)
@@ -1029,18 +1099,18 @@ export function parseFlexibleTimingJson(params: {
       source: 'auto_aligned',
     };
 
-    const verse = parsedAyahNum ? verseById.get(parsedAyahNum) : undefined;
     const rawWords = Array.isArray(item.words) ? (item.words as Array<Record<string, unknown>>) : [];
-
     if (rawWords.length > 0) {
       let wPrevEnd = startMs;
-      const cleanWords = rawWords.map((w, wIdx) => {
-        const wStartRaw = Number(w.startMs ?? w.start_ms ?? w.start ?? 0) * scaleToMs;
-        const wEndRaw = Number(w.endMs ?? w.end_ms ?? w.end ?? 0) * scaleToMs;
-        const wStart = Math.max(wPrevEnd, Math.min(endMs - 40, Math.round(Number.isFinite(wStartRaw) ? wStartRaw : wPrevEnd)));
-        const wEnd = Math.max(wStart + 40, Math.min(endMs, Math.round(Number.isFinite(wEndRaw) && wEndRaw > 0 ? wEndRaw : wStart + 250)));
+      seg.words = rawWords.map((w, wIdx) => {
+        const wsVal = toMs(readStart(w));
+        const weVal = toMs(readEnd(w));
+        const wStart = Math.max(wPrevEnd, Math.min(endMs - 40, Math.round(Number.isFinite(wsVal) ? wsVal : wPrevEnd)));
+        const wEnd = Math.max(wStart + 40, Math.min(endMs, Math.round(Number.isFinite(weVal) && weVal > 0 ? weVal : wStart + 250)));
         wPrevEnd = wEnd;
-        const wIdxNum = Number.isFinite(Number(w.wordIndex ?? w.index)) ? Number(w.wordIndex ?? w.index) : wIdx;
+        const wIdxNum = Number.isFinite(Number(w.wordIndex ?? w.word_index ?? w.index))
+          ? Number(w.wordIndex ?? w.word_index ?? w.index)
+          : wIdx;
         return {
           wordIndex: Math.max(0, Math.floor(wIdxNum)),
           startMs: wStart,
@@ -1049,19 +1119,31 @@ export function parseFlexibleTimingJson(params: {
           source: 'auto_aligned' as const,
         };
       });
-      seg.words = cleanWords;
-      totalWords += cleanWords.length;
-    } else if (kind === 'ayah' && verse && verse.words.length > 0) {
-      seg.words = buildAssistedWordTimings(seg, verse.words, 'auto_aligned', confidence * 0.9);
-      totalWords += seg.words.length;
-      autoFilledWords = true;
     }
 
     return seg;
   });
 
+  // Sort chronologically, resolve minor overlaps, and clamp within audio durationMs if known
+  const healed = autoHealSegmentsSequential(roughSegments, durationMs || 0);
+
+  const finalSegments = healed.map((seg) => {
+    if (seg.words && seg.words.length > 0) {
+      totalWords += seg.words.length;
+      return seg;
+    }
+    const verse = seg.ayahNumber ? verseById.get(seg.ayahNumber) : undefined;
+    if (seg.kind === 'ayah' && verse && verse.words.length > 0) {
+      const words = buildAssistedWordTimings(seg, verse.words, 'auto_aligned', seg.confidence * 0.9);
+      totalWords += words.length;
+      autoFilledWords = true;
+      return { ...seg, words };
+    }
+    return seg;
+  });
+
   return {
-    segments: normalized,
+    segments: finalSegments,
     wordCount: totalWords,
     autoFilledWords,
   };

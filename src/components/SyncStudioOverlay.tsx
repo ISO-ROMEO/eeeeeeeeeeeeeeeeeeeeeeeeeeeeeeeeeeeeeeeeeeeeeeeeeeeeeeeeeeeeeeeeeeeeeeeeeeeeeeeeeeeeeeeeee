@@ -961,7 +961,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     }
   };
 
-  const handleApplyPastedJson = () => {
+  const handleApplyPastedJson = async (saveImmediately = false) => {
     try {
       const parsed = parseFlexibleTimingJson({
         rawText: jsonPasteText,
@@ -969,10 +969,53 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
         durationMs,
       });
       commitSegments(parsed.segments);
+      if (saveImmediately) {
+        const hasWordLevel = parsed.segments.some((s) => s.words && s.words.length > 0);
+        const confidenceAvg = parsed.segments.length
+          ? Number((parsed.segments.reduce((a, b) => a + b.confidence, 0) / parsed.segments.length).toFixed(2))
+          : 0;
+        const payload: RecitationTiming = {
+          version: 3,
+          recitationId: recitation.id,
+          surahNumber: recitation.surahNumber,
+          quranVersion: QURAN_VERSION,
+          timingMode: parsed.segments.length === 0 ? 'none' : hasWordLevel ? 'word' : 'verse',
+          source: 'hybrid',
+          confidenceAvg,
+          segments: parsed.segments,
+          updatedAt: Date.now(),
+          updatedBy: currentUserId,
+        };
+        setSaving(true);
+        try {
+          await saveRecitationTimingV2(recitation.id, payload, currentUserId);
+          try {
+            localStorage.removeItem(`${DRAFT_PREFIX}${recitation.id}`);
+            localStorage.removeItem(`fareed_sync_draft_v2_${recitation.id}`);
+          } catch {
+            // ignore
+          }
+          onSaved(payload);
+          onClose();
+          return;
+        } catch (saveErr) {
+          const code = String((saveErr as { code?: string })?.code || '');
+          setStatusNotice({
+            type: 'error',
+            text:
+              code === 'permission-denied'
+                ? 'تمت قراءة JSON، لكن قاعدة البيانات رفضت الحفظ (permission-denied). تأكد من تسجيل الدخول بحساب المالك أو القارئ.'
+                : 'تم تطبيق JSON مؤقتًا لكن تعذّر الحفظ على السحابة. اضغط «حفظ التزامن» مرة أخرى.',
+          });
+          return;
+        } finally {
+          setSaving(false);
+        }
+      }
       setStatusNotice({
         type: 'ok',
         text: parsed.autoFilledWords
-          ? `تمت مزامنة ${toArabicDigits(parsed.segments.length, settings.digitsMode)} مقطعًا و${toArabicDigits(parsed.wordCount, settings.digitsMode)} كلمة بنجاح (أُكملت أوقات الكلمات تلقائيًا).`
+          ? `تمت مزامنة ${toArabicDigits(parsed.segments.length, settings.digitsMode)} مقطعًا و${toArabicDigits(parsed.wordCount, settings.digitsMode)} كلمة (أُكملت الكلمات تلقائيًا). اضغط «حفظ التزامن» الآن لإتاحتها للمستمعين.`
           : `تمت مزامنة ${toArabicDigits(parsed.segments.length, settings.digitsMode)} مقطعًا و${toArabicDigits(parsed.wordCount, settings.digitsMode)} كلمة بدقة حرف بحرف! اضغط «حفظ التزامن» لإتاحتها للمستمعين.`,
       });
     } catch (err) {
@@ -1111,10 +1154,17 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       }
       onSaved(payload);
       onClose();
-    } catch {
+    } catch (err) {
+      const code = String((err as { code?: string })?.code || '');
+      const detail = err instanceof Error ? err.message : '';
       setStatusNotice({
         type: 'error',
-        text: 'تعذر حفظ التوقيتات على السحابة. بقيت المسودة محفوظة محليًا على جهازك.',
+        text:
+          code === 'permission-denied'
+            ? 'رفضت قاعدة البيانات حفظ التوقيتات (permission-denied). تأكد من تسجيل الدخول بحساب المالك أو القارئ.'
+            : detail
+              ? `تعذر حفظ التوقيتات على السحابة: ${detail}`
+              : 'تعذر حفظ التوقيتات على السحابة. بقيت المسودة محفوظة محليًا على جهازك.',
       });
     } finally {
       setSaving(false);
@@ -1449,13 +1499,25 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
                     </Button>
                   )}
                   <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!jsonPasteText.trim() || saving}
+                    onClick={() => {
+                      void handleApplyPastedJson(false);
+                    }}
+                  >
+                    تطبيق ومعاينة
+                  </Button>
+                  <Button
                     variant="primary"
                     size="sm"
-                    disabled={!jsonPasteText.trim()}
+                    disabled={!jsonPasteText.trim() || saving}
                     icon={<CheckCircle2 className="w-4 h-4" />}
-                    onClick={handleApplyPastedJson}
+                    onClick={() => {
+                      void handleApplyPastedJson(true);
+                    }}
                   >
-                    تطبيق المزامنة فورًا
+                    {saving ? 'جاري الحفظ…' : 'تطبيق وحفظ التزامن'}
                   </Button>
                 </div>
               </div>

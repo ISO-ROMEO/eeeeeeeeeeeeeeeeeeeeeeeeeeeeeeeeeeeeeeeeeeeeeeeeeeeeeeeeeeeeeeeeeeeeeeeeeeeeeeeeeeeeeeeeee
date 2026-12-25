@@ -249,6 +249,30 @@
   );
 }
 
+/* Single universally supported bottom alpha fade (works across WebKit, Chrome, Android WebView) */
+.portrait-dissolve-bottom {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 52%,
+    rgba(0, 0, 0, 0.55) 72%,
+    rgba(0, 0, 0, 0.14) 86%,
+    rgba(0, 0, 0, 0) 97%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 52%,
+    rgba(0, 0, 0, 0.55) 72%,
+    rgba(0, 0, 0, 0.14) 86%,
+    rgba(0, 0, 0, 0) 97%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
 /* Active word illumination */
 .quran-word {
   display: inline;

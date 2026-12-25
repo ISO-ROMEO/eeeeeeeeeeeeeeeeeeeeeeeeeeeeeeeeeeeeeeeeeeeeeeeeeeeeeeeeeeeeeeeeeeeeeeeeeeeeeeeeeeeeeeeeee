@@ -28,10 +28,14 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
   const digitsMode = useUserDataStore((s) => s.settings.digitsMode);
 
   const progressStats = useMemo(() => {
-    if (pendingRecitations.length === 0) return { avgPct: 0, completed: 0, active: false };
+    if (pendingRecitations.length === 0) {
+      return { avgPct: 0, completed: 0, failed: 0, active: false, firstError: '' };
+    }
     let sum = 0;
     let completed = 0;
+    let failed = 0;
     let active = false;
+    let firstError = '';
     for (const rec of pendingRecitations) {
       const t = tasks[rec.id];
       if (!t) continue;
@@ -41,12 +45,17 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
       } else if (t.status === 'downloading' || t.status === 'queued') {
         sum += t.progressPct;
         active = true;
+      } else if (t.status === 'failed') {
+        failed += 1;
+        if (!firstError && t.error) firstError = t.error;
       }
     }
     return {
       avgPct: Math.round(sum / pendingRecitations.length),
       completed,
+      failed,
       active,
+      firstError,
     };
   }, [pendingRecitations, tasks]);
 
@@ -55,6 +64,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
   const isBusy = updating || progressStats.active;
   const allDone =
     progressStats.completed === pendingRecitations.length && pendingRecitations.length > 0;
+  const hasFailure = !isBusy && !allDone && progressStats.failed > 0;
   const countLabel = toArabicDigits(pendingRecitations.length, digitsMode);
   const summary = formatPendingSurahSummary(pendingRecitations);
 
@@ -77,7 +87,9 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
           className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center border border-[#F5DFA0]/65 shadow-[0_4px_0_#06352A,0_8px_18px_rgba(9,74,59,0.34),inset_0_1.5px_0_rgba(255,255,255,0.42)] ${
             allDone
               ? 'bg-gradient-to-b from-[#1EA378] to-[#0E6B46] text-white'
-              : 'bg-gradient-to-b from-[#1A8F76] via-[#0E6653] to-[#084336] text-[#F6E2A5]'
+              : hasFailure
+                ? 'bg-gradient-to-b from-[#C74343] to-[#8F2121] text-white'
+                : 'bg-gradient-to-b from-[#1A8F76] via-[#0E6653] to-[#084336] text-[#F6E2A5]'
           }`}
         >
           {allDone ? (
@@ -92,17 +104,29 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="inline-block text-[10px] font-bold tracking-wide text-[var(--gold)] bg-[var(--gold)]/12 border border-[var(--gold)]/30 rounded-full px-2 py-0.5 mb-1">
-                {allDone ? 'مكتمل' : isBusy ? 'جاري التنزيل' : 'تحديث جديد متاح'}
+              <span className={`inline-block text-[10px] font-bold tracking-wide rounded-full px-2 py-0.5 mb-1 border ${
+                hasFailure
+                  ? 'text-[var(--danger)] bg-[var(--danger)]/10 border-[var(--danger)]/30'
+                  : 'text-[var(--gold)] bg-[var(--gold)]/12 border-[var(--gold)]/30'
+              }`}>
+                {allDone
+                  ? 'مكتمل'
+                  : isBusy
+                    ? 'جاري التنزيل'
+                    : hasFailure
+                      ? 'تعذّر التحديث'
+                      : 'تحديث جديد متاح'}
               </span>
               <h3 className="text-sm font-extrabold text-[var(--ink)] leading-snug">
                 {allDone
                   ? 'تم تنزيل التلاوات الجديدة بنجاح'
                   : isBusy
                     ? 'جاري تحديث التلاوات الآن…'
-                    : pendingRecitations.length === 1
-                      ? 'تتوفر تلاوة جديدة جاهزة للتحديث'
-                      : `تتوفر ${countLabel} تلاوات جديدة`}
+                    : hasFailure
+                      ? 'لم يكتمل تنزيل التلاوة'
+                      : pendingRecitations.length === 1
+                        ? 'تتوفر تلاوة جديدة جاهزة للتحديث'
+                        : `تتوفر ${countLabel} تلاوات جديدة`}
               </h3>
             </div>
             {!isBusy && (
@@ -117,8 +141,10 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
             )}
           </div>
 
-          <p className="text-xs text-[var(--ink-2)] leading-relaxed truncate">
-            {summary} — تُحفظ على جهازك للاستماع بلا إنترنت.
+          <p className="text-xs text-[var(--ink-2)] leading-relaxed">
+            {hasFailure
+              ? progressStats.firstError || `تعذّر تنزيل ${summary}. تحقق من الاتصال أو صلاحية مشاركة الملف ثم أعد المحاولة.`
+              : `${summary} — تُحفظ على جهازك للاستماع بلا إنترنت.`}
           </p>
 
           {isBusy && (
@@ -146,7 +172,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
                 className="btn-3d-primary min-h-[42px] flex-1 px-4 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" strokeWidth={2.4} />
-                <span>تحديث الآن</span>
+                <span>{hasFailure ? 'إعادة المحاولة' : 'تحديث الآن'}</span>
               </button>
               <button
                 type="button"

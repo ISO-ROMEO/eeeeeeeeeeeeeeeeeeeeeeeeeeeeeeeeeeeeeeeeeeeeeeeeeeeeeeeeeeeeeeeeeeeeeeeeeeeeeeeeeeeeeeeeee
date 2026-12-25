@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildGoogleDriveLegacyStreamUrl,
+  buildGoogleDriveProxyStreamUrl,
   buildGoogleDriveStreamUrl,
   disconnectGoogleDrive,
   extractGoogleDriveFileId,
   getGoogleDriveConnectionState,
+  getGoogleDrivePlaybackCandidates,
   GOOGLE_DRIVE_SCOPES,
   isGoogleDriveAudio,
   makeGoogleDriveStoragePath,
   sanitizeDriveAudioFilename,
 } from '../services/googleDriveStore';
+import { normalizeAudioMimeType } from '../services/firestoreAudioStore';
 import { PUBLIC_RELEASES_BASE_URL } from '../services/appUpdateChecker';
 import { isSafeAudioUrl } from '../services/offlineLibrary';
 
@@ -56,5 +60,16 @@ describe('Google Drive recitation audio helpers', () => {
     expect(PUBLIC_RELEASES_BASE_URL).toBe(
       'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/latest/download'
     );
+  });
+
+  it('builds ordered Drive playback fallback URLs and normalizes non-standard audio MIME types', () => {
+    const id = '1AbCdEfGhIjKlMnOpQrStUvWxYz12345';
+    expect(buildGoogleDriveProxyStreamUrl(id)).toBe(`/api/gdrive/stream/${id}`);
+    const list = getGoogleDrivePlaybackCandidates(buildGoogleDriveLegacyStreamUrl(id));
+    expect(list).toContain(buildGoogleDriveStreamUrl(id));
+    expect(list).toContain(buildGoogleDriveLegacyStreamUrl(id));
+    expect(normalizeAudioMimeType('audio/mp3')).toBe('audio/mpeg');
+    expect(normalizeAudioMimeType('audio/x-m4a')).toBe('audio/mp4');
+    expect(normalizeAudioMimeType('application/octet-stream', 'surah-087.m4a')).toBe('audio/mp4');
   });
 });

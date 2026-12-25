@@ -973,7 +973,7 @@ export function subscribeToRecitations(
   onData: (recitations: Recitation[]) => void,
   onError?: (err: Error) => void
 ) {
-  const q = query(collection(db, 'recitations'), orderBy('surahNumber', 'asc'));
+  const q = query(collection(db, 'recitations'), orderBy('surahNumber', 'asc'), limit(200));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -1180,7 +1180,7 @@ export function resolveImageContentType(file: Blob | File, extHint = 'webp'): st
 export { formatMediaUploadError } from './mediaUpload';
 
 export function subscribeToAdhanVoices(onChange: (voices: AdhanVoice[]) => void): () => void {
-  const q = collection(db, 'adhanVoices');
+  const q = query(collection(db, 'adhanVoices'), limit(100));
   return onSnapshot(
     q,
     (snapshot) => {

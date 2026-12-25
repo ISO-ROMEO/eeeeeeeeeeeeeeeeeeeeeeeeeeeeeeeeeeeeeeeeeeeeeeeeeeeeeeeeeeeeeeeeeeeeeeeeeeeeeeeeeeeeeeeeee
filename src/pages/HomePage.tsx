@@ -9,11 +9,13 @@ import {
   HardDrive,
   Headphones,
   HeartHandshake,
+  Music2,
   Navigation,
   Pause,
   Play,
   Share2,
   Sparkles,
+  Tv,
 } from 'lucide-react';
 import type { Recitation } from '../types';
 import { getSurahMeta, SURAHS_META } from '../data/quranData';
@@ -27,8 +29,8 @@ import {
   ListRow,
   Surface,
 } from '../design/ui';
-import { ReciterPortrait } from '../components/ReciterPortrait';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
+import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
 
 interface HomePageProps {
   onSelectSurah: (surahNumber: number, autoPlay?: boolean, targetRoute?: 'now' | 'read') => void;
@@ -71,6 +73,17 @@ export const HomePage: React.FC<HomePageProps> = ({
   );
 
   const [prayerRevision, setPrayerRevision] = useState(0);
+  const [heroAvatarFailed, setHeroAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setHeroAvatarFailed(false);
+  }, [reciterProfile.avatarUrl]);
+
+  const isCustomRemoteAvatar = Boolean(
+    reciterProfile.avatarUrl &&
+      /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl) &&
+      !heroAvatarFailed
+  );
 
   useEffect(() => {
     const onUpdate = () => setPrayerRevision((n) => n + 1);
@@ -199,25 +212,88 @@ export const HomePage: React.FC<HomePageProps> = ({
       </header>
 
       {/* Architectural Hero Showcase */}
-      <Surface variant="elevated" padding="none" className="overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
-          {/* Portrait Panel */}
-          <div className="relative h-60 sm:h-72 md:h-auto md:min-h-[296px] md:col-span-6 bg-[var(--surface-2)]">
-            <ReciterPortrait
-              src={reciterProfile.avatarUrl}
+      <Surface
+        variant="elevated"
+        padding="none"
+        className="relative overflow-hidden rounded-3xl border border-[var(--gold)]/38 shadow-[0_14px_38px_-14px_rgba(9,67,54,0.22),0_2px_8px_rgba(9,67,54,0.06)]"
+      >
+        {/* Subtle inset hairline double-frame matching classical manuscript binding */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[6px] rounded-[20px] border border-[var(--gold)]/22 z-10"
+        />
+
+        {/* Delicate corner rosette accents */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="pointer-events-none absolute top-3 start-3 w-4 h-4 text-[var(--gold)]/55 z-10"
+          fill="none"
+        >
+          <path d="M2 10V2H10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          <circle cx="5.5" cy="5.5" r="1.2" fill="currentColor" />
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="pointer-events-none absolute top-3 end-3 w-4 h-4 text-[var(--gold)]/55 z-10 -scale-x-100"
+          fill="none"
+        >
+          <path d="M2 10V2H10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          <circle cx="5.5" cy="5.5" r="1.2" fill="currentColor" />
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="pointer-events-none absolute bottom-3 start-3 w-4 h-4 text-[var(--gold)]/55 z-10 -scale-y-100"
+          fill="none"
+        >
+          <path d="M2 10V2H10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          <circle cx="5.5" cy="5.5" r="1.2" fill="currentColor" />
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="pointer-events-none absolute bottom-3 end-3 w-4 h-4 text-[var(--gold)]/55 z-10 -scale-x-100 -scale-y-100"
+          fill="none"
+        >
+          <path d="M2 10V2H10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          <circle cx="5.5" cy="5.5" r="1.2" fill="currentColor" />
+        </svg>
+
+        <div className="relative grid grid-cols-1 md:grid-cols-12 items-stretch">
+          {/* Frameless Cutout Portrait seamlessly dissolving into the card surface */}
+          <div className="relative md:col-span-5 flex items-end justify-center px-6 pt-7 pb-0 overflow-hidden bg-gradient-to-b md:bg-gradient-to-l from-[var(--primary)]/6 via-transparent to-transparent">
+            {/* Soft luminous sanctuary ambient glow (no geometric box or frame lines) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-6 w-56 h-56 rounded-full bg-gradient-to-tr from-[var(--primary)]/18 via-[var(--gold)]/16 to-transparent blur-3xl"
+            />
+
+            <img
+              src={isCustomRemoteAvatar ? reciterProfile.avatarUrl : reciterPortraitCutout}
               alt={reciterProfile.name || 'القارئ فريد حسين'}
-              size="hero"
-              fadeToSurface
-              fadeTarget="surface"
-              focalPoint={reciterProfile.portraitFocalPoint || { x: 50, y: 20 }}
-              className="w-full h-full"
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (isCustomRemoteAvatar) setHeroAvatarFailed(true);
+              }}
+              className={`relative z-[1] block w-60 sm:w-64 md:w-72 h-auto max-h-[300px] sm:max-h-[325px] md:max-h-[345px] object-contain object-bottom pb-0 select-none ${
+                isCustomRemoteAvatar ? 'portrait-dissolve-bottom' : ''
+              }`}
+            />
+            {/* Smooth surface-color melt so the bottom merges invisibly into the card color */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-[2] bg-gradient-to-t from-[var(--surface)] via-[var(--surface)]/75 to-transparent"
             />
           </div>
 
-          {/* Focal Details & Primary CTA */}
-          <div className="md:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
-            <div className="space-y-3 min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-2)]">
+          {/* Focal Details & Primary CTAs */}
+          <div className="md:col-span-7 px-6 pb-7 pt-5 md:p-8 flex flex-col justify-between gap-6 min-w-0">
+            <div className="space-y-3 min-w-0 text-center md:text-start">
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-1 text-xs text-[var(--ink-2)]">
                 <span className="font-semibold text-[var(--gold)]">
                   {heroTarget.isHistory
                     ? 'متابعة الاستماع'
@@ -229,11 +305,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <span>{heroTarget.recitation?.rewaya || 'حفص عن عاصم'}</span>
               </div>
 
-              <div className="space-y-1 min-w-0">
-                <h2 className="font-amiri text-3xl sm:text-4xl font-bold text-[var(--ink)] leading-tight [text-wrap:balance]">
+              <div className="space-y-1.5 min-w-0">
+                <h2 className="font-amiri text-3xl sm:text-5xl font-bold text-[var(--ink)] leading-tight [text-wrap:balance]">
                   سورة {heroTarget.surahName}
                 </h2>
-                <p className="text-xs text-[var(--ink-2)] tabular-nums">
+                <p className="text-xs sm:text-sm text-[var(--ink-2)] tabular-nums">
                   {heroMeta?.revelationType || 'مدنية'}
                   <span className="mx-1.5" aria-hidden="true">·</span>
                   {toArabicDigits(heroMeta?.ayahCount || 31, settings.digitsMode)} آية
@@ -246,11 +322,21 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
               </div>
 
+              {/* Subtle gold divider */}
+              <div
+                aria-hidden="true"
+                className="flex items-center justify-center md:justify-start gap-2 pt-1"
+              >
+                <span className="h-px w-12 bg-gradient-to-l from-[var(--gold)]/65 to-transparent" />
+                <span className="w-1.5 h-1.5 rotate-45 bg-[var(--gold)]/75" />
+                <span className="h-px w-20 bg-gradient-to-r from-[var(--gold)]/65 to-transparent" />
+              </div>
+
               {heroTarget.progressPct > 0 && (
-                <div className="space-y-1.5 pt-1">
+                <div className="space-y-1.5 pt-1 max-w-md mx-auto md:mx-0">
                   <div className="h-1.5 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
                     <div
-                      className="h-full bg-[var(--primary)] rounded-full"
+                      className="h-full bg-[var(--primary)] rounded-full transition-all"
                       style={{ width: `${heroTarget.progressPct}%` }}
                     />
                   </div>
@@ -262,7 +348,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0 max-w-lg mx-auto md:mx-0 w-full">
               <Button
                 variant="primary"
                 size="lg"
@@ -306,23 +392,25 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Prayer Rhythm Strip */}
       <Link
         to="/prayer"
-        className="block rounded-md bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--primary)] shadow-[var(--shadow-sm)] px-4 py-3.5 transition-colors duration-150"
+        className="group block rounded-2xl bg-[var(--surface)] border border-[var(--gold)]/26 hover:border-[var(--gold)]/60 shadow-[0_6px_20px_-10px_rgba(9,67,54,0.14)] px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5"
       >
         <div className="flex items-center justify-between gap-3 min-w-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-md bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/18 text-[var(--primary)] flex items-center justify-center shrink-0">
               <Clock className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[var(--ink)] truncate tabular-nums">
-                الصلاة القادمة: {prayerTimes.nextPrayer} · {prayerTimes.nextPrayerTime}
+              <p className="text-sm font-bold text-[var(--ink)] truncate tabular-nums">
+                الصلاة القادمة: <span className="text-[var(--primary)]">{prayerTimes.nextPrayer}</span> · {prayerTimes.nextPrayerTime}
               </p>
-              <p className="text-xs text-[var(--ink-2)] truncate tabular-nums">
+              <p className="text-xs text-[var(--ink-2)] truncate tabular-nums mt-0.5">
                 {prefs.cityName} · المتبقي {prayerTimes.timeRemaining}
               </p>
             </div>
           </div>
-          <ChevronLeft className="w-4 h-4 text-[var(--ink-2)] shrink-0" />
+          <span className="w-8 h-8 rounded-full bg-[var(--surface-2)] group-hover:bg-[var(--primary-tint)] text-[var(--ink-2)] group-hover:text-[var(--primary)] flex items-center justify-center shrink-0 transition-colors">
+            <ChevronLeft className="w-4 h-4" />
+          </span>
         </div>
       </Link>
 
@@ -330,90 +418,139 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section aria-label="الأقسام الرئيسية" className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <Link
           to="/quran"
-          className="group min-h-[88px] p-4 rounded-md bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--primary)] flex flex-col justify-between gap-2 text-start transition-colors duration-150"
+          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(9,67,54,0.18)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
         >
-          <span className="w-9 h-9 rounded-sm bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center">
-            <BookOpen className="w-4 h-4" />
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/16 text-[var(--primary)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <BookOpen className="w-[18px] h-[18px]" />
           </span>
           <div className="min-w-0">
-            <span className="block text-sm font-semibold text-[var(--ink)] truncate">المصحف</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">١١٤ سورة دون نت</span>
+            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">المصحف</span>
+            <span className="block text-[11px] text-[var(--ink-2)] truncate">١١٤ سورة دون نت</span>
           </div>
         </Link>
 
         <Link
           to="/reciters"
-          className="group min-h-[88px] p-4 rounded-md bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--primary)] flex flex-col justify-between gap-2 text-start transition-colors duration-150"
+          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(9,67,54,0.18)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
         >
-          <span className="w-9 h-9 rounded-sm bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center">
-            <Headphones className="w-4 h-4" />
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/16 text-[var(--primary)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <Headphones className="w-[18px] h-[18px]" />
           </span>
           <div className="min-w-0">
-            <span className="block text-sm font-semibold text-[var(--ink)] truncate">القُرّاء</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">بث مباشر بجميع المصاحف</span>
+            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">القُرّاء</span>
+            <span className="block text-[11px] text-[var(--ink-2)] truncate">بث مباشر بجميع المصاحف</span>
           </div>
         </Link>
 
         <Link
           to="/reels"
-          className="group min-h-[88px] p-4 rounded-md bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)] flex flex-col justify-between gap-2 text-start transition-colors duration-150"
+          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/65 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(168,137,75,0.22)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
         >
-          <span className="w-9 h-9 rounded-sm bg-[var(--surface-2)] text-[var(--gold)] flex items-center justify-center">
-            <Film className="w-4 h-4" />
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--gold)]/18 to-[var(--gold)]/8 border border-[var(--gold)]/24 text-[var(--gold)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <Film className="w-[18px] h-[18px]" />
           </span>
           <div className="min-w-0">
-            <span className="block text-sm font-semibold text-[var(--ink)] truncate">مِشكاة</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">مقاطع وتأملات</span>
+            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">مِشكاة</span>
+            <span className="block text-[11px] text-[var(--ink-2)] truncate">مقاطع وتأملات</span>
           </div>
         </Link>
 
         <Link
           to="/azkar"
-          className="group min-h-[88px] p-4 rounded-md bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--primary)] flex flex-col justify-between gap-2 text-start transition-colors duration-150"
+          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(9,67,54,0.18)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
         >
-          <span className="w-9 h-9 rounded-sm bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center">
-            <Compass className="w-4 h-4" />
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/16 text-[var(--primary)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <Compass className="w-[18px] h-[18px]" />
           </span>
           <div className="min-w-0">
-            <span className="block text-sm font-semibold text-[var(--ink)] truncate">الأذكار</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">حصن المسلم كاملًا</span>
+            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">الأذكار</span>
+            <span className="block text-[11px] text-[var(--ink-2)] truncate">حصن المسلم كاملًا</span>
           </div>
         </Link>
 
         <Link
           to="/duas"
-          className="group min-h-[88px] p-4 rounded-md bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)] flex flex-col justify-between gap-2 text-start transition-colors duration-150"
+          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/65 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(168,137,75,0.22)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
         >
-          <span className="w-9 h-9 rounded-sm bg-[var(--surface-2)] text-[var(--gold)] flex items-center justify-center">
-            <HeartHandshake className="w-4 h-4" />
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--gold)]/18 to-[var(--gold)]/8 border border-[var(--gold)]/24 text-[var(--gold)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <HeartHandshake className="w-[18px] h-[18px]" />
           </span>
           <div className="min-w-0">
-            <span className="block text-sm font-semibold text-[var(--ink)] truncate">الأدعية</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">قرآنية ونبوية مأثورة</span>
+            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">الأدعية</span>
+            <span className="block text-[11px] text-[var(--ink-2)] truncate">قرآنية ونبوية مأثورة</span>
           </div>
         </Link>
 
         <Link
           to="/tasbeeh"
-          className="group min-h-[88px] p-4 rounded-md bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--primary)] flex flex-col justify-between gap-2 text-start transition-colors duration-150"
+          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(9,67,54,0.18)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
         >
-          <span className="w-9 h-9 rounded-sm bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center">
-            <Sparkles className="w-4 h-4" />
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/16 text-[var(--primary)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <Sparkles className="w-[18px] h-[18px]" />
           </span>
           <div className="min-w-0">
-            <span className="block text-sm font-semibold text-[var(--ink)] truncate">المسبحة</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">أذكار وعدّاد حر</span>
+            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">المسبحة</span>
+            <span className="block text-[11px] text-[var(--ink-2)] truncate">أذكار وعدّاد حر</span>
           </div>
         </Link>
+
+        <div className="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Link
+            to="/nasheeds"
+            className="group p-4 rounded-2xl bg-gradient-to-l from-[var(--primary)]/8 via-[var(--surface)] to-[var(--gold)]/8 border border-[var(--gold)]/32 hover:border-[var(--gold)]/70 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--gold)]/24 to-[var(--gold)]/10 border border-[var(--gold)]/35 text-[var(--gold)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                <Music2 className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <span className="block font-amiri text-lg font-bold text-[var(--ink)] leading-snug truncate">
+                  الأناشيد الإسلامية
+                </span>
+                <span className="block text-xs text-[var(--ink-2)] truncate">
+                  ٣٥ منشدًا ومبتهلًا عربيًا · عناوين عربية صافية وتنزيل بدون نت
+                </span>
+              </div>
+            </div>
+            <span className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--gold)]/30 text-[var(--gold)] flex items-center justify-center shrink-0">
+              <ChevronLeft className="w-4 h-4" />
+            </span>
+          </Link>
+
+          <Link
+            to="/islamiyat"
+            className="group p-4 rounded-2xl bg-gradient-to-l from-[var(--gold)]/8 via-[var(--surface)] to-[var(--primary)]/10 border border-[var(--primary)]/28 hover:border-[var(--primary)]/65 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/20 to-[var(--primary)]/8 border border-[var(--primary)]/30 text-[var(--primary)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                <Tv className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <span className="block font-amiri text-lg font-bold text-[var(--ink)] leading-snug truncate">
+                  إسلاميات
+                </span>
+                <span className="block text-xs text-[var(--ink-2)] truncate">
+                  خطب وحلقات فيديو للعلماء · اختيار الدقة حتى 1080p والتنزيل
+                </span>
+              </div>
+            </div>
+            <span className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--primary)]/25 text-[var(--primary)] flex items-center justify-center shrink-0">
+              <ChevronLeft className="w-4 h-4" />
+            </span>
+          </Link>
+        </div>
       </section>
 
       {/* Featured & Offline-Bundled Recitations */}
-      <section className="space-y-3">
+      <section className="space-y-3.5">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="font-amiri text-xl sm:text-2xl font-bold text-[var(--ink)]">
-              التلاوات المتاحة
-            </h2>
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="w-2 h-2 rotate-45 bg-[var(--gold)] shrink-0" />
+              <h2 className="font-amiri text-xl sm:text-2xl font-bold text-[var(--ink)]">
+                التلاوات المتاحة
+              </h2>
+            </div>
             {bundledCount > 0 && (
               <p className="text-xs text-[var(--ink-2)] flex items-center gap-1.5 mt-0.5 tabular-nums">
                 <HardDrive className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
@@ -425,15 +562,15 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
           <Link
             to="/quran"
-            className="shrink-0 text-xs font-semibold text-[var(--primary)] flex items-center gap-0.5 py-2 whitespace-nowrap"
+            className="shrink-0 text-xs font-semibold text-[var(--primary)] hover:text-[var(--gold)] bg-[var(--surface)] border border-[var(--gold)]/28 hover:border-[var(--gold)]/60 rounded-xl px-3 py-2 flex items-center gap-1 whitespace-nowrap transition-colors"
           >
             <span>كل السور</span>
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         {featuredRecitations.length > 0 ? (
-          <ListGroup>
+          <ListGroup className="[&>div]:rounded-2xl [&>div]:border-[var(--gold)]/28 [&>div]:shadow-[0_10px_28px_-14px_rgba(9,67,54,0.16)] [&>div]:divide-[var(--gold)]/14">
             {featuredRecitations.map((rec) => {
               const meta = getSurahMeta(rec.surahNumber);
               const active = selectedSurahNumber === rec.surahNumber && isPlaying;
@@ -445,16 +582,37 @@ export const HomePage: React.FC<HomePageProps> = ({
               return (
                 <ListRow
                   key={rec.id}
+                  className={
+                    active
+                      ? 'min-h-[68px] py-3.5 bg-[var(--primary)]/[0.06] relative before:content-[""] before:absolute before:inset-y-2.5 before:start-0 before:w-[3px] before:rounded-full before:bg-[var(--gold)]'
+                      : 'min-h-[68px] py-3.5'
+                  }
                   leading={
-                    <span className="w-10 h-10 rounded-sm bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center text-xs font-semibold tabular-nums">
+                    <span
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center text-sm font-bold tabular-nums border transition-colors ${
+                        active
+                          ? 'bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] border-[var(--gold)]/55 shadow-[0_6px_14px_-6px_rgba(9,67,54,0.45)]'
+                          : 'bg-gradient-to-br from-[var(--primary)]/12 to-[var(--primary)]/5 text-[var(--primary)] border-[var(--gold)]/28'
+                      }`}
+                    >
                       {toArabicDigits(rec.surahNumber, settings.digitsMode)}
                     </span>
                   }
-                  title={`سورة ${meta.name}`}
+                  title={
+                    <span className={`font-amiri text-lg font-bold leading-snug ${active ? 'text-[var(--primary)]' : 'text-[var(--ink)]'}`}>
+                      سورة {meta.name}
+                    </span>
+                  }
                   subtitle={subtitleParts.join(' · ')}
                   trailing={
-                    <span className="w-9 h-9 rounded-full bg-[var(--surface-2)] text-[var(--primary)] flex items-center justify-center shrink-0">
-                      {active ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                    <span
+                      className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
+                        active
+                          ? 'bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-white shadow-[0_6px_16px_-4px_rgba(9,67,54,0.45)]'
+                          : 'bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)] hover:text-white'
+                      }`}
+                    >
+                      {active ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ms-0.5" />}
                     </span>
                   }
                   onClick={() => {
@@ -469,7 +627,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             })}
           </ListGroup>
         ) : (
-          <Surface padding="md" className="flex flex-wrap items-center justify-between gap-3">
+          <Surface padding="md" className="rounded-2xl border-[var(--gold)]/28 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <Headphones className="w-5 h-5 text-[var(--primary)] shrink-0" />
               <div className="min-w-0">

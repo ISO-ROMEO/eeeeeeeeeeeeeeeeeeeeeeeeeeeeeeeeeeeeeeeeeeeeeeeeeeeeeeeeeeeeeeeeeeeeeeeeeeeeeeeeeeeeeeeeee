@@ -8,11 +8,12 @@ export interface AudioEngineCallbacks {
 class AudioEngineSingleton {
   private audio: HTMLAudioElement | null = null;
   private currentUrl = '';
-  private fallbackUrl = '';
-  private triedFallback = false;
+  private fallbackUrls: string[] = [];
+  private fallbackIndex = 0;
   private targetVolume = 1;
   private fadeMultiplier = 1;
   private fadeRafId: number | null = null;
+  private fadeTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private pendingSeekSec: number | null = null;
   private pendingAutoPlay = false;
 
@@ -51,7 +52,12 @@ class AudioEngineSingleton {
       if (this.pendingSeekSec !== null) {
         const target = this.pendingSeekSec;
         this.pendingSeekSec = null;
-        el.currentTime = target;
+        try {
+          const maxSeek = Number.isFinite(d) && d > 0 ? Math.max(0, d - 0.1) : target;
+          el.currentTime = Math.min(Math.max(0, target), maxSeek);
+        } catch {
+          // Ignore InvalidStateError on strict WebViews
+        }
       }
       if (this.pendingAutoPlay) {
         this.pendingAutoPlay = false;
@@ -98,17 +104,9 @@ class AudioEngineSingleton {
     });
 
     el.addEventListener('error', () => {
-      // Auto-recover if a cached blob/file URL failed — retry original source URL once
-      if (this.fallbackUrl && !this.triedFallback && this.fallbackUrl !== this.currentUrl) {
-        this.triedFallback = true;
-        const shouldResume = this.pendingAutoPlay || !el.paused;
-        this.currentUrl = this.fallbackUrl;
-        el.src = this.fallbackUrl;
-        el.load();
-        if (shouldResume) {
-          this.pendingAutoPlay = true;
-          el.play().catch(() => {});
-        }
+      if (!this.currentUrl) return;
+      // Auto-recover across ordered fallback URLs (e.g. cached blob -> proxy stream -> direct Drive URL)
+      if (this.tryNextFallback(el)) {
         return;
       }
 
@@ -125,6 +123,23 @@ class AudioEngineSingleton {
               : 'تعذّر تشغيل الملف الصوتي لهذه التلاوة.';
       this.callbacks.onError?.(msg);
     });
+  }
+
+  private tryNextFallback(el: HTMLAudioElement, forceAutoPlay = false): boolean {
+    while (this.fallbackIndex < this.fallbackUrls.length) {
+      const nextUrl = this.fallbackUrls[this.fallbackIndex++];
+      if (!nextUrl || nextUrl === this.currentUrl) continue;
+      const shouldResume = forceAutoPlay || this.pendingAutoPlay || !el.paused;
+      this.currentUrl = nextUrl;
+      el.src = nextUrl;
+      el.load();
+      if (shouldResume) {
+        this.pendingAutoPlay = true;
+        el.play().catch(() => {});
+      }
+      return true;
+    }
+    return false;
   }
 
   private emitTimeNow(force: boolean) {
@@ -151,15 +166,21 @@ class AudioEngineSingleton {
 
   loadTrack(
     url: string,
-    opts?: { autoPlay?: boolean; initialSeekSec?: number | null; durationHintSec?: number; fallbackUrl?: string }
+    opts?: {
+      autoPlay?: boolean;
+      initialSeekSec?: number | null;
+      durationHintSec?: number;
+      fallbackUrl?: string;
+      fallbackUrls?: string[];
+    }
   ) {
     if (!this.audio) return;
     this.resetFade();
 
     if (!url) {
       this.currentUrl = '';
-      this.fallbackUrl = '';
-      this.triedFallback = false;
+      this.fallbackUrls = [];
+      this.fallbackIndex = 0;
       this.audio.pause();
       this.audio.removeAttribute('src');
       this.audio.load();
@@ -169,7 +190,17 @@ class AudioEngineSingleton {
     }
 
     const sameUrl = this.currentUrl === url && Boolean(this.audio.src);
-    this.fallbackUrl = opts?.fallbackUrl || '';
+    const mergedFallbacks: string[] = [];
+    if (opts?.fallbackUrls?.length) {
+      for (const u of opts.fallbackUrls) {
+        if (u && u !== url && !mergedFallbacks.includes(u)) mergedFallbacks.push(u);
+      }
+    }
+    if (opts?.fallbackUrl && opts.fallbackUrl !== url && !mergedFallbacks.includes(opts.fallbackUrl)) {
+      mergedFallbacks.push(opts.fallbackUrl);
+    }
+    this.fallbackUrls = mergedFallbacks;
+    this.fallbackIndex = 0;
     this.pendingSeekSec = opts?.initialSeekSec ?? null;
     this.pendingAutoPlay = Boolean(opts?.autoPlay);
 
@@ -185,7 +216,6 @@ class AudioEngineSingleton {
       return;
     }
 
-    this.triedFallback = false;
     this.currentUrl = url;
     this.audio.src = url;
     this.audio.load();
@@ -224,6 +254,9 @@ class AudioEngineSingleton {
       if (name === 'NotAllowedError') {
         this.callbacks.onError?.('اضغط زر التشغيل مرة أخرى لبدء الصوت (المتصفح منع التشغيل التلقائي).');
       } else if (name === 'NotSupportedError') {
+        if (this.audio && this.tryNextFallback(this.audio, true)) {
+          return false;
+        }
         this.callbacks.onError?.('تعذّر تشغيل هذا الرابط أو صيغة الصوت على جهازك.');
       }
       return false;
@@ -244,11 +277,18 @@ class AudioEngineSingleton {
   }
 
   seek(sec: number) {
+    if (!Number.isFinite(sec)) return;
     const clamped = Math.max(0, sec);
     if (!this.audio) return;
     if (this.audio.readyState >= 1) {
       this.pendingSeekSec = null;
-      this.audio.currentTime = clamped;
+      try {
+        const d = this.audio.duration;
+        const maxSeek = Number.isFinite(d) && d > 0 ? Math.max(0, d - 0.1) : clamped;
+        this.audio.currentTime = Math.min(clamped, maxSeek);
+      } catch {
+        // Ignore InvalidStateError on strict WebViews
+      }
       this.emitTimeNow(true);
     } else {
       this.pendingSeekSec = clamped;
@@ -274,36 +314,53 @@ class AudioEngineSingleton {
   }
 
   startFadeOut(durationMs: number, onComplete?: () => void) {
-    if (this.fadeRafId !== null) {
-      cancelAnimationFrame(this.fadeRafId);
-      this.fadeRafId = null;
-    }
-    const startAt = performance.now();
+    this.clearFadeTimers();
+    const safeDuration = Math.max(200, durationMs);
+    const startAt = Date.now();
     const startMul = this.fadeMultiplier;
-    const step = (now: number) => {
-      const elapsed = now - startAt;
-      const progress = Math.min(1, elapsed / Math.max(200, durationMs));
+    let completed = false;
+
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      this.clearFadeTimers();
+      this.pause();
+      this.resetFade();
+      onComplete?.();
+    };
+
+    const step = () => {
+      const elapsed = Date.now() - startAt;
+      const progress = Math.min(1, elapsed / safeDuration);
       this.fadeMultiplier = Math.max(0, startMul * (1 - progress));
       if (this.audio) {
         this.audio.volume = this.targetVolume * this.fadeMultiplier;
       }
-      if (progress < 1) {
+      if (progress < 1 && !completed) {
         this.fadeRafId = requestAnimationFrame(step);
       } else {
-        this.fadeRafId = null;
-        this.pause();
-        this.resetFade();
-        onComplete?.();
+        finish();
       }
     };
+
+    // Safety timer guarantees completion even when requestAnimationFrame pauses in background tabs
+    this.fadeTimeoutId = setTimeout(finish, safeDuration + 150);
     this.fadeRafId = requestAnimationFrame(step);
   }
 
-  resetFade() {
+  private clearFadeTimers() {
     if (this.fadeRafId !== null) {
       cancelAnimationFrame(this.fadeRafId);
       this.fadeRafId = null;
     }
+    if (this.fadeTimeoutId !== null) {
+      clearTimeout(this.fadeTimeoutId);
+      this.fadeTimeoutId = null;
+    }
+  }
+
+  resetFade() {
+    this.clearFadeTimers();
     this.fadeMultiplier = 1;
     if (this.audio) {
       this.audio.volume = this.targetVolume;

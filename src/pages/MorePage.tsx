@@ -12,11 +12,13 @@ import {
   HeartHandshake,
   Mail,
   Mic,
+  Music2,
   Rocket,
   Settings,
   Share2,
   Shield,
   Sparkles,
+  Tv,
   User as UserIcon,
 } from 'lucide-react';
 import {
@@ -292,10 +294,22 @@ export const MorePage: React.FC = () => {
             onClick={() => navigate('/prayer')}
           />
           <ListRow
-            title="القُرّاء (بث مباشر أون لاين)"
-            subtitle="جميع قراء القرآن الكريم بكل المصاحف والروايات"
+            title="القُرّاء (بث مباشر وتنزيل)"
+            subtitle="جميع قراء القرآن الكريم مع إمكانية التنزيل داخل التطبيق"
             leading={<Headphones className="w-5 h-5 text-[var(--primary)]" />}
             onClick={() => navigate('/reciters')}
+          />
+          <ListRow
+            title="الأناشيد الإسلامية والابتهالات"
+            subtitle="٣٥ منشدًا ومبتهلًا عربيًا بعناوين عربية صافية مع التنزيل بدون نت"
+            leading={<Music2 className="w-5 h-5 text-[var(--gold)]" />}
+            onClick={() => navigate('/nasheeds')}
+          />
+          <ListRow
+            title="إسلاميات (خطب وحلقات فيديو)"
+            subtitle="أكثر من ٢٬٤٠٠ حلقة ومحاضرة للعلماء مع اختيار الدقة والتنزيل"
+            leading={<Tv className="w-5 h-5 text-[var(--primary)]" />}
+            onClick={() => navigate('/islamiyat')}
           />
           <ListRow
             title="الأدعية المأثورة"

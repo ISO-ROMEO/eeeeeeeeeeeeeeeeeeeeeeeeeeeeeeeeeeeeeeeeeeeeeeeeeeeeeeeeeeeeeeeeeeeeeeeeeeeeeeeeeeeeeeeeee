@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react';
 import type { AppMakerConfig, ReciterProfile } from '../types';
 import { MakerSignature } from '../brand';
-import { ReciterPortrait } from './ReciterPortrait';
+import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
 
 export interface SplashScreenProps {
   onDismiss: () => void;
@@ -250,12 +250,30 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               stage === 'dedication' ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <img
-              src={`${import.meta.env.BASE_URL || '/'}app-icon-512.png`}
-              alt=""
-              className="w-16 h-16 rounded-lg shadow-[0_12px_28px_rgba(6,49,40,0.2)] border border-[var(--gold)]/40 mb-1"
-              aria-hidden="true"
-            />
+            <div className="relative flex items-end justify-center -mb-4">
+              <img
+                src={
+                  reciterProfile?.avatarUrl &&
+                  /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                    ? reciterProfile.avatarUrl
+                    : reciterPortraitCutout
+                }
+                alt={reciterName}
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className={`w-40 sm:w-48 h-auto max-h-52 object-contain object-bottom select-none ${
+                  reciterProfile?.avatarUrl &&
+                  /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                    ? 'portrait-dissolve-bottom'
+                    : ''
+                }`}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[var(--canvas)] via-[var(--canvas)]/75 to-transparent"
+              />
+            </div>
             <span className="h-px w-20 bg-[var(--gold)] animate-gold-rule" aria-hidden="true" />
             <p className="font-amiri text-3xl sm:text-4xl font-semibold text-[var(--ink)] leading-relaxed px-2 animate-ink-write">
               {dedicationText}
@@ -295,7 +313,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               <img
                 src={`${import.meta.env.BASE_URL || '/'}app-icon-512.png`}
                 alt="شعار تطبيق القارئ فريد حسين"
-                className="relative w-20 h-20 rounded-lg shadow-[0_14px_32px_rgba(6,49,40,0.24)] border border-[var(--gold)]/45"
+                className="relative w-20 h-20 rounded-2xl shadow-[0_14px_34px_rgba(6,49,40,0.28)]"
               />
             </div>
             <MakerSignature
@@ -324,25 +342,32 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             }
             className="w-full flex flex-col items-center text-center gap-3"
           >
-            <div className="relative w-full max-w-[340px] h-52 sm:h-64 overflow-hidden animate-portrait-bloom">
-              <ReciterPortrait
-                src={reciterProfile?.avatarUrl}
+            <div className="relative w-full max-w-[300px] flex items-end justify-center overflow-hidden animate-portrait-bloom">
+              <img
+                src={
+                  reciterProfile?.avatarUrl &&
+                  /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                    ? reciterProfile.avatarUrl
+                    : reciterPortraitCutout
+                }
                 alt={reciterName}
-                size="hero"
-                fadeToSurface
-                fadeTarget="canvas"
-                focalPoint={reciterProfile?.portraitFocalPoint || { x: 50, y: 20 }}
-                className="w-full h-full"
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className={`w-56 sm:w-64 h-auto max-h-72 object-contain object-bottom select-none ${
+                  reciterProfile?.avatarUrl &&
+                  /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
+                    ? 'portrait-dissolve-bottom'
+                    : ''
+                }`}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[var(--canvas)] via-[var(--canvas)]/75 to-transparent"
               />
             </div>
 
             <div className="-mt-6 relative z-10 flex flex-col items-center gap-2.5">
-              <img
-                src={`${import.meta.env.BASE_URL || '/'}app-icon-512.png`}
-                alt=""
-                className="w-14 h-14 rounded-lg shadow-[0_10px_24px_rgba(6,49,40,0.22)] border border-[var(--gold)]/55 animate-soft-reveal"
-                aria-hidden="true"
-              />
 
               <h1 className="font-amiri text-3xl sm:text-4xl font-semibold text-[var(--ink)] leading-snug px-2 animate-ink-write">
                 {reciterName}

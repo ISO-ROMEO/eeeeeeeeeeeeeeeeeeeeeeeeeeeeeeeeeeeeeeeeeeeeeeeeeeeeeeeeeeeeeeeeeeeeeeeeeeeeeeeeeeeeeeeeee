@@ -3,6 +3,7 @@ import type { RecitationTiming } from '../types';
 import {
   findActiveTimingPosition,
   migrateLegacyTimings,
+  parseFlexibleTimingJson,
   snapTimestampToValley,
   validateRecitationTiming,
 } from '../utils/quranSync';
@@ -107,5 +108,32 @@ describe('Dual-level Quran Sync Engine', () => {
   it('snaps timestamps cleanly to nearby acoustic silence valleys', () => {
     expect(snapTimestampToValley(4120, [2100, 4280, 6900], 300)).toBe(4280);
     expect(snapTimestampToValley(4120, [2100, 6900], 300)).toBe(4120);
+  });
+
+  it('parses flexible JSON with nested wrappers, mm:ss.ms strings, aliases, and clamps to duration', () => {
+    const raw = JSON.stringify({
+      timing: {
+        segments: [
+          { ayah: 2, start_time: '00:05.200', end_time: '00:12.500' },
+          { ayah: 1, start_time: '00:00.500', end_time: '00:05.000' },
+          { ayah: 3, start_time: '00:12.600', end_time: '01:50.000' },
+        ],
+      },
+    });
+    const result = parseFlexibleTimingJson({
+      rawText: raw,
+      verses: [
+        { id: 1, text: 'سَبِّحِ ٱسْمَ رَبِّكَ ٱلْأَعْلَىٰ', words: ['سَبِّحِ', 'ٱسْمَ', 'رَبِّكَ', 'ٱلْأَعْلَىٰ'], page: 591, juz: 30, hizbQuarter: 237, sajdah: false },
+        { id: 2, text: 'ٱلَّذِى خَلَقَ فَسَوَّىٰ', words: ['ٱلَّذِى', 'خَلَقَ', 'فَسَوَّىٰ'], page: 591, juz: 30, hizbQuarter: 237, sajdah: false },
+        { id: 3, text: 'وَٱلَّذِى قَدَّرَ فَهَدَىٰ', words: ['وَٱلَّذِى', 'قَدَّرَ', 'فَهَدَىٰ'], page: 591, juz: 30, hizbQuarter: 237, sajdah: false },
+      ],
+      durationMs: 103000,
+    });
+    expect(result.segments.length).toBe(3);
+    expect(result.segments[0].ayahNumber).toBe(1);
+    expect(result.segments[0].startMs).toBe(500);
+    expect(result.segments[1].ayahNumber).toBe(2);
+    expect(result.segments[2].endMs).toBeLessThanOrEqual(103000);
+    expect(result.wordCount).toBeGreaterThan(0);
   });
 });

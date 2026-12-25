@@ -170,6 +170,7 @@ class DownloadManagerSingleton {
       audioUrl: recitation.audioUrl,
       progressPct: 3,
       status: 'downloading',
+      error: undefined,
     };
     this.emit();
 
@@ -223,7 +224,9 @@ class DownloadManagerSingleton {
         };
       }
     } finally {
-      this.activeControllers.delete(recitation.id);
+      if (this.activeControllers.get(recitation.id) === controller) {
+        this.activeControllers.delete(recitation.id);
+      }
       this.emit();
       this.pumpQueue();
     }
