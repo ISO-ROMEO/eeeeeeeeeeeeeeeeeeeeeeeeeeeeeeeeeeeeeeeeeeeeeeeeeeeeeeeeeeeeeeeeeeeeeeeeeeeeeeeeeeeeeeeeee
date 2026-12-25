@@ -3,7 +3,6 @@ import {
   Activity,
   Bell,
   Check,
-  Download,
   HardDrive,
   LogOut,
   MapPin,
@@ -39,7 +38,6 @@ import {
   Switch,
 } from '../design/ui';
 import { SyncCalibrationSheet } from '../components/SyncCalibrationSheet';
-import { buildShareableLibraryPack, triggerJsonDownload } from '../services/offlineLibrary';
 import { requestAndSaveCurrentLocation } from '../services/permissions';
 import {
   checkForLightweightUpdate,
@@ -53,9 +51,6 @@ import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
 export const SettingsPage: React.FC = () => {
   const user = useUserDataStore((s) => s.user);
   const settings = useUserDataStore((s) => s.settings);
-  const favorites = useUserDataStore((s) => s.favorites);
-  const bookmarks = useUserDataStore((s) => s.bookmarks);
-  const history = useUserDataStore((s) => s.history);
   const setUser = useUserDataStore((s) => s.setUser);
   const updateSettings = useUserDataStore((s) => s.updateSettings);
 
@@ -119,30 +114,6 @@ export const SettingsPage: React.FC = () => {
     } finally {
       setLocBusy(false);
     }
-  };
-
-  const handleExportData = () => {
-    const bundle = {
-      exportedAt: new Date().toISOString(),
-      settings,
-      favorites,
-      bookmarks,
-      history,
-    };
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `sakina-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('تم تصدير نسخة بياناتك بنجاح', 'success');
-  };
-
-  const handleExportLibraryPack = () => {
-    const pack = buildShareableLibraryPack(recitations);
-    triggerJsonDownload(`fareed-library-${new Date().toISOString().slice(0, 10)}.json`, pack);
-    showToast('تم تصدير قائمة المكتبة بدون أي بيانات حساب.', 'success');
   };
 
   const handleResendVerification = async () => {
@@ -497,14 +468,6 @@ export const SettingsPage: React.FC = () => {
 
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="secondary"
-              size="sm"
-              icon={<Download className="w-4 h-4" />}
-              onClick={handleExportLibraryPack}
-            >
-              تصدير قائمة المكتبة (بدون حساب)
-            </Button>
-            <Button
               variant="danger"
               size="sm"
               disabled={cachedBytes === 0}
@@ -527,12 +490,17 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-            عند توفر تحسينات للواجهة أو المحتوى أو التوقيتات، يقوم التطبيق بتنزيل الملفات المتغيرة فقط واستبدالها في مكانها دون الحاجة لتنزيل حزمة ٣٨ ميجابايت.
+            التطبيق مرتبط تلقائيًا بـ Firebase للتحقق من التحديثات الجديدة وإرسال إشعار فوري عند صدور أي نسخة حتى لو لم تضغط زر التحقق. عند توفر تحسينات، يتم تنزيل الملفات المتغيرة فقط واستبدالها في مكانها.
           </p>
 
           {updateEval && (
             <div className="rounded-sm bg-[var(--surface-2)] border border-[var(--line)] p-3 space-y-2 text-xs">
               <p className="font-semibold text-[var(--ink)]">{updateEval.message}</p>
+              {updateEval.releaseNotes && (
+                <p className="text-[var(--ink-2)] leading-relaxed whitespace-pre-line">
+                  {updateEval.releaseNotes}
+                </p>
+              )}
               {updateProgress && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-[var(--ink-2)]">
@@ -647,15 +615,7 @@ export const SettingsPage: React.FC = () => {
             </Button>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Download className="w-4 h-4" />}
-              onClick={handleExportData}
-            >
-              تصدير بياناتي
-            </Button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
             <Button variant="secondary" size="sm" onClick={() => setLegalDoc('privacy')}>
               سياسة الخصوصية
             </Button>

@@ -72,6 +72,7 @@ import { SplashScreen } from '../components/SplashScreen';
 import { ReciterImageEditor } from '../components/ReciterImageEditor';
 import { OwnerAdhanManager } from '../components/OwnerAdhanManager';
 import { ContentStudioManager } from '../components/ContentStudioManager';
+import { AppUpdatePublisherCard } from '../components/AppUpdatePublisherCard';
 import {
   Button,
   EmptyState,
@@ -1244,6 +1245,8 @@ export const OwnerPage: React.FC = () => {
                   حفظ صورة القارئ واسمه
                 </Button>
               </Surface>
+
+              {user?.uid && <AppUpdatePublisherCard actorUid={user.uid} />}
             </div>
           </div>
         )}

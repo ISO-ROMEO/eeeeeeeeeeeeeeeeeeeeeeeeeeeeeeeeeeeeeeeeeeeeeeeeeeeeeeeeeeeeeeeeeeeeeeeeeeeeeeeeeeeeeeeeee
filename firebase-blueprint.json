@@ -85,6 +85,26 @@
       },
       "required": ["makerTitle", "makerName"]
     },
+    "AppUpdateConfig": {
+      "title": "AppUpdateConfig",
+      "description": "Firebase-managed lightweight OTA and native release update metadata",
+      "type": "object",
+      "properties": {
+        "versionCode": { "type": "number" },
+        "versionName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "minNativeVersionCode": { "type": "number" },
+        "deltaUrl": { "type": "string", "maxLength": 1024 },
+        "deltaSha256": { "type": "string", "maxLength": 128 },
+        "deltaBytes": { "type": "number" },
+        "fullApkUrl": { "type": "string", "maxLength": 1024 },
+        "fullApkBytes": { "type": "number" },
+        "releaseNotes": { "type": "string", "maxLength": 800 },
+        "mandatory": { "type": "boolean" },
+        "updatedAt": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["versionCode", "versionName", "updatedAt"]
+    },
     "ReciterProfile": {
       "title": "ReciterProfile",
       "description": "Public profile and social channels for Sheikh Fareed Hussein",

@@ -63,6 +63,11 @@ import {
   triggerWebAdhanNotification,
 } from './services/notificationPlanner';
 import {
+  checkForLightweightUpdate,
+  markAppUpdateNotified,
+  shouldNotifyForAppUpdate,
+} from './services/appUpdateChecker';
+import {
   getPrayerTimes,
   getResolvedCityFromPrefs,
   loadStoredPrayerPrefs,
@@ -211,6 +216,7 @@ function AppContent() {
   const [showSplash, setShowSplash] = useState(true);
   const [notifPromptOpen, setNotifPromptOpen] = useState(false);
   const notifCheckedRef = useRef(false);
+  const appUpdateCheckedRef = useRef(false);
   const [isRepeatVisit] = useState<boolean>(() => {
     try {
       return Boolean(localStorage.getItem(INTRO_SEEN_KEY) || localStorage.getItem('fareed_intro_seen_v1'));
@@ -296,6 +302,39 @@ function AppContent() {
 
     return () => window.clearTimeout(timer);
   }, [showSplash, updateSettings]);
+
+  // One-time startup check against Firebase appConfig/appUpdate (with manifest fallback)
+  useEffect(() => {
+    if (showSplash || isOffline || appUpdateCheckedRef.current) return;
+    appUpdateCheckedRef.current = true;
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await checkForLightweightUpdate();
+        const ev = res.evaluation;
+        if (!res.ok || !ev || ev.status === 'up_to_date') return;
+        if (!shouldNotifyForAppUpdate(ev.latestVersionCode)) return;
+
+        markAppUpdateNotified(ev.latestVersionCode);
+        const body = ev.releaseNotes
+          ? `${ev.message} — ${ev.releaseNotes}`
+          : ev.message;
+
+        pushInboxNotification('يتوفر تحديث جديد للتطبيق', body);
+        void triggerWebAdhanNotification('تحديث جديد — القارئ فريد حسين', body, {
+          onClick: () => navigate('/settings'),
+        });
+        showToast(ev.message, 'info', 7000, {
+          label: 'عرض التحديث',
+          onClick: () => navigate('/settings'),
+        });
+      } catch {
+        // Silent background check failure
+      }
+    }, 2400);
+
+    return () => window.clearTimeout(timer);
+  }, [isOffline, navigate, showSplash, showToast]);
 
   // Firebase subscriptions
   const syncedUidRef = useRef<string | null>(null);

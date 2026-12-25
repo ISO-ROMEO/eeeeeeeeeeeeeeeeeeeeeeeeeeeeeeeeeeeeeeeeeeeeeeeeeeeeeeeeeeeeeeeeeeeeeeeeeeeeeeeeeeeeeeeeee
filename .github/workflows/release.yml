@@ -173,12 +173,21 @@ jobs:
     needs: verify
     if: ${{ !inputs.skip_apple }}
     timeout-minutes: 45
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Select newest installed Xcode & clear stale DerivedData
+        run: |
+          LATEST_XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V | tail -n 1 || true)"
+          if [ -n "$LATEST_XCODE" ]; then
+            echo "Selecting Xcode: $LATEST_XCODE"
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+          rm -rf ~/Library/Developer/Xcode/DerivedData/*
       - name: Install dependencies & build web bundle
         run: |
           npm install --legacy-peer-deps
@@ -221,7 +230,7 @@ jobs:
             cp native-config/GoogleService-Info.plist ios/App/App/GoogleService-Info.plist
             echo "Using bundled native-config/GoogleService-Info.plist (no GitHub secret required)."
           fi
-          npx capacitor-assets generate --ios --assetPath resources --iosProject ios/App
+          npx capacitor-assets generate --ios --assetPath resources --iosProject ios/App || echo "::warning::capacitor-assets failed on iOS; continuing with default Capacitor template assets."
           if ! command -v ffmpeg >/dev/null 2>&1; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg || true
           fi
@@ -230,6 +239,7 @@ jobs:
       - name: Build & Package Installable IPA
         working-directory: ios/App
         run: |
+          ls -la
           XCODE_FLAG="-project App.xcodeproj"
           if [ -d "App.xcworkspace" ]; then
             XCODE_FLAG="-workspace App.xcworkspace"
@@ -246,6 +256,7 @@ jobs:
             -skipPackagePluginValidation \
             -skipMacroValidation \
             archive \
+            IPHONEOS_DEPLOYMENT_TARGET=16.0 \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \

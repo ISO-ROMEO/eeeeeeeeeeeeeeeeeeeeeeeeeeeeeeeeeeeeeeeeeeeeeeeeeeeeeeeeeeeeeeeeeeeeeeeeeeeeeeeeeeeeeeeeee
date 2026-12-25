@@ -20,6 +20,7 @@ import {
   Home,
   Loader2,
   Menu,
+  Minimize2,
   Moon,
   Play,
   RefreshCw,
@@ -55,6 +56,7 @@ import {
   VERIFIED_CHANNEL_BY_ID,
   VERIFIED_YOUTUBE_CHANNELS,
   clearWatchHistory,
+  discoverMoreIslamicVideos,
   fetchYouTubeIslamiyatFeed,
   formatArabicRelativeTime,
   formatArabicViews,
@@ -254,6 +256,10 @@ const ScholarAvatar: React.FC<ScholarAvatarProps> = ({ channel, name, size = 'md
 
 export const IslamiyatPage: React.FC = () => {
   const showToast = useUiStore((s) => s.showToast);
+  const setMiniVideo = useUiStore((s) => s.setMiniVideo);
+  const clearMiniVideo = useUiStore((s) => s.clearMiniVideo);
+  const pendingExpandMiniVideo = useUiStore((s) => s.pendingExpandMiniVideo);
+  const clearPendingExpandMiniVideo = useUiStore((s) => s.clearPendingExpandMiniVideo);
   const settings = useUserDataStore((s) => s.settings);
   const updateSettings = useUserDataStore((s) => s.updateSettings);
 
@@ -292,6 +298,39 @@ export const IslamiyatPage: React.FC = () => {
 
   const topAnchorRef = useRef<HTMLDivElement | null>(null);
   const triedFallbackIdsRef = useRef<Set<string>>(new Set());
+  const ytVideosRef = useRef<YouTubeVideoItem[]>([]);
+  const refreshRoundRef = useRef(0);
+
+  useEffect(() => {
+    ytVideosRef.current = ytVideos;
+  }, [ytVideos]);
+
+  // Restore video from the floating mini player when user taps Expand
+  useEffect(() => {
+    if (!pendingExpandMiniVideo) return;
+    const restored: YouTubeVideoItem = {
+      videoId: pendingExpandMiniVideo.videoId,
+      title: pendingExpandMiniVideo.title,
+      author: pendingExpandMiniVideo.author,
+      channelId: pendingExpandMiniVideo.channelId,
+      thumbnailUrl: pendingExpandMiniVideo.thumbnailUrl,
+      watchUrl: pendingExpandMiniVideo.watchUrl,
+      publishedAt: pendingExpandMiniVideo.publishedAt || new Date().toISOString(),
+      updatedAt: pendingExpandMiniVideo.updatedAt || pendingExpandMiniVideo.publishedAt || new Date().toISOString(),
+      description: pendingExpandMiniVideo.description || '',
+      views: pendingExpandMiniVideo.views || 0,
+      isShort: Boolean(pendingExpandMiniVideo.isShort),
+      category: (pendingExpandMiniVideo.category as IslamiyatYTCategory) || 'lessons',
+      categories: ((pendingExpandMiniVideo.categories as IslamiyatYTCategory[]) || ['lessons']),
+    };
+    clearPendingExpandMiniVideo();
+    audioEngine.pause();
+    setActiveYTWatch(restored);
+    setDescExpanded(false);
+    if (topAnchorRef.current) {
+      topAnchorRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [clearPendingExpandMiniVideo, pendingExpandMiniVideo]);
 
   const subscribedSet = useMemo(() => new Set(subscribedIds), [subscribedIds]);
   const watchLaterSet = useMemo(() => new Set(watchLater.map((v) => v.videoId)), [watchLater]);
@@ -337,27 +376,78 @@ export const IslamiyatPage: React.FC = () => {
     }
   }, []);
 
-  // =================== Sync YouTube RSS Feed ===================
+  // =================== Sync YouTube RSS Feed + Live Discovery ===================
   const syncFeed = useCallback(
     async (force = false, silent = false) => {
       if (force) setYtSyncing(true);
       else if (!silent) setYtLoading(true);
       try {
         const res = await fetchYouTubeIslamiyatFeed({ force });
-        setYtVideos(res.videos);
-        setLastSyncedAt(res.videos.length > 0 ? res.syncedAt || null : null);
-        setYtSource(res.source);
-        setYtOfflineFallback(Boolean(res.offlineFallback));
-        if (force && !silent) {
-          if (res.offlineFallback && res.videos.length === 0) {
-            showToast('تعذّر جلب التحديث المباشر الآن. تحقق من الاتصال ثم أعد المحاولة.', 'warning');
-          } else if (res.offlineFallback) {
-            showToast('تعذّر التحديث المباشر الآن، تم عرض آخر نسخة محفوظة.', 'warning');
-          } else {
-            showToast(
-              `تم تحديث ${toArabicDigits(res.videos.length, settings.digitsMode)} مقطع إسلامي من ${toArabicDigits(res.totalChannels, settings.digitsMode)} قناة رسمية`,
-              'success'
-            );
+        let discovered: YouTubeVideoItem[] = [];
+        if ((force && !silent) || res.videos.length === 0) {
+          discovered = await discoverMoreIslamicVideos(refreshRoundRef.current++).catch(() => []);
+        }
+
+        const prev = ytVideosRef.current;
+        const seen = new Set(prev.map((v) => v.videoId));
+        const nextVideos = force && prev.length > 0 ? [...prev] : [...res.videos];
+        if (force && prev.length > 0) {
+          let addedCount = 0;
+          for (const item of [...discovered, ...res.videos]) {
+            if (seen.has(item.videoId)) continue;
+            seen.add(item.videoId);
+            nextVideos.unshift(item);
+            addedCount += 1;
+          }
+          ytVideosRef.current = nextVideos;
+          setYtVideos(nextVideos);
+          setLastSyncedAt(nextVideos.length > 0 ? res.syncedAt || new Date().toISOString() : null);
+          setYtSource(res.source);
+          setYtOfflineFallback(Boolean(res.offlineFallback && discovered.length === 0));
+
+          if (!silent) {
+            if (addedCount > 0) {
+              showToast(
+                `تم البحث وإضافة ${toArabicDigits(addedCount, settings.digitsMode)} مقطع إسلامي جديد إلى القائمة`,
+                'success'
+              );
+            } else if (res.offlineFallback) {
+              showToast('تعذّر التحديث المباشر الآن، تم عرض آخر نسخة محفوظة.', 'warning');
+            } else {
+              showToast(
+                `القائمة محدّثة بالكامل (${toArabicDigits(nextVideos.length, settings.digitsMode)} مقطع إسلامي)`,
+                'success'
+              );
+            }
+          }
+        } else {
+          const baseSeen = new Set(nextVideos.map((v) => v.videoId));
+          let addedCount = 0;
+          for (const item of discovered) {
+            if (baseSeen.has(item.videoId)) continue;
+            baseSeen.add(item.videoId);
+            nextVideos.unshift(item);
+            addedCount += 1;
+          }
+          ytVideosRef.current = nextVideos;
+          setYtVideos(nextVideos);
+          setLastSyncedAt(nextVideos.length > 0 ? res.syncedAt || new Date().toISOString() : null);
+          setYtSource(res.source);
+          setYtOfflineFallback(Boolean(res.offlineFallback && discovered.length === 0));
+          if (force && !silent) {
+            if (res.offlineFallback && nextVideos.length === 0) {
+              showToast('تعذّر جلب التحديث المباشر الآن. تحقق من الاتصال ثم أعد المحاولة.', 'warning');
+            } else if (addedCount > 0) {
+              showToast(
+                `تم تحديث وإضافة ${toArabicDigits(addedCount, settings.digitsMode)} مقطع إسلامي جديد`,
+                'success'
+              );
+            } else {
+              showToast(
+                `تم تحديث ${toArabicDigits(nextVideos.length, settings.digitsMode)} مقطع إسلامي من ${toArabicDigits(res.totalChannels, settings.digitsMode)} قناة رسمية`,
+                'success'
+              );
+            }
           }
         }
       } finally {
@@ -460,6 +550,7 @@ export const IslamiyatPage: React.FC = () => {
   const openYouTubeWatch = useCallback(
     (video: YouTubeVideoItem) => {
       audioEngine.pause();
+      clearMiniVideo();
       triggerHaptic('light', settings.hapticsEnabled);
       setActiveYTWatch(video);
       setDescExpanded(false);
@@ -467,7 +558,7 @@ export const IslamiyatPage: React.FC = () => {
       setMobileMenuOpen(false);
       scrollToTop();
     },
-    [scrollToTop, settings.hapticsEnabled]
+    [clearMiniVideo, scrollToTop, settings.hapticsEnabled]
   );
 
   const toggleDarkLight = () => {
@@ -1026,7 +1117,7 @@ export const IslamiyatPage: React.FC = () => {
     <div
       ref={topAnchorRef}
       dir="rtl"
-      className="min-h-dvh flex flex-col bg-[var(--canvas)] text-[var(--ink)] pb-20"
+      className="min-h-dvh flex flex-col bg-[var(--canvas)] text-[var(--ink)] pb-10"
     >
       {/* ===================== Sticky YouTube-Style Top Header ===================== */}
       <header className="sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--line)]">
@@ -1338,6 +1429,32 @@ export const IslamiyatPage: React.FC = () => {
                   })()}
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMiniVideo({
+                          videoId: activeYTWatch.videoId,
+                          title: activeYTWatch.title,
+                          author: activeYTWatch.author,
+                          channelId: activeYTWatch.channelId,
+                          thumbnailUrl: activeYTWatch.thumbnailUrl,
+                          watchUrl: activeYTWatch.watchUrl,
+                          publishedAt: activeYTWatch.publishedAt,
+                          description: activeYTWatch.description,
+                          views: activeYTWatch.views,
+                          isShort: activeYTWatch.isShort,
+                          category: activeYTWatch.category,
+                          categories: activeYTWatch.categories,
+                          updatedAt: activeYTWatch.updatedAt,
+                        });
+                        setActiveYTWatch(null);
+                      }}
+                      className="h-9 px-3.5 rounded-full bg-[var(--primary-tint)] border border-[var(--primary)]/35 text-[var(--primary)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                    >
+                      <Minimize2 className="w-3.5 h-3.5" />
+                      نافذة صغيرة
+                    </button>
+
                     <button
                       type="button"
                       onClick={(e) => toggleWatchLater(activeYTWatch, e)}

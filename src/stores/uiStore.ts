@@ -16,6 +16,22 @@ export interface ToastMessage {
   action?: ToastAction;
 }
 
+export interface MiniVideoItem {
+  videoId: string;
+  title: string;
+  author: string;
+  channelId: string;
+  thumbnailUrl: string;
+  watchUrl: string;
+  publishedAt?: string;
+  description?: string;
+  views?: number;
+  isShort?: boolean;
+  category?: string;
+  categories?: string[];
+  updatedAt?: string;
+}
+
 interface UiStoreState {
   toasts: ToastMessage[];
   authSheetOpen: boolean;
@@ -24,6 +40,8 @@ interface UiStoreState {
   syncModalRecitation: Recitation | null;
   onboardingOpen: boolean;
   sleepOverlayOpen: boolean;
+  miniVideo: MiniVideoItem | null;
+  pendingExpandMiniVideo: MiniVideoItem | null;
   showToast: (text: string, tone?: ToastTone, durationMs?: number, action?: ToastAction) => void;
   dismissToast: (id: string) => void;
   setAuthSheetOpen: (open: boolean) => void;
@@ -32,6 +50,10 @@ interface UiStoreState {
   setSyncModalRecitation: (rec: Recitation | null) => void;
   setOnboardingOpen: (open: boolean) => void;
   setSleepOverlayOpen: (open: boolean) => void;
+  setMiniVideo: (video: MiniVideoItem | null) => void;
+  clearMiniVideo: () => void;
+  requestExpandMiniVideo: () => void;
+  clearPendingExpandMiniVideo: () => void;
 }
 
 export const useUiStore = create<UiStoreState>((set, get) => ({
@@ -42,6 +64,8 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   syncModalRecitation: null,
   onboardingOpen: false,
   sleepOverlayOpen: false,
+  miniVideo: null,
+  pendingExpandMiniVideo: null,
 
   showToast: (text, tone = 'info', durationMs = 3800, action) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -62,4 +86,11 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setSyncModalRecitation: (syncModalRecitation) => set({ syncModalRecitation }),
   setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
   setSleepOverlayOpen: (sleepOverlayOpen) => set({ sleepOverlayOpen }),
+  setMiniVideo: (miniVideo) => set({ miniVideo }),
+  clearMiniVideo: () => set({ miniVideo: null }),
+  requestExpandMiniVideo: () =>
+    set((s) =>
+      s.miniVideo ? { pendingExpandMiniVideo: s.miniVideo, miniVideo: null } : {}
+    ),
+  clearPendingExpandMiniVideo: () => set({ pendingExpandMiniVideo: null }),
 }));

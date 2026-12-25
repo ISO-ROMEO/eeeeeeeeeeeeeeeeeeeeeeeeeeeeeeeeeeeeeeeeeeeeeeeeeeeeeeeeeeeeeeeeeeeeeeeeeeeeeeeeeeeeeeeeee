@@ -1045,7 +1045,7 @@ export const RecitersPage: React.FC = () => {
       {/* Dedicated Docked Online Stream Player */}
       {activeStream && (
         <div
-          className="fixed bottom-[calc(66px+var(--nav-pad-bottom)+var(--miniplayer-height)+0.75rem)] lg:bottom-[calc(var(--miniplayer-height)+1rem)] start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
+          className="fixed bottom-[max(0.75rem,var(--nav-pad-bottom))] lg:bottom-4 start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
           role="region"
           aria-label="مشغل القُرّاء المباشر"
         >

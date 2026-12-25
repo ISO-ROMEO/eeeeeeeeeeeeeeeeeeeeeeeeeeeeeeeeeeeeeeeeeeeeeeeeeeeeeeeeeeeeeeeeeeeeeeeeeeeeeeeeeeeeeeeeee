@@ -415,104 +415,104 @@ export const HomePage: React.FC<HomePageProps> = ({
       </Link>
 
       {/* Primary Destinations Grid */}
-      <section aria-label="الأقسام الرئيسية" className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <Link
-          to="/quran"
-          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(9,67,54,0.18)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
-        >
-          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/16 text-[var(--primary)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-            <BookOpen className="w-[18px] h-[18px]" />
-          </span>
-          <div className="min-w-0">
-            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">المصحف</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">١١٤ سورة دون نت</span>
-          </div>
-        </Link>
-
-        <Link
-          to="/reciters"
-          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(9,67,54,0.18)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
-        >
-          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/16 text-[var(--primary)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-            <Headphones className="w-[18px] h-[18px]" />
-          </span>
-          <div className="min-w-0">
-            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">القُرّاء</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">بث مباشر بجميع المصاحف</span>
-          </div>
-        </Link>
-
-        <Link
-          to="/reels"
-          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/65 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(168,137,75,0.22)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
-        >
-          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--gold)]/18 to-[var(--gold)]/8 border border-[var(--gold)]/24 text-[var(--gold)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-            <Film className="w-[18px] h-[18px]" />
-          </span>
-          <div className="min-w-0">
-            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">مِشكاة</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">مقاطع وتأملات</span>
-          </div>
-        </Link>
-
-        <Link
-          to="/azkar"
-          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(9,67,54,0.18)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
-        >
-          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/16 text-[var(--primary)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-            <Compass className="w-[18px] h-[18px]" />
-          </span>
-          <div className="min-w-0">
-            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">الأذكار</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">حصن المسلم كاملًا</span>
-          </div>
-        </Link>
-
-        <Link
-          to="/duas"
-          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/65 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(168,137,75,0.22)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
-        >
-          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--gold)]/18 to-[var(--gold)]/8 border border-[var(--gold)]/24 text-[var(--gold)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-            <HeartHandshake className="w-[18px] h-[18px]" />
-          </span>
-          <div className="min-w-0">
-            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">الأدعية</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">قرآنية ونبوية مأثورة</span>
-          </div>
-        </Link>
-
-        <Link
-          to="/tasbeeh"
-          className="group min-h-[96px] p-4 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 shadow-[0_4px_14px_-8px_rgba(9,67,54,0.1)] hover:shadow-[0_10px_24px_-12px_rgba(9,67,54,0.18)] flex flex-col justify-between gap-2.5 text-start transition-all duration-200 hover:-translate-y-0.5"
-        >
-          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/16 text-[var(--primary)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-            <Sparkles className="w-[18px] h-[18px]" />
-          </span>
-          <div className="min-w-0">
-            <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">المسبحة</span>
-            <span className="block text-xs text-[var(--ink-2)] truncate">أذكار وعدّاد حر</span>
-          </div>
-        </Link>
-
-        <div className="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <section aria-label="الأقسام الرئيسية" className="space-y-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Link
-            to="/nasheeds"
-            className="group p-4 rounded-2xl bg-gradient-to-l from-[var(--primary)]/8 via-[var(--surface)] to-[var(--gold)]/8 border border-[var(--gold)]/32 hover:border-[var(--gold)]/70 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
+            to="/reels"
+            className="group relative overflow-hidden min-h-[118px] p-4 rounded-2xl bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--gold)]/[0.08] border border-[var(--gold)]/28 hover:border-[var(--gold)]/70 shadow-[0_8px_22px_-12px_rgba(168,137,75,0.26)] hover:shadow-[0_14px_28px_-14px_rgba(168,137,75,0.34)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/65 to-transparent" />
+            <div className="flex items-start justify-between gap-2">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/8 border border-[var(--gold)]/32 text-[var(--gold)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(168,137,75,0.35)] transition-transform duration-200 group-hover:scale-105">
+                <Film className="w-5 h-5" />
+              </span>
+              <span className="w-7 h-7 rounded-full bg-[var(--gold)]/10 text-[var(--gold)] group-hover:bg-[var(--gold)]/20 flex items-center justify-center shrink-0 transition-colors">
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </span>
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <span className="block font-amiri text-lg font-bold text-[var(--ink)] leading-snug truncate">مِشكاة</span>
+              <span className="block text-xs text-[var(--ink-2)] leading-relaxed truncate">مقاطع وتأملات خاشعة</span>
+            </div>
+          </Link>
+
+          <Link
+            to="/azkar"
+            className="group relative overflow-hidden min-h-[118px] p-4 rounded-2xl bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--primary)]/[0.07] border border-[var(--primary)]/24 hover:border-[var(--primary)]/60 shadow-[0_8px_22px_-12px_rgba(9,67,54,0.2)] hover:shadow-[0_14px_28px_-14px_rgba(9,67,54,0.28)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[var(--primary)]/55 to-transparent" />
+            <div className="flex items-start justify-between gap-2">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/18 to-[var(--primary)]/7 border border-[var(--primary)]/26 text-[var(--primary)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(9,67,54,0.3)] transition-transform duration-200 group-hover:scale-105">
+                <Compass className="w-5 h-5" />
+              </span>
+              <span className="w-7 h-7 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] group-hover:bg-[var(--primary)]/18 flex items-center justify-center shrink-0 transition-colors">
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </span>
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <span className="block font-amiri text-lg font-bold text-[var(--ink)] leading-snug truncate">الأذكار</span>
+              <span className="block text-xs text-[var(--ink-2)] leading-relaxed truncate">حصن المسلم اليومي</span>
+            </div>
+          </Link>
+
+          <Link
+            to="/duas"
+            className="group relative overflow-hidden min-h-[118px] p-4 rounded-2xl bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--gold)]/[0.08] border border-[var(--gold)]/28 hover:border-[var(--gold)]/70 shadow-[0_8px_22px_-12px_rgba(168,137,75,0.26)] hover:shadow-[0_14px_28px_-14px_rgba(168,137,75,0.34)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/65 to-transparent" />
+            <div className="flex items-start justify-between gap-2">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/8 border border-[var(--gold)]/32 text-[var(--gold)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(168,137,75,0.35)] transition-transform duration-200 group-hover:scale-105">
+                <HeartHandshake className="w-5 h-5" />
+              </span>
+              <span className="w-7 h-7 rounded-full bg-[var(--gold)]/10 text-[var(--gold)] group-hover:bg-[var(--gold)]/20 flex items-center justify-center shrink-0 transition-colors">
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </span>
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <span className="block font-amiri text-lg font-bold text-[var(--ink)] leading-snug truncate">الأدعية</span>
+              <span className="block text-xs text-[var(--ink-2)] leading-relaxed truncate">قرآنية ونبوية مأثورة</span>
+            </div>
+          </Link>
+
+          <Link
+            to="/tasbeeh"
+            className="group relative overflow-hidden min-h-[118px] p-4 rounded-2xl bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--primary)]/[0.07] border border-[var(--primary)]/24 hover:border-[var(--primary)]/60 shadow-[0_8px_22px_-12px_rgba(9,67,54,0.2)] hover:shadow-[0_14px_28px_-14px_rgba(9,67,54,0.28)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[var(--primary)]/55 to-transparent" />
+            <div className="flex items-start justify-between gap-2">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/18 to-[var(--primary)]/7 border border-[var(--primary)]/26 text-[var(--primary)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(9,67,54,0.3)] transition-transform duration-200 group-hover:scale-105">
+                <Sparkles className="w-5 h-5" />
+              </span>
+              <span className="w-7 h-7 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] group-hover:bg-[var(--primary)]/18 flex items-center justify-center shrink-0 transition-colors">
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </span>
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <span className="block font-amiri text-lg font-bold text-[var(--ink)] leading-snug truncate">المسبحة</span>
+              <span className="block text-xs text-[var(--ink-2)] leading-relaxed truncate">تسبيح وأهداف يومية</span>
+            </div>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Link
+            to="/reciters"
+            className="group p-4 rounded-2xl bg-gradient-to-l from-[var(--gold)]/8 via-[var(--surface)] to-[var(--primary)]/10 border border-[var(--primary)]/28 hover:border-[var(--primary)]/65 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--gold)]/24 to-[var(--gold)]/10 border border-[var(--gold)]/35 text-[var(--gold)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                <Music2 className="w-5 h-5" />
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/20 to-[var(--primary)]/8 border border-[var(--primary)]/30 text-[var(--primary)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                <Headphones className="w-5 h-5" />
               </span>
               <div className="min-w-0">
                 <span className="block font-amiri text-lg font-bold text-[var(--ink)] leading-snug truncate">
-                  الأناشيد الإسلامية
+                  القُرّاء
                 </span>
                 <span className="block text-xs text-[var(--ink-2)] truncate">
-                  ٣٥ منشدًا ومبتهلًا عربيًا · عناوين عربية صافية وتنزيل بدون نت
+                  بث مباشر بجميع المصاحف والروايات مع التنزيل بدون نت
                 </span>
               </div>
             </div>
-            <span className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--gold)]/30 text-[var(--gold)] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--primary)]/25 text-[var(--primary)] flex items-center justify-center shrink-0">
               <ChevronLeft className="w-4 h-4" />
             </span>
           </Link>
@@ -535,6 +535,28 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </div>
             <span className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--primary)]/25 text-[var(--primary)] flex items-center justify-center shrink-0">
+              <ChevronLeft className="w-4 h-4" />
+            </span>
+          </Link>
+
+          <Link
+            to="/nasheeds"
+            className="group md:col-span-2 p-4 rounded-2xl bg-gradient-to-l from-[var(--primary)]/8 via-[var(--surface)] to-[var(--gold)]/8 border border-[var(--gold)]/32 hover:border-[var(--gold)]/70 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--gold)]/24 to-[var(--gold)]/10 border border-[var(--gold)]/35 text-[var(--gold)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                <Music2 className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <span className="block font-amiri text-lg font-bold text-[var(--ink)] leading-snug truncate">
+                  الأناشيد الإسلامية
+                </span>
+                <span className="block text-xs text-[var(--ink-2)] truncate">
+                  بحث حيّ عبر يوتيوب والأرشيف وiTunes · أحدث الإصدارات والتنزيل بدون نت
+                </span>
+              </div>
+            </div>
+            <span className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--gold)]/30 text-[var(--gold)] flex items-center justify-center shrink-0">
               <ChevronLeft className="w-4 h-4" />
             </span>
           </Link>

@@ -1,5 +1,6 @@
 export type NasheedCategory =
   | 'all'
+  | 'latest'
   | 'vocal'
   | 'classic'
   | 'ibtihalat'
@@ -47,6 +48,51 @@ export interface OnlineNasheedCollectionResult {
   title: string;
   creator?: string;
   downloads: number;
+  addedDate?: string;
+}
+
+export interface LiveYouTubeNasheed {
+  videoId: string;
+  channelId?: string;
+  author: string;
+  title: string;
+  publishedAt: string;
+  publishedText?: string;
+  lengthText?: string;
+  viewsText?: string;
+  thumbnailUrl: string;
+  watchUrl: string;
+  isNew?: boolean;
+}
+
+export interface LiveItunesNasheed {
+  trackId: number;
+  title: string;
+  artist: string;
+  album: string;
+  previewUrl: string;
+  artworkUrl: string;
+  releaseDate?: string;
+  durationSec?: number;
+}
+
+export interface LatestNasheedsResponse {
+  youtubeLatest: LiveYouTubeNasheed[];
+  archiveLatest: OnlineNasheedCollectionResult[];
+  archiveTotal: number;
+  syncedAt: string;
+  totalChannels: number;
+  source: 'server' | 'fallback';
+}
+
+export interface LiveSearchNasheedsResponse {
+  query: string;
+  youtube: LiveYouTubeNasheed[];
+  archive: OnlineNasheedCollectionResult[];
+  archiveTotal: number;
+  itunes: LiveItunesNasheed[];
+  searchedAt: string;
+  source: 'server' | 'fallback';
 }
 
 const TRACKS_CACHE_PREFIX = 'fareed_nasheed_tracks_ar_v2_';
@@ -479,6 +525,7 @@ export const MUNSHIDS_CATALOG: MunshidCollection[] = [
 
 export const CATEGORY_LABELS: Record<NasheedCategory, string> = {
   all: 'الكل',
+  latest: 'جديد الآن',
   vocal: 'بدون موسيقى',
   classic: 'أناشيد عربية',
   ibtihalat: 'ابتهالات وتواشيح',
@@ -631,9 +678,57 @@ function hasCorruptedEncoding(text: string): boolean {
   return text.includes('\uFFFD') || /[_àèéêëìíîïðñòóôõö÷øùúûüýþÿ]{2,}/i.test(text);
 }
 
-function toArabicNum(num: number): string {
-  const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  return String(num).replace(/\d/g, (d) => digits[Number(d)] || d);
+const POETIC_IBTIHAL_TITLES: readonly string[] = [
+  'مناجاة إيمانية',
+  'نفحات روحانية',
+  'دعاء الخاشعين',
+  'في رحاب الفجر',
+  'ابتهال السكينة',
+  'رحمات الرحمن',
+  'نور الهداية',
+  'أنس القلوب',
+  'تضرع المحبين',
+  'طيب المديح النبوي',
+  'شوق المدينة المنورة',
+  'إشراقة الدعاء',
+  'فيض الرحمة',
+  'ذكر الذاكرين',
+  'هدوء الأسحار',
+  'نسائم الطاعة',
+  'بشائر الرجاء',
+  'نداء الإيمان',
+];
+
+const POETIC_NASHEED_TITLES: readonly string[] = [
+  'طيب المعاني',
+  'نور على الدرب',
+  'نسائم الإيمان',
+  'أنس الروح',
+  'في رحاب الذكر',
+  'شوق المحبين',
+  'سكينة القلوب',
+  'إشراقة الأمل',
+  'همسات روحانية',
+  'درب الصالحين',
+  'رحاب الطمأنينة',
+  'عطر السيرة',
+  'مديح الحبيب',
+  'ضياء الفجر',
+  'نفحة هداية',
+  'بوح إيماني',
+  'سكون الليل',
+  'معارج القرب',
+];
+
+function stripStandaloneTrackNumbers(text: string): string {
+  return text
+    .replace(/^[\d٠-٩]{1,4}[\s._\-–|•:]+/, '')
+    .replace(/[\s._\-–|•:]+[\d٠-٩]{1,4}$/, '')
+    .replace(/\b[\d٠-٩]{1,4}\b/g, ' ')
+    .replace(/\s*[-–|]+\s*$/g, '')
+    .replace(/^\s*[-–|]+\s*/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 function parseDurationSec(raw?: string | number): number | undefined {
@@ -697,14 +792,14 @@ export function resolveArabicTrackTitle(
       .trim();
 
     if (cleaned && hasArabicChars(cleaned) && !hasCorruptedEncoding(cleaned)) {
-      // Strip stray English words if Arabic is already dominant
-      const stripped = cleaned
-        .replace(/[A-Za-z0-9]{2,}/g, ' ')
-        .replace(/\s*[-–|]+\s*$/g, '')
-        .replace(/^\s*[-–|]+\s*/g, '')
-        .replace(/\s{2,}/g, ' ')
-        .trim();
-      return stripped.length >= 2 ? stripped : cleaned;
+      // Strip stray English words and standalone track numbers if Arabic is already dominant
+      const stripped = stripStandaloneTrackNumbers(
+        cleaned.replace(/[A-Za-z0-9]{2,}/g, ' ')
+      );
+      if (stripped.length >= 2 && hasArabicChars(stripped)) return stripped;
+      const noNums = stripStandaloneTrackNumbers(cleaned);
+      if (noNums.length >= 2 && hasArabicChars(noNums)) return noNums;
+      return cleaned;
     }
   }
 
@@ -716,16 +811,17 @@ export function resolveArabicTrackTitle(
     }
   }
 
-  // Pure numeric / empty placeholder filenames from Arabic-only munshid collections get clean Arabic labels
-  const noun = category === 'ibtihalat' ? 'ابتهال' : 'أنشودة';
+  // Pure numeric / empty placeholder filenames from Arabic-only munshid collections get poetic Arabic names (zero numbers)
+  const pool = category === 'ibtihalat' ? POETIC_IBTIHAL_TITLES : POETIC_NASHEED_TITLES;
+  const poeticBase = pool[Math.abs(index) % pool.length];
   const shortName = artistName.replace(/\(.*?\)/g, '').trim();
   const baseStripped = decodeSafe(rawName)
     .replace(/\.(mp3|m4a|ogg|wav)$/i, '')
     .replace(/[-_\s]+/g, '')
     .trim();
 
-  if (!baseStripped || /^\d+$/.test(baseStripped) || hasCorruptedEncoding(rawName)) {
-    return `${noun} ${toArabicNum(index + 1)} — ${shortName}`;
+  if (!baseStripped || /^[\d٠-٩]+$/.test(baseStripped) || hasCorruptedEncoding(rawName)) {
+    return `${poeticBase} — ${shortName}`;
   }
 
   // Mixed artist with unknown English-only title -> drop so no foreign songs appear
@@ -736,8 +832,9 @@ export function resolveArabicTrackTitle(
     return null;
   }
 
-  // For strictly Arabic munshids whose archive uses messy Latin filenames
-  return `${noun} مختارة ${toArabicNum(index + 1)} — ${shortName}`;
+  // For strictly Arabic munshids whose archive uses messy Latin filenames -> poetic Arabic title with no digits
+  const altBase = pool[(Math.abs(index) + 5) % pool.length];
+  return `${altBase} — ${shortName}`;
 }
 
 export function buildArchiveDownloadUrl(identifier: string, fileName: string): string {
@@ -944,6 +1041,183 @@ export async function searchArchiveNasheeds(
       creator: Array.isArray(d.creator) ? d.creator[0] : d.creator,
       downloads: Number(d.downloads || 0),
     }));
+}
+
+/**
+ * Fetches latest official YouTube releases + newest Archive.org Islamic nasheed uploads.
+ * Falls back directly to Archive.org (CORS-enabled) when hosted statically without Express.
+ */
+export async function fetchLatestNasheeds(
+  options: { force?: boolean; signal?: AbortSignal } = {}
+): Promise<LatestNasheedsResponse> {
+  try {
+    const res = await fetch(
+      `/api/nasheeds/latest${options.force ? '?force=1' : ''}`,
+      {
+        signal: createTimeoutSignal(options.signal, 14000),
+        headers: { Accept: 'application/json' },
+      }
+    );
+    if (res.ok) {
+      const ctype = (res.headers.get('content-type') || '').toLowerCase();
+      if (ctype.includes('application/json')) {
+        const data = (await res.json()) as Partial<LatestNasheedsResponse>;
+        return {
+          youtubeLatest: Array.isArray(data.youtubeLatest) ? data.youtubeLatest : [],
+          archiveLatest: Array.isArray(data.archiveLatest) ? data.archiveLatest : [],
+          archiveTotal: Number(data.archiveTotal || 0),
+          syncedAt: typeof data.syncedAt === 'string' ? data.syncedAt : new Date().toISOString(),
+          totalChannels: Number(data.totalChannels || 12),
+          source: 'server',
+        };
+      }
+    }
+  } catch {
+    // Fallback to direct CORS-friendly Archive.org query
+  }
+
+  const params = new URLSearchParams();
+  params.set('q', 'mediatype:audio AND (اناشيد OR أناشيد OR نشيد OR ابتهالات OR مديح)');
+  params.append('fl[]', 'identifier');
+  params.append('fl[]', 'title');
+  params.append('fl[]', 'creator');
+  params.append('fl[]', 'downloads');
+  params.append('fl[]', 'addeddate');
+  params.append('sort[]', 'addeddate desc');
+  params.set('rows', '20');
+  params.set('output', 'json');
+
+  const archRes = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
+    signal: createTimeoutSignal(options.signal, 12000),
+  });
+  if (!archRes.ok) throw new Error(`HTTP ${archRes.status}`);
+  const data = (await archRes.json()) as {
+    response?: {
+      numFound?: number;
+      docs?: Array<{
+        identifier?: string;
+        title?: string;
+        creator?: string | string[];
+        downloads?: number;
+        addeddate?: string;
+      }>;
+    };
+  };
+  const archiveLatest = (data?.response?.docs || [])
+    .filter((d) => Boolean(d.identifier && d.title))
+    .map((d) => ({
+      identifier: String(d.identifier),
+      title: String(d.title),
+      creator: Array.isArray(d.creator) ? d.creator[0] : d.creator,
+      downloads: Number(d.downloads || 0),
+      addedDate: d.addeddate,
+    }));
+
+  return {
+    youtubeLatest: [],
+    archiveLatest,
+    archiveTotal: Number(data?.response?.numFound || archiveLatest.length),
+    syncedAt: new Date().toISOString(),
+    totalChannels: 12,
+    source: 'fallback',
+  };
+}
+
+/**
+ * Searches YouTube (newest & millions of releases), Internet Archive (full downloadable MP3s),
+ * and iTunes (instant studio preview audio) simultaneously.
+ */
+export async function searchAllLiveNasheeds(
+  rawQuery: string,
+  options: { sort?: 'popular' | 'new'; signal?: AbortSignal } = {}
+): Promise<LiveSearchNasheedsResponse> {
+  const q = rawQuery.trim();
+  const sort = options.sort === 'new' ? 'new' : 'popular';
+  if (q.length < 2) {
+    return {
+      query: q,
+      youtube: [],
+      archive: [],
+      archiveTotal: 0,
+      itunes: [],
+      searchedAt: new Date().toISOString(),
+      source: 'server',
+    };
+  }
+
+  try {
+    const res = await fetch(
+      `/api/nasheeds/search?q=${encodeURIComponent(q)}&sort=${sort}`,
+      {
+        signal: createTimeoutSignal(options.signal, 15000),
+        headers: { Accept: 'application/json' },
+      }
+    );
+    if (res.ok) {
+      const ctype = (res.headers.get('content-type') || '').toLowerCase();
+      if (ctype.includes('application/json')) {
+        const data = (await res.json()) as Partial<LiveSearchNasheedsResponse>;
+        return {
+          query: q,
+          youtube: Array.isArray(data.youtube) ? data.youtube : [],
+          archive: Array.isArray(data.archive) ? data.archive : [],
+          archiveTotal: Number(data.archiveTotal || 0),
+          itunes: Array.isArray(data.itunes) ? data.itunes : [],
+          searchedAt: typeof data.searchedAt === 'string' ? data.searchedAt : new Date().toISOString(),
+          source: 'server',
+        };
+      }
+    }
+  } catch {
+    // Fall back to direct CORS APIs on static hosts
+  }
+
+  const [archRes, itunesRes] = await Promise.allSettled([
+    searchArchiveNasheeds(q, options.signal),
+    fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=16`,
+      { signal: createTimeoutSignal(options.signal, 10000) }
+    ).then(async (r) => {
+      if (!r.ok) return [] as LiveItunesNasheed[];
+      const json = (await r.json()) as {
+        results?: Array<{
+          trackId?: number;
+          trackName?: string;
+          artistName?: string;
+          collectionName?: string;
+          previewUrl?: string;
+          artworkUrl100?: string;
+          releaseDate?: string;
+          trackTimeMillis?: number;
+        }>;
+      };
+      return (json.results || [])
+        .filter((x) => Boolean(x.trackId && x.previewUrl && /^https:\/\//i.test(x.previewUrl)))
+        .map((x) => ({
+          trackId: Number(x.trackId),
+          title: String(x.trackName || ''),
+          artist: String(x.artistName || ''),
+          album: String(x.collectionName || ''),
+          previewUrl: String(x.previewUrl),
+          artworkUrl: x.artworkUrl100 && /^https:\/\//i.test(x.artworkUrl100) ? x.artworkUrl100 : '',
+          releaseDate: x.releaseDate,
+          durationSec: typeof x.trackTimeMillis === 'number' ? Math.round(x.trackTimeMillis / 1000) : undefined,
+        }));
+    }),
+  ]);
+
+  const archive = archRes.status === 'fulfilled' ? archRes.value : [];
+  const itunes = itunesRes.status === 'fulfilled' ? itunesRes.value : [];
+
+  return {
+    query: q,
+    youtube: [],
+    archive,
+    archiveTotal: archive.length,
+    itunes,
+    searchedAt: new Date().toISOString(),
+    source: 'fallback',
+  };
 }
 
 export function loadFavoriteMunshidIds(): string[] {

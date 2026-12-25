@@ -1316,7 +1316,16 @@ async function startServer() {
 
     const apiKey = (process.env.YOUTUBE_API_KEY || '').trim();
     if (!apiKey) {
-      return res.json({ videos: matched.slice(0, 60), source: 'rss' });
+      const liveExtras = await fetchYouTubeLiveIslamicVideos(q);
+      const seen = new Set(matched.map((v) => v.videoId));
+      const combined = [...matched];
+      for (const item of liveExtras) {
+        if (!seen.has(item.videoId)) {
+          seen.add(item.videoId);
+          combined.push(item);
+        }
+      }
+      return res.json({ videos: combined.slice(0, 80), source: liveExtras.length > 0 ? 'live-search' : 'rss' });
     }
 
     try {
@@ -1375,6 +1384,475 @@ async function startServer() {
     } catch {
       return res.json({ videos: matched.slice(0, 60), source: 'rss' });
     }
+  });
+
+  const ISLAMIC_DISCOVERY_QUERIES = [
+    'الشيخ زين خير الله دروس ومواعظ',
+    'خطب الجمعة مؤثرة الشيخ محمد حسان',
+    'تفسير القرآن الكريم الشيخ الشعراوي',
+    'دروس السيرة النبوية كاملة',
+    'فتاوى شرعية الشيخ ابن عثيمين وابن باز',
+    'تلاوات خاشعة مبكية قرآن كريم',
+    'بودكاست إسلامي هادف وعي',
+    'دروس علمية فقه وعقيدة',
+    'رقائق ومواعظ الشيخ محمد راتب النابلسي',
+    'قصص الصحابة والتابعين مؤثرة',
+    'شرح أسماء الله الحسنى',
+    'دروس الشيخ صالح المغامسي مؤثرة',
+    'دروس الشيخ سعيد الكملي',
+    'تفسير سورة البقرة وآل عمران',
+    'مقاطع إسلامية قصيرة مؤثرة',
+    'تلاوة نادرة الشيخ عبد الباسط والمنشاوي',
+  ] as const;
+
+  const ISLAMIC_REQUIRED_HINT_RE =
+    /قر[آا]ن|تلاو|خطب|تفسير|سير[ةه]|حديث|فتو|شيخ|إسلام|اسلام|صلا[ةه]|ذكر|دعاء|فقه|عقيد[ةه]|رقائق|صحاب|رمضان|زكا|صوم|حج|الله|النبي|محمد|زين\s*خير|زين\s*نور|الشعراوي|العثيمين|ابن\s*باز|النابلسي|المغامسي|العريفي|بديع|حسان|يعقوب|الشنقيطي|الكملي|عبد\s*الباسط|المنشاوي|الحصري|العفاسي|موعظ|درس\s+علمي|توب[ةه]|آخرة|الجنة|إيمان|ايمان|بودكاست/;
+
+  async function fetchYouTubeLiveIslamicVideos(rawQuery: string): Promise<ServerYouTubeVideo[]> {
+    const cleanQ = rawQuery.trim().slice(0, 100);
+    if (cleanQ.length < 2) return [];
+    const hasHint = ISLAMIC_REQUIRED_HINT_RE.test(cleanQ);
+    const searchStr = hasHint ? cleanQ : `${cleanQ} إسلامي`;
+    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchStr)}`;
+    try {
+      const resp = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+          'Accept-Language': 'ar,en;q=0.8',
+        },
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!resp.ok) return [];
+      const html = await resp.text();
+      const marker = 'var ytInitialData = ';
+      const startIdx = html.indexOf(marker);
+      if (startIdx === -1) return [];
+      const jsonStart = startIdx + marker.length;
+      const endIdx = html.indexOf(';</script>', jsonStart);
+      if (endIdx === -1) return [];
+      const data = JSON.parse(html.slice(jsonStart, endIdx)) as unknown;
+      const renderers: Record<string, unknown>[] = [];
+      collectYtVideoRenderers(data, renderers);
+
+      const seen = new Set<string>();
+      const results: ServerYouTubeVideo[] = [];
+      for (const vr of renderers) {
+        const videoId = typeof vr.videoId === 'string' ? vr.videoId.trim() : '';
+        if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) || seen.has(videoId)) continue;
+        const title = extractYtText(vr.title);
+        const author = extractYtText(vr.ownerText || vr.longBylineText || vr.shortBylineText);
+        if (!title || !isSafeIslamicVideo(title, author) || !isSafeNasheedContent(title, author)) continue;
+        if (!ISLAMIC_REQUIRED_HINT_RE.test(`${title} ${author}`)) continue;
+        seen.add(videoId);
+
+        let browseChannelId = '';
+        const ownerObj = (vr.ownerText || vr.longBylineText) as {
+          runs?: Array<{ navigationEndpoint?: { browseEndpoint?: { browseId?: string } } }>;
+        } | undefined;
+        const candidateId = ownerObj?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId;
+        if (typeof candidateId === 'string' && /^UC[A-Za-z0-9_-]{22}$/.test(candidateId)) {
+          browseChannelId = candidateId;
+        }
+
+        const isShort = /#shorts?\b|#شورتس\b/i.test(title);
+        const categories = classifyIslamicVideo(browseChannelId, title, author, isShort);
+        const rawViews = extractYtText(vr.viewCountText || vr.shortViewCountText);
+        const numericViews = Number(rawViews.replace(/[^\d]/g, '')) || 0;
+
+        results.push({
+          videoId,
+          channelId: browseChannelId,
+          author: author || 'قناة إسلامية',
+          title,
+          description: '',
+          publishedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          thumbnailUrl: `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`,
+          watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+          views: numericViews,
+          isShort,
+          category: categories.find((c) => c !== 'shorts') || 'lessons',
+          categories,
+        });
+        if (results.length >= 28) break;
+      }
+      return results;
+    } catch {
+      return [];
+    }
+  }
+
+  app.get('/api/islamiyat/discover', async (req, res) => {
+    const rawRound = Math.max(0, Math.floor(Number(req.query.round || 0) || 0));
+    const q = ISLAMIC_DISCOVERY_QUERIES[rawRound % ISLAMIC_DISCOVERY_QUERIES.length];
+    const videos = await fetchYouTubeLiveIslamicVideos(q);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({
+      round: rawRound,
+      query: q,
+      videos,
+      discoveredAt: new Date().toISOString(),
+    });
+  });
+
+  // =========================================================================
+  // Live Islamic Nasheeds Multi-Source Hub (YouTube RSS + YT Search + Archive.org + iTunes)
+  // Zero paid keys required — instant access to newest releases & millions of tracks.
+  // =========================================================================
+  const VERIFIED_NASHEED_CHANNELS = [
+    { id: 'UCBq5hp6DvwWam2XOXw6lYJA', name: 'ماهر زين' },
+    { id: 'UCB9Iev_eM4rQBlaaVr0qVxw', name: 'حمود الخضر' },
+    { id: 'UCzVyRGnKoxIXPxnx31ZfiOQ', name: 'مسعود كرتس' },
+    { id: 'UCtwhxgYhV5VorOo4dpKZaAA', name: 'محمد المقيط' },
+    { id: 'UCmMcOjsVehVlEOteyrhjI2Q', name: 'مشاري راشد العفاسي' },
+    { id: 'UC7bnVgeIcag3TwHlk7nGtKA', name: 'مصطفى عاطف' },
+    { id: 'UCa2J8_c_If1B7qC3H3bbK9g', name: 'محمد يوسف' },
+    { id: 'UCVfsCXH49iiSF8o1ctgH7xA', name: 'أحمد بو خاطر' },
+    { id: 'UCMBNjDVgy1lc_FyePVg60_Q', name: 'سامي يوسف' },
+    { id: 'UCiX_LCk0-fpEiAkp_CuL2QQ', name: 'عبد الله المهداوي' },
+    { id: 'UCHk_JjLaI5jBoLzkmQgVYIA', name: 'منصور السالمي' },
+    { id: 'UCuRjIwyf33-VNeyNxWcstYg', name: 'Awakening Music' },
+  ] as const;
+
+  const NASHEED_SAFETY_BLOCK_RE =
+    /\b(gameplay|minecraft|fortnite|pubg|valorant|naruto|anime|remix|tiktok\s+dance|casino|betting|poker|lottery|premiere\s+league|champions\s+league|transfer\s+news|movie\s+trailer|prank|isis|daesh|al-?qaeda|taliban|jihadist)\b|داعش|تنظيم\s+الدولة|اقتحامات|الاقتحمات|تفجير|قصف|كتائب|سرايا|جهادية|مجزرة|إرهاب|ارهاب|قتال|مهرجان\s+شعبي|رقص\s+شرقي|فيلم\s+كامل|مسلسل\s+كامل|ملخص\s+مباراة|مراهنات|قمار|أنمي|ببجي|ماين\s*كرافت|شاهد\s+أولًا\s+بيان|يزور\s+حاكم|يفتتح|أخبار\s+عاجلة/i;
+
+  function isSafeNasheedContent(title: string, extra = ''): boolean {
+    const t = String(title || '').trim();
+    if (t.length < 2) return false;
+    return !NASHEED_SAFETY_BLOCK_RE.test(`${t} ${extra.slice(0, 400)}`);
+  }
+
+  function safeHttpsUrl(raw: unknown): string {
+    if (typeof raw !== 'string') return '';
+    try {
+      const u = new URL(raw);
+      return u.protocol === 'https:' ? u.toString() : '';
+    } catch {
+      return '';
+    }
+  }
+
+  interface ServerNasheedYouTubeItem {
+    videoId: string;
+    channelId?: string;
+    author: string;
+    title: string;
+    publishedAt: string;
+    publishedText?: string;
+    lengthText?: string;
+    viewsText?: string;
+    thumbnailUrl: string;
+    watchUrl: string;
+    isNew?: boolean;
+  }
+
+  interface ServerNasheedArchiveItem {
+    identifier: string;
+    title: string;
+    creator: string;
+    downloads: number;
+    addedDate?: string;
+  }
+
+  interface ServerNasheedItunesItem {
+    trackId: number;
+    title: string;
+    artist: string;
+    album: string;
+    previewUrl: string;
+    artworkUrl: string;
+    releaseDate?: string;
+    durationSec?: number;
+  }
+
+  let nasheedLatestCache: {
+    expiresAt: number;
+    syncedAt: string;
+    youtubeLatest: ServerNasheedYouTubeItem[];
+    archiveLatest: ServerNasheedArchiveItem[];
+    archiveTotal: number;
+    totalChannels: number;
+  } | null = null;
+  let lastNasheedForceAt = 0;
+
+  function collectYtVideoRenderers(node: unknown, out: Record<string, unknown>[], depth = 0): void {
+    if (!node || depth > 24 || out.length >= 40) return;
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        collectYtVideoRenderers(item, out, depth + 1);
+        if (out.length >= 40) return;
+      }
+      return;
+    }
+    if (typeof node === 'object') {
+      const obj = node as Record<string, unknown>;
+      if (obj.videoRenderer && typeof obj.videoRenderer === 'object') {
+        out.push(obj.videoRenderer as Record<string, unknown>);
+        return;
+      }
+      for (const val of Object.values(obj)) {
+        collectYtVideoRenderers(val, out, depth + 1);
+        if (out.length >= 40) return;
+      }
+    }
+  }
+
+  function extractYtText(field: unknown): string {
+    if (!field || typeof field !== 'object') return '';
+    const f = field as { simpleText?: string; runs?: Array<{ text?: string }> };
+    if (typeof f.simpleText === 'string') return f.simpleText.trim();
+    if (Array.isArray(f.runs)) return f.runs.map((r) => r.text || '').join('').trim();
+    return '';
+  }
+
+  async function fetchYouTubeLiveNasheedSearch(query: string): Promise<ServerNasheedYouTubeItem[]> {
+    const qLower = query.toLowerCase();
+    const hasHint = /نشيد|اناشيد|أناشيد|ابتهال|انشاد|إنشاد|مديح|nasheed|anashid|ibtihal|salawat|قصيدة|موشح|تواشيح/.test(qLower);
+    const searchStr = hasHint ? query : `${query} نشيد اسلامي`;
+    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchStr)}`;
+    try {
+      const resp = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+          'Accept-Language': 'ar,en;q=0.8',
+        },
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!resp.ok) return [];
+      const html = await resp.text();
+      const marker = 'var ytInitialData = ';
+      const startIdx = html.indexOf(marker);
+      if (startIdx === -1) return [];
+      const jsonStart = startIdx + marker.length;
+      const endIdx = html.indexOf(';</script>', jsonStart);
+      if (endIdx === -1) return [];
+      const data = JSON.parse(html.slice(jsonStart, endIdx)) as unknown;
+      const renderers: Record<string, unknown>[] = [];
+      collectYtVideoRenderers(data, renderers);
+
+      const seen = new Set<string>();
+      const results: ServerNasheedYouTubeItem[] = [];
+      for (const vr of renderers) {
+        const videoId = typeof vr.videoId === 'string' ? vr.videoId.trim() : '';
+        if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) || seen.has(videoId)) continue;
+        const title = extractYtText(vr.title);
+        const author = extractYtText(vr.ownerText || vr.longBylineText || vr.shortBylineText);
+        if (!isSafeNasheedContent(title, author)) continue;
+        seen.add(videoId);
+        const publishedText = extractYtText(vr.publishedTimeText);
+        const lengthText = extractYtText(vr.lengthText);
+        const viewsText = extractYtText(vr.shortViewCountText || vr.viewCountText);
+        results.push({
+          videoId,
+          author,
+          title,
+          publishedAt: '',
+          publishedText,
+          lengthText,
+          viewsText,
+          thumbnailUrl: `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`,
+          watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+        });
+        if (results.length >= 24) break;
+      }
+      return results;
+    } catch {
+      return [];
+    }
+  }
+
+  async function fetchArchiveNasheedSearch(
+    rawQuery: string,
+    sort: 'addeddate' | 'downloads' = 'downloads',
+    rows = 20
+  ): Promise<{ items: ServerNasheedArchiveItem[]; totalFound: number }> {
+    const safe = rawQuery.replace(/["'()]/g, ' ').trim();
+    const query = safe
+      ? `mediatype:audio AND (${safe}) AND (اناشيد OR أناشيد OR نشيد OR ابتهالات OR تواشيح OR مديح OR انشاد OR إنشاد OR nasheed OR anashid)`
+      : `mediatype:audio AND (اناشيد OR أناشيد OR نشيد OR ابتهالات OR تواشيح OR مديح OR انشاد OR إنشاد)`;
+    const params = new URLSearchParams();
+    params.set('q', query);
+    params.append('fl[]', 'identifier');
+    params.append('fl[]', 'title');
+    params.append('fl[]', 'creator');
+    params.append('fl[]', 'downloads');
+    params.append('fl[]', 'addeddate');
+    params.append('sort[]', sort === 'addeddate' ? 'addeddate desc' : 'downloads desc');
+    params.set('rows', String(Math.min(30, Math.max(5, rows))));
+    params.set('output', 'json');
+    try {
+      const resp = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!resp.ok) return { items: [], totalFound: 0 };
+      const json = (await resp.json()) as {
+        response?: {
+          numFound?: number;
+          docs?: Array<{
+            identifier?: string;
+            title?: string;
+            creator?: string | string[];
+            downloads?: number;
+            addeddate?: string;
+          }>;
+        };
+      };
+      const totalFound = Number(json?.response?.numFound || 0);
+      const items: ServerNasheedArchiveItem[] = [];
+      for (const doc of json?.response?.docs || []) {
+        const identifier = String(doc.identifier || '').trim();
+        const title = String(doc.title || '').trim();
+        const creatorRaw = Array.isArray(doc.creator) ? doc.creator[0] : doc.creator;
+        const creator = String(creatorRaw || 'أرشيف إسلامي').trim();
+        if (!identifier || !isSafeNasheedContent(title, creator)) continue;
+        items.push({
+          identifier,
+          title,
+          creator,
+          downloads: Number(doc.downloads || 0),
+          addedDate: typeof doc.addeddate === 'string' ? doc.addeddate : undefined,
+        });
+      }
+      return { items, totalFound };
+    } catch {
+      return { items: [], totalFound: 0 };
+    }
+  }
+
+  async function fetchItunesNasheedSearch(rawQuery: string): Promise<ServerNasheedItunesItem[]> {
+    try {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(rawQuery)}&media=music&limit=16`;
+      const resp = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!resp.ok) return [];
+      const json = (await resp.json()) as {
+        results?: Array<{
+          trackId?: number;
+          trackName?: string;
+          artistName?: string;
+          collectionName?: string;
+          previewUrl?: string;
+          artworkUrl100?: string;
+          releaseDate?: string;
+          trackTimeMillis?: number;
+        }>;
+      };
+      const items: ServerNasheedItunesItem[] = [];
+      for (const r of json?.results || []) {
+        const previewUrl = safeHttpsUrl(r.previewUrl);
+        const title = String(r.trackName || '').trim();
+        const artist = String(r.artistName || '').trim();
+        if (!previewUrl || !r.trackId || !isSafeNasheedContent(title, `${artist} ${r.collectionName || ''}`)) continue;
+        items.push({
+          trackId: Number(r.trackId),
+          title,
+          artist,
+          album: String(r.collectionName || '').trim(),
+          previewUrl,
+          artworkUrl: safeHttpsUrl(r.artworkUrl100),
+          releaseDate: typeof r.releaseDate === 'string' ? r.releaseDate : undefined,
+          durationSec: typeof r.trackTimeMillis === 'number' ? Math.round(r.trackTimeMillis / 1000) : undefined,
+        });
+      }
+      return items;
+    } catch {
+      return [];
+    }
+  }
+
+  app.get('/api/nasheeds/latest', async (req, res) => {
+    const force = req.query.force === '1' || req.query.force === 'true';
+    const allowForce = force && Date.now() - lastNasheedForceAt >= FORCE_REFRESH_COOLDOWN_MS;
+    if (allowForce) lastNasheedForceAt = Date.now();
+
+    if (!allowForce && nasheedLatestCache && Date.now() < nasheedLatestCache.expiresAt) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json({ ...nasheedLatestCache, cached: true });
+    }
+
+    const nowMs = Date.now();
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+
+    const [ytFeeds, archiveRes] = await Promise.all([
+      Promise.all(VERIFIED_NASHEED_CHANNELS.map((c) => fetchSingleChannelRss(c.id, allowForce))),
+      fetchArchiveNasheedSearch('', 'addeddate', 20),
+    ]);
+
+    const nameById = new Map<string, string>(VERIFIED_NASHEED_CHANNELS.map((c) => [c.id, c.name]));
+    const seen = new Set<string>();
+    const youtubeLatest: ServerNasheedYouTubeItem[] = [];
+
+    for (const list of ytFeeds) {
+      for (const v of list) {
+        if (seen.has(v.videoId)) continue;
+        if (!isSafeNasheedContent(v.title, v.description)) continue;
+        seen.add(v.videoId);
+        const pubMs = Date.parse(v.publishedAt) || 0;
+        youtubeLatest.push({
+          videoId: v.videoId,
+          channelId: v.channelId,
+          author: v.author || nameById.get(v.channelId) || 'منشد رسمي',
+          title: v.title,
+          publishedAt: v.publishedAt,
+          thumbnailUrl: v.thumbnailUrl,
+          watchUrl: v.watchUrl,
+          isNew: pubMs > 0 && nowMs - pubMs <= thirtyDaysMs,
+        });
+      }
+    }
+
+    youtubeLatest.sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
+
+    const payload = {
+      expiresAt: Date.now() + YOUTUBE_CACHE_TTL_MS,
+      syncedAt: new Date().toISOString(),
+      youtubeLatest: youtubeLatest.slice(0, 60),
+      archiveLatest: archiveRes.items,
+      archiveTotal: archiveRes.totalFound,
+      totalChannels: VERIFIED_NASHEED_CHANNELS.length,
+    };
+    if (youtubeLatest.length > 0 || archiveRes.items.length > 0) {
+      nasheedLatestCache = payload;
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ ...payload, cached: false });
+  });
+
+  app.get('/api/nasheeds/search', async (req, res) => {
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    const sort = req.query.sort === 'new' ? 'addeddate' : 'downloads';
+    if (q.length < 2) {
+      return res.json({
+        query: q,
+        youtube: [],
+        archive: [],
+        archiveTotal: 0,
+        itunes: [],
+        searchedAt: new Date().toISOString(),
+      });
+    }
+
+    const [ytRes, archRes, itunesRes] = await Promise.allSettled([
+      fetchYouTubeLiveNasheedSearch(q),
+      fetchArchiveNasheedSearch(q, sort, 24),
+      fetchItunesNasheedSearch(q),
+    ]);
+
+    const youtube = ytRes.status === 'fulfilled' ? ytRes.value : [];
+    const archive = archRes.status === 'fulfilled' ? archRes.value.items : [];
+    const archiveTotal = archRes.status === 'fulfilled' ? archRes.value.totalFound : 0;
+    const itunes = itunesRes.status === 'fulfilled' ? itunesRes.value : [];
+
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({
+      query: q,
+      youtube,
+      archive,
+      archiveTotal,
+      itunes,
+      searchedAt: new Date().toISOString(),
+    });
   });
 
   // Explicit JSON 404 for unknown API or media paths (prevents returning HTML SPA fallback)

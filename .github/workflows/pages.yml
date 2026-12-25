@@ -29,8 +29,9 @@ jobs:
           node scripts/sync-islamiyat-feed.mjs || true
           npm run build
           BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          RELEASES_REPO="${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}"
           if [ -f dist/download.html ]; then
-            sed -i "s|__RELEASES_REPO__|${{ github.repository }}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist/download.html
+            sed -i "s|__RELEASES_REPO__|${RELEASES_REPO}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist/download.html
           fi
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
@@ -41,8 +42,9 @@ jobs:
         run: |
           npx vite build --outDir dist-portable
           BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          RELEASES_REPO="${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}"
           if [ -f dist-portable/download.html ]; then
-            sed -i "s|__RELEASES_REPO__|${{ github.repository }}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist-portable/download.html
+            sed -i "s|__RELEASES_REPO__|${RELEASES_REPO}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist-portable/download.html
           fi
       - uses: actions/upload-artifact@v4
         with:

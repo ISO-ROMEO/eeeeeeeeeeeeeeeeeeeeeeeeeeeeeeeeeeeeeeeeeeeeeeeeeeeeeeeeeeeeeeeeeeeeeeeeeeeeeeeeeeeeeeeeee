@@ -73,9 +73,29 @@ service cloud.firestore {
       allow write: if isOwnerOrReader() && (docId == 'reciterProfile' || isOwner());
     }
 
+    function isValidAppUpdateConfig(data) {
+      return data.keys().hasAll(['versionCode', 'versionName', 'updatedAt'])
+        && data.keys().hasOnly(['versionCode', 'versionName', 'minNativeVersionCode', 'deltaUrl', 'deltaSha256', 'deltaBytes', 'fullApkUrl', 'fullApkBytes', 'releaseNotes', 'mandatory', 'updatedAt', 'updatedBy'])
+        && data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 9999999
+        && data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40
+        && data.updatedAt is number && data.updatedAt >= 0
+        && (!('minNativeVersionCode' in data) || (data.minNativeVersionCode is int && data.minNativeVersionCode >= 1 && data.minNativeVersionCode <= 9999999))
+        && (!('deltaUrl' in data) || data.deltaUrl == '' || (data.deltaUrl is string && data.deltaUrl.size() <= 1024 && data.deltaUrl.matches('^https://.*')))
+        && (!('deltaSha256' in data) || (data.deltaSha256 is string && data.deltaSha256.size() <= 128))
+        && (!('deltaBytes' in data) || (data.deltaBytes is number && data.deltaBytes >= 0 && data.deltaBytes <= 500000000))
+        && (!('fullApkUrl' in data) || data.fullApkUrl == '' || (data.fullApkUrl is string && data.fullApkUrl.size() <= 1024 && data.fullApkUrl.matches('^https://.*')))
+        && (!('fullApkBytes' in data) || (data.fullApkBytes is number && data.fullApkBytes >= 0 && data.fullApkBytes <= 1000000000))
+        && (!('releaseNotes' in data) || (data.releaseNotes is string && data.releaseNotes.size() <= 800))
+        && (!('mandatory' in data) || data.mandatory is bool)
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid));
+    }
+
     match /appConfig/{docId} {
       allow read: if true;
-      allow write: if isOwner() && docId == 'maker' && request.resource.data.makerTitle is string && request.resource.data.makerTitle.size() <= 120 && request.resource.data.makerName is string && request.resource.data.makerName.size() <= 120;
+      allow write: if isOwner() && (
+        (docId == 'maker' && request.resource.data.makerTitle is string && request.resource.data.makerTitle.size() <= 120 && request.resource.data.makerName is string && request.resource.data.makerName.size() <= 120)
+        || (docId == 'appUpdate' && isValidAppUpdateConfig(request.resource.data))
+      );
     }
 
     function isValidAudioChunk(data) {

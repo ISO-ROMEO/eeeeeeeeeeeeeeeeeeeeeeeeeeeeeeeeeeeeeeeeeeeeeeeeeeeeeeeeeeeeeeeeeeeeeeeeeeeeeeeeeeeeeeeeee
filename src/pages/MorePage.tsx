@@ -301,7 +301,7 @@ export const MorePage: React.FC = () => {
           />
           <ListRow
             title="الأناشيد الإسلامية والابتهالات"
-            subtitle="٣٥ منشدًا ومبتهلًا عربيًا بعناوين عربية صافية مع التنزيل بدون نت"
+            subtitle="بحث حيّ عبر يوتيوب والأرشيف وiTunes مع أحدث الإصدارات والتنزيل بدون نت"
             leading={<Music2 className="w-5 h-5 text-[var(--gold)]" />}
             onClick={() => navigate('/nasheeds')}
           />

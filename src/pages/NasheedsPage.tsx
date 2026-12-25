@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  Clock,
   Download,
+  ExternalLink,
+  Flame,
   Globe2,
   HardDrive,
   Heart,
@@ -14,6 +17,7 @@ import {
   Search,
   SkipBack,
   SkipForward,
+  Sparkles,
   Trash2,
   WifiOff,
   X,
@@ -22,12 +26,15 @@ import {
   CATEGORY_LABELS,
   MUNSHIDS_CATALOG,
   fetchCustomArchiveCollection,
+  fetchLatestNasheeds,
   fetchMunshidTracks,
   loadFavoriteMunshidIds,
   loadNasheedHistory,
   recordNasheedHistory,
   saveFavoriteMunshidIds,
-  searchArchiveNasheeds,
+  searchAllLiveNasheeds,
+  type LiveItunesNasheed,
+  type LiveYouTubeNasheed,
   type MunshidCollection,
   type NasheedCategory,
   type NasheedHistoryEntry,
@@ -55,12 +62,26 @@ import {
   Chip,
   EmptyState,
   ScreenHeader,
+  Sheet,
   Slider,
   Surface,
 } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
+
+const NASHEED_DISCOVERY_QUERIES: readonly string[] = [
+  'أناشيد إسلامية جديدة بدون إيقاع',
+  'ابتهالات دينية خاشعة نادرة',
+  'مدائح نبوية روحانية',
+  'تواشيح دينية مصرية قديمة',
+  'أناشيد ماهر زين عربية جديدة',
+  'أناشيد مشاري العفاسي جديدة',
+  'أناشيد حمود الخضر إسلامية',
+  'أناشيد محمد طارق ومصطفى عاطف',
+  'أناشيد إسلامية مؤثرة عن النبي',
+  'ابتهالات الشيخ النقشبندي ونصر الدين طوبار',
+];
 
 export const NasheedsPage: React.FC = () => {
   const showToast = useUiStore((s) => s.showToast);
@@ -88,10 +109,23 @@ export const NasheedsPage: React.FC = () => {
   const [tracksError, setTracksError] = useState<string | null>(null);
   const [tracksFromCache, setTracksFromCache] = useState(false);
 
-  // Live deep search across archive.org
+  // Live multi-source search across YouTube + Archive.org + iTunes
+  const [searchSort, setSearchSort] = useState<'popular' | 'new'>('new');
   const [onlineResults, setOnlineResults] = useState<OnlineNasheedCollectionResult[]>([]);
+  const [onlineYtResults, setOnlineYtResults] = useState<LiveYouTubeNasheed[]>([]);
+  const [onlineItunesResults, setOnlineItunesResults] = useState<LiveItunesNasheed[]>([]);
+  const [onlineArchiveTotal, setOnlineArchiveTotal] = useState<number>(0);
   const [onlineSearching, setOnlineSearching] = useState(false);
   const [onlineSearchAttempted, setOnlineSearchAttempted] = useState(false);
+
+  // Live latest releases from official munshid YouTube RSS + newest Archive.org uploads
+  const [latestYt, setLatestYt] = useState<LiveYouTubeNasheed[]>([]);
+  const [latestArchive, setLatestArchive] = useState<OnlineNasheedCollectionResult[]>([]);
+  const [latestArchiveTotal, setLatestArchiveTotal] = useState<number>(0);
+  const [latestSyncedAt, setLatestSyncedAt] = useState<string>('');
+  const [latestLoading, setLatestLoading] = useState(false);
+  const [latestChannelsCount, setLatestChannelsCount] = useState(12);
+  const [activeYtModal, setActiveYtModal] = useState<LiveYouTubeNasheed | null>(null);
 
   // Audio player state
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -99,6 +133,9 @@ export const NasheedsPage: React.FC = () => {
   const activeTrackRef = useRef<NasheedTrack | null>(null);
   const playRequestIdRef = useRef(0);
   const collectionRequestIdRef = useRef(0);
+  const refreshRoundRef = useRef(0);
+  const latestYtRef = useRef<LiveYouTubeNasheed[]>([]);
+  const latestArchiveRef = useRef<OnlineNasheedCollectionResult[]>([]);
   const [activeTrack, setActiveTrack] = useState<NasheedTrack | null>(null);
   const [activePlaylist, setActivePlaylist] = useState<NasheedTrack[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -108,6 +145,14 @@ export const NasheedsPage: React.FC = () => {
   const [duration, setDuration] = useState(0);
   const [autoPlayNext, setAutoPlayNext] = useState(true);
   const [playbackRate, setPlaybackRate] = useState(1);
+
+  useEffect(() => {
+    latestYtRef.current = latestYt;
+  }, [latestYt]);
+
+  useEffect(() => {
+    latestArchiveRef.current = latestArchive;
+  }, [latestArchive]);
 
   useEffect(() => {
     const syncSaved = () => setSavedTracks(loadSavedExternalTracks('nasheed'));
@@ -156,6 +201,7 @@ export const NasheedsPage: React.FC = () => {
       if (category === 'favorites' && !favoriteSet.has(m.id)) return false;
       if (
         category !== 'all' &&
+        category !== 'latest' &&
         category !== 'favorites' &&
         category !== 'offline' &&
         m.category !== category
@@ -247,26 +293,122 @@ export const NasheedsPage: React.FC = () => {
     [settings.hapticsEnabled]
   );
 
-  const runDeepOnlineSearch = useCallback(async () => {
+  const loadLatestFeed = useCallback(async (force = false) => {
+    setLatestLoading(true);
+    try {
+      const data = await fetchLatestNasheeds({ force });
+
+      if (force) {
+        const discoveryQuery =
+          NASHEED_DISCOVERY_QUERIES[refreshRoundRef.current % NASHEED_DISCOVERY_QUERIES.length];
+        refreshRoundRef.current += 1;
+        const extra = await searchAllLiveNasheeds(discoveryQuery, { sort: 'new' }).catch(() => null);
+
+        const prevYt = latestYtRef.current;
+        const seenYt = new Set(prevYt.map((v) => v.videoId));
+        const nextYt = [...prevYt];
+        let addedCount = 0;
+        for (const item of [...(extra?.youtube || []), ...data.youtubeLatest]) {
+          if (seenYt.has(item.videoId)) continue;
+          seenYt.add(item.videoId);
+          nextYt.push(item);
+          addedCount += 1;
+        }
+
+        const prevArch = latestArchiveRef.current;
+        const seenArch = new Set(prevArch.map((a) => a.identifier));
+        const nextArch = [...prevArch];
+        for (const item of [...(extra?.archive || []), ...data.archiveLatest]) {
+          if (seenArch.has(item.identifier)) continue;
+          seenArch.add(item.identifier);
+          nextArch.push(item);
+          addedCount += 1;
+        }
+
+        latestYtRef.current = nextYt;
+        latestArchiveRef.current = nextArch;
+        setLatestYt(nextYt);
+        setLatestArchive(nextArch);
+        setLatestArchiveTotal((prev) => Math.max(prev, data.archiveTotal));
+        setLatestSyncedAt(data.syncedAt);
+        setLatestChannelsCount(data.totalChannels);
+
+        showToast(
+          addedCount > 0
+            ? `تم البحث وإضافة ${toArabicDigits(addedCount, settings.digitsMode)} نشيد جديد إلى القائمة`
+            : 'تم تحديث الأناشيد — جميع الإصدارات الحالية مضافة بالفعل',
+          'success'
+        );
+      } else {
+        const prevYt = latestYtRef.current;
+        const seenYt = new Set(prevYt.map((v) => v.videoId));
+        const nextYt = prevYt.length === 0 ? data.youtubeLatest : [...prevYt];
+        if (prevYt.length > 0) {
+          for (const item of data.youtubeLatest) {
+            if (!seenYt.has(item.videoId)) {
+              seenYt.add(item.videoId);
+              nextYt.push(item);
+            }
+          }
+        }
+
+        const prevArch = latestArchiveRef.current;
+        const seenArch = new Set(prevArch.map((a) => a.identifier));
+        const nextArch = prevArch.length === 0 ? data.archiveLatest : [...prevArch];
+        if (prevArch.length > 0) {
+          for (const item of data.archiveLatest) {
+            if (!seenArch.has(item.identifier)) {
+              seenArch.add(item.identifier);
+              nextArch.push(item);
+            }
+          }
+        }
+
+        latestYtRef.current = nextYt;
+        latestArchiveRef.current = nextArch;
+        setLatestYt(nextYt);
+        setLatestArchive(nextArch);
+        setLatestArchiveTotal((prev) => Math.max(prev, data.archiveTotal));
+        setLatestSyncedAt(data.syncedAt);
+        setLatestChannelsCount(data.totalChannels);
+      }
+    } catch {
+      if (force) {
+        showToast('تعذّر تحديث أحدث الأناشيد الآن. تحقق من الاتصال.', 'warning');
+      }
+    } finally {
+      setLatestLoading(false);
+    }
+  }, [settings.digitsMode, showToast]);
+
+  useEffect(() => {
+    void loadLatestFeed(false);
+  }, [loadLatestFeed]);
+
+  const runDeepOnlineSearch = useCallback(async (overrideSort?: 'popular' | 'new') => {
     const q = searchQuery.trim();
     if (q.length < 2) {
-      showToast('اكتب اسم المنشد أو النشيد للبحث العميق أون لاين.', 'warning');
+      showToast('اكتب اسم المنشد أو النشيد للبحث الحيّ في كل المنصات.', 'warning');
       return;
     }
+    const sortToUse = overrideSort || searchSort;
     setOnlineSearching(true);
     setOnlineSearchAttempted(true);
     try {
-      const res = await searchArchiveNasheeds(q);
-      setOnlineResults(res);
-      if (res.length === 0) {
-        showToast('لم تُعثر على نتائج إضافية مطابقة في الأرشيف.', 'info');
+      const res = await searchAllLiveNasheeds(q, { sort: sortToUse });
+      setOnlineYtResults(res.youtube);
+      setOnlineResults(res.archive);
+      setOnlineItunesResults(res.itunes);
+      setOnlineArchiveTotal(res.archiveTotal);
+      if (res.youtube.length === 0 && res.archive.length === 0 && res.itunes.length === 0) {
+        showToast('لم تُعثر على نتائج إضافية مطابقة حاليًا.', 'info');
       }
     } catch {
-      showToast('تعذّر الاتصال بمحرك البحث. تحقق من الإنترنت.', 'warning');
+      showToast('تعذّر الاتصال بمحرك البحث الحيّ. تحقق من الإنترنت.', 'warning');
     } finally {
       setOnlineSearching(false);
     }
-  }, [searchQuery, showToast]);
+  }, [searchQuery, searchSort, showToast]);
 
   const playTrack = useCallback(
     async (track: NasheedTrack, playlistContext?: NasheedTrack[]) => {
@@ -534,17 +676,19 @@ export const NasheedsPage: React.FC = () => {
             : undefined
         }
         action={
-          selectedMunshid ? (
-            <button
-              type="button"
-              onClick={() => void openMunshid(selectedMunshid, true)}
-              disabled={tracksLoading}
-              aria-label="تحديث قائمة الأناشيد"
-              className="w-9 h-9 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-4 h-4 ${tracksLoading ? 'animate-spin' : ''}`} />
-            </button>
-          ) : undefined
+          <button
+            type="button"
+            onClick={() => {
+              if (selectedMunshid) void openMunshid(selectedMunshid, true);
+              else void loadLatestFeed(true);
+            }}
+            disabled={selectedMunshid ? tracksLoading : latestLoading}
+            aria-label="تحديث الأناشيد"
+            title="تحديث أحدث الأناشيد"
+            className="w-9 h-9 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-4 h-4 ${(selectedMunshid ? tracksLoading : latestLoading) ? 'animate-spin' : ''}`} />
+          </button>
         }
       />
 
@@ -651,7 +795,7 @@ export const NasheedsPage: React.FC = () => {
               />
             ) : (
               <div className="space-y-2">
-                {filteredTracks.map((track, idx) => {
+                {filteredTracks.map((track) => {
                   const isCurrent = activeTrack?.url === track.url;
                   const isTrackPlaying = isCurrent && isPlaying;
                   const isSaved = savedUrlSet.has(track.url);
@@ -686,7 +830,7 @@ export const NasheedsPage: React.FC = () => {
                           ) : isCurrent && isBuffering ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
-                            toArabicDigits(idx + 1, settings.digitsMode)
+                            <Music2 className="w-4 h-4" />
                           )}
                         </span>
                         <div className="min-w-0">
@@ -742,7 +886,7 @@ export const NasheedsPage: React.FC = () => {
                           aria-label={isTrackPlaying ? 'إيقاف مؤقت' : `تشغيل ${track.title}`}
                           className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                             isTrackPlaying
-                              ? 'bg-[var(--primary)] text-white'
+                              ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                               : 'bg-[var(--primary-tint)] text-[var(--primary)]'
                           }`}
                         >
@@ -774,26 +918,31 @@ export const NasheedsPage: React.FC = () => {
                     <Music2 className="w-4 h-4" />
                   </span>
                   <h2 className="font-amiri text-xl sm:text-2xl font-bold text-[var(--ink)]">
-                    مكتبة الأناشيد الإسلامية والابتهالات
+                    مكتبة الأناشيد الإسلامية المتجددة
                   </h2>
                 </div>
                 <p className="text-xs text-[var(--ink-2)]">
-                  أناشيد عربية فقط بعناوين عربية صافية · استماع مباشر وتنزيل فوري داخل التطبيق بدون نت
+                  بحث حيّ عبر يوتيوب والأرشيف الإسلامي وiTunes للوصول إلى أحدث الإصدارات فور صدورها
+                  {latestSyncedAt ? (
+                    <span className="ms-1.5 text-[var(--primary)] font-semibold tabular-nums">
+                      · آخر تحديث: {new Date(latestSyncedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    </span>
+                  ) : null}
                 </p>
               </div>
               <div className="flex items-center gap-4 text-xs tabular-nums shrink-0">
                 <div className="text-center">
                   <div className="font-amiri text-xl font-bold text-[var(--primary)]">
-                    {toArabicDigits(MUNSHIDS_CATALOG.length, settings.digitsMode)}
+                    {toArabicDigits(latestChannelsCount, settings.digitsMode)}
                   </div>
-                  <div className="text-[var(--ink-2)]">منشد ومبتهل</div>
+                  <div className="text-[var(--ink-2)]">قناة متجددة</div>
                 </div>
                 <div className="h-7 w-px bg-[var(--line)]" aria-hidden="true" />
                 <div className="text-center">
                   <div className="font-amiri text-xl font-bold text-[var(--gold)]">
-                    +{toArabicDigits(totalCatalogEstimate, settings.digitsMode)}
+                    +{toArabicDigits(latestArchiveTotal > 0 ? latestArchiveTotal : totalCatalogEstimate, settings.digitsMode)}
                   </div>
-                  <div className="text-[var(--ink-2)]">نشيد وابتهال</div>
+                  <div className="text-[var(--ink-2)]">مجموعة صوتية</div>
                 </div>
                 <div className="h-7 w-px bg-[var(--line)]" aria-hidden="true" />
                 <div className="text-center">
@@ -848,59 +997,106 @@ export const NasheedsPage: React.FC = () => {
               </div>
             )}
 
-            {/* Search bar + Deep Online Search button */}
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[var(--ink-2)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    if (!e.target.value.trim()) {
-                      setOnlineResults([]);
-                      setOnlineSearchAttempted(false);
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void runDeepOnlineSearch();
-                  }}
-                  placeholder="ابحث عن أي منشد أو أنشودة أو ابتهال..."
-                  aria-label="بحث في الأناشيد الإسلامية"
-                  className="w-full min-h-[46px] ps-10 pe-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)]"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setOnlineResults([]);
-                      setOnlineSearchAttempted(false);
+            {/* Search bar + Live Multi-Source Search + Sort */}
+            <div className="space-y-2">
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-[var(--ink-2)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      if (!e.target.value.trim()) {
+                        setOnlineResults([]);
+                        setOnlineYtResults([]);
+                        setOnlineItunesResults([]);
+                        setOnlineSearchAttempted(false);
+                      }
                     }}
-                    aria-label="مسح البحث"
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void runDeepOnlineSearch();
+                    }}
+                    placeholder="ابحث عن أي نشيد جديد نزل أو منشد (مثلاً: حياة ماهر زين، حمود الخضر 2026)..."
+                    aria-label="بحث في الأناشيد الإسلامية"
+                    className="w-full min-h-[46px] ps-10 pe-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)]"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setOnlineResults([]);
+                        setOnlineYtResults([]);
+                        setOnlineItunesResults([]);
+                        setOnlineSearchAttempted(false);
+                      }}
+                      aria-label="مسح البحث"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="md"
+                  icon={
+                    onlineSearching ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Globe2 className="w-4 h-4" />
+                    )
+                  }
+                  onClick={() => void runDeepOnlineSearch()}
+                  disabled={onlineSearching}
+                  className="shrink-0 !rounded-xl"
+                >
+                  بحث حيّ شامل
+                </Button>
               </div>
 
-              <Button
-                variant="secondary"
-                size="md"
-                icon={
-                  onlineSearching ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Globe2 className="w-4 h-4" />
-                  )
-                }
-                onClick={() => void runDeepOnlineSearch()}
-                disabled={onlineSearching}
-                className="shrink-0 !rounded-xl"
-              >
-                بحث عميق أون لاين
-              </Button>
+              {onlineSearchAttempted && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-2)]">
+                  <span>
+                    نتائج مباشرة من يوتيوب والأرشيف الإسلامي وiTunes
+                    {onlineArchiveTotal > 0
+                      ? ` · ${toArabicDigits(onlineArchiveTotal, settings.digitsMode)} ألبوم مطابق بالأرشيف`
+                      : ''}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchSort('new');
+                        void runDeepOnlineSearch('new');
+                      }}
+                      className={`px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+                        searchSort === 'new'
+                          ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)]'
+                          : 'bg-[var(--surface)] text-[var(--ink-2)] border-[var(--line)]'
+                      }`}
+                    >
+                      الأحدث
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchSort('popular');
+                        void runDeepOnlineSearch('popular');
+                      }}
+                      className={`px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+                        searchSort === 'popular'
+                          ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)]'
+                          : 'bg-[var(--surface)] text-[var(--ink-2)] border-[var(--line)]'
+                      }`}
+                    >
+                      الأشهر
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Category Filter Chips */}
@@ -908,6 +1104,7 @@ export const NasheedsPage: React.FC = () => {
               {(
                 [
                   'all',
+                  'latest',
                   'vocal',
                   'classic',
                   'ibtihalat',
@@ -916,18 +1113,22 @@ export const NasheedsPage: React.FC = () => {
                 ] as NasheedCategory[]
               ).map((key) => {
                 const count =
-                  key === 'offline'
-                    ? savedTracks.length
-                    : key === 'favorites'
-                      ? favorites.length
-                      : undefined;
+                  key === 'latest'
+                    ? latestYt.length + latestArchive.length
+                    : key === 'offline'
+                      ? savedTracks.length
+                      : key === 'favorites'
+                        ? favorites.length
+                        : undefined;
                 return (
                   <Chip
                     key={key}
                     active={category === key}
                     onClick={() => setCategory(key)}
                     icon={
-                      key === 'offline' ? (
+                      key === 'latest' ? (
+                        <Flame className="w-3.5 h-3.5" />
+                      ) : key === 'offline' ? (
                         <HardDrive className="w-3.5 h-3.5" />
                       ) : key === 'favorites' ? (
                         <Heart className="w-3.5 h-3.5" />
@@ -935,7 +1136,7 @@ export const NasheedsPage: React.FC = () => {
                     }
                   >
                     {CATEGORY_LABELS[key]}
-                    {count !== undefined
+                    {count !== undefined && count > 0
                       ? ` (${toArabicDigits(count, settings.digitsMode)})`
                       : ''}
                   </Chip>
@@ -943,8 +1144,140 @@ export const NasheedsPage: React.FC = () => {
               })}
             </div>
 
-            {/* Saved Offline Tracks View */}
-            {category === 'offline' ? (
+            {/* Live Latest Releases View OR Saved Offline View OR Catalog */}
+            {category === 'latest' ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[var(--gold)]" />
+                    <h3 className="font-amiri text-xl font-bold text-[var(--ink)]">
+                      أحدث إصدارات المنشدين الرسميين الآن
+                    </h3>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<RefreshCw className={`w-3.5 h-3.5 ${latestLoading ? 'animate-spin' : ''}`} />}
+                    onClick={() => void loadLatestFeed(true)}
+                    disabled={latestLoading}
+                  >
+                    تحديث الآن
+                  </Button>
+                </div>
+
+                {latestLoading && latestYt.length === 0 && latestArchive.length === 0 ? (
+                  <div className="py-12 flex flex-col items-center gap-3 text-[var(--ink-2)]">
+                    <Loader2 className="w-7 h-7 animate-spin text-[var(--primary)]" />
+                    <p className="text-sm">جارٍ جلب أحدث الأناشيد من القنوات الرسمية...</p>
+                  </div>
+                ) : (
+                  <>
+                    {latestYt.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {latestYt.slice(0, 24).map((item) => (
+                          <Surface
+                            key={item.videoId}
+                            padding="none"
+                            className="rounded-2xl overflow-hidden border-[var(--line)] hover:border-[var(--gold)]/60 transition-all hover:-translate-y-0.5 flex flex-col"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setActiveYtModal(item)}
+                              className="relative block aspect-video w-full overflow-hidden bg-[var(--surface-2)] text-start cursor-pointer group"
+                            >
+                              <img
+                                src={item.thumbnailUrl}
+                                alt={item.title}
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                              />
+                              <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-center justify-center">
+                                <span className="w-11 h-11 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shadow-lg">
+                                  <Play className="w-5 h-5 fill-current ms-0.5" />
+                                </span>
+                              </span>
+                              {item.isNew && (
+                                <span className="absolute top-2.5 start-2.5 px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold">
+                                  جديد
+                                </span>
+                              )}
+                            </button>
+                            <div className="p-3 space-y-1 flex-1 flex flex-col justify-between">
+                              <button
+                                type="button"
+                                onClick={() => setActiveYtModal(item)}
+                                className="text-start cursor-pointer space-y-1"
+                              >
+                                <p className="font-amiri text-base font-bold text-[var(--ink)] line-clamp-2 leading-snug">
+                                  {item.title}
+                                </p>
+                                <p className="text-xs text-[var(--ink-2)] truncate flex items-center gap-1.5">
+                                  <span>{item.author}</span>
+                                  {item.publishedAt && (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <Clock className="w-3 h-3 shrink-0" />
+                                      <span>{new Date(item.publishedAt).toLocaleDateString('ar-EG')}</span>
+                                    </>
+                                  )}
+                                </p>
+                              </button>
+                            </div>
+                          </Surface>
+                        ))}
+                      </div>
+                    )}
+
+                    {latestArchive.length > 0 && (
+                      <div className="space-y-2.5 pt-2">
+                        <h4 className="font-amiri text-lg font-bold text-[var(--ink)]">
+                          أحدث المجموعات الصوتية (تنزيل MP3 مباشر)
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {latestArchive.map((item) => (
+                            <Surface
+                              key={item.identifier}
+                              padding="sm"
+                              className="rounded-2xl hover:border-[var(--gold)]/60 transition-colors"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => void openCustomCollection(item)}
+                                className="w-full flex items-center gap-3 text-start cursor-pointer min-w-0"
+                              >
+                                <span className="w-10 h-10 rounded-xl bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
+                                  <Music2 className="w-4 h-4" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-semibold text-[var(--ink)] truncate">
+                                    {item.title}
+                                  </p>
+                                  <p className="text-xs text-[var(--ink-2)] truncate tabular-nums">
+                                    {item.creator || 'أرشيف إسلامي'}
+                                    {item.addedDate ? ` · ${new Date(item.addedDate).toLocaleDateString('ar-EG')}` : ''}
+                                  </p>
+                                </div>
+                              </button>
+                            </Surface>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {latestYt.length === 0 && latestArchive.length === 0 && (
+                      <EmptyState
+                        icon={<WifiOff className="w-6 h-6" />}
+                        title="تعذّر جلب أحدث الإصدارات الآن"
+                        description="تأكد من الاتصال بالإنترنت ثم اضغط تحديث الآن."
+                        actionLabel="إعادة المحاولة"
+                        onAction={() => void loadLatestFeed(true)}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            ) : category === 'offline' ? (
               savedAsNasheedTracks.length === 0 ? (
                 <EmptyState
                   icon={<HardDrive className="w-6 h-6" />}
@@ -1003,6 +1336,220 @@ export const NasheedsPage: React.FC = () => {
               )
             ) : (
               <>
+                {/* Live Search Results from YouTube (newest & millions of tracks) */}
+                {onlineYtResults.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-2">
+                      <Flame className="w-4 h-4 text-[var(--primary)]" />
+                      <h3 className="font-amiri text-lg font-bold text-[var(--ink)]">
+                        نتائج يوتيوب الحية (تشغيل فوري لأحدث الإصدارات)
+                      </h3>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {onlineYtResults.map((item) => (
+                        <Surface
+                          key={item.videoId}
+                          padding="none"
+                          className="rounded-2xl overflow-hidden border-[var(--line)] hover:border-[var(--primary)]/60 transition-colors"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setActiveYtModal(item)}
+                            className="relative block aspect-video w-full overflow-hidden bg-[var(--surface-2)] cursor-pointer group"
+                          >
+                            <img
+                              src={item.thumbnailUrl}
+                              alt={item.title}
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <span className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent flex items-center justify-center">
+                              <span className="w-10 h-10 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shadow-lg">
+                                <Play className="w-4 h-4 fill-current ms-0.5" />
+                              </span>
+                            </span>
+                            {item.lengthText && (
+                              <span className="absolute bottom-2 end-2 px-1.5 py-0.5 rounded bg-black/75 text-white text-xs tabular-nums">
+                                {item.lengthText}
+                              </span>
+                            )}
+                          </button>
+                          <div className="p-3 space-y-0.5">
+                            <p className="font-amiri text-base font-bold text-[var(--ink)] line-clamp-2 leading-snug">
+                              {item.title}
+                            </p>
+                            <p className="text-xs text-[var(--ink-2)] truncate">
+                              {item.author}
+                              {item.publishedText ? ` · ${item.publishedText}` : ''}
+                            </p>
+                          </div>
+                        </Surface>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Live Search Results from iTunes (instant studio preview audio) */}
+                {onlineItunesResults.length > 0 && (
+                  <div className="space-y-2.5 pt-2">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[var(--gold)]" />
+                      <h3 className="font-amiri text-lg font-bold text-[var(--ink)]">
+                        إصدارات الاستوديو (استماع معاينة فورية)
+                      </h3>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {onlineItunesResults.map((track) => {
+                        const trackObj: NasheedTrack = {
+                          id: `itunes_${track.trackId}`,
+                          title: track.title,
+                          artist: track.artist,
+                          munshidId: 'itunes',
+                          identifier: String(track.trackId),
+                          url: track.previewUrl,
+                          durationSec: 30,
+                          category: 'vocal',
+                          albumTitle: track.album,
+                        };
+                        const isCurrent = activeTrack?.url === track.previewUrl && isPlaying;
+                        return (
+                          <Surface
+                            key={track.trackId}
+                            padding="sm"
+                            className="rounded-2xl flex items-center gap-3 hover:border-[var(--gold)]/60 transition-colors"
+                          >
+                            {track.artworkUrl ? (
+                              <img
+                                src={track.artworkUrl}
+                                alt={track.title}
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                                className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[var(--line)]"
+                              />
+                            ) : (
+                              <span className="w-12 h-12 rounded-xl bg-[var(--gold)]/12 text-[var(--gold)] flex items-center justify-center shrink-0">
+                                <Music2 className="w-5 h-5" />
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-semibold text-[var(--ink)] truncate">{track.title}</p>
+                              <p className="text-xs text-[var(--ink-2)] truncate">
+                                {track.artist}
+                                {track.releaseDate ? ` · ${track.releaseDate.slice(0, 4)}` : ''}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void playTrack(trackObj, [trackObj])}
+                              aria-label={isCurrent ? 'إيقاف المعاينة' : `معاينة ${track.title}`}
+                              className="w-9 h-9 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shrink-0 cursor-pointer"
+                            >
+                              {isCurrent ? (
+                                <Pause className="w-4 h-4 fill-current" />
+                              ) : (
+                                <Play className="w-4 h-4 fill-current ms-0.5" />
+                              )}
+                            </button>
+                          </Surface>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Deep Online Archive Results */}
+                {onlineResults.length > 0 && (
+                  <div className="space-y-2.5 pt-2">
+                    <div className="flex items-center gap-2">
+                      <Globe2 className="w-4 h-4 text-[var(--gold)]" />
+                      <h3 className="font-amiri text-lg font-bold text-[var(--ink)]">
+                        نتائج الأرشيف الإسلامي (تنزيل MP3 كامل)
+                      </h3>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {onlineResults.map((item) => (
+                        <Surface
+                          key={item.identifier}
+                          padding="sm"
+                          className="rounded-2xl hover:border-[var(--gold)]/60 transition-colors"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => void openCustomCollection(item)}
+                            className="w-full flex items-center gap-3 text-start cursor-pointer min-w-0"
+                          >
+                            <span className="w-10 h-10 rounded-xl bg-[var(--gold)]/12 text-[var(--gold)] flex items-center justify-center shrink-0">
+                              <Music2 className="w-4 h-4" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-semibold text-[var(--ink)] truncate">
+                                {item.title}
+                              </p>
+                              <p className="text-xs text-[var(--ink-2)] truncate tabular-nums">
+                                {item.creator || 'أرشيف إسلامي'} ·{' '}
+                                {toArabicDigits(item.downloads, settings.digitsMode)} استماع
+                              </p>
+                            </div>
+                          </button>
+                        </Surface>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Latest Strip Preview on All tab */}
+                {category === 'all' && !searchQuery && latestYt.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Flame className="w-4 h-4 text-[var(--gold)]" />
+                        <h3 className="font-amiri text-lg font-bold text-[var(--ink)]">
+                          جديد المنشدين الرسميين
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setCategory('latest')}
+                        className="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+                      >
+                        عرض الكل ({toArabicDigits(latestYt.length, settings.digitsMode)})
+                      </button>
+                    </div>
+                    <div className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1">
+                      {latestYt.slice(0, 8).map((item) => (
+                        <button
+                          key={item.videoId}
+                          type="button"
+                          onClick={() => setActiveYtModal(item)}
+                          className="w-[210px] shrink-0 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/60 overflow-hidden text-start cursor-pointer transition-colors"
+                        >
+                          <div className="relative aspect-video bg-[var(--surface-2)]">
+                            <img
+                              src={item.thumbnailUrl}
+                              alt={item.title}
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                            {item.isNew && (
+                              <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold">
+                                جديد
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-2.5 space-y-0.5">
+                            <p className="text-xs font-semibold text-[var(--ink)] line-clamp-2 leading-snug">
+                              {item.title}
+                            </p>
+                            <p className="text-xs text-[var(--ink-2)] truncate">{item.author}</p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Curated Munshids Grid */}
                 {filteredMunshids.length === 0 && !onlineSearchAttempted ? (
                   <EmptyState
@@ -1015,9 +1562,9 @@ export const NasheedsPage: React.FC = () => {
                     description={
                       category === 'favorites'
                         ? 'اضغط على أيقونة القلب بجانب أي منشد لحفظه هنا.'
-                        : 'اضغط «بحث عميق أون لاين» للبحث في آلاف الأناشيد والمبتهلين داخل الأرشيف.'
+                        : 'اضغط «بحث حيّ شامل» للبحث في يوتيوب والأرشيف وiTunes عن أحدث الأناشيد فور صدورها.'
                     }
-                    actionLabel={category === 'favorites' ? 'عرض الكل' : 'بحث عميق أون لاين'}
+                    actionLabel={category === 'favorites' ? 'عرض الكل' : 'بحث حيّ شامل'}
                     onAction={() => {
                       if (category === 'favorites') setCategory('all');
                       else void runDeepOnlineSearch();
@@ -1078,46 +1625,6 @@ export const NasheedsPage: React.FC = () => {
                     })}
                   </div>
                 )}
-
-                {/* Deep Online Archive Results */}
-                {onlineResults.length > 0 && (
-                  <div className="space-y-2.5 pt-2">
-                    <div className="flex items-center gap-2">
-                      <Globe2 className="w-4 h-4 text-[var(--gold)]" />
-                      <h3 className="font-amiri text-lg font-bold text-[var(--ink)]">
-                        نتائج البحث العميق من الأرشيف الإسلامي
-                      </h3>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {onlineResults.map((item) => (
-                        <Surface
-                          key={item.identifier}
-                          padding="sm"
-                          className="rounded-2xl hover:border-[var(--gold)]/60 transition-colors"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => void openCustomCollection(item)}
-                            className="w-full flex items-center gap-3 text-start cursor-pointer min-w-0"
-                          >
-                            <span className="w-10 h-10 rounded-xl bg-[var(--gold)]/12 text-[var(--gold)] flex items-center justify-center shrink-0">
-                              <Music2 className="w-4 h-4" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-semibold text-[var(--ink)] truncate">
-                                {item.title}
-                              </p>
-                              <p className="text-xs text-[var(--ink-2)] truncate tabular-nums">
-                                {item.creator || 'أرشيف إسلامي'} ·{' '}
-                                {toArabicDigits(item.downloads, settings.digitsMode)} استماع
-                              </p>
-                            </div>
-                          </button>
-                        </Surface>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </>
             )}
           </div>
@@ -1127,7 +1634,7 @@ export const NasheedsPage: React.FC = () => {
       {/* Dedicated Docked Nasheed Audio Player */}
       {activeTrack && (
         <div
-          className="fixed bottom-[calc(66px+var(--nav-pad-bottom)+var(--miniplayer-height)+0.75rem)] lg:bottom-[calc(var(--miniplayer-height)+1rem)] start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
+          className="fixed bottom-[max(0.75rem,var(--nav-pad-bottom))] lg:bottom-4 start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
           role="region"
           aria-label="مشغل الأناشيد الإسلامية"
         >
@@ -1247,6 +1754,47 @@ export const NasheedsPage: React.FC = () => {
           </div>
         </div>
       )}
+      {/* In-App YouTube Nasheed Player Sheet */}
+      <Sheet
+        open={Boolean(activeYtModal)}
+        onClose={() => setActiveYtModal(null)}
+        title={activeYtModal?.title || 'تشغيل النشيد'}
+      >
+        {activeYtModal && (
+          <div className="space-y-3">
+            <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[var(--kaaba-black)] border border-[var(--line)]">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeYtModal.videoId)}?autoplay=1&rel=0`}
+                title={activeYtModal.title}
+                className="w-full h-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[var(--ink)] truncate">
+                  {activeYtModal.author}
+                </p>
+                {activeYtModal.publishedAt && (
+                  <p className="text-xs text-[var(--ink-2)]">
+                    تاريخ النشر: {new Date(activeYtModal.publishedAt).toLocaleDateString('ar-EG')}
+                  </p>
+                )}
+              </div>
+              <a
+                href={activeYtModal.watchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>فتح على يوتيوب</span>
+              </a>
+            </div>
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 };

@@ -165,13 +165,16 @@ function main() {
     (fs.existsSync(path.join(rootDir, 'android/app/release.keystore')) &&
       Boolean(process.env.KEYSTORE_PASS));
 
+  const primaryApk = path.join(outDir, 'FareedHusseinQuran.apk');
   const releaseApk = path.join(outDir, 'FareedHusseinQuran-release.apk');
   const debugApk = path.join(outDir, 'FareedHusseinQuran-debug.apk');
-  const activeApk = fs.existsSync(releaseApk)
-    ? releaseApk
-    : fs.existsSync(debugApk)
-      ? debugApk
-      : null;
+  const activeApk = fs.existsSync(primaryApk)
+    ? primaryApk
+    : fs.existsSync(releaseApk)
+      ? releaseApk
+      : fs.existsSync(debugApk)
+        ? debugApk
+        : null;
 
   const deltaZipPath = path.join(outDir, 'FareedHusseinQuran-delta-web.zip');
   const zipRes = tryCreateDeltaZip(distDir, deltaZipPath);
@@ -184,7 +187,7 @@ function main() {
     deltaZipName: 'FareedHusseinQuran-delta-web.zip',
     deltaSizeBytes: zipRes.sizeBytes,
     deltaSha256: zipRes.sha256,
-    fullApkName: activeApk ? path.basename(activeApk) : 'FareedHusseinQuran-release.apk',
+    fullApkName: activeApk ? path.basename(activeApk) : 'FareedHusseinQuran.apk',
     fullApkSizeBytes: activeApk ? fs.statSync(activeApk).size : 0,
   });
 

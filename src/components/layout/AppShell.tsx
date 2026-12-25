@@ -8,6 +8,7 @@ import { SideRail } from './SideRail';
 import { MiniPlayer } from './MiniPlayer';
 import { AdhanControlBar } from '../AdhanControlBar';
 import { LocalSyncFloatingBar } from '../LocalSyncFloatingBar';
+import { IslamiyatMiniPlayer } from '../IslamiyatMiniPlayer';
 import { RouteTransition } from './RouteTransition';
 
 export interface AppShellProps {
@@ -46,6 +47,10 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { pathname } = useLocation();
   const isReelsRoute = pathname.startsWith('/reels');
   const isNowPlayingRoute = pathname === '/now';
+  const isMediaHubRoute =
+    pathname.startsWith('/islamiyat') ||
+    pathname.startsWith('/reciters') ||
+    pathname.startsWith('/nasheeds');
 
   const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
     try {
@@ -113,13 +118,15 @@ export const AppShell: React.FC<AppShellProps> = ({
         className={
           isNowPlayingRoute
             ? 'min-h-dvh w-full max-w-full overflow-x-clip'
-            : 'lg:ps-[var(--rail-width)] transition-[padding-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] min-h-dvh min-w-0 max-w-full overflow-x-clip pb-[calc(var(--bottom-chrome)+var(--miniplayer-height)+var(--nav-pad-bottom)+1.25rem)] lg:pb-[calc(var(--miniplayer-height)+2rem)]'
+            : isMediaHubRoute
+              ? 'lg:ps-[var(--rail-width)] transition-[padding-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] min-h-dvh min-w-0 max-w-full overflow-x-clip pb-6 lg:pb-8'
+              : 'lg:ps-[var(--rail-width)] transition-[padding-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] min-h-dvh min-w-0 max-w-full overflow-x-clip pb-[calc(var(--bottom-chrome)+var(--miniplayer-height)+var(--nav-pad-bottom)+1.25rem)] lg:pb-[calc(var(--miniplayer-height)+2rem)]'
         }
       >
         <RouteTransition>{children}</RouteTransition>
       </main>
 
-      {!isReelsRoute && !isNowPlayingRoute && (
+      {!isReelsRoute && !isNowPlayingRoute && !isMediaHubRoute && (
         <MiniPlayer
           currentRecitation={currentRecitation}
           reciterProfile={reciterProfile}
@@ -130,13 +137,14 @@ export const AppShell: React.FC<AppShellProps> = ({
         />
       )}
 
-      {!isNowPlayingRoute && (
+      {!isNowPlayingRoute && !isMediaHubRoute && (
         <BottomNav
           hapticsEnabled={hapticsEnabled}
           isPlaying={isPlaying}
           hasActiveTrack={Boolean(currentRecitation)}
         />
       )}
+      <IslamiyatMiniPlayer isMediaHubRoute={isMediaHubRoute} />
       <LocalSyncFloatingBar />
       <AdhanControlBar />
       <ToastContainer />

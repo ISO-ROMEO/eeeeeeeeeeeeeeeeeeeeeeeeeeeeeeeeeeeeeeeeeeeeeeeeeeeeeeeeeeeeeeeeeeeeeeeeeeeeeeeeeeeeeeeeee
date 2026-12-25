@@ -709,6 +709,19 @@ export async function fetchYouTubeIslamiyatFeed(options?: {
   };
 }
 
+const ISLAMIC_DISCOVERY_SAFE_HINT_RE =
+  /قر[آا]ن|تلاو|خطب|تفسير|سير[ةه]|حديث|فتو|شيخ|إسلام|اسلام|صلا[ةه]|ذكر|دعاء|فقه|عقيد[ةه]|رقائق|صحاب|رمضان|زكا|صوم|حج|الله|النبي|محمد|زين\s*خير|زين\s*نور|الشعراوي|العثيمين|ابن\s*باز|النابلسي|المغامسي|العريفي|بديع|حسان|يعقوب|الشنقيطي|الكملي|عبد\s*الباسط|المنشاوي|الحصري|العفاسي|موعظ|درس\s+علمي|توب[ةه]|آخرة|الجنة|إيمان|ايمان|بودكاست/;
+
+export function isDiscoveredIslamicVideoSafe(
+  video: Pick<YouTubeVideoItem, 'videoId' | 'title' | 'author' | 'description'>
+): boolean {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(video.videoId || '')) return false;
+  if (!video.title?.trim()) return false;
+  const hay = `${video.title} ${video.author || ''} ${(video.description || '').slice(0, 350)}`;
+  if (CLIENT_BLOCKED_REGEX.test(hay)) return false;
+  return ISLAMIC_DISCOVERY_SAFE_HINT_RE.test(hay);
+}
+
 export async function searchYouTubeIslamiyatRemote(query: string): Promise<YouTubeVideoItem[]> {
   const q = query.trim();
   if (q.length < 2) return [];
@@ -720,7 +733,27 @@ export async function searchYouTubeIslamiyatRemote(query: string): Promise<YouTu
     });
     if (!resp.ok) return [];
     const json = (await resp.json()) as { videos?: YouTubeVideoItem[] };
-    return Array.isArray(json.videos) ? json.videos.filter(isIslamicVideoSafe) : [];
+    return Array.isArray(json.videos)
+      ? json.videos.filter((v) => isIslamicVideoSafe(v) || isDiscoveredIslamicVideoSafe(v))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function discoverMoreIslamicVideos(round: number): Promise<YouTubeVideoItem[]> {
+  const base = getIslamiyatApiBase();
+  const safeRound = Math.max(0, Math.floor(Number(round) || 0));
+  try {
+    const resp = await fetch(`${base}/api/islamiyat/discover?round=${safeRound}`, {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (!resp.ok) return [];
+    const json = (await resp.json()) as { videos?: YouTubeVideoItem[] };
+    return Array.isArray(json.videos)
+      ? json.videos.filter((v) => isIslamicVideoSafe(v) || isDiscoveredIslamicVideoSafe(v))
+      : [];
   } catch {
     return [];
   }
