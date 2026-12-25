@@ -149,7 +149,7 @@
       border: 1px solid rgba(14, 90, 74, 0.12);
     }
     .ut-label {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 800;
       color: var(--emerald);
       display: inline-flex;
@@ -367,7 +367,7 @@
         inset 0 1.5px 0 rgba(255, 255, 255, 0.34);
     }
     .badge {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
       padding: 5px 11px;
       border-radius: 999px;
@@ -396,10 +396,62 @@
       border: 1px solid rgba(14, 90, 74, 0.16);
       border-radius: 10px;
       padding: 7px 10px;
+      margin-bottom: 10px;
+      direction: ltr;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+    .sha-info {
+      display: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: rgba(200, 153, 46, 0.08);
+      border: 1px dashed rgba(200, 153, 46, 0.4);
+      border-radius: 10px;
+      padding: 6px 10px;
       margin-bottom: 14px;
       direction: ltr;
       text-align: center;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+    .sha-info.is-visible { display: block; }
+    .trust-panel {
+      margin-top: 24px;
+      padding: 20px 22px;
+      background: linear-gradient(170deg, #FFFDF7 0%, #F8F0DC 100%);
+      border: 1.5px solid rgba(200, 153, 46, 0.48);
+      border-radius: 22px;
+      box-shadow: 0 6px 0 rgba(138, 100, 18, 0.10), 0 14px 28px rgba(28, 25, 21, 0.06);
+    }
+    .trust-panel h3 {
+      margin: 0 0 8px;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #6B4A08;
+    }
+    .trust-panel p {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+    .trust-panel ul {
+      margin: 0;
+      padding: 0 18px 0 0;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .trust-panel li { margin-bottom: 6px; }
+    .trust-panel code {
+      direction: ltr;
+      unicode-bidi: isolate;
+      background: rgba(14, 90, 74, 0.08);
+      color: var(--emerald-deep);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 12px;
     }
     .panel-3d {
       margin-top: 28px;
@@ -547,8 +599,9 @@
           <h2>أندرويد (Android)</h2>
           <p>ملف تثبيت مباشر للهواتف والأجهزة اللوحية مع دعم التحديث فوق النسخة السابقة.</p>
           <div class="file-info" id="info-android">FareedHusseinQuran.apk</div>
+          <div class="sha-info" id="sha-android"></div>
         </div>
-        <a class="btn btn-primary btn-disabled" id="dl-android" href="#">جاري التحقق...</a>
+        <a class="btn btn-primary btn-disabled" id="dl-android" href="#" rel="noopener noreferrer">جاري التحقق...</a>
       </article>
 
       <article class="card" data-platform="ios">
@@ -562,8 +615,9 @@
           <h2>آيفون وآيباد (iOS)</h2>
           <p>حزمة تثبيت أصلية لهواتف iPhone و iPad جاهزة للتثبيت عبر AltStore أو Sideloadly أو TrollStore.</p>
           <div class="file-info" id="info-ios">FareedHusseinQuran.ipa</div>
+          <div class="sha-info" id="sha-ios"></div>
         </div>
-        <a class="btn btn-primary btn-disabled" id="dl-ios" href="#">جاري التحقق...</a>
+        <a class="btn btn-primary btn-disabled" id="dl-ios" href="#" rel="noopener noreferrer">جاري التحقق...</a>
       </article>
 
       <article class="card" data-platform="macos">
@@ -577,8 +631,9 @@
           <h2>ماك (macOS)</h2>
           <p>ملف تثبيت شامل يعمل على معالجات Apple Silicon (M1–M4) و Intel.</p>
           <div class="file-info" id="info-macos">FareedHusseinQuran.dmg</div>
+          <div class="sha-info" id="sha-macos"></div>
         </div>
-        <a class="btn btn-primary btn-disabled" id="dl-macos" href="#">جاري التحقق...</a>
+        <a class="btn btn-primary btn-disabled" id="dl-macos" href="#" rel="noopener noreferrer">جاري التحقق...</a>
       </article>
 
       <article class="card" data-platform="windows">
@@ -592,8 +647,9 @@
           <h2>ويندوز (Windows)</h2>
           <p>مثبت تنفيذي مباشر لنظام ويندوز 10 و 11 (معمارية 64-bit).</p>
           <div class="file-info" id="info-windows">FareedHusseinQuran-Setup.exe</div>
+          <div class="sha-info" id="sha-windows"></div>
         </div>
-        <a class="btn btn-primary btn-disabled" id="dl-windows" href="#">جاري التحقق...</a>
+        <a class="btn btn-primary btn-disabled" id="dl-windows" href="#" rel="noopener noreferrer">جاري التحقق...</a>
       </article>
 
       <article class="card" data-platform="linux">
@@ -607,10 +663,23 @@
           <h2>لينكس (Linux)</h2>
           <p>حزمة تشغيل وتثبيت مباشرة لمعظم توزيعات لينكس (Ubuntu / Fedora / Debian).</p>
           <div class="file-info" id="info-linux">FareedHusseinQuran.AppImage</div>
+          <div class="sha-info" id="sha-linux"></div>
         </div>
-        <a class="btn btn-primary btn-disabled" id="dl-linux" href="#">جاري التحقق...</a>
+        <a class="btn btn-primary btn-disabled" id="dl-linux" href="#" rel="noopener noreferrer">جاري التحقق...</a>
       </article>
     </main>
+
+    <section class="trust-panel" aria-label="توضيح رسالة تحذير جوجل كروم">
+      <h3>لماذا قد يظهر تنبيه Google Chrome: «قد يكون الملف ضاراً»؟</h3>
+      <p>
+        يعرض متصفح كروم هذه الرسالة تلقائياً مع <strong>أي</strong> ملف تثبيت مباشر (<code>.apk</code> أو <code>.exe</code>) يُحمَّل من خارج متجر Google Play أو Microsoft Store، حتى لو كان سليماً تماماً — وهي رسالة احترازية عامة من المتصفح وليست اكتشاف فيروس.
+      </p>
+      <ul>
+        <li><strong>تأكّد من المصدر الرسمي:</strong> جميع الملفات تُبنى وتُرفع مباشرة من <code>github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP</code> وبصمة <strong>SHA-256</strong> موضحة أسفل كل ملف.</li>
+        <li><strong>متابعة التحميل بأمان:</strong> عند ظهور زرَي «تنزيل على أي حال / إلغاء»، اضغط <strong>تنزيل على أي حال</strong> ثم ثبّت التطبيق كالمعتاد.</li>
+        <li><strong>لإزالة الرسالة نهائياً مستقبلاً:</strong> تُختفي تلقائياً بعد نشر التطبيق على متجر Google Play (أو توقيع ملفات سطح المكتب بشهادات Code Signing معتمدة)، لأن المتصفح لا يسمح لأي موقع بتعطيل هذه الرسالة برمجياً.</li>
+      </ul>
+    </section>
 
     <section class="panel-3d" id="changelog-panel" style="display:none;">
       <h3>ما الجديد في هذا التحديث</h3>
@@ -636,10 +705,10 @@
   <script>
     (function () {
       var PLACEHOLDER = '__RELEASES_' + 'REPO__';
-      var CONFIGURED_REPO = 'ISO-ROMEO/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+      var CONFIGURED_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
       var FALLBACK_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
       var BUILD_PLACEHOLDER = '__BUILD_' + 'TIMESTAMP__';
-      var INLINE_BUILD_TS = '2026-12-25T18:52:57.692Z';
+      var INLINE_BUILD_TS = '2026-12-25T20:20:25.619Z';
 
       var queryRepo = '';
       try {
@@ -879,12 +948,18 @@
           }
           var btn = document.getElementById(meta.btnId);
           var info = document.getElementById(meta.infoId);
+          var shaEl = document.getElementById('sha-' + key);
           if (matched && matched.browser_download_url) {
             btn.href = matched.browser_download_url;
+            btn.setAttribute('rel', 'noopener noreferrer');
             btn.className = 'btn btn-primary';
             btn.textContent = meta.label;
             var sz = formatSize(matched.size);
             info.textContent = matched.name + (sz ? ' (' + sz + ')' : '');
+            if (shaEl && matched.digest) {
+              shaEl.textContent = String(matched.digest);
+              shaEl.className = 'sha-info is-visible';
+            }
 
             if (key === detected) {
               var card = document.querySelector('[data-platform="' + key + '"]');
@@ -894,12 +969,14 @@
               document.getElementById('rec-desc').textContent = meta.desc + (sz ? ' • الحجم: ' + sz : '');
               var recBtn = document.getElementById('rec-btn');
               recBtn.href = matched.browser_download_url;
+              recBtn.setAttribute('rel', 'noopener noreferrer');
               recBtn.textContent = meta.label + ' (' + tag + ')';
               recBox.className = 'recommended is-visible';
             }
           } else {
             btn.textContent = 'غير متوفر في هذا الإصدار';
             btn.className = 'btn btn-disabled';
+            if (shaEl) shaEl.className = 'sha-info';
           }
         }
       }
