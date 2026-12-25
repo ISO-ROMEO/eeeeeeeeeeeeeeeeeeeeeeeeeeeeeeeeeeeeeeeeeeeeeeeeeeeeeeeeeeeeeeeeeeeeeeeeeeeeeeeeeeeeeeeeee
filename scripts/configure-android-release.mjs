@@ -26,7 +26,7 @@ export function patchBuildGradle(gradleContent, options) {
   if (!Number.isInteger(versionCode) || versionCode < 1) {
     throw new Error(`Invalid Android versionCode: ${versionCode}`);
   }
-  const safeVersionName = String(versionName || '1.0.1').replace(/[^0-9A-Za-z._-]/g, '');
+  const safeVersionName = String(versionName || '1.3.1').replace(/[^0-9A-Za-z._-]/g, '');
 
   let next = gradleContent;
 
@@ -246,13 +246,19 @@ export function patchAndroidManifest(manifestContent) {
 export function buildMainActivityJava() {
   return `package ${APP_ID};
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.Window;
 import android.webkit.WebView;
 
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -261,8 +267,39 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    public static final String ACTION_SILENCE_ALL_AUDIO = "com.isoromeo.faridhussain.reader.ACTION_SILENCE_ALL_AUDIO";
+    public static final String PREFS_POWER_SILENCE_KEY = "double_power_silence_enabled";
+    private static final long DOUBLE_POWER_WINDOW_MS = 1500L;
+
     private float lastTopDp = -1f;
     private float lastBottomDp = -1f;
+    private long lastScreenToggleAtMs = 0L;
+    private boolean receiversRegistered = false;
+
+    private final BroadcastReceiver silenceReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null) return;
+            String action = intent.getAction();
+            if (ACTION_SILENCE_ALL_AUDIO.equals(action)) {
+                dispatchPowerSilenceToWebView();
+                return;
+            }
+            if (Intent.ACTION_SCREEN_OFF.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)) {
+                SharedPreferences prefs = getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+                boolean enabled = prefs.getBoolean(PREFS_POWER_SILENCE_KEY, true);
+                if (!enabled) return;
+                long now = SystemClock.elapsedRealtime();
+                if (lastScreenToggleAtMs > 0L && (now - lastScreenToggleAtMs) <= DOUBLE_POWER_WINDOW_MS) {
+                    lastScreenToggleAtMs = 0L;
+                    stopServiceIfRunning();
+                    dispatchPowerSilenceToWebView();
+                } else {
+                    lastScreenToggleAtMs = now;
+                }
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -304,6 +341,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         handleNotificationRoute(getIntent());
+        registerSilenceReceivers();
 
         if (bridge != null && bridge.getWebView() != null) {
             bridge.getWebView().getSettings().setGeolocationEnabled(true);
@@ -323,6 +361,45 @@ public class MainActivity extends BridgeActivity {
         if (lastTopDp >= 0f || lastBottomDp >= 0f) {
             pushInsetsToWebView(Math.max(0f, lastTopDp), Math.max(0f, lastBottomDp));
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (receiversRegistered) {
+            try {
+                unregisterReceiver(silenceReceiver);
+            } catch (Exception ignored) {}
+            receiversRegistered = false;
+        }
+        super.onDestroy();
+    }
+
+    private void registerSilenceReceivers() {
+        if (receiversRegistered) return;
+        try {
+            IntentFilter filter = new IntentFilter();
+            filter.addAction(ACTION_SILENCE_ALL_AUDIO);
+            filter.addAction(Intent.ACTION_SCREEN_OFF);
+            filter.addAction(Intent.ACTION_SCREEN_ON);
+            ContextCompat.registerReceiver(this, silenceReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
+            receiversRegistered = true;
+        } catch (Exception ignored) {}
+    }
+
+    private void stopServiceIfRunning() {
+        try {
+            Intent stopSvc = new Intent(this, AdhanPlaybackService.class);
+            stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
+            startService(stopSvc);
+        } catch (Exception ignored) {}
+    }
+
+    private void dispatchPowerSilenceToWebView() {
+        if (bridge == null) return;
+        WebView webView = bridge.getWebView();
+        if (webView == null) return;
+        String js = "window.dispatchEvent(new CustomEvent('fareed:power-silence'));";
+        webView.post(() -> webView.evaluateJavascript(js, null));
     }
 
     private void pushInsetsToWebView(float topDp, float bottomDp) {
@@ -366,7 +443,7 @@ export function computeVersionCode(env = process.env) {
   if (Number.isInteger(explicit) && explicit > 1) return explicit;
   const runNumber = Number(env.GITHUB_RUN_NUMBER);
   if (Number.isInteger(runNumber) && runNumber > 0) return 1000 + runNumber;
-  return 1001;
+  return 1301;
 }
 
 function main() {
@@ -378,7 +455,7 @@ function main() {
   }
 
   const versionCode = computeVersionCode(process.env);
-  const versionName = pkg.version || '1.0.1';
+  const versionName = pkg.version || '1.3.1';
   const ksPath = path.join(root, 'android/app/release.keystore');
   const enableReleaseSigning = fs.existsSync(ksPath) && Boolean(process.env.KEYSTORE_PASS);
 

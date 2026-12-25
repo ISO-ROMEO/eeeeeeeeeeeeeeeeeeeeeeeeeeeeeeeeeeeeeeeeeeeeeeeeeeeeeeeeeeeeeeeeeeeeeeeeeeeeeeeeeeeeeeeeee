@@ -57,11 +57,17 @@ import {
   PRAYER_LABELS,
   attachAdhanNotificationActionListener,
   getNotificationPermissionState,
+  notifySystemEvent,
   planRollingNotifications,
   pushInboxNotification,
   scheduleSnoozedAdhanNotification,
   triggerWebAdhanNotification,
 } from './services/notificationPlanner';
+import {
+  setNativeDoublePowerSilenceEnabled,
+  stopNativeAdhan,
+} from './services/nativeAdhan';
+import { attachPowerSilenceListener } from './services/powerButtonSilence';
 import {
   checkForLightweightUpdate,
   markAppUpdateNotified,
@@ -320,13 +326,23 @@ function AppContent() {
           ? `${ev.message} — ${ev.releaseNotes}`
           : ev.message;
 
-        pushInboxNotification('يتوفر تحديث جديد للتطبيق', body);
-        void triggerWebAdhanNotification('تحديث جديد — القارئ فريد حسين', body, {
-          onClick: () => navigate('/settings'),
+        const openUpdateTarget = () => {
+          if (ev.status === 'full_apk_required') {
+            window.location.href = `${import.meta.env.BASE_URL || '/'}download.html`;
+          } else {
+            navigate('/settings');
+          }
+        };
+
+        void notifySystemEvent('يتوفر تحديث جديد للتطبيق', body, {
+          tag: `fareed-app-update-${ev.latestVersionCode}`,
+          silent: false,
+          addToInbox: true,
+          onClick: openUpdateTarget,
         });
-        showToast(ev.message, 'info', 7000, {
-          label: 'عرض التحديث',
-          onClick: () => navigate('/settings'),
+        showToast(ev.message, 'info', 7500, {
+          label: ev.status === 'full_apk_required' ? 'صفحة التنزيل' : 'عرض التحديث',
+          onClick: openUpdateTarget,
         });
       } catch {
         // Silent background check failure
@@ -427,6 +443,51 @@ function AppContent() {
     });
     return detach;
   }, [navigate, showToast]);
+
+  // Sync double-press Power silence preference to native Android & listen across platforms
+  useEffect(() => {
+    const enabled = settings.doublePowerSilenceEnabled !== false;
+    void setNativeDoublePowerSilenceEnabled(enabled);
+
+    return attachPowerSilenceListener({
+      enabled,
+      onSilence: (reason) => {
+        let stoppedAny = false;
+        try {
+          if (usePlayerStore.getState().isPlaying || audioEngine.isPlaying()) {
+            stoppedAny = true;
+          }
+          audioEngine.pause();
+          usePlayerStore.getState().setIsPlaying(false);
+        } catch {
+          // ignore
+        }
+        try {
+          if (adhanEngine.getState().isPlaying || reason === 'native-power') {
+            stoppedAny = true;
+          }
+          adhanEngine.stop();
+          void stopNativeAdhan();
+        } catch {
+          // ignore
+        }
+        try {
+          document.querySelectorAll('audio, video').forEach((node) => {
+            const media = node as HTMLMediaElement;
+            if (!media.paused && !media.ended) {
+              media.pause();
+              stoppedAny = true;
+            }
+          });
+        } catch {
+          // ignore
+        }
+        if (stoppedAny) {
+          showToast('تم إيقاف الصوت فورًا.', 'info', 2500);
+        }
+      },
+    });
+  }, [settings.doublePowerSilenceEnabled, showToast]);
 
   // Preload active non-Fajr Adhan voice so playback starts instantaneously (0ms delay)
   useEffect(() => {

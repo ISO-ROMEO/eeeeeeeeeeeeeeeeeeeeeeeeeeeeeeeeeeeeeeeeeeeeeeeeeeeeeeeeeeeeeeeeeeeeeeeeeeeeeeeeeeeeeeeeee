@@ -70,11 +70,11 @@ const AUTHORIZED_DOMAINS = Array.from(
 
 const GIT_PUSH_PRIVATE_CMD = `git remote set-url origin ${PRIVATE_REPO_URL}.git
 git add .
-git commit -m "Connect Firebase ${firebaseConfig.projectId} & Release v1.0.2"
+git commit -m "Connect Firebase ${firebaseConfig.projectId} & Release v1.3.1"
 git push -u origin main`;
 
-const GIT_TAG_CMD = `git tag v1.0.2
-git push origin v1.0.2`;
+const GIT_TAG_CMD = `git tag v1.3.1
+git push origin v1.3.1`;
 
 const KEYTOOL_SHA_CMD = `keytool -list -v -keystore android/app/release.keystore -alias YOUR_ALIAS`;
 
@@ -380,7 +380,7 @@ export const SetupGuidePage: React.FC = () => {
                       ? 'نطاق صفحة تنزيل التطبيق (GitHub Pages)'
                       : domain === firebaseConfig.authDomain
                       ? 'نطاق مصادقة Firebase للمشروع'
-                      : 'نطاق بيئة AI Studio'
+                      : 'نطاق بيئة الاستضافة الحالية'
                   }
                   value={domain}
                   copiedKey={copiedKey}
@@ -622,8 +622,8 @@ export const SetupGuidePage: React.FC = () => {
               step={4}
               icon={<GitBranch className="w-5 h-5" />}
               title="رفع الكود (Push) وإطلاق وسم الإصدار (Tag)"
-              desc="ارفع المشروع إلى المستودع الخاص على فرع main، ثم ارفع الوسم v1.0.2. يبدأ سير العمل Full Multi-Platform Release تلقائيًا."
-              badge="v1.0.2"
+              desc="ارفع المشروع إلى المستودع الخاص على فرع main، ثم ارفع الوسم v1.3.1. يبدأ سير العمل Full Multi-Platform Release تلقائيًا."
+              badge="v1.3.1"
             />
             <StepCard
               step={5}

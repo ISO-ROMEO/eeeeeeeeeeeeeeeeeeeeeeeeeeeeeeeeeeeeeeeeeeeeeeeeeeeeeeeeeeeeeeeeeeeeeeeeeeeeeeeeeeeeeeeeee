@@ -501,7 +501,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     if (!currentUser) {
       setStatusNotice({
         type: 'error',
-        text: 'يجب تسجيل الدخول بحساب المالك أو القارئ لتشغيل المحاذاة الذكية بالذكاء الاصطناعي.',
+        text: 'يجب تسجيل الدخول بحساب المالك أو القارئ لتشغيل المحاذاة الصوتية التلقائية.',
       });
       return;
     }
@@ -557,7 +557,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     } catch {
       setStatusNotice({
         type: 'error',
-        text: 'تعذر إتمام المحاذاة بالذكاء الاصطناعي. يمكنك استخدام التتبع الصوتي الحيّ (مثل جوجل).',
+        text: 'تعذر إتمام المحاذاة الصوتية التلقائية. يمكنك استخدام التتبع الصوتي الحيّ أو الضبط اليدوي.',
       });
     } finally {
       setAiAligning(false);
@@ -612,7 +612,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     if (!Recognition) {
       setStatusNotice({
         type: 'error',
-        text: 'متصفحك الحالي لا يدعم التعرّف الصوتي المباشر (SpeechRecognition). جرّب Chrome أو Edge أو استخدم زر «مزامنة بالذكاء الاصطناعي».',
+        text: 'متصفحك الحالي لا يدعم التعرّف الصوتي المباشر (SpeechRecognition). جرّب Chrome أو Edge أو استخدم زر «مزامنة تلقائية».',
       });
       return;
     }
@@ -1594,7 +1594,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
                 icon={<Sparkles className="w-4 h-4" />}
                 onClick={handleRunGeminiAlignment}
               >
-                مزامنة ذكية (AI)
+                مزامنة تلقائية
               </Button>
               <Button
                 variant={voiceListening ? 'primary' : 'secondary'}

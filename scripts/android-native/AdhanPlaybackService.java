@@ -5,8 +5,11 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -15,9 +18,11 @@ import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 public class AdhanPlaybackService extends Service {
     public static final String CHANNEL_ID = "sakina_adhan_service_v2";
@@ -33,10 +38,38 @@ public class AdhanPlaybackService extends Service {
     public static final String EXTRA_KIND = "kind";
     public static final String EXTRA_PRAYER_KEY = "prayerKey";
 
+    private static final long DOUBLE_POWER_WINDOW_MS = 1500L;
+
     private MediaPlayer mediaPlayer;
     private PowerManager.WakeLock wakeLock;
     private AudioManager audioManager;
     private AudioFocusRequest focusRequest;
+    private long lastScreenToggleAtMs = 0L;
+    private boolean powerReceiverRegistered = false;
+
+    private final BroadcastReceiver powerButtonReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null) return;
+            String action = intent.getAction();
+            if (!Intent.ACTION_SCREEN_OFF.equals(action) && !Intent.ACTION_SCREEN_ON.equals(action)) {
+                return;
+            }
+            SharedPreferences prefs = getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+            boolean enabled = prefs.getBoolean("double_power_silence_enabled", true);
+            if (!enabled) return;
+            long now = SystemClock.elapsedRealtime();
+            if (lastScreenToggleAtMs > 0L && (now - lastScreenToggleAtMs) <= DOUBLE_POWER_WINDOW_MS) {
+                lastScreenToggleAtMs = 0L;
+                Intent silenceIntent = new Intent("com.isoromeo.faridhussain.reader.ACTION_SILENCE_ALL_AUDIO");
+                silenceIntent.setPackage(getPackageName());
+                sendBroadcast(silenceIntent);
+                stopAndFinish();
+            } else {
+                lastScreenToggleAtMs = now;
+            }
+        }
+    };
 
     @Nullable
     @Override
@@ -49,6 +82,26 @@ public class AdhanPlaybackService extends Service {
         super.onCreate();
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         createSilentNotificationChannel();
+        registerPowerReceiver();
+    }
+
+    private void registerPowerReceiver() {
+        if (powerReceiverRegistered) return;
+        try {
+            IntentFilter filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_SCREEN_OFF);
+            filter.addAction(Intent.ACTION_SCREEN_ON);
+            ContextCompat.registerReceiver(this, powerButtonReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
+            powerReceiverRegistered = true;
+        } catch (Exception ignored) {}
+    }
+
+    private void unregisterPowerReceiver() {
+        if (!powerReceiverRegistered) return;
+        try {
+            unregisterReceiver(powerButtonReceiver);
+        } catch (Exception ignored) {}
+        powerReceiverRegistered = false;
     }
 
     @Override
@@ -327,6 +380,7 @@ public class AdhanPlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        unregisterPowerReceiver();
         releasePlayer();
         releaseWakeLock();
         super.onDestroy();

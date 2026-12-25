@@ -289,6 +289,7 @@ export interface SettingsState {
   repeatOne: boolean;
   introShortAfterFirst: boolean;
   onboardingCompleted?: boolean;
+  doublePowerSilenceEnabled?: boolean;
 }
 
 export interface AzkarItem {

@@ -7,7 +7,6 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**.md'
-      - 'public/assets/aistudio/**'
       - '.github/ISSUE_TEMPLATE/**'
 
 concurrency:
@@ -108,20 +107,20 @@ jobs:
             BUNDLE_DIR="src-tauri/target/${{ matrix.tauri_target }}/release/bundle"
           fi
           if [ "${{ matrix.platform }}" = "macos-latest" ]; then
-            npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
-              echo "::warning::Retrying macOS Tauri DMG build once (handles transient hdiutil Resource busy errors)..."
+            npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles app
+            APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
+            if [ -z "$APP_SRC" ]; then
+              echo "::error::No .app bundle found under $BUNDLE_DIR/macos"
+              exit 1
+            fi
+            codesign --force --deep --sign - --timestamp=none "$APP_SRC"
+            codesign --verify --deep --strict "$APP_SRC" || echo "::warning::Ad-hoc codesign verify reported warnings; continuing."
+            mkdir -p "$BUNDLE_DIR/dmg"
+            rm -f "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+            hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg" || {
+              echo "::warning::Retrying hdiutil DMG creation once (handles transient Resource busy errors)..."
               sleep 8
-              npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
-                echo "::warning::Tauri bundle_dmg.sh failed; falling back to building .app + direct hdiutil DMG..."
-                npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles app
-                APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
-                if [ -z "$APP_SRC" ]; then
-                  echo "::error::No .app bundle found under $BUNDLE_DIR/macos"
-                  exit 1
-                fi
-                mkdir -p "$BUNDLE_DIR/dmg"
-                hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
-              }
+              hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
             }
           else
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}

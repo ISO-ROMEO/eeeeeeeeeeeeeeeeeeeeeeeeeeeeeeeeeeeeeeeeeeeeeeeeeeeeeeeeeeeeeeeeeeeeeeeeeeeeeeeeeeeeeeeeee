@@ -49,6 +49,7 @@ interface NativeAdhanPluginInterface {
     navBarColor: string;
     isDark: boolean;
   }): Promise<void>;
+  setDoublePowerSilenceEnabled(options: { enabled: boolean }): Promise<{ ok: boolean; enabled: boolean }>;
 }
 
 const NativeAdhan = registerPlugin<NativeAdhanPluginInterface>('NativeAdhan');
@@ -163,6 +164,15 @@ export async function syncNativeSystemBarsColor(
   if (!isAndroidNative()) return;
   try {
     await NativeAdhan.setSystemBars({ statusBarColor, navBarColor, isDark });
+  } catch {
+    // ignore on older native builds without plugin
+  }
+}
+
+export async function setNativeDoublePowerSilenceEnabled(enabled: boolean): Promise<void> {
+  if (!isAndroidNative()) return;
+  try {
+    await NativeAdhan.setDoublePowerSilenceEnabled({ enabled });
   } catch {
     // ignore on older native builds without plugin
   }

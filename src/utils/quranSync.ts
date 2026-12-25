@@ -818,7 +818,7 @@ export async function requestGeminiAlignment(payload: {
       return {
         aligned: false,
         code: data.code || `HTTP_${res.status}`,
-        message: data.message || 'تعذر إتمام المحاذاة بالذكاء الاصطناعي.',
+        message: data.message || 'تعذر إتمام المحاذاة الصوتية التلقائية.',
       };
     }
     return data;

@@ -23,7 +23,7 @@ export const AppUpdatePublisherCard: React.FC<AppUpdatePublisherCardProps> = ({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [versionCode, setVersionCode] = useState<string>(String(APP_VERSION_CODE_BASELINE + 1));
-  const [versionName, setVersionName] = useState<string>('1.0.2');
+  const [versionName, setVersionName] = useState<string>('1.3.2');
   const [releaseNotes, setReleaseNotes] = useState<string>('');
   const [deltaUrl, setDeltaUrl] = useState<string>('');
   const [fullApkUrl, setFullApkUrl] = useState<string>('');
@@ -55,11 +55,11 @@ export const AppUpdatePublisherCard: React.FC<AppUpdatePublisherCardProps> = ({
   const handlePublish = async () => {
     const parsedCode = Math.round(Number(versionCode));
     if (!Number.isFinite(parsedCode) || parsedCode < 1 || parsedCode > 9999999) {
-      showToast('أدخل رقم بناء صحيح (مثل 1002).', 'warning');
+      showToast('أدخل رقم بناء صحيح (مثل 1302).', 'warning');
       return;
     }
     if (!versionName.trim()) {
-      showToast('أدخل اسم الإصدار (مثل 1.0.2).', 'warning');
+      showToast('أدخل اسم الإصدار (مثل 1.3.2).', 'warning');
       return;
     }
     if (deltaUrl.trim() && !/^https:\/\//i.test(deltaUrl.trim())) {
@@ -127,7 +127,7 @@ export const AppUpdatePublisherCard: React.FC<AppUpdatePublisherCardProps> = ({
             dir="ltr"
             value={versionName}
             onChange={(e) => setVersionName(e.target.value)}
-            placeholder="1.0.2"
+            placeholder="1.3.2"
             className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm text-start"
           />
         </div>
@@ -142,7 +142,7 @@ export const AppUpdatePublisherCard: React.FC<AppUpdatePublisherCardProps> = ({
             max={9999999}
             value={versionCode}
             onChange={(e) => setVersionCode(e.target.value)}
-            placeholder="1002"
+            placeholder="1302"
             className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm tabular-nums text-start"
           />
         </div>

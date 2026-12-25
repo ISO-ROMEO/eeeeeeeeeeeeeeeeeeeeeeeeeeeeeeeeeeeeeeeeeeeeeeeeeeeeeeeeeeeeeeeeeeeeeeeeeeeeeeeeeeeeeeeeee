@@ -1,3 +1,5 @@
+import { notifyUploadProgress } from './notificationPlanner';
+
 export type MediaUploadCategory = 'recitations' | 'adhan' | 'reels' | 'images';
 
 export interface MediaUploadResult {
@@ -310,22 +312,59 @@ export async function uploadMediaFile(
       ? file.name
       : `${category}-${Date.now()}.${category === 'images' ? 'webp' : category === 'reels' ? 'mp4' : 'mp3'}`);
 
+  const label =
+    category === 'images'
+      ? 'صورة'
+      : category === 'reels'
+        ? 'مقطع مرئي'
+        : category === 'adhan'
+          ? 'صوت الأذان'
+          : 'تلاوة صوتية';
+  const uploadId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+  const wrappedOpts = {
+    ...opts,
+    onProgress: (percent: number) => {
+      notifyUploadProgress(uploadId, label, percent, 'progress');
+      opts?.onProgress?.(percent);
+    },
+  };
+
+  notifyUploadProgress(uploadId, label, 0, 'start');
+
   const configuredBase = getConfiguredApiBase();
   const shouldTryServerFirst = Boolean(configuredBase) || !isStaticOrNativeOrigin();
 
-  if (shouldTryServerFirst) {
-    try {
-      return await uploadViaServerEndpoint(configuredBase, file, category, rawName, token, opts);
-    } catch (err) {
-      const code = (err as { code?: string })?.code;
-      if (code !== 'BACKEND_UNAVAILABLE') {
-        throw err;
+  try {
+    let result: MediaUploadResult;
+    if (shouldTryServerFirst) {
+      try {
+        result = await uploadViaServerEndpoint(configuredBase, file, category, rawName, token, wrappedOpts);
+      } catch (err) {
+        const code = (err as { code?: string })?.code;
+        if (code !== 'BACKEND_UNAVAILABLE') {
+          throw err;
+        }
+        // Fall through cleanly to Firebase Storage when backend route isn't hosted here
+        result = await uploadViaFirebaseStorage(file, category, rawName, wrappedOpts);
       }
-      // Fall through cleanly to Firebase Storage when backend route isn't hosted here
+    } else {
+      result = await uploadViaFirebaseStorage(file, category, rawName, wrappedOpts);
     }
+    notifyUploadProgress(uploadId, label, 100, 'done');
+    return result;
+  } catch (err) {
+    const context =
+      category === 'images'
+        ? 'image'
+        : category === 'reels'
+          ? 'video'
+          : category === 'adhan'
+            ? 'adhan'
+            : 'audio';
+    notifyUploadProgress(uploadId, label, 0, 'error', formatMediaUploadError(err, context));
+    throw err;
   }
-
-  return uploadViaFirebaseStorage(file, category, rawName, opts);
 }
 
 /**

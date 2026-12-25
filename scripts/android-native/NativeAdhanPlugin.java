@@ -441,4 +441,15 @@ public class NativeAdhanPlugin extends Plugin {
             call.resolve();
         });
     }
+
+    @PluginMethod
+    public void setDoublePowerSilenceEnabled(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+        SharedPreferences prefs = getContext().getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putBoolean("double_power_silence_enabled", enabled).apply();
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
+        ret.put("enabled", enabled);
+        call.resolve(ret);
+    }
 }

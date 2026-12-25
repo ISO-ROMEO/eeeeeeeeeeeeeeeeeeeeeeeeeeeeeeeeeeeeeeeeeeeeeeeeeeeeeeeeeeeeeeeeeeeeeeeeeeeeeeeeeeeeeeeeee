@@ -341,6 +341,17 @@ export const SettingsPage: React.FC = () => {
               />
             }
           />
+          <ListRow
+            title="إيقاف الصوت بضغطتين على زر الطاقة"
+            subtitle="يوقف الأذان والتلاوة فورًا في أندرويد (وفي المتصفح عبر قفل/فتح الشاشة مرتين أو زر Escape مرتين)"
+            trailing={
+              <Switch
+                checked={settings.doublePowerSilenceEnabled !== false}
+                onChange={(v) => updateSettings({ doublePowerSilenceEnabled: v })}
+                ariaLabel="إيقاف الصوت بضغطتين على زر الطاقة"
+              />
+            }
+          />
         </ListGroup>
 
         {/* 4. Notifications */}

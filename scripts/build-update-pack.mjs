@@ -47,10 +47,10 @@ export function buildUpdateManifest({
   const pkgPath = path.join(rootDir, 'package.json');
   const pkg = fs.existsSync(pkgPath)
     ? JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
-    : { version: '1.0.1' };
+    : { version: '1.3.1' };
 
   const versionCode = computeVersionCode(env);
-  const versionName = pkg.version || '1.0.1';
+  const versionName = pkg.version || '1.3.1';
 
   const recitationsDir = fs.existsSync(path.join(distDir, 'audio/recitations'))
     ? path.join(distDir, 'audio/recitations')
@@ -87,7 +87,7 @@ export function buildUpdateManifest({
     appId: APP_ID,
     versionName,
     versionCode,
-    minNativeVersionCode: Number(env.MIN_NATIVE_VERSION_CODE) || 1001,
+    minNativeVersionCode: Number(env.MIN_NATIVE_VERSION_CODE) || 1301,
     builtAt: new Date().toISOString(),
     signedForInPlaceUpdate: Boolean(signedForInPlaceUpdate),
     includesUserAccounts: false,

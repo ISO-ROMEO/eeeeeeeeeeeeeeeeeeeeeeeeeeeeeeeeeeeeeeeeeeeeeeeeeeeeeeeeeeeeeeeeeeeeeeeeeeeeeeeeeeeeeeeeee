@@ -3,1028 +3,1601 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>تحميل تطبيق القارئ فريد حسين — ملفات التثبيت الرسمية</title>
-  <meta name="description" content="صفحة التحميل الرسمية لملفات التثبيت المباشرة لتطبيق القارئ فريد حسين لأندرويد (APK) وآيفون (IPA) وماك (DMG) وويندوز (EXE) ولينكس (AppImage)." />
+  <title>تنزيل تطبيق القارئ فريد حسين — الإصدار 1.3.1</title>
+  <meta name="description" content="الصفحة الرسمية لتنزيل تطبيق القارئ فريد حسين (الإصدار 1.3.1) بروابط مباشرة لأنظمة أندرويد وآيفون وويندوز وماك ولينكس مع دليل تثبيت واضح لملفات IPA و DMG." />
+  <meta property="og:title" content="تنزيل تطبيق القارئ فريد حسين — الإصدار 1.3.1" />
+  <meta property="og:description" content="روابط تحميل مباشرة وسريعة لجميع الأجهزة: Android (APK) و iPhone (IPA) و Windows (EXE) و macOS (DMG) و Linux (AppImage)." />
+  <meta property="og:image" content="./assets/images/download-hero.jpg" />
   <meta name="theme-color" content="#0E5A4A" />
+  <link rel="icon" type="image/png" href="./app-icon-512.png" />
+  <link rel="apple-touch-icon" href="./app-icon-512.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; }
     :root {
-      --canvas: #F6F1E6;
-      --surface: #FFFDF8;
-      --surface-2: #EDE5D4;
-      --ink: #1C1915;
-      --ink-2: #595248;
-      --emerald-light: #188B72;
-      --emerald: #0E5A4A;
-      --emerald-deep: #07392E;
-      --gold-light: #F7E5AE;
-      --gold: #C8992E;
-      --gold-deep: #8A6412;
+      --bg: #F8F5EE;
+      --surface: #FFFDF9;
+      --surface-2: #F1ECE1;
+      --ink: #17211E;
+      --ink-2: #4B5B56;
+      --ink-3: #6B7B75;
+      --line: rgba(23, 33, 30, 0.11);
+      --line-strong: rgba(23, 33, 30, 0.22);
+      --primary: #0E5A4A;
+      --primary-hover: #0A4639;
+      --primary-ink: #FFFDF9;
+      --primary-tint: rgba(14, 90, 74, 0.08);
+      --gold: #9E6F10;
+      --gold-tint: rgba(184, 134, 27, 0.11);
+      --danger: #9B2C2C;
+      --shadow-sm: 0 1px 2px rgba(15, 25, 22, 0.05);
+      --shadow-md: 0 14px 40px rgba(14, 30, 25, 0.10);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --max-w: 1120px;
     }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--canvas);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "IBM Plex Sans Arabic", Arial, sans-serif;
-      line-height: 1.65;
-      -webkit-font-smoothing: antialiased;
+
+    html[data-theme="dark"] {
+      --bg: #0B1110;
+      --surface: #121B19;
+      --surface-2: #192421;
+      --ink: #EFEAE0;
+      --ink-2: #B8C4BE;
+      --ink-3: #8C9B95;
+      --line: rgba(239, 234, 224, 0.11);
+      --line-strong: rgba(239, 234, 224, 0.24);
+      --primary: #2D9A81;
+      --primary-hover: #37AF93;
+      --primary-ink: #07120F;
+      --primary-tint: rgba(45, 154, 129, 0.14);
+      --gold: #D9A744;
+      --gold-tint: rgba(217, 167, 68, 0.13);
+      --danger: #F08A8A;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 18px 48px rgba(0, 0, 0, 0.48);
     }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
-      min-height: 100vh;
-      background:
-        radial-gradient(ellipse 80% 50% at 50% -8%, rgba(14, 90, 74, 0.16) 0%, transparent 65%),
-        radial-gradient(ellipse 55% 45% at 10% 92%, rgba(200, 153, 46, 0.14) 0%, transparent 60%),
-        linear-gradient(180deg, #FBF8F1 0%, #F2EBDC 100%);
-    }
-    .wrap {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 40px 20px 64px;
-    }
-    .hero {
-      text-align: center;
-      padding: 10px 0 32px;
-    }
-    .emblem-wrap {
-      position: relative;
-      width: 96px;
-      height: 96px;
-      margin: 0 auto 20px;
-    }
-    .emblem-glow {
-      position: absolute;
-      inset: -14px;
-      border-radius: 34px;
-      background: radial-gradient(circle, rgba(200, 153, 46, 0.34) 0%, rgba(14, 90, 74, 0.18) 48%, transparent 72%);
-      filter: blur(12px);
-      animation: pulseGlow 4s ease-in-out infinite;
-    }
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 0.72; transform: scale(0.96); }
-      50% { opacity: 1; transform: scale(1.06); }
-    }
-    .emblem {
-      position: relative;
-      width: 96px;
-      height: 96px;
-      border-radius: 26px;
-      box-shadow:
-        0 8px 0 #05261E,
-        0 20px 38px rgba(7, 57, 46, 0.32),
-        inset 0 2px 2px rgba(255, 245, 210, 0.45);
-      border: 2px solid rgba(233, 210, 151, 0.65);
-      overflow: hidden;
-    }
-    .emblem svg { display: block; width: 100%; height: 100%; }
-    h1 {
-      margin: 0 0 10px;
-      font-size: 34px;
-      font-weight: 800;
-      color: var(--emerald-deep);
-      letter-spacing: -0.015em;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
-    }
-    .subtitle {
-      margin: 0 auto;
-      max-width: 600px;
-      font-size: 15px;
-      color: var(--ink-2);
-    }
-    .meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 18px;
-    }
-    .meta-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 16px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, #FFFFFF 0%, #F4EDE0 100%);
-      border: 1.5px solid rgba(200, 153, 46, 0.45);
-      font-size: 13px;
-      color: var(--emerald-deep);
-      font-weight: 700;
-      box-shadow:
-        0 3px 0 rgba(138, 100, 18, 0.18),
-        0 8px 18px rgba(28, 25, 21, 0.08),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
-    }
-    .meta-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 999px;
-      background: #10B981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
-    }
-    .update-tracker {
-      margin: 0 auto 24px;
-      max-width: 780px;
-      padding: 16px 20px;
-      border-radius: 20px;
-      background: linear-gradient(170deg, #FFFFFF 0%, #F4ECE0 100%);
-      border: 1.5px solid rgba(14, 90, 74, 0.24);
-      box-shadow:
-        0 5px 0 rgba(14, 90, 74, 0.11),
-        0 14px 28px rgba(28, 25, 21, 0.08),
-        inset 0 2px 0 rgba(255, 255, 255, 0.92);
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      align-items: center;
-      text-align: right;
-    }
-    .ut-item {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 8px 12px;
-      border-radius: 14px;
-      background: rgba(14, 90, 74, 0.05);
-      border: 1px solid rgba(14, 90, 74, 0.12);
-    }
-    .ut-label {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--emerald);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .ut-time {
-      font-size: 14px;
-      font-weight: 800;
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background-color: var(--bg);
       color: var(--ink);
-      font-variant-numeric: tabular-nums;
-      direction: rtl;
+      line-height: 1.65;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .ut-ago {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--gold-deep);
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin-inline: auto;
+      padding-inline: clamp(16px, 4vw, 32px);
+    }
+
+    .tabular {
       font-variant-numeric: tabular-nums;
     }
-    .ut-actions {
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      min-height: 68px;
       display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-    .btn-refresh {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 10px 16px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, #FFFFFF 0%, #EFE6D6 100%);
-      border: 1.5px solid rgba(14, 90, 74, 0.34);
-      color: var(--emerald-deep);
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 3px 0 rgba(14, 90, 74, 0.18);
-      transition: transform 110ms ease, background 130ms ease;
-    }
-    .btn-refresh:hover { background: linear-gradient(180deg, #FFFFFF 0%, #E8DEC9 100%); }
-    .btn-refresh:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(14, 90, 74, 0.18); }
-    .btn-refresh:disabled { opacity: 0.65; cursor: wait; }
-    .live-clock-bar {
-      margin-top: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink-2);
-      font-variant-numeric: tabular-nums;
-    }
-    .recommended {
-      margin: 0 auto 30px;
-      max-width: 780px;
-      padding: 24px 26px;
-      background: linear-gradient(145deg, #167A64 0%, #0E5A4A 48%, #07392E 100%);
-      color: #FFFFFF;
-      border-radius: 26px;
-      box-shadow:
-        0 7px 0 #04221B,
-        0 24px 48px rgba(7, 57, 46, 0.34),
-        inset 0 2px 0 rgba(255, 245, 210, 0.36);
-      border: 1.5px solid rgba(243, 220, 153, 0.56);
-      display: none;
-      text-align: right;
-    }
-    .recommended.is-visible { display: block; }
-    .rec-row {
-      display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 18px;
+      gap: 16px;
     }
-    .rec-eyebrow {
-      font-size: 12px;
-      color: var(--gold-light);
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+      background: var(--surface-2);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: "Amiri", serif;
+      font-size: 1.25rem;
       font-weight: 700;
-      margin-bottom: 4px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .rec-title {
-      margin: 0 0 4px;
-      font-size: 22px;
-      font-weight: 800;
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .rec-desc {
-      margin: 0;
-      font-size: 13.5px;
-      color: rgba(255, 255, 255, 0.88);
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
     }
+
+    .nav-link {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--ink-2);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-2);
+    }
+
+    .icon-btn:focus-visible,
+    .btn:focus-visible,
+    .platform-btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Hero */
+    .hero {
+      padding-block: clamp(28px, 5vw, 56px) clamp(24px, 4vw, 40px);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: clamp(24px, 4vw, 48px);
+      align-items: center;
+    }
+
+    .hero-kicker {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 10px;
+      letter-spacing: 0.01em;
+    }
+
+    .hero-title {
+      font-family: "Amiri", serif;
+      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0 0 14px;
+      text-wrap: balance;
+    }
+
+    .hero-desc {
+      margin: 0 0 22px;
+      font-size: clamp(0.98rem, 1.4vw, 1.08rem);
+      color: var(--ink-2);
+      max-width: 56ch;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 18px;
+      font-size: 0.86rem;
+      color: var(--ink-2);
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-meta-row strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      text-decoration: none;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 800;
-      padding: 13px 22px;
-      border-radius: 14px;
+      gap: 9px;
+      min-height: 48px;
+      padding: 0 22px;
+      border-radius: var(--radius-sm);
+      font-size: 0.96rem;
+      font-weight: 600;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1), filter 130ms ease;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
     }
-    .btn:hover:not(.btn-disabled) { filter: brightness(1.06); transform: translateY(-1px); }
-    .btn:active:not(.btn-disabled) { transform: translateY(3px); }
-    .btn-gold {
-      background: linear-gradient(180deg, #F6E2A5 0%, #D9AA3C 55%, #A67916 100%);
-      color: #1F1503;
-      border-color: rgba(255, 248, 220, 0.78);
-      box-shadow:
-        0 5px 0 #6A4B09,
-        0 10px 22px rgba(0, 0, 0, 0.28),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
-      text-shadow: 0 1px 0 rgba(255, 245, 210, 0.45);
+
+    .btn:active {
+      transform: translateY(1px);
     }
-    .btn-gold:active:not(.btn-disabled) {
-      box-shadow: 0 1px 0 #6A4B09, 0 3px 10px rgba(0, 0, 0, 0.25);
-    }
+
     .btn-primary {
-      background: linear-gradient(180deg, #1A8F76 0%, #0E6653 56%, #084336 100%);
-      color: #FDFBF4;
-      border-color: rgba(243, 220, 153, 0.54);
-      box-shadow:
-        0 5px 0 #052C23,
-        0 9px 18px rgba(7, 57, 46, 0.28),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.38);
-      text-shadow: 0 1px 1px rgba(4, 34, 27, 0.5);
-      width: 100%;
+      background: var(--primary);
+      color: var(--primary-ink);
     }
-    .btn-primary:active:not(.btn-disabled) {
-      box-shadow: 0 1px 0 #052C23, 0 2px 8px rgba(7, 57, 46, 0.25);
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
     }
-    .btn-disabled {
-      background: linear-gradient(180deg, #ECE5D8 0%, #DDD4C3 100%);
-      color: #776E62;
-      border-color: rgba(28, 25, 21, 0.12);
-      box-shadow: 0 2px 0 rgba(28, 25, 21, 0.08);
-      pointer-events: none;
-      cursor: default;
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line-strong);
     }
-    .status-note {
-      margin: 0 auto 24px;
-      max-width: 780px;
-      padding: 14px 18px;
-      border-radius: 16px;
-      font-size: 13.5px;
-      font-weight: 600;
-      text-align: center;
-      display: none;
+
+    .btn-secondary:hover {
+      background: var(--surface-2);
     }
-    .status-note.is-warn {
-      display: block;
-      background: linear-gradient(180deg, #FFFBF0 0%, #FBF0D1 100%);
-      border: 1.5px solid rgba(200, 153, 46, 0.45);
-      color: #6B4A08;
-      box-shadow: 0 4px 0 rgba(138, 100, 18, 0.14);
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 0 15px;
+      font-size: 0.88rem;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 20px;
+
+    .detected-note {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--ink-3);
     }
-    .card {
+
+    .hero-visual {
       position: relative;
-      background: linear-gradient(170deg, #FFFFFF 0%, #F8F3E8 100%);
-      border: 1.5px solid rgba(200, 153, 46, 0.30);
-      border-radius: 24px;
-      padding: 22px;
-      box-shadow:
-        0 6px 0 rgba(28, 25, 21, 0.09),
-        0 18px 34px rgba(28, 25, 21, 0.08),
-        inset 0 2px 0 rgba(255, 255, 255, 0.92);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, var(--surface-2), var(--surface));
+      aspect-ratio: 16 / 10;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .visual-fallback {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: radial-gradient(circle at 30% 25%, var(--primary-tint), transparent 62%), var(--surface-2);
+    }
+
+    .visual-fallback .fallback-title {
+      font-family: "Amiri", serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .hero-visual-caption {
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      padding: 18px 20px 16px;
+      background: linear-gradient(to top, rgba(8, 17, 15, 0.86), rgba(8, 17, 15, 0.35), transparent);
+      color: #F6F3EC;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-visual-caption strong {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .hero-visual-caption span {
+      display: block;
+      font-size: 0.78rem;
+      opacity: 0.86;
+    }
+
+    /* Section Headings */
+    .section {
+      padding-block: clamp(28px, 4.5vw, 52px);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .section-title {
+      font-family: "Amiri", serif;
+      font-size: clamp(1.65rem, 2.8vw, 2.2rem);
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    .section-subtitle {
+      margin: 6px 0 0;
+      color: var(--ink-2);
+      font-size: 0.95rem;
+      max-width: 62ch;
+    }
+
+    /* Direct download honesty banner */
+    .notice-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: var(--gold-tint);
+      border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+      margin-bottom: 26px;
+      font-size: 0.89rem;
+      color: var(--ink);
+    }
+
+    .notice-bar svg {
+      color: var(--gold);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    /* Category groups with bespoke images */
+    .platform-group {
+      display: grid;
+      grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+      gap: 22px;
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 22px;
+      align-items: stretch;
+    }
+
+    .group-media {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .group-media img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .group-media-overlay {
+      position: relative;
+      z-index: 1;
+      padding: 20px 18px 16px;
+      background: linear-gradient(to top, rgba(8, 17, 15, 0.90), rgba(8, 17, 15, 0.42), transparent);
+      color: #F6F3EC;
+    }
+
+    .group-media-overlay h3 {
+      margin: 0 0 4px;
+      font-family: "Amiri", serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    .group-media-overlay p {
+      margin: 0;
+      font-size: 0.84rem;
+      opacity: 0.88;
+      line-height: 1.5;
+    }
+
+    .group-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .platform-card {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 160ms ease;
+      gap: 14px;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      transition: border-color 0.16s ease, background-color 0.16s ease;
     }
-    .card:hover {
-      transform: translateY(-3px);
-      border-color: rgba(14, 90, 74, 0.52);
-      box-shadow:
-        0 9px 0 rgba(14, 90, 74, 0.14),
-        0 24px 40px rgba(14, 90, 74, 0.14),
-        inset 0 2px 0 rgba(255, 255, 255, 0.96);
+
+    .platform-card.is-recommended {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary-tint) 65%, var(--bg));
     }
-    .card.is-detected {
-      border-color: var(--emerald);
-      background: linear-gradient(170deg, #FFFFFF 0%, #ECF7F3 100%);
-      box-shadow:
-        0 7px 0 rgba(14, 90, 74, 0.24),
-        0 22px 42px rgba(14, 90, 74, 0.18),
-        inset 0 2px 0 rgba(255, 255, 255, 0.95);
+
+    .platform-card:hover {
+      border-color: var(--line-strong);
     }
-    .card-head {
+
+    .platform-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .platform-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .platform-name {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .platform-sub {
+      font-size: 0.8rem;
+      color: var(--ink-2);
+      margin-top: 2px;
+    }
+
+    .platform-rec-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .platform-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+
+    .platform-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--ink-3);
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
     }
-    .os-icon {
-      width: 50px;
-      height: 50px;
-      border-radius: 16px;
-      background: linear-gradient(160deg, #17826B 0%, #094437 100%);
-      color: #F6E2A5;
+
+    .platform-actions {
       display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .platform-guide-link {
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--ink-2);
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid rgba(243, 220, 153, 0.5);
-      box-shadow:
-        0 4px 0 #05261E,
-        0 8px 16px rgba(9, 68, 55, 0.24),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.34);
+      gap: 6px;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
     }
-    .badge {
-      font-size: 12px;
-      font-weight: 800;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, #FBF0C9 0%, #EAD18A 100%);
-      color: #5C4007;
-      border: 1px solid rgba(138, 100, 18, 0.28);
-      box-shadow: 0 2px 0 rgba(138, 100, 18, 0.14);
-      direction: ltr;
+
+    .platform-guide-link:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-tint);
     }
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 19px;
-      font-weight: 800;
-      color: var(--ink);
+
+    /* Release Highlights & What's New */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
     }
-    .card p {
-      margin: 0 0 14px;
-      font-size: 13.5px;
-      color: var(--ink-2);
-    }
-    .file-info {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--emerald-deep);
-      background: rgba(14, 90, 74, 0.08);
-      border: 1px solid rgba(14, 90, 74, 0.16);
-      border-radius: 10px;
-      padding: 7px 10px;
-      margin-bottom: 10px;
-      direction: ltr;
-      text-align: center;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      word-break: break-all;
-    }
-    .sha-info {
-      display: none;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink-2);
-      background: rgba(200, 153, 46, 0.08);
-      border: 1px dashed rgba(200, 153, 46, 0.4);
-      border-radius: 10px;
-      padding: 6px 10px;
-      margin-bottom: 14px;
-      direction: ltr;
-      text-align: center;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      word-break: break-all;
-    }
-    .sha-info.is-visible { display: block; }
-    .trust-panel {
-      margin-top: 24px;
-      padding: 20px 22px;
-      background: linear-gradient(170deg, #FFFDF7 0%, #F8F0DC 100%);
-      border: 1.5px solid rgba(200, 153, 46, 0.48);
-      border-radius: 22px;
-      box-shadow: 0 6px 0 rgba(138, 100, 18, 0.10), 0 14px 28px rgba(28, 25, 21, 0.06);
-    }
-    .trust-panel h3 {
-      margin: 0 0 8px;
-      font-size: 16.5px;
-      font-weight: 800;
-      color: #6B4A08;
-    }
-    .trust-panel p {
-      margin: 0 0 10px;
-      font-size: 13.5px;
-      color: var(--ink);
-    }
-    .trust-panel ul {
-      margin: 0;
-      padding: 0 18px 0 0;
-      font-size: 13px;
-      color: var(--ink-2);
-    }
-    .trust-panel li { margin-bottom: 6px; }
-    .trust-panel code {
-      direction: ltr;
-      unicode-bidi: isolate;
-      background: rgba(14, 90, 74, 0.08);
-      color: var(--emerald-deep);
-      padding: 1px 6px;
-      border-radius: 6px;
-      font-size: 12px;
-    }
-    .panel-3d {
-      margin-top: 28px;
+
+    .panel {
       padding: 24px;
-      background: linear-gradient(170deg, #FFFFFF 0%, #F6EFE2 100%);
-      border: 1.5px solid rgba(200, 153, 46, 0.32);
-      border-radius: 24px;
-      box-shadow:
-        0 6px 0 rgba(28, 25, 21, 0.08),
-        0 18px 34px rgba(28, 25, 21, 0.07),
-        inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
     }
-    .panel-3d h3 {
-      margin: 0 0 12px;
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--emerald-deep);
+
+    .panel h3 {
+      margin: 0 0 14px;
+      font-family: "Amiri", serif;
+      font-size: 1.4rem;
+      font-weight: 700;
     }
-    .release-notes {
-      font-size: 13.5px;
-      color: var(--ink-2);
-      white-space: pre-wrap;
-      line-height: 1.8;
-      background: rgba(255, 253, 248, 0.8);
-      border: 1px solid rgba(28, 25, 21, 0.09);
-      border-radius: 14px;
-      padding: 14px 16px;
-    }
-    .tips ul {
+
+    .clean-list {
       margin: 0;
-      padding: 0 18px 0 0;
-      font-size: 13.5px;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 11px;
+    }
+
+    .clean-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.91rem;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .clean-list svg {
+      color: var(--primary);
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    /* Companion Installer Tools Preview Strip */
+    .tools-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .tool-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .tool-tile:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .tool-tile strong {
+      font-size: 0.96rem;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tool-tile span {
+      font-size: 0.82rem;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 32px;
+      padding-block: 26px 38px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-2);
+      font-size: 0.85rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-links a:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    /* Installer Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7, 14, 12, 0.62);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 640px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow-md);
+      padding: 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: "Amiri", serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .modal-sub {
+      margin: 4px 0 0;
+      font-size: 0.86rem;
       color: var(--ink-2);
     }
-    .tips li { margin-bottom: 9px; }
-    .tips strong { color: var(--emerald-deep); }
-    footer {
-      margin-top: 38px;
-      text-align: center;
-      font-size: 12.5px;
-      color: #6B6257;
-      font-weight: 600;
+
+    .steps-list {
+      margin: 0 0 18px;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      counter-reset: inst-step;
     }
-    @media (max-width: 560px) {
-      .wrap { padding: 26px 14px 48px; }
-      h1 { font-size: 26px; }
-      .btn-gold { width: 100%; }
+
+    .steps-list li {
+      counter-increment: inst-step;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.91rem;
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    .steps-list li::before {
+      content: counter(inst-step);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary-tint);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .cmd-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong);
+      margin-block: 10px 18px;
+      direction: ltr;
+    }
+
+    .cmd-box code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.81rem;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: var(--primary-ink);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .store-links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .store-link-card {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease;
+    }
+
+    .store-link-card:hover {
+      border-color: var(--primary);
+    }
+
+    .store-link-card strong {
+      font-size: 0.9rem;
+      color: var(--primary);
+    }
+
+    .store-link-card span {
+      font-size: 0.78rem;
+      color: var(--ink-2);
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      inset-inline: 50%;
+      transform: translate(50%, 16px);
+      z-index: 120;
+      min-width: min(92vw, 320px);
+      max-width: 440px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 0.88rem;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(50%, 0);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .platform-group,
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .group-media {
+        min-height: 190px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .nav-link {
+        display: none;
+      }
+
+      .hero-cta-group {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .modal-dialog {
+        padding: 18px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="hero">
-      <div class="emblem-wrap" aria-hidden="true">
-        <div class="emblem-glow"></div>
-        <div class="emblem">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-            <defs>
-              <linearGradient id="sakina-bg" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#177A64" />
-                <stop offset="48%" stop-color="#0E5A4A" />
-                <stop offset="100%" stop-color="#062F26" />
-              </linearGradient>
-              <radialGradient id="sakina-glow" cx="50%" cy="38%" r="58%">
-                <stop offset="0%" stop-color="#F6E2A5" stop-opacity="0.34" />
-                <stop offset="58%" stop-color="#177A64" stop-opacity="0.06" />
-                <stop offset="100%" stop-color="#062F26" stop-opacity="0" />
-              </radialGradient>
-              <linearGradient id="sakina-gold" x1="140" y1="72" x2="372" y2="432" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#FBF0C7" />
-                <stop offset="45%" stop-color="#E1BC64" />
-                <stop offset="100%" stop-color="#A87A1D" />
-              </linearGradient>
-            </defs>
-            <rect width="512" height="512" rx="116" fill="url(#sakina-bg)" />
-            <rect width="512" height="512" rx="116" fill="url(#sakina-glow)" />
-            <rect x="20" y="20" width="472" height="472" rx="98" stroke="url(#sakina-gold)" stroke-opacity="0.28" stroke-width="5" />
-            <path d="M116 410 V232 C116 150 178 98 256 68 C334 98 396 150 396 232 V410 C396 418 390 424 382 424 H130 C122 424 116 418 116 410 Z" fill="rgba(5, 38, 30, 0.52)" stroke="url(#sakina-gold)" stroke-width="16" stroke-linejoin="round" />
-            <circle cx="256" cy="156" r="26" stroke="url(#sakina-gold)" stroke-width="8" stroke-opacity="0.9" />
-            <path d="M256 126 L265 147 L286 156 L265 165 L256 186 L247 165 L226 156 L247 147 Z" fill="url(#sakina-gold)" />
-            <rect x="176" y="272" width="18" height="64" rx="9" fill="url(#sakina-gold)" fill-opacity="0.86" />
-            <rect x="212" y="240" width="20" height="112" rx="10" fill="url(#sakina-gold)" fill-opacity="0.94" />
-            <rect x="245.5" y="208" width="21" height="160" rx="10.5" fill="url(#sakina-gold)" />
-            <rect x="280" y="240" width="20" height="112" rx="10" fill="url(#sakina-gold)" fill-opacity="0.94" />
-            <rect x="318" y="272" width="18" height="64" rx="9" fill="url(#sakina-gold)" fill-opacity="0.86" />
-            <rect x="154" y="386" width="204" height="10" rx="5" fill="url(#sakina-gold)" fill-opacity="0.65" />
-          </svg>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <img
+          src="./app-icon-512.png"
+          alt="شعار تطبيق القارئ فريد حسين"
+          class="brand-icon"
+          referrerpolicy="no-referrer"
+          onerror="this.style.visibility='hidden'"
+        />
+        <div class="brand-text">
+          <div class="brand-title">القارئ فريد حسين</div>
+          <div class="brand-sub">تلاوات خاشعة برواية حفص عن عاصم</div>
         </div>
-      </div>
-      <h1>القارئ فريد حسين</h1>
-      <p class="subtitle">
-        ملفات التثبيت الرسمية المباشرة فقط لجميع الأجهزة — أندرويد، آيفون، ماك، ويندوز، ولينكس بدون تسجيل دخول.
-      </p>
-      <div class="meta-row">
-        <div id="version-badge" class="meta-pill">
-          <span class="meta-dot"></span>
-          <span>جاري جلب أحدث إصدار...</span>
-        </div>
-        <div class="meta-pill">ملفات تثبيت أصلية فقط (.APK · .IPA · .DMG · .EXE · .AppImage)</div>
-      </div>
-      <div id="live-clock" class="live-clock-bar">جاري قراءة توقيت التحديث الحالي...</div>
-    </header>
+      </a>
 
-    <section class="update-tracker" aria-label="توقيت آخر تحديث بدقة الثواني" aria-live="polite">
-      <div class="ut-item">
-        <span class="ut-label"><span class="meta-dot"></span>آخر تحديث للصفحة والبناء</span>
-        <span id="build-time-exact" class="ut-time">جاري التحقق...</span>
-        <span id="build-time-ago" class="ut-ago">—</span>
+      <nav class="nav-actions" aria-label="التنقل السريع">
+        <a href="#platforms" class="nav-link">الأنظمة</a>
+        <a href="#whats-new" class="nav-link">جديد الإصدار</a>
+        <a href="#apple-guide" class="nav-link">دليل آبل</a>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="تبديل المظهر الفاتح والداكن" title="تبديل المظهر">
+          <svg id="iconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-kicker tabular">الإصدار الرسمي <span id="heroVersion">1.3.1</span> · توزيع مباشر وآمن</div>
+          <h1 class="hero-title">القرآن الكريم بصوت القارئ فريد حسين على كل أجهزتك</h1>
+          <p class="hero-desc">
+            تطبيق متكامل للمصحف المرتل ومواقيت الصلاة والأذان والأذكار والمسبحة، يعمل بسلاسة دون إنترنت للسور المضمّنة ويصل إليك بروابط تحميل مباشرة بضغطة واحدة.
+          </p>
+
+          <div class="hero-meta-row">
+            <span>النسخة الحالية: <strong class="tabular" id="metaVersion">v1.3.1</strong></span>
+            <span>التحديث: <strong id="metaDate">ديسمبر ٢٠٢٦</strong></span>
+            <span>الأنظمة: <strong>٥ منصات مدعومة</strong></span>
+          </div>
+
+          <div class="hero-cta-group">
+            <a href="#" id="primaryDownloadBtn" class="btn btn-primary" download>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span id="primaryDownloadLabel">تنزيل للأجهزة</span>
+            </a>
+            <a href="#platforms" class="btn btn-secondary">استعراض جميع الأنظمة</a>
+          </div>
+          <div class="detected-note" id="detectedNote">اختر نسختك المفضلة من القائمة بالأسفل ليبدأ التنزيل فورًا.</div>
+        </div>
+
+        <div class="hero-visual">
+          <img
+            src="./assets/images/download-hero.jpg"
+            alt="تجربة تطبيق القارئ فريد حسين على الهاتف والحاسوب"
+            referrerpolicy="no-referrer"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="visual-fallback">
+            <div class="fallback-title">القارئ فريد حسين</div>
+            <p style="margin:6px 0 0;color:var(--ink-2);font-size:0.9rem;">النسخة الرسمية v1.3.1 لجميع الأجهزة</p>
+          </div>
+          <div class="hero-visual-caption">
+            <div>
+              <strong>تجربة واحدة هادئة عبر الهاتف وسطح المكتب</strong>
+              <span>مصحف برواية حفص · أذان في الخلفية · مزامنة اختيارية</span>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="ut-item">
-        <span class="ut-label">آخر رفع لملفات التثبيت (GitHub)</span>
-        <span id="release-time-exact" class="ut-time">جاري التحقق...</span>
-        <span id="release-time-ago" class="ut-ago">—</span>
+    </section>
+
+    <!-- Platforms -->
+    <section class="section" id="platforms">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">اختر نظام تشغيلك</h2>
+            <p class="section-subtitle">
+              يبدأ تحميل ملف التثبيت مباشرة بضغطة واحدة من المستودع الرسمي دون نوافذ تأكيد وسيطة داخل الصفحة.
+            </p>
+          </div>
+        </div>
+
+        <div class="notice-bar" role="note">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div>
+            <strong>حول التحميل بضغطة واحدة وتنبيه المتصفح:</strong>
+            أزرار التنزيل هنا تبدأ جلب الملف فورًا بدون تأكيد إضافي أو فتح تبويبات جانبية. أما رسالة «هل تريد الاحتفاظ بالملف؟» التي قد تظهر مرة واحدة في Chrome أو Edge فهي فحص أمان خاص بالمتصفح للملفات المباشرة خارج المتاجر الرسمية، ولا يمكن لأي موقع إلكتروني تجاوزها.
+          </div>
+        </div>
+
+        <!-- Mobile group -->
+        <div class="platform-group">
+          <div class="group-media">
+            <img
+              src="./assets/images/download-mobile.jpg"
+              alt="نسخة الهواتف الذكية لأندرويد وآيفون"
+              referrerpolicy="no-referrer"
+              onerror="this.style.display='none';"
+            />
+            <div class="group-media-overlay">
+              <h3>الهواتف الذكية</h3>
+              <p>أذان كامل في الخلفية، قراءة المصحف دون إنترنت، وإيقاف فوري للصوت بالضغط مرتين على زر الطاقة في أندرويد.</p>
+            </div>
+          </div>
+
+          <div class="group-cards">
+            <!-- Android -->
+            <article class="platform-card" id="card-android">
+              <div>
+                <div class="platform-head">
+                  <div style="display:flex;gap:12px;align-items:center;">
+                    <div class="platform-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+                    </div>
+                    <div>
+                      <h4 class="platform-name">أندرويد (Android)</h4>
+                      <div class="platform-sub" dir="ltr">APK · Android 7+</div>
+                    </div>
+                  </div>
+                  <span class="platform-rec-label" id="rec-android" style="display:none">مقترح لجهازك</span>
+                </div>
+                <p class="platform-desc" style="margin-top:12px;">
+                  حزمة شاملة لجميع المعالجات مع دعم الأذان الدقيق في الخلفية وإيقاف الصوت بضغطتين على زر الطاقة.
+                </p>
+              </div>
+              <div>
+                <div class="platform-meta">
+                  <span dir="ltr">FareedHusseinQuran.apk</span>
+                  <span class="tabular" id="size-android">جاهز للتنزيل</span>
+                </div>
+                <div class="platform-actions" style="margin-top:12px;">
+                  <a href="#" id="dl-android" class="btn btn-primary btn-sm" download="FareedHusseinQuran.apk">تنزيل APK مباشر</a>
+                </div>
+              </div>
+            </article>
+
+            <!-- iOS -->
+            <article class="platform-card" id="card-ios">
+              <div>
+                <div class="platform-head">
+                  <div style="display:flex;gap:12px;align-items:center;">
+                    <div class="platform-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M10 5h4"/></svg>
+                    </div>
+                    <div>
+                      <h4 class="platform-name">آيفون وآيباد (iOS)</h4>
+                      <div class="platform-sub" dir="ltr">IPA · iOS 16+</div>
+                    </div>
+                  </div>
+                  <span class="platform-rec-label" id="rec-ios" style="display:none">مقترح لجهازك</span>
+                </div>
+                <p class="platform-desc" style="margin-top:12px;">
+                  ملف IPA مهيّأ للتثبيت عبر أدوات التوقيع الموثوقة (AltStore أو SideStore أو Sideloadly) مع خطوات مبسطة وروابط المتاجر الرسمية.
+                </p>
+              </div>
+              <div>
+                <div class="platform-meta">
+                  <span dir="ltr">FareedHusseinQuran.ipa</span>
+                  <span class="tabular" id="size-ios">جاهز للتنزيل</span>
+                </div>
+                <div class="platform-actions" style="margin-top:12px;">
+                  <a href="#" id="dl-ios" class="btn btn-primary btn-sm" download="FareedHusseinQuran.ipa" data-guide="ios">تنزيل IPA + دليل التثبيت</a>
+                  <button type="button" class="platform-guide-link" data-open-guide="ios">فتح روابط أداة التثبيت والخطوات</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Desktop group -->
+        <div class="platform-group">
+          <div class="group-media">
+            <img
+              src="./assets/images/download-desktop.jpg"
+              alt="نسخة سطح المكتب لويندوز وماك ولينكس"
+              referrerpolicy="no-referrer"
+              onerror="this.style.display='none';"
+            />
+            <div class="group-media-overlay">
+              <h3>الحواسيب المكتبية</h3>
+              <p>أداء خفيف وسريع على الشاشات الكبيرة، وحزمة ماك موحّدة لمعالجات Apple Silicon و Intel مع توقيع محلي يمنع رسالة التلف.</p>
+            </div>
+          </div>
+
+          <div class="group-cards">
+            <!-- Windows -->
+            <article class="platform-card" id="card-windows">
+              <div>
+                <div class="platform-head">
+                  <div style="display:flex;gap:12px;align-items:center;">
+                    <div class="platform-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    </div>
+                    <div>
+                      <h4 class="platform-name">ويندوز (Windows)</h4>
+                      <div class="platform-sub" dir="ltr">EXE · Windows 10/11 (64-bit)</div>
+                    </div>
+                  </div>
+                  <span class="platform-rec-label" id="rec-windows" style="display:none">مقترح لجهازك</span>
+                </div>
+                <p class="platform-desc" style="margin-top:12px;">
+                  مثبّت رسمي مباشر (NSIS) يعمل فورًا بعد التشغيل مع اختصار على سطح المكتب.
+                </p>
+              </div>
+              <div>
+                <div class="platform-meta">
+                  <span dir="ltr">FareedHusseinQuran-Setup.exe</span>
+                  <span class="tabular" id="size-windows">جاهز للتنزيل</span>
+                </div>
+                <div class="platform-actions" style="margin-top:12px;">
+                  <a href="#" id="dl-windows" class="btn btn-primary btn-sm" download="FareedHusseinQuran-Setup.exe">تنزيل EXE مباشر</a>
+                </div>
+              </div>
+            </article>
+
+            <!-- macOS -->
+            <article class="platform-card" id="card-macos">
+              <div>
+                <div class="platform-head">
+                  <div style="display:flex;gap:12px;align-items:center;">
+                    <div class="platform-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+                    </div>
+                    <div>
+                      <h4 class="platform-name">ماك (macOS)</h4>
+                      <div class="platform-sub" dir="ltr">DMG · Apple Silicon & Intel</div>
+                    </div>
+                  </div>
+                  <span class="platform-rec-label" id="rec-macos" style="display:none">مقترح لجهازك</span>
+                </div>
+                <p class="platform-desc" style="margin-top:12px;">
+                  نسخة شاملة موقّعة محليًا لحل رسالة «التطبيق تالف» على أجهزة M1–M4 مع أمر فتح سريع من إعدادات الخصوصية.
+                </p>
+              </div>
+              <div>
+                <div class="platform-meta">
+                  <span dir="ltr">FareedHusseinQuran.dmg</span>
+                  <span class="tabular" id="size-macos">جاهز للتنزيل</span>
+                </div>
+                <div class="platform-actions" style="margin-top:12px;">
+                  <a href="#" id="dl-macos" class="btn btn-primary btn-sm" download="FareedHusseinQuran.dmg" data-guide="macos">تنزيل DMG + دليل التثبيت</a>
+                  <button type="button" class="platform-guide-link" data-open-guide="macos">أمر التشغيل وتخطي الحماية</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Linux -->
+            <article class="platform-card" id="card-linux">
+              <div>
+                <div class="platform-head">
+                  <div style="display:flex;gap:12px;align-items:center;">
+                    <div class="platform-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    </div>
+                    <div>
+                      <h4 class="platform-name">لينكس (Linux)</h4>
+                      <div class="platform-sub" dir="ltr">AppImage · x86_64</div>
+                    </div>
+                  </div>
+                  <span class="platform-rec-label" id="rec-linux" style="display:none">مقترح لجهازك</span>
+                </div>
+                <p class="platform-desc" style="margin-top:12px;">
+                  ملف محمول لا يحتاج تثبيتًا؛ امنحه صلاحية التشغيل ثم افتحه على أوبونتو أو فيدورا أو ديبيان.
+                </p>
+              </div>
+              <div>
+                <div class="platform-meta">
+                  <span dir="ltr">FareedHusseinQuran.AppImage</span>
+                  <span class="tabular" id="size-linux">جاهز للتنزيل</span>
+                </div>
+                <div class="platform-actions" style="margin-top:12px;">
+                  <a href="#" id="dl-linux" class="btn btn-primary btn-sm" download="FareedHusseinQuran.AppImage">تنزيل AppImage مباشر</a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
       </div>
-      <div class="ut-actions">
-        <button id="refresh-status-btn" type="button" class="btn-refresh">
-          <span aria-hidden="true">↻</span>
-          <span>تحديث الآن</span>
+    </section>
+
+    <!-- What's New & Apple Companion Section -->
+    <section class="section" id="whats-new">
+      <div class="container split-grid">
+        <div class="panel">
+          <h3>أبرز تحديثات الإصدار <span class="tabular">1.3.1</span></h3>
+          <ul class="clean-list" id="releaseNotesList">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>إصلاح حزمة macOS بإضافة التوقيع المحلي الموحّد لتفادي رسالة «التطبيق تالف» على معالجات Apple Silicon.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>تحديث صفحة التنزيل بروابط مباشرة احتياطية لا تتوقف عند الضغط على خادم الإصدارات، مع دليل تثبيت متكامل لـ IPA و DMG.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>ميزة إيقاف الأذان والقرآن وأي صوت فورًا عند الضغط مرتين على زر الطاقة في تطبيق أندرويد (مع اختصار بديل في المتصفح).</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>إشعارات مباشرة لمتابعة رفع الصور والملفات الصوتية وتنبيهات صدور الإصدارات الجديدة.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="panel" id="apple-guide">
+          <h3>أدوات التثبيت الموصى بها لأجهزة آبل</h3>
+          <p style="margin:0 0 12px;font-size:0.9rem;color:var(--ink-2);">
+            لأن أنظمة آبل تشترط التوقيع عند تثبيت تطبيقات خارج App Store، جهزنا لك الروابط الرسمية لأكثر الأدوات أمانًا وموثوقية:
+          </p>
+          <div class="tools-strip">
+            <a href="https://altstore.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
+              <strong>AltStore / AltServer ↗</strong>
+              <span>أكثر أداة انتشارًا لتثبيت ملفات IPA على الآيفون وتجديدها تلقائيًا عبر الواي فاي.</span>
+            </a>
+            <a href="https://sidestore.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
+              <strong>SideStore ↗</strong>
+              <span>خيار مستقل يعمل على الآيفون مباشرة لتثبيت ملف IPA دون الحاجة للكمبيوتر عند التجديد.</span>
+            </a>
+            <a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
+              <strong>Sideloadly ↗</strong>
+              <span>برنامج سريع لويندوز وماك لتثبيت ملفات IPA على الآيفون خلال دقيقة واحدة.</span>
+            </a>
+            <a href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener noreferrer" class="tool-tile">
+              <strong>TestFlight (App Store) ↗</strong>
+              <span>المتجر التجريبي الرسمي من آبل في حال توفّر رابط دعوة لاختبار النسخ القادمة.</span>
+            </a>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+            <button type="button" class="btn btn-secondary btn-sm" data-open-guide="ios">خطوات آيفون (IPA)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-guide="macos">خطوات ماك (DMG)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>تطبيق القارئ فريد حسين · الإصدار الرسمي <span class="tabular">1.3.1</span> · تطوير إسلام رمضان © ٢٠٢٦</div>
+      <div class="footer-links">
+        <a href="https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/latest" target="_blank" rel="noopener noreferrer">أرشيف الإصدارات على GitHub</a>
+        <a href="./" id="openWebAppLink">فتح نسخة الويب</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Apple Installer Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="modalTitle">دليل التثبيت</h3>
+          <p class="modal-sub" id="modalSub">خطوات سريعة وروابط الأدوات الرسمية</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="إغلاق النافذة">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-    </section>
-
-    <section id="recommended-box" class="recommended" aria-live="polite">
-      <div class="rec-row">
-        <div>
-          <div class="rec-eyebrow">النسخة المقترحة تلقائيًا لجهازك</div>
-          <h2 id="rec-title" class="rec-title"></h2>
-          <p id="rec-desc" class="rec-desc"></p>
-        </div>
-        <a id="rec-btn" class="btn btn-gold" href="#">تحميل المثبت المباشر</a>
+      <div id="modalBody"></div>
+      <div class="modal-footer">
+        <a href="#" id="modalDownloadBtn" class="btn btn-primary btn-sm" download>إعادة تنزيل الملف</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="modalDoneBtn">فهمت</button>
       </div>
-    </section>
-
-    <div id="status-note" class="status-note" role="alert"></div>
-
-    <main class="grid" id="platform-grid">
-      <article class="card" data-platform="android">
-        <div>
-          <div class="card-head">
-            <div class="os-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
-            </div>
-            <span class="badge">APK</span>
-          </div>
-          <h2>أندرويد (Android)</h2>
-          <p>ملف تثبيت مباشر للهواتف والأجهزة اللوحية مع دعم التحديث فوق النسخة السابقة.</p>
-          <div class="file-info" id="info-android">FareedHusseinQuran.apk</div>
-          <div class="sha-info" id="sha-android"></div>
-        </div>
-        <a class="btn btn-primary btn-disabled" id="dl-android" href="#" rel="noopener noreferrer">جاري التحقق...</a>
-      </article>
-
-      <article class="card" data-platform="ios">
-        <div>
-          <div class="card-head">
-            <div class="os-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.71 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.07-.52 2.71-1.3z"/></svg>
-            </div>
-            <span class="badge">IPA</span>
-          </div>
-          <h2>آيفون وآيباد (iOS)</h2>
-          <p>حزمة تثبيت أصلية لهواتف iPhone و iPad جاهزة للتثبيت عبر AltStore أو Sideloadly أو TrollStore.</p>
-          <div class="file-info" id="info-ios">FareedHusseinQuran.ipa</div>
-          <div class="sha-info" id="sha-ios"></div>
-        </div>
-        <a class="btn btn-primary btn-disabled" id="dl-ios" href="#" rel="noopener noreferrer">جاري التحقق...</a>
-      </article>
-
-      <article class="card" data-platform="macos">
-        <div>
-          <div class="card-head">
-            <div class="os-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.71 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.07-.52 2.71-1.3z"/></svg>
-            </div>
-            <span class="badge">DMG Universal</span>
-          </div>
-          <h2>ماك (macOS)</h2>
-          <p>ملف تثبيت شامل يعمل على معالجات Apple Silicon (M1–M4) و Intel.</p>
-          <div class="file-info" id="info-macos">FareedHusseinQuran.dmg</div>
-          <div class="sha-info" id="sha-macos"></div>
-        </div>
-        <a class="btn btn-primary btn-disabled" id="dl-macos" href="#" rel="noopener noreferrer">جاري التحقق...</a>
-      </article>
-
-      <article class="card" data-platform="windows">
-        <div>
-          <div class="card-head">
-            <div class="os-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3v-6zm8.5-1.1L21 3v8.5h-9.5V4.4zM3 12.5h7.5v7L3 18.5v-6zm8.5 0H21V21l-9.5-1.4v-7.1z"/></svg>
-            </div>
-            <span class="badge">EXE 64-bit</span>
-          </div>
-          <h2>ويندوز (Windows)</h2>
-          <p>مثبت تنفيذي مباشر لنظام ويندوز 10 و 11 (معمارية 64-bit).</p>
-          <div class="file-info" id="info-windows">FareedHusseinQuran-Setup.exe</div>
-          <div class="sha-info" id="sha-windows"></div>
-        </div>
-        <a class="btn btn-primary btn-disabled" id="dl-windows" href="#" rel="noopener noreferrer">جاري التحقق...</a>
-      </article>
-
-      <article class="card" data-platform="linux">
-        <div>
-          <div class="card-head">
-            <div class="os-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-            </div>
-            <span class="badge">AppImage</span>
-          </div>
-          <h2>لينكس (Linux)</h2>
-          <p>حزمة تشغيل وتثبيت مباشرة لمعظم توزيعات لينكس (Ubuntu / Fedora / Debian).</p>
-          <div class="file-info" id="info-linux">FareedHusseinQuran.AppImage</div>
-          <div class="sha-info" id="sha-linux"></div>
-        </div>
-        <a class="btn btn-primary btn-disabled" id="dl-linux" href="#" rel="noopener noreferrer">جاري التحقق...</a>
-      </article>
-    </main>
-
-    <section class="trust-panel" aria-label="توضيح رسالة تحذير جوجل كروم">
-      <h3>لماذا قد يظهر تنبيه Google Chrome: «قد يكون الملف ضاراً»؟</h3>
-      <p>
-        يعرض متصفح كروم هذه الرسالة تلقائياً مع <strong>أي</strong> ملف تثبيت مباشر (<code>.apk</code> أو <code>.exe</code>) يُحمَّل من خارج متجر Google Play أو Microsoft Store، حتى لو كان سليماً تماماً — وهي رسالة احترازية عامة من المتصفح وليست اكتشاف فيروس.
-      </p>
-      <ul>
-        <li><strong>تأكّد من المصدر الرسمي:</strong> جميع الملفات تُبنى وتُرفع مباشرة من <code>github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP</code> وبصمة <strong>SHA-256</strong> موضحة أسفل كل ملف.</li>
-        <li><strong>متابعة التحميل بأمان:</strong> عند ظهور زرَي «تنزيل على أي حال / إلغاء»، اضغط <strong>تنزيل على أي حال</strong> ثم ثبّت التطبيق كالمعتاد.</li>
-        <li><strong>لإزالة الرسالة نهائياً مستقبلاً:</strong> تُختفي تلقائياً بعد نشر التطبيق على متجر Google Play (أو توقيع ملفات سطح المكتب بشهادات Code Signing معتمدة)، لأن المتصفح لا يسمح لأي موقع بتعطيل هذه الرسالة برمجياً.</li>
-      </ul>
-    </section>
-
-    <section class="panel-3d" id="changelog-panel" style="display:none;">
-      <h3>ما الجديد في هذا التحديث</h3>
-      <div id="release-notes" class="release-notes"></div>
-    </section>
-
-    <section class="panel-3d tips">
-      <h3>إرشادات سريعة لتثبيت ملفات التطبيق</h3>
-      <ul>
-        <li><strong>أندرويد (APK):</strong> بعد التنزيل افتح الملف مباشرة، ووافق على خيار السماح بالتثبيت من المتصفح عند الطلب.</li>
-        <li><strong>آيفون وآيباد (IPA):</strong> نزّل ملف <code>FareedHusseinQuran.ipa</code> وثبّته عبر AltStore أو Sideloadly أو TrollStore (أو وقّعه بشهادة Apple Developer للتثبيت المباشر).</li>
-        <li><strong>ماك (DMG):</strong> افتح الملف واسحب التطبيق إلى مجلد Applications. في المرة الأولى إذا ظهر تنبيه أمان، انقر بالزر الأيمن واختر Open.</li>
-        <li><strong>ويندوز (EXE):</strong> شغّل المثبت، وإذا ظهرت رسالة SmartScreen اضغط More info ثم Run anyway.</li>
-        <li><strong>لينكس (AppImage):</strong> فعّل صلاحية التشغيل من خصائص الملف (Allow executing file as program) ثم افتحه مباشرة.</li>
-      </ul>
-    </section>
-
-    <footer>
-      القارئ فريد حسين — صفحة التحميل الرسمية لملفات التثبيت فقط
-    </footer>
+    </div>
   </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
-      var PLACEHOLDER = '__RELEASES_' + 'REPO__';
-      var CONFIGURED_REPO = '__RELEASES_REPO__';
-      var FALLBACK_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
-      var BUILD_PLACEHOLDER = '__BUILD_' + 'TIMESTAMP__';
-      var INLINE_BUILD_TS = '__BUILD_TIMESTAMP__';
+      const RAW_REPO = '__RELEASES_REPO__';
+      const REPO = RAW_REPO.includes('__') || !RAW_REPO.includes('/')
+        ? 'ISO-ROMEO/FARIED-DOWNLOADER-APP'
+        : RAW_REPO;
+      const LATEST_DL = 'https://github.com/' + REPO + '/releases/latest/download';
 
-      var queryRepo = '';
-      try {
-        var params = new URLSearchParams(window.location.search);
-        var candidate = params.get('repo') || '';
-        if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(candidate)) {
-          queryRepo = candidate;
-        }
-      } catch (e) {}
-
-      var repo = queryRepo || (CONFIGURED_REPO !== PLACEHOLDER ? CONFIGURED_REPO : FALLBACK_REPO);
-
-      var buildDateObj = null;
-      var releaseDateObj = null;
-      var lastCheckedAt = null;
-
-      function parseValidDate(value) {
-        if (!value) return null;
-        var d = typeof value === 'number' ? new Date(value) : new Date(String(value));
-        return isNaN(d.getTime()) ? null : d;
-      }
-
-      function pad2(n) {
-        return n < 10 ? '0' + n : String(n);
-      }
-
-      function formatExactArabicDateTime(d) {
-        if (!d) return 'غير متاح حالياً';
-        var hh = pad2(d.getHours());
-        var mm = pad2(d.getMinutes());
-        var ss = pad2(d.getSeconds());
-        var datePart = '';
-        try {
-          datePart = d.toLocaleDateString('ar-EG', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-          });
-        } catch (e) {
-          datePart = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-        }
-        return datePart + ' · ' + hh + ':' + mm + ':' + ss;
-      }
-
-      function formatElapsedArabic(d) {
-        if (!d) return '—';
-        var diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
-        var days = Math.floor(diffSec / 86400);
-        var hours = Math.floor((diffSec % 86400) / 3600);
-        var mins = Math.floor((diffSec % 3600) / 60);
-        var secs = diffSec % 60;
-        var parts = [];
-        if (days > 0) parts.push(days + ' يوم');
-        if (hours > 0 || days > 0) parts.push(hours + ' ساعة');
-        parts.push(mins + ' دقيقة');
-        parts.push(secs + ' ثانية');
-        return 'منذ ' + parts.join(' و ');
-      }
-
-      function tickTimestamps() {
-        var buildExactEl = document.getElementById('build-time-exact');
-        var buildAgoEl = document.getElementById('build-time-ago');
-        var relExactEl = document.getElementById('release-time-exact');
-        var relAgoEl = document.getElementById('release-time-ago');
-        var clockEl = document.getElementById('live-clock');
-
-        if (buildDateObj) {
-          buildExactEl.textContent = formatExactArabicDateTime(buildDateObj);
-          buildAgoEl.textContent = formatElapsedArabic(buildDateObj);
-        }
-        if (releaseDateObj) {
-          relExactEl.textContent = formatExactArabicDateTime(releaseDateObj);
-          relAgoEl.textContent = formatElapsedArabic(releaseDateObj);
-        }
-        if (clockEl) {
-          var nowStr = formatExactArabicDateTime(new Date());
-          var checkedStr = lastCheckedAt
-            ? ' · آخر فحص: ' + pad2(lastCheckedAt.getHours()) + ':' + pad2(lastCheckedAt.getMinutes()) + ':' + pad2(lastCheckedAt.getSeconds())
-            : '';
-          clockEl.textContent = 'الوقت الآن: ' + nowStr + checkedStr;
-        }
-      }
-
-      function setInitialBuildDate() {
-        if (INLINE_BUILD_TS && INLINE_BUILD_TS !== BUILD_PLACEHOLDER) {
-          var inlineParsed = parseValidDate(INLINE_BUILD_TS);
-          if (inlineParsed) buildDateObj = inlineParsed;
-        }
-        if (!buildDateObj && document.lastModified) {
-          var docMod = parseValidDate(document.lastModified);
-          if (docMod) buildDateObj = docMod;
-        }
-        tickTimestamps();
-      }
-
-      function loadBuildInfo() {
-        var bust = '?t=' + Date.now();
-        return fetch('./build-info.json' + bust, { cache: 'no-store' })
-          .then(function (res) {
-            if (!res.ok) throw new Error('no build-info');
-            var lm = res.headers.get('last-modified');
-            return res.json().then(function (data) {
-              var parsed = parseValidDate(data.epochMs || data.builtAt || lm);
-              if (parsed) {
-                buildDateObj = parsed;
-                tickTimestamps();
-              }
-            });
-          })
-          .catch(function () {
-            return fetch(window.location.pathname + bust, { method: 'HEAD', cache: 'no-store' })
-              .then(function (res) {
-                var lm = parseValidDate(res.headers.get('last-modified'));
-                if (lm && !buildDateObj) {
-                  buildDateObj = lm;
-                }
-                tickTimestamps();
-              })
-              .catch(function () {
-                tickTimestamps();
-              });
-          });
-      }
-
-      function detectPlatform() {
-        var ua = (navigator.userAgent || '').toLowerCase();
-        if (/android/.test(ua)) return 'android';
-        if (/iphone|ipad|ipod/.test(ua)) return 'ios';
-        if (/macintosh|mac os x/.test(ua)) return 'macos';
-        if (/windows/.test(ua)) return 'windows';
-        if (/linux/.test(ua)) return 'linux';
-        return '';
-      }
-
-      var detected = detectPlatform();
-
-      var platformMeta = {
+      const ASSETS = {
         android: {
-          title: 'تحميل مثبت أندرويد (APK)',
-          desc: 'ملف تثبيت مباشر لهاتفك الأندرويد بدون الحاجة لتسجيل الدخول.',
-          match: function (name) { return /\.apk$/i.test(name); },
-          btnId: 'dl-android',
-          infoId: 'info-android',
-          label: 'تحميل APK لأندرويد'
+          file: 'FareedHusseinQuran.apk',
+          label: 'تنزيل لأندرويد (APK)',
+          url: LATEST_DL + '/FareedHusseinQuran.apk'
         },
         ios: {
-          title: 'تحميل مثبت آيفون وآيباد (IPA)',
-          desc: 'حزمة تثبيت أصلية لنظام iOS جاهزة عبر AltStore أو Sideloadly.',
-          match: function (name) { return /\.ipa$/i.test(name); },
-          btnId: 'dl-ios',
-          infoId: 'info-ios',
-          label: 'تحميل IPA لآيفون'
-        },
-        macos: {
-          title: 'تحميل مثبت ماك (DMG)',
-          desc: 'ملف تثبيت شامل يدعم Apple Silicon و Intel.',
-          match: function (name) { return /\.dmg$/i.test(name); },
-          btnId: 'dl-macos',
-          infoId: 'info-macos',
-          label: 'تحميل DMG لماك'
+          file: 'FareedHusseinQuran.ipa',
+          label: 'تنزيل لآيفون (IPA)',
+          url: LATEST_DL + '/FareedHusseinQuran.ipa'
         },
         windows: {
-          title: 'تحميل مثبت ويندوز (EXE)',
-          desc: 'مثبت مباشر لويندوز 10 و 11 (64-bit).',
-          match: function (name) { return /\.exe$/i.test(name); },
-          btnId: 'dl-windows',
-          infoId: 'info-windows',
-          label: 'تحميل EXE لويندوز'
+          file: 'FareedHusseinQuran-Setup.exe',
+          label: 'تنزيل لويندوز (EXE)',
+          url: LATEST_DL + '/FareedHusseinQuran-Setup.exe'
+        },
+        macos: {
+          file: 'FareedHusseinQuran.dmg',
+          label: 'تنزيل لماك (DMG)',
+          url: LATEST_DL + '/FareedHusseinQuran.dmg'
         },
         linux: {
-          title: 'تحميل حزمة لينكس (AppImage)',
-          desc: 'تشغيل مباشر على توزيعات لينكس الحديثة.',
-          match: function (name) { return /\.appimage$/i.test(name); },
-          btnId: 'dl-linux',
-          infoId: 'info-linux',
-          label: 'تحميل AppImage للينكس'
+          file: 'FareedHusseinQuran.AppImage',
+          label: 'تنزيل للينكس (AppImage)',
+          url: LATEST_DL + '/FareedHusseinQuran.AppImage'
         }
       };
 
-      function formatSize(bytes) {
-        if (!bytes || bytes <= 0) return '';
-        var mb = bytes / (1024 * 1024);
-        if (mb >= 1) return mb.toFixed(1) + ' MB';
-        return Math.round(bytes / 1024) + ' KB';
+      // Theme persistence
+      const root = document.documentElement;
+      const iconSun = document.getElementById('iconSun');
+      const iconMoon = document.getElementById('iconMoon');
+
+      function applyTheme(mode) {
+        root.setAttribute('data-theme', mode);
+        if (iconSun && iconMoon) {
+          iconSun.style.display = mode === 'dark' ? 'block' : 'none';
+          iconMoon.style.display = mode === 'dark' ? 'none' : 'block';
+        }
+        try { localStorage.setItem('fh_dl_theme', mode); } catch (_) {}
       }
 
-      function showWarning(msg) {
-        var el = document.getElementById('status-note');
+      const savedTheme = (function () {
+        try { return localStorage.getItem('fh_dl_theme'); } catch (_) { return null; }
+      })();
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        applyTheme(savedTheme);
+      } else {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+
+      document.getElementById('themeToggle').addEventListener('click', function () {
+        applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
         el.textContent = msg;
-        el.className = 'status-note is-warn';
+        el.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, 3200);
       }
 
-      function clearWarning() {
-        var el = document.getElementById('status-note');
-        el.textContent = '';
-        el.className = 'status-note';
+      // Format bytes
+      function fmtBytes(bytes) {
+        if (!bytes || !Number.isFinite(bytes)) return 'جاهز للتنزيل';
+        const mb = bytes / (1024 * 1024);
+        return mb >= 1 ? mb.toFixed(1) + ' م.ب' : Math.round(bytes / 1024) + ' ك.ب';
       }
 
-      function setVersionText(text) {
-        var badge = document.getElementById('version-badge');
-        badge.innerHTML = '<span class="meta-dot"></span><span></span>';
-        badge.lastChild.textContent = text;
+      // Detect OS
+      function detectPlatform() {
+        const ua = (navigator.userAgent || '').toLowerCase();
+        const plat = (navigator.platform || '').toLowerCase();
+        if (/android/.test(ua)) return 'android';
+        if (/iphone|ipad|ipod/.test(ua) || (plat.includes('mac') && navigator.maxTouchPoints > 1)) return 'ios';
+        if (/win/.test(plat) || /windows/.test(ua)) return 'windows';
+        if (/mac/.test(plat) || /macintosh/.test(ua)) return 'macos';
+        if (/linux/.test(plat) || /linux/.test(ua)) return 'linux';
+        return 'android';
       }
 
-      function applyRelease(release) {
-        clearWarning();
-        var tag = release.tag_name || 'أحدث إصدار';
-        var parsedPub = parseValidDate(release.published_at || release.created_at);
-        releaseDateObj = parsedPub;
-        var dateText = parsedPub ? ' • ' + formatExactArabicDateTime(parsedPub) : '';
-        setVersionText('أحدث إصدار: ' + tag + dateText);
-        if (!parsedPub) {
-          document.getElementById('release-time-exact').textContent = 'غير محدد';
-          document.getElementById('release-time-ago').textContent = '—';
-        }
-        tickTimestamps();
+      const detected = detectPlatform();
 
-        if (release.body && String(release.body).trim()) {
-          var notesPanel = document.getElementById('changelog-panel');
-          var notesEl = document.getElementById('release-notes');
-          notesEl.textContent = String(release.body).trim().slice(0, 1800);
-          notesPanel.style.display = 'block';
-        }
-
-        var assets = Array.isArray(release.assets) ? release.assets : [];
-        var keys = ['android', 'ios', 'macos', 'windows', 'linux'];
-
-        for (var i = 0; i < keys.length; i++) {
-          var key = keys[i];
-          var meta = platformMeta[key];
-          var matched = null;
-          for (var j = 0; j < assets.length; j++) {
-            if (meta.match(assets[j].name || '')) {
-              matched = assets[j];
-              break;
-            }
+      // Wire direct links immediately so the page NEVER hangs
+      function syncLinks() {
+        Object.keys(ASSETS).forEach(function (key) {
+          const anchor = document.getElementById('dl-' + key);
+          if (anchor) {
+            anchor.href = ASSETS[key].url;
           }
-          var btn = document.getElementById(meta.btnId);
-          var info = document.getElementById(meta.infoId);
-          var shaEl = document.getElementById('sha-' + key);
-          if (matched && matched.browser_download_url) {
-            btn.href = matched.browser_download_url;
-            btn.setAttribute('rel', 'noopener noreferrer');
-            btn.className = 'btn btn-primary';
-            btn.textContent = meta.label;
-            var sz = formatSize(matched.size);
-            info.textContent = matched.name + (sz ? ' (' + sz + ')' : '');
-            if (shaEl && matched.digest) {
-              shaEl.textContent = String(matched.digest);
-              shaEl.className = 'sha-info is-visible';
-            }
+        });
 
-            if (key === detected) {
-              var card = document.querySelector('[data-platform="' + key + '"]');
-              if (card) card.className = 'card is-detected';
-              var recBox = document.getElementById('recommended-box');
-              document.getElementById('rec-title').textContent = meta.title;
-              document.getElementById('rec-desc').textContent = meta.desc + (sz ? ' • الحجم: ' + sz : '');
-              var recBtn = document.getElementById('rec-btn');
-              recBtn.href = matched.browser_download_url;
-              recBtn.setAttribute('rel', 'noopener noreferrer');
-              recBtn.textContent = meta.label + ' (' + tag + ')';
-              recBox.className = 'recommended is-visible';
-            }
-          } else {
-            btn.textContent = 'غير متوفر في هذا الإصدار';
-            btn.className = 'btn btn-disabled';
-            if (shaEl) shaEl.className = 'sha-info';
+        const primaryBtn = document.getElementById('primaryDownloadBtn');
+        const primaryLabel = document.getElementById('primaryDownloadLabel');
+        const detectedNote = document.getElementById('detectedNote');
+        const target = ASSETS[detected] || ASSETS.android;
+
+        primaryBtn.href = target.url;
+        primaryBtn.setAttribute('download', target.file);
+        primaryLabel.textContent = target.label;
+
+        if (detected === 'ios' || detected === 'macos') {
+          primaryBtn.setAttribute('data-guide', detected);
+          detectedNote.textContent = 'تم التعرف على جهازك تلقائيًا — سيبدأ التحميل فورًا ويفتح لك دليل التثبيت المخصص.';
+        } else {
+          primaryBtn.removeAttribute('data-guide');
+          detectedNote.textContent = 'تم التعرف على جهازك تلقائيًا — اضغط للتنزيل المباشر فورًا.';
+        }
+
+        const card = document.getElementById('card-' + detected);
+        const rec = document.getElementById('rec-' + detected);
+        if (card) card.classList.add('is-recommended');
+        if (rec) rec.style.display = 'inline';
+      }
+
+      syncLinks();
+
+      // Installer Modal
+      const modal = document.getElementById('guideModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalSub = document.getElementById('modalSub');
+      const modalBody = document.getElementById('modalBody');
+      const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+
+      const MAC_CMD = 'xattr -cr "/Applications/Fareed Hussein Quran.app"';
+
+      function openGuide(platform) {
+        if (platform === 'ios') {
+          modalTitle.textContent = 'تثبيت نسخة الآيفون والآيباد (IPA)';
+          modalSub.textContent = 'جاري تنزيل FareedHusseinQuran.ipa — اتبع الخطوات لإتمام التثبيت على جهازك.';
+          modalDownloadBtn.href = ASSETS.ios.url;
+          modalDownloadBtn.setAttribute('download', ASSETS.ios.file);
+          modalBody.innerHTML =
+            '<div class="store-links-grid">' +
+              '<a class="store-link-card" href="https://altstore.io/" target="_blank" rel="noopener noreferrer"><strong>AltStore ↗</strong><span>الموقع الرسمي (موصى به)</span></a>' +
+              '<a class="store-link-card" href="https://sidestore.io/" target="_blank" rel="noopener noreferrer"><strong>SideStore ↗</strong><span>تثبيت وتجديد دون كمبيوتر</span></a>' +
+              '<a class="store-link-card" href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer"><strong>Sideloadly ↗</strong><span>عبر ويندوز أو ماك</span></a>' +
+              '<a class="store-link-card" href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener noreferrer"><strong>TestFlight ↗</strong><span>متجر App Store الرسمي</span></a>' +
+            '</div>' +
+            '<ol class="steps-list">' +
+              '<li>بعد اكتمال تنزيل ملف <strong>FareedHusseinQuran.ipa</strong>، افتح إحدى الأدوات الرسمية بالأعلى مثل <strong>AltStore</strong> أو <strong>SideStore</strong> (تحتاج لتثبيت الأداة مرة واحدة فقط).</li>' +
+              '<li>اختر علامة <strong>+</strong> داخل التطبيق واختر ملف <strong>FareedHusseinQuran.ipa</strong> من تطبيق الملفات على الآيفون.</li>' +
+              '<li>إذا طُلب منك تسجيل الدخول، أدخل حساب Apple ID الخاص بك لتوقيع التطبيق محليًا لجهازك.</li>' +
+              '<li>على إصدارات iOS 16 فأحدث: فعّل <strong>نمط المطوّر (Developer Mode)</strong> من الإعدادات ← الخصوصية والأمن، ثم ثق بشهادة التطبيق من عام ← إدارة الأجهزة.</li>' +
+            '</ol>';
+        } else {
+          modalTitle.textContent = 'تثبيت نسخة ماك (DMG)';
+          modalSub.textContent = 'جاري تنزيل FareedHusseinQuran.dmg — يعمل على Apple Silicon و Intel.';
+          modalDownloadBtn.href = ASSETS.macos.url;
+          modalDownloadBtn.setAttribute('download', ASSETS.macos.file);
+          modalBody.innerHTML =
+            '<ol class="steps-list">' +
+              '<li>افتح ملف <strong>FareedHusseinQuran.dmg</strong> بعد اكتمال التحميل، ثم اسحب أيقونة التطبيق إلى مجلد <strong>Applications (التطبيقات)</strong>.</li>' +
+              '<li>في إصدار <strong>1.3.1</strong> تمت إضافة توقيع محلي موحّد لحل رسالة «التطبيق تالف». إن ظهر تحذير من macOS بأن المطور غير معروف، افتح <strong>إعدادات النظام ← الخصوصية والأمن</strong> واضغط <strong>فتح على أي حال (Open Anyway)</strong>.</li>' +
+              '<li>أو انسخ هذا الأمر وشغّله مرة واحدة داخل تطبيق <strong>Terminal</strong> لإزالة علامة الحجر الصحي فورًا:</li>' +
+            '</ol>' +
+            '<div class="cmd-box">' +
+              '<code>' + MAC_CMD + '</code>' +
+              '<button type="button" class="copy-btn" id="copyMacCmd">نسخ الأمر</button>' +
+            '</div>' +
+            '<div class="store-links-grid">' +
+              '<a class="store-link-card" href="https://altstore.io/" target="_blank" rel="noopener noreferrer"><strong>AltServer لماك ↗</strong><span>لتثبيت نسخة IPA على الآيفون</span></a>' +
+              '<a class="store-link-card" href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer"><strong>Sideloadly لماك ↗</strong><span>بديل سريع لتوقيع ملف IPA</span></a>' +
+            '</div>';
+
+          const copyBtn = document.getElementById('copyMacCmd');
+          if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(MAC_CMD).then(function () {
+                  copyBtn.textContent = 'تم النسخ';
+                  showToast('تم نسخ أمر macOS بنجاح.');
+                  setTimeout(function () { copyBtn.textContent = 'نسخ الأمر'; }, 2000);
+                }).catch(function () {
+                  showToast('حدد الأمر يدويًا وانسخه بـ Cmd+C.');
+                });
+              } else {
+                showToast('حدد الأمر يدويًا وانسخه بـ Cmd+C.');
+              }
+            });
           }
         }
+
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
       }
 
-      function markUnavailable() {
-        var keys = ['android', 'ios', 'macos', 'windows', 'linux'];
-        for (var i = 0; i < keys.length; i++) {
-          var btn = document.getElementById(platformMeta[keys[i]].btnId);
-          btn.textContent = 'بانتظار نشر الإصدار';
-          btn.className = 'btn btn-disabled';
-        }
+      function closeGuide() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
       }
 
-      function loadRelease() {
-        var apiUrl = 'https://api.github.com/repos/' + repo + '/releases/latest?_=' + Date.now();
-        return fetch(apiUrl, {
-          cache: 'no-store',
-          headers: { Accept: 'application/vnd.github+json' }
+      document.getElementById('closeModalBtn').addEventListener('click', closeGuide);
+      document.getElementById('modalDoneBtn').addEventListener('click', closeGuide);
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeGuide();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeGuide();
+      });
+
+      // Trigger guide automatically after direct download starts for iOS/macOS
+      document.querySelectorAll('[data-guide]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          const guide = el.getAttribute('data-guide');
+          if (guide) {
+            setTimeout(function () { openGuide(guide); }, 250);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-open-guide]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          const guide = el.getAttribute('data-open-guide');
+          if (guide) openGuide(guide);
+        });
+      });
+
+      // Background metadata enrichment from GitHub Releases (never blocks direct downloads)
+      function enrichReleaseMetadata() {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+        fetch('https://api.github.com/repos/' + REPO + '/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' },
+          signal: controller ? controller.signal : undefined
         })
           .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
             return res.json();
           })
-          .then(applyRelease)
+          .then(function (data) {
+            if (data.tag_name) {
+              const clean = String(data.tag_name).replace(/^v/i, '');
+              document.getElementById('heroVersion').textContent = clean;
+              document.getElementById('metaVersion').textContent = 'v' + clean;
+            }
+            if (data.published_at) {
+              try {
+                const dt = new Date(data.published_at);
+                document.getElementById('metaDate').textContent = dt.toLocaleDateString('ar-EG', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric'
+                });
+              } catch (_) {}
+            }
+            if (Array.isArray(data.assets)) {
+              data.assets.forEach(function (asset) {
+                const name = String(asset.name || '').toLowerCase();
+                let key = null;
+                if (name.endsWith('.apk')) key = 'android';
+                else if (name.endsWith('.ipa')) key = 'ios';
+                else if (name.endsWith('.exe')) key = 'windows';
+                else if (name.endsWith('.dmg')) key = 'macos';
+                else if (name.endsWith('.appimage')) key = 'linux';
+
+                if (key && asset.browser_download_url) {
+                  ASSETS[key].url = asset.browser_download_url;
+                  const sizeEl = document.getElementById('size-' + key);
+                  if (sizeEl) sizeEl.textContent = fmtBytes(asset.size);
+                }
+              });
+              syncLinks();
+            }
+          })
           .catch(function () {
-            setVersionText('لا يوجد إصدار منشور بعد');
-            document.getElementById('release-time-exact').textContent = 'لا يوجد إصدار منشور بعد';
-            document.getElementById('release-time-ago').textContent = '—';
-            markUnavailable();
-            showWarning('لم يتم العثور على إصدار عام جاهز للتحميل حاليًا. أنشئ وسم إصدار (مثل v1.0.2) وارفعه إلى GitHub ليبدأ بناء ملفات التثبيت (.apk / .ipa / .exe / .dmg / .AppImage) تلقائيًا.');
+            // Silent fallback: direct latest/download URLs remain ready and working.
+          })
+          .finally(function () {
+            if (timer) clearTimeout(timer);
           });
       }
 
-      function refreshAll() {
-        var btn = document.getElementById('refresh-status-btn');
-        if (btn) btn.disabled = true;
-        return Promise.all([loadBuildInfo(), loadRelease()]).then(function () {
-          lastCheckedAt = new Date();
-          tickTimestamps();
-          if (btn) btn.disabled = false;
-        });
-      }
-
-      setInitialBuildDate();
-      setInterval(tickTimestamps, 1000);
-      var refreshBtn = document.getElementById('refresh-status-btn');
-      if (refreshBtn) refreshBtn.addEventListener('click', refreshAll);
-      refreshAll();
+      enrichReleaseMetadata();
     })();
   </script>
 </body>

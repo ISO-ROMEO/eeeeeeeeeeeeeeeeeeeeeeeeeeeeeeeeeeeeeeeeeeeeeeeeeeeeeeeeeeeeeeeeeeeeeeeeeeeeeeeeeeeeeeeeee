@@ -16,7 +16,7 @@ function hasFfmpeg() {
   }
 }
 
-function addBackgroundAudioToInfoPlist(plistPath) {
+function addBackgroundAudioToInfoPlist(plistPath, appVersion = '1.3.1') {
   if (!fs.existsSync(plistPath)) return;
   let plist = fs.readFileSync(plistPath, 'utf8');
   let changed = false;
@@ -42,6 +42,37 @@ function addBackgroundAudioToInfoPlist(plistPath) {
       '\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>يحتاج التطبيق إلى موقعك الجغرافي لحساب مواقيت الصلاة واتجاه القبلة بدقة في مدينتك.</string>\n</dict>\n</plist>\n'
     );
     changed = true;
+  }
+
+  if (!plist.includes('<key>ITSAppUsesNonExemptEncryption</key>')) {
+    plist = plist.replace(
+      /<\/dict>\s*<\/plist>\s*$/,
+      '\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n</dict>\n</plist>\n'
+    );
+    changed = true;
+  }
+
+  if (plist.includes('<key>CFBundleShortVersionString</key>')) {
+    const next = plist.replace(
+      /(<key>CFBundleShortVersionString<\/key>\s*<string>)[^<]*(<\/string>)/,
+      `$1${appVersion}$2`
+    );
+    if (next !== plist) {
+      plist = next;
+      changed = true;
+    }
+  }
+
+  const buildNumber = String(process.env.IOS_BUILD_NUMBER || process.env.GITHUB_RUN_NUMBER || '1301').replace(/[^\d]/g, '') || '1301';
+  if (plist.includes('<key>CFBundleVersion</key>')) {
+    const next = plist.replace(
+      /(<key>CFBundleVersion<\/key>\s*<string>)[^<]*(<\/string>)/,
+      `$1${buildNumber}$2`
+    );
+    if (next !== plist) {
+      plist = next;
+      changed = true;
+    }
   }
 
   if (changed) {
@@ -99,7 +130,11 @@ function main() {
     }
   }
 
-  addBackgroundAudioToInfoPlist(path.join(iosAppDir, 'Info.plist'));
+  const pkgPath = path.join(root, 'package.json');
+  const appVersion = fs.existsSync(pkgPath)
+    ? (JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version || '1.3.1')
+    : '1.3.1';
+  addBackgroundAudioToInfoPlist(path.join(iosAppDir, 'Info.plist'), appVersion);
 
   // Register copied audio files into Xcode Copy Bundle Resources phase (classic pbxproj only)
   const pbxPath = path.join(root, 'ios/App/App.xcodeproj/project.pbxproj');

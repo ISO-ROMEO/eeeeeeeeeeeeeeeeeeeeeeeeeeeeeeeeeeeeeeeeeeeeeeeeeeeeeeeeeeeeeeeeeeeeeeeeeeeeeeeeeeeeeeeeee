@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.2)'
+        description: 'Release tag (e.g. v1.3.1)'
         required: false
-        default: 'v1.0.2'
+        default: 'v1.3.1'
       skip_apple:
         description: 'Skip macOS & iOS if GitHub macOS runners are congested'
         type: boolean
@@ -257,6 +257,7 @@ jobs:
             -skipMacroValidation \
             archive \
             IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            MARKETING_VERSION=1.3.1 \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -353,20 +354,21 @@ jobs:
             BUNDLE_DIR="src-tauri/target/${{ matrix.tauri_target }}/release/bundle"
           fi
           if [ "${{ matrix.platform }}" = "macos-latest" ]; then
-            npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
-              echo "::warning::Retrying macOS Tauri DMG build once (handles transient hdiutil Resource busy errors)..."
+            npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles app
+            APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
+            if [ -z "$APP_SRC" ]; then
+              echo "::error::No .app bundle found under $BUNDLE_DIR/macos"
+              exit 1
+            fi
+            # Ad-hoc sign the universal bundle so Apple Silicon does not report "App is damaged"
+            codesign --force --deep --sign - --timestamp=none "$APP_SRC"
+            codesign --verify --deep --strict "$APP_SRC" || echo "::warning::Ad-hoc codesign verify reported warnings; continuing."
+            mkdir -p "$BUNDLE_DIR/dmg"
+            rm -f "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+            hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg" || {
+              echo "::warning::Retrying hdiutil DMG creation once (handles transient Resource busy errors)..."
               sleep 8
-              npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} || {
-                echo "::warning::Tauri bundle_dmg.sh failed; falling back to building .app + direct hdiutil DMG..."
-                npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles app
-                APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
-                if [ -z "$APP_SRC" ]; then
-                  echo "::error::No .app bundle found under $BUNDLE_DIR/macos"
-                  exit 1
-                fi
-                mkdir -p "$BUNDLE_DIR/dmg"
-                hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
-              }
+              hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
             }
           else
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
@@ -415,6 +417,10 @@ jobs:
         with:
           sparse-checkout: |
             public/download.html
+            public/app-icon-512.png
+            public/assets/images/download-hero.jpg
+            public/assets/images/download-mobile.jpg
+            public/assets/images/download-desktop.jpg
       - uses: actions/download-artifact@v4
         with:
           path: all-release-files
@@ -441,24 +447,28 @@ jobs:
       - name: Publish GitHub Release (Installers Only)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.0.2' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.3.1' }}
           files: installers-only/*
           generate_release_notes: true
-      - name: Mirror installers & 3D download hub to public releases repo (if configured)
+      - name: Mirror installers & download hub to public releases repo (if configured)
         env:
           PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.0.2' }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.3.1' }}
         run: |
           if [ -z "$PUBLIC_RELEASES_TOKEN" ]; then
             echo "PUBLIC_RELEASES_TOKEN not configured; skipping public mirror to ${PUBLIC_RELEASES_REPO}."
             exit 0
           fi
           rm -rf /tmp/public-download-site
-          mkdir -p /tmp/public-download-site
+          mkdir -p /tmp/public-download-site/assets/images
           BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           BUILD_EPOCH="$(date -u +%s)000"
           sed -e "s|__RELEASES_REPO__|${PUBLIC_RELEASES_REPO}|g" -e "s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" public/download.html > /tmp/public-download-site/index.html
+          [ -f public/app-icon-512.png ] && cp public/app-icon-512.png /tmp/public-download-site/app-icon-512.png || true
+          for img in download-hero.jpg download-mobile.jpg download-desktop.jpg; do
+            [ -f "public/assets/images/$img" ] && cp "public/assets/images/$img" "/tmp/public-download-site/assets/images/$img" || true
+          done
           printf '{"builtAt":"%s","epochMs":%s,"tag":"%s","source":"github-release"}\n' "$BUILD_TS" "$BUILD_EPOCH" "$RELEASE_TAG" > /tmp/public-download-site/build-info.json
           touch /tmp/public-download-site/.nojekyll
           (
@@ -466,8 +476,8 @@ jobs:
             git init -b gh-pages
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add index.html build-info.json .nojekyll
-            git commit -m "chore: update 3D download hub for ${RELEASE_TAG}"
+            git add .
+            git commit -m "chore: update download hub for ${RELEASE_TAG}"
             git push --force "https://x-access-token:${PUBLIC_RELEASES_TOKEN}@github.com/${PUBLIC_RELEASES_REPO}.git" gh-pages
           ) || {
             echo "::error::Failed pushing gh-pages to ${PUBLIC_RELEASES_REPO}. Verify PUBLIC_RELEASES_TOKEN has Contents: Read and write permission."

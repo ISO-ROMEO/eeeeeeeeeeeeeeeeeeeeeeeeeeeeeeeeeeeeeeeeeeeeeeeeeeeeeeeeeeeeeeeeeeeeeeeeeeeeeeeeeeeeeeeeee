@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   repeatOne: false,
   introShortAfterFirst: true,
   onboardingCompleted: false,
+  doublePowerSilenceEnabled: true,
 };
 
 function normalizeTheme(raw: ThemeId | string | null | undefined): ThemeId {

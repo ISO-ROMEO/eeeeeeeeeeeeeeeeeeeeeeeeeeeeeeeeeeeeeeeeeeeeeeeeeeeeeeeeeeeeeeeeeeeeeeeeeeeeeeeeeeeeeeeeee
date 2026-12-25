@@ -371,6 +371,130 @@ export async function triggerWebAdhanNotification(
   }
 }
 
+export async function notifySystemEvent(
+  title: string,
+  body: string,
+  options?: {
+    tag?: string;
+    silent?: boolean;
+    addToInbox?: boolean;
+    onClick?: () => void;
+  }
+): Promise<boolean> {
+  if (options?.addToInbox !== false) {
+    pushInboxNotification(title, body);
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (Notification.permission !== 'granted') return false;
+
+  const iconUrl = `${import.meta.env.BASE_URL || '/'}app-icon-512.png`;
+  const tag = options?.tag || 'fareed-system-event';
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title, {
+          body,
+          icon: iconUrl,
+          badge: iconUrl,
+          tag,
+          silent: Boolean(options?.silent),
+          renotify: !options?.silent,
+          dir: 'rtl',
+          lang: 'ar',
+        } as NotificationOptions);
+        return true;
+      }
+    }
+  } catch {
+    // Fallback to Notification constructor below
+  }
+
+  try {
+    const notif = new Notification(title, {
+      body,
+      icon: iconUrl,
+      badge: iconUrl,
+      tag,
+      silent: Boolean(options?.silent),
+      dir: 'rtl',
+      lang: 'ar',
+    } as NotificationOptions);
+    if (options?.onClick) {
+      notif.onclick = () => {
+        try {
+          window.focus();
+        } catch {
+          // ignore
+        }
+        options.onClick?.();
+        notif.close();
+      };
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const lastUploadNotifStep = new Map<string, number>();
+
+export function notifyUploadProgress(
+  uploadId: string,
+  label: string,
+  percent: number,
+  stage: 'start' | 'progress' | 'done' | 'error',
+  errorMessage?: string
+): void {
+  const safePct = Math.max(0, Math.min(100, Math.round(percent)));
+  const tag = `fareed-upload-${uploadId}`;
+
+  if (stage === 'start') {
+    lastUploadNotifStep.set(uploadId, 0);
+    void notifySystemEvent(`جاري رفع ${label}`, 'بدأ الرفع — يمكنك متابعة التقدم من الإشعارات.', {
+      tag,
+      silent: true,
+      addToInbox: false,
+    });
+    return;
+  }
+
+  if (stage === 'progress') {
+    const bucket = Math.floor(safePct / 25) * 25;
+    const prev = lastUploadNotifStep.get(uploadId) ?? -1;
+    if (bucket <= prev || bucket <= 0 || bucket >= 100) return;
+    lastUploadNotifStep.set(uploadId, bucket);
+    void notifySystemEvent(`جاري رفع ${label}`, `اكتمل ${safePct}% من الرفع.`, {
+      tag,
+      silent: true,
+      addToInbox: false,
+    });
+    return;
+  }
+
+  lastUploadNotifStep.delete(uploadId);
+
+  if (stage === 'done') {
+    void notifySystemEvent(`تم رفع ${label} بنجاح`, 'أصبح الملف جاهزًا ومتاحًا داخل التطبيق.', {
+      tag,
+      silent: false,
+      addToInbox: true,
+    });
+    return;
+  }
+
+  void notifySystemEvent(
+    `تعذّر رفع ${label}`,
+    errorMessage || 'حدث خطأ أثناء رفع الملف. يمكنك المحاولة مرة أخرى.',
+    {
+      tag,
+      silent: false,
+      addToInbox: true,
+    }
+  );
+}
+
 /**
  * Deterministic 7-day notification planner.
  * - Android native: uses native AlarmManager.setAlarmClock + ForegroundService playing FULL bundled local MP3s

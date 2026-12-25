@@ -5,8 +5,8 @@ import { auth, db } from './firebase';
 export const PUBLIC_RELEASES_BASE_URL =
   'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/latest/download';
 
-export const APP_VERSION_NAME = '1.0.1';
-export const APP_VERSION_CODE_BASELINE = 1001;
+export const APP_VERSION_NAME = '1.3.1';
+export const APP_VERSION_CODE_BASELINE = 1301;
 
 const LAST_NOTIFIED_UPDATE_KEY = 'fh_last_notified_app_update_v1';
 
@@ -334,7 +334,7 @@ export async function saveFirebaseAppUpdateConfig(
   const versionCode = Math.max(1, Math.min(9999999, Math.round(Number(input.versionCode || 1))));
   const versionName = String(input.versionName || '').trim().slice(0, 40);
   if (!versionName) {
-    throw new Error('أدخل رقم الإصدار (مثل 1.0.2).');
+    throw new Error('أدخل رقم الإصدار (مثل 1.3.2).');
   }
 
   const payload: FirebaseAppUpdateDoc = {
