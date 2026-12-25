@@ -909,6 +909,462 @@ async function startServer() {
     }
   });
 
+  // =========================================================================
+  // Free Islamic YouTube RSS Auto-Sync API (zero paid keys required)
+  // Optional YOUTUBE_API_KEY enriches exact durations & view counts.
+  // =========================================================================
+  const VERIFIED_ISLAMIYAT_CHANNELS = [
+    { id: 'UCGQbOgvYf1sYCm4eIRCis5A', name: 'الشيخ زين خير الله', defaultCategory: 'zain' },
+    { id: 'UCWjCSGhmSGu0VLf2mPFS0Kg', name: 'الشيخ د. عثمان الخميس', defaultCategory: 'fatwa' },
+    { id: 'UC_FFy2YxiElNMba-t-6VwTA', name: 'الشيخ أمجد سمير', defaultCategory: 'lessons' },
+    { id: 'UCKUOmGXE9Ytlc2EzpGqimtw', name: 'د. عمر عبد الكافي', defaultCategory: 'lessons' },
+    { id: 'UCKtLDrh3IgxwcZtxiTvOQAA', name: 'د. أيمن رشدي سويد', defaultCategory: 'tafseer' },
+    { id: 'UCfpli4VHoS12syPkPxHl7XA', name: 'الشيخ صالح المغامسي', defaultCategory: 'khutab' },
+    { id: 'UCpPZKwayH_pWPF20Ls0hgVw', name: 'الشيخ نبيل العوضي', defaultCategory: 'seerah' },
+    { id: 'UCXUvEserWrkCnt1D3jPEfFg', name: 'الشيخ بدر المشاري', defaultCategory: 'khutab' },
+    { id: 'UCPuLTQ4ftEgpxfdSlN3Guhg', name: 'د. حازم شومان', defaultCategory: 'khutab' },
+    { id: 'UCwttCEi9Fq1DgTd5Anil6rQ', name: 'مصطفى حسني', defaultCategory: 'lessons' },
+    { id: 'UCahYlNszeMy_PHffYvgAOHg', name: 'د. إياد قنيبي', defaultCategory: 'lessons' },
+    { id: 'UC2qcjzOEX3lxE73cyroWdiw', name: 'بودكاست وعي', defaultCategory: 'podcast' },
+    { id: 'UC7mCgzz-LYRt-a3mCvUbccg', name: 'بودكاست بدون ورق', defaultCategory: 'podcast' },
+    { id: 'UC5Tdzct1NlgjX1CsmnGuWGg', name: 'ياسر الحزيمي', defaultCategory: 'podcast' },
+    { id: 'UCmMcOjsVehVlEOteyrhjI2Q', name: 'الشيخ مشاري راشد العفاسي', defaultCategory: 'recitations' },
+    { id: 'UCfimgqx1TcWuLkgcrm2Rkdw', name: 'الشيخ ماهر المعيقلي', defaultCategory: 'recitations' },
+    { id: 'UCHk_JjLaI5jBoLzkmQgVYIA', name: 'الشيخ منصور السالمي', defaultCategory: 'recitations' },
+    { id: 'UCqZSw3NuqHGfe7p7TvSubvQ', name: 'تلاوات د. ياسر الدوسري', defaultCategory: 'recitations' },
+    { id: 'UCeH0M5ZjsNE1BDBs-AeH4sA', name: 'إسلام ويب', defaultCategory: 'fatwa' },
+    { id: 'UCOll3M-P7oKs5cSrQ9ytt6g', name: 'قناة زاد الفضائية', defaultCategory: 'fatwa' },
+    { id: 'UC_Ds7nedV3NqYf0zhpYti4A', name: 'أحمد الشقيري', defaultCategory: 'podcast' },
+  ] as const;
+
+  const ISLAMIYAT_CHANNEL_ALLOWLIST = new Set<string>(VERIFIED_ISLAMIYAT_CHANNELS.map((c) => c.id));
+  const CHANNEL_DEFAULT_CATEGORY = new Map<string, string>(
+    VERIFIED_ISLAMIYAT_CHANNELS.map((c) => [c.id, c.defaultCategory])
+  );
+
+  interface ServerYouTubeVideo {
+    videoId: string;
+    channelId: string;
+    author: string;
+    title: string;
+    description: string;
+    publishedAt: string;
+    updatedAt: string;
+    thumbnailUrl: string;
+    watchUrl: string;
+    views: number;
+    durationSec?: number;
+    isShort: boolean;
+    category: string;
+    categories: string[];
+  }
+
+  const BLOCKED_CONTENT_REGEX =
+    /\b(gameplay|minecraft|fortnite|pubg|valorant|naruto|anime|official\s+music\s+video|remix|tiktok\s+dance|casino|betting|poker|lottery|premiere\s+league|champions\s+league|transfer\s+news|goals?\s+and\s+highlights|movie\s+trailer|official\s+trailer|prank)\b|مهرجان\s+شعبي|اغنية\s+جديدة|أغنية\s+جديدة|رقص\s+شرقي|فيلم\s+كامل|مسلسل\s+كامل|ملخص\s+مباراة|أهداف\s+المباراة|مراهنات|قمار|أنمي|ببجي|ماين\s*كرافت/i;
+
+  function decodeXmlEntities(raw: string): string {
+    return raw
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&#(\d+);/g, (_m, n) => {
+        const code = Number(n);
+        return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : '';
+      })
+      .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => {
+        const code = parseInt(hex, 16);
+        return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : '';
+      })
+      .trim();
+  }
+
+  function isSafeIslamicVideo(title: string, description: string): boolean {
+    const combined = `${title} ${description.slice(0, 400)}`;
+    if (!title.trim()) return false;
+    return !BLOCKED_CONTENT_REGEX.test(combined);
+  }
+
+  function classifyIslamicVideo(channelId: string, title: string, description: string, isShort: boolean): string[] {
+    const cats = new Set<string>();
+    const def = CHANNEL_DEFAULT_CATEGORY.get(channelId);
+    if (def) cats.add(def);
+    if (channelId === 'UCGQbOgvYf1sYCm4eIRCis5A') cats.add('zain');
+    if (isShort) cats.add('shorts');
+
+    const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
+    if (/خطبة|خطب\s+الجمعة|الجمعة|منبر|khutbah/i.test(text)) cats.add('khutab');
+    if (/تفسير|تدبر|سورة|القرآن\s+الكريم|تجويد|قرآن|مخارج\s+الحروف/i.test(text)) cats.add('tafseer');
+    if (/السيرة|النبي|صلى\s+الله\s+عليه\s+وسلم|الصحابة|غزوة|الرسول|الهجرة/i.test(text)) cats.add('seerah');
+    if (/فتوى|فتاوى|سؤال|حكم\s+شرعي|ما\s+حكم|هل\s+يجوز|أحكام|استفتاء|فقه/i.test(text)) cats.add('fatwa');
+    if (/تلاوة|تلاوات|قراءة\s+خاشعة|مصحف|بصوت\s+الشيخ|سورة\s+.{2,20}(مشاري|ماهر|ياسر|منصور|فريد)/i.test(text)) {
+      cats.add('recitations');
+    }
+    if (/بودكاست|بدون\s+ورق|وعي|حوار|لقاء|podcast/i.test(text)) cats.add('podcast');
+    if (/درس|محاضرة|دروس|سلسلة|شرح|العقيدة|مقارنة\s+أديان|شبهات|مناظرة|الرد\s+على|رقائق|موعظة/i.test(text)) {
+      cats.add('lessons');
+    }
+    return Array.from(cats);
+  }
+
+  function parseIsoDurationSec(iso: string): number | undefined {
+    const m = String(iso || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+    if (!m) return undefined;
+    const h = Number(m[1] || 0);
+    const min = Number(m[2] || 0);
+    const s = Number(m[3] || 0);
+    const total = h * 3600 + min * 60 + s;
+    return total > 0 ? total : undefined;
+  }
+
+  function parseYouTubeAtomFeed(xml: string, fallbackChannelId: string): ServerYouTubeVideo[] {
+    const entries: ServerYouTubeVideo[] = [];
+    const entryRe = /<entry>([\s\S]*?)<\/entry>/gi;
+    let match: RegExpExecArray | null;
+
+    while ((match = entryRe.exec(xml)) !== null) {
+      const block = match[1];
+      const videoIdMatch = block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/i);
+      const videoId = (videoIdMatch?.[1] || '').trim();
+      if (!/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) continue;
+
+      const channelIdMatch = block.match(/<yt:channelId>([^<]+)<\/yt:channelId>/i);
+      const channelId = (channelIdMatch?.[1] || fallbackChannelId).trim();
+
+      const titleMatch = block.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const title = decodeXmlEntities(titleMatch?.[1] || '');
+
+      const authorMatch = block.match(/<author>[\s\S]*?<name[^>]*>([\s\S]*?)<\/name>/i);
+      const author = decodeXmlEntities(authorMatch?.[1] || '');
+
+      const descMatch = block.match(/<media:description[^>]*>([\s\S]*?)<\/media:description>/i);
+      const description = decodeXmlEntities(descMatch?.[1] || '').slice(0, 1200);
+
+      const pubMatch = block.match(/<published>([^<]+)<\/published>/i);
+      const updMatch = block.match(/<updated>([^<]+)<\/updated>/i);
+      const publishedAt = (pubMatch?.[1] || updMatch?.[1] || '').trim();
+      const updatedAt = (updMatch?.[1] || publishedAt).trim();
+
+      const linkMatch = block.match(/<link[^>]+rel="alternate"[^>]+href="([^"]+)"/i);
+      const rawWatchUrl = (linkMatch?.[1] || `https://www.youtube.com/watch?v=${videoId}`).trim();
+
+      const viewsMatch = block.match(/<media:statistics[^>]+views="(\d+)"/i);
+      const views = Number(viewsMatch?.[1] || 0);
+
+      const isShort =
+        /\/shorts\//i.test(rawWatchUrl) ||
+        /#shorts?\b|#شورتس\b|مقطع\s+قصير/i.test(`${title} ${description.slice(0, 200)}`);
+
+      if (!isSafeIslamicVideo(title, description)) continue;
+
+      const categories = classifyIslamicVideo(channelId, title, description, isShort);
+      const primaryCategory = categories.find((c) => c !== 'shorts') || CHANNEL_DEFAULT_CATEGORY.get(channelId) || 'lessons';
+
+      entries.push({
+        videoId,
+        channelId,
+        author,
+        title,
+        description,
+        publishedAt,
+        updatedAt,
+        thumbnailUrl: `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`,
+        watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+        views: Number.isFinite(views) ? views : 0,
+        isShort,
+        category: primaryCategory,
+        categories,
+      });
+    }
+
+    return entries;
+  }
+
+  const YOUTUBE_CACHE_TTL_MS = 10 * 60 * 1000;
+  const FORCE_REFRESH_COOLDOWN_MS = 15 * 1000;
+  const channelFeedCache = new Map<string, { expiresAt: number; videos: ServerYouTubeVideo[] }>();
+  let aggregateFeedCache: {
+    expiresAt: number;
+    syncedAt: string;
+    source: 'rss' | 'youtube-api';
+    videos: ServerYouTubeVideo[];
+  } | null = null;
+  let lastForceRefreshAt = 0;
+
+  async function fetchSingleChannelRss(channelId: string, force = false): Promise<ServerYouTubeVideo[]> {
+    const cached = channelFeedCache.get(channelId);
+    if (!force && cached && Date.now() < cached.expiresAt) {
+      return cached.videos;
+    }
+    const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
+    try {
+      const resp = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; FareedHusseinIslamiyat/1.0)',
+          Accept: 'application/atom+xml,application/xml,text/xml;q=0.9,*/*;q=0.8',
+        },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!resp.ok) {
+        return cached?.videos || [];
+      }
+      const xml = await resp.text();
+      const videos = parseYouTubeAtomFeed(xml, channelId);
+      channelFeedCache.set(channelId, {
+        expiresAt: Date.now() + YOUTUBE_CACHE_TTL_MS,
+        videos,
+      });
+      return videos;
+    } catch {
+      return cached?.videos || [];
+    }
+  }
+
+  async function enrichVideosWithYouTubeApi(videos: ServerYouTubeVideo[]): Promise<boolean> {
+    const apiKey = (process.env.YOUTUBE_API_KEY || '').trim();
+    if (!apiKey || videos.length === 0) return false;
+    try {
+      let enrichedAny = false;
+      for (let i = 0; i < videos.length; i += 50) {
+        const chunk = videos.slice(i, i + 50);
+        const ids = chunk.map((v) => v.videoId).join(',');
+        const apiUrl =
+          `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics` +
+          `&id=${encodeURIComponent(ids)}&key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(apiUrl, { signal: AbortSignal.timeout(10000) });
+        if (!resp.ok) continue;
+        const data = (await resp.json()) as {
+          items?: Array<{
+            id?: string;
+            contentDetails?: { duration?: string };
+            statistics?: { viewCount?: string };
+          }>;
+        };
+        const map = new Map<string, { durationSec?: number; views?: number }>();
+        for (const item of data.items || []) {
+          if (!item.id) continue;
+          const dur = item.contentDetails?.duration ? parseIsoDurationSec(item.contentDetails.duration) : undefined;
+          const vc = item.statistics?.viewCount ? Number(item.statistics.viewCount) : undefined;
+          map.set(item.id, { durationSec: dur, views: Number.isFinite(vc) ? vc : undefined });
+        }
+        for (const video of chunk) {
+          const info = map.get(video.videoId);
+          if (!info) continue;
+          if (info.durationSec !== undefined) {
+            video.durationSec = info.durationSec;
+            if (info.durationSec <= 65 && !video.isShort) {
+              video.isShort = true;
+              if (!video.categories.includes('shorts')) video.categories.push('shorts');
+            }
+          }
+          if (info.views !== undefined && info.views > video.views) {
+            video.views = info.views;
+          }
+          enrichedAny = true;
+        }
+      }
+      return enrichedAny;
+    } catch {
+      return false;
+    }
+  }
+
+  async function syncAllVerifiedChannels(force = false, subsetIds?: string[]) {
+    const targetIds =
+      subsetIds && subsetIds.length > 0
+        ? subsetIds.filter((id) => ISLAMIYAT_CHANNEL_ALLOWLIST.has(id))
+        : VERIFIED_ISLAMIYAT_CHANNELS.map((c) => c.id);
+
+    const isFullFeed = !subsetIds || subsetIds.length === 0;
+    const allowForce = force && Date.now() - lastForceRefreshAt >= FORCE_REFRESH_COOLDOWN_MS;
+    if (allowForce) {
+      lastForceRefreshAt = Date.now();
+    }
+
+    if (isFullFeed && !allowForce && aggregateFeedCache && Date.now() < aggregateFeedCache.expiresAt) {
+      return {
+        videos: aggregateFeedCache.videos,
+        syncedAt: aggregateFeedCache.syncedAt,
+        totalChannels: VERIFIED_ISLAMIYAT_CHANNELS.length,
+        source: aggregateFeedCache.source,
+        cached: true,
+      };
+    }
+
+    const batchSize = 6;
+    const all: ServerYouTubeVideo[] = [];
+    for (let i = 0; i < targetIds.length; i += batchSize) {
+      const batch = targetIds.slice(i, i + batchSize);
+      const results = await Promise.all(batch.map((id) => fetchSingleChannelRss(id, allowForce)));
+      for (const list of results) {
+        for (const v of list) all.push(v);
+      }
+    }
+
+    const dedup = new Map<string, ServerYouTubeVideo>();
+    for (const v of all) {
+      if (!dedup.has(v.videoId)) dedup.set(v.videoId, v);
+    }
+    const merged = Array.from(dedup.values()).sort((a, b) => {
+      const ta = Date.parse(a.publishedAt) || 0;
+      const tb = Date.parse(b.publishedAt) || 0;
+      return tb - ta;
+    });
+
+    const enriched = await enrichVideosWithYouTubeApi(merged);
+    const source: 'rss' | 'youtube-api' = enriched ? 'youtube-api' : 'rss';
+    const syncedAt = new Date().toISOString();
+
+    if (isFullFeed && merged.length > 0) {
+      aggregateFeedCache = {
+        expiresAt: Date.now() + YOUTUBE_CACHE_TTL_MS,
+        syncedAt,
+        source,
+        videos: merged,
+      };
+    }
+
+    return {
+      videos: merged,
+      syncedAt,
+      totalChannels: targetIds.length,
+      source,
+      cached: false,
+    };
+  }
+
+  app.get('/api/islamiyat/youtube-feed', async (req, res) => {
+    const channelId = String(req.query.channelId || '').trim();
+    if (!/^UC[A-Za-z0-9_-]{22}$/.test(channelId) || !ISLAMIYAT_CHANNEL_ALLOWLIST.has(channelId)) {
+      return res.status(400).json({ error: 'معرّف القناة غير صالح أو غير مدرج ضمن القنوات الإسلامية المعتمدة.' });
+    }
+    const force = req.query.force === '1' || req.query.force === 'true';
+    const videos = await fetchSingleChannelRss(channelId, force && Date.now() - lastForceRefreshAt >= FORCE_REFRESH_COOLDOWN_MS);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({
+      channelId,
+      videos,
+      syncedAt: new Date().toISOString(),
+      source: 'rss',
+    });
+  });
+
+  app.get('/api/islamiyat/feed', async (req, res) => {
+    const force = req.query.force === '1' || req.query.force === 'true';
+    const rawIds = typeof req.query.channelIds === 'string' ? req.query.channelIds : '';
+    const subsetIds = rawIds
+      ? rawIds
+          .split(',')
+          .map((s) => s.trim())
+          .filter((id) => /^UC[A-Za-z0-9_-]{22}$/.test(id) && ISLAMIYAT_CHANNEL_ALLOWLIST.has(id))
+          .slice(0, 30)
+      : undefined;
+
+    const payload = await syncAllVerifiedChannels(force, subsetIds);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(payload);
+  });
+
+  app.post('/api/islamiyat/sync', async (_req, res) => {
+    const payload = await syncAllVerifiedChannels(true);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(payload);
+  });
+
+  app.get('/api/islamiyat/search', async (req, res) => {
+    const q = String(req.query.q || '').trim().slice(0, 120);
+    if (q.length < 2) {
+      return res.json({ videos: [], source: 'rss' });
+    }
+    const feed = await syncAllVerifiedChannels(false);
+    const norm = q
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي');
+
+    const normalize = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي');
+
+    const matched = feed.videos.filter(
+      (v) =>
+        normalize(v.title).includes(norm) ||
+        normalize(v.author).includes(norm) ||
+        normalize(v.description).includes(norm)
+    );
+
+    const apiKey = (process.env.YOUTUBE_API_KEY || '').trim();
+    if (!apiKey) {
+      return res.json({ videos: matched.slice(0, 60), source: 'rss' });
+    }
+
+    try {
+      const islamicQuery = `${q} إسلام`;
+      const apiUrl =
+        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=25` +
+        `&safeSearch=strict&relevanceLanguage=ar&q=${encodeURIComponent(islamicQuery)}` +
+        `&key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(apiUrl, { signal: AbortSignal.timeout(10000) });
+      if (!resp.ok) {
+        return res.json({ videos: matched.slice(0, 60), source: 'rss' });
+      }
+      const data = (await resp.json()) as {
+        items?: Array<{
+          id?: { videoId?: string };
+          snippet?: {
+            channelId?: string;
+            channelTitle?: string;
+            title?: string;
+            description?: string;
+            publishedAt?: string;
+            thumbnails?: { high?: { url?: string }; medium?: { url?: string } };
+          };
+        }>;
+      };
+      const seen = new Set(matched.map((v) => v.videoId));
+      const extras: ServerYouTubeVideo[] = [];
+      for (const item of data.items || []) {
+        const videoId = item.id?.videoId;
+        const sn = item.snippet;
+        if (!videoId || !sn?.title || seen.has(videoId)) continue;
+        // Restrict API augmentation to verified official channels only
+        if (!sn.channelId || !ISLAMIYAT_CHANNEL_ALLOWLIST.has(sn.channelId)) continue;
+        if (!isSafeIslamicVideo(sn.title, sn.description || '')) continue;
+        seen.add(videoId);
+        const isShort = /#shorts?\b|#شورتس\b/i.test(`${sn.title} ${sn.description || ''}`);
+        const categories = classifyIslamicVideo(sn.channelId, sn.title, sn.description || '', isShort);
+        extras.push({
+          videoId,
+          channelId: sn.channelId,
+          author: decodeXmlEntities(sn.channelTitle || ''),
+          title: decodeXmlEntities(sn.title),
+          description: decodeXmlEntities(sn.description || ''),
+          publishedAt: sn.publishedAt || '',
+          updatedAt: sn.publishedAt || '',
+          thumbnailUrl: sn.thumbnails?.high?.url || `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`,
+          watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+          views: 0,
+          isShort,
+          category: categories.find((c) => c !== 'shorts') || 'lessons',
+          categories,
+        });
+      }
+      await enrichVideosWithYouTubeApi(extras);
+      return res.json({ videos: [...matched, ...extras].slice(0, 60), source: 'youtube-api' });
+    } catch {
+      return res.json({ videos: matched.slice(0, 60), source: 'rss' });
+    }
+  });
+
   // Explicit JSON 404 for unknown API or media paths (prevents returning HTML SPA fallback)
   app.all(['/api/*', '/uploads/*', '/audio/*'], (_req, res) => {
     res.status(404).json({ error: 'المسار غير موجود.' });

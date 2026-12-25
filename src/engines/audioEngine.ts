@@ -113,14 +113,24 @@ class AudioEngineSingleton {
       this.pendingAutoPlay = false;
       this.callbacks.onPlayStateChange?.(false);
       const code = el.error?.code;
-      const msg =
-        code === 2
-          ? 'تعذّر تحميل الملف الصوتي بسبب الشبكة. تحقق من الاتصال أو نزّل التلاوة للاستماع دون إنترنت.'
-          : code === 3
-            ? 'حدث خطأ أثناء فك ترميز الملف الصوتي. يرجى إعادة رفع التلاوة بصيغة MP3 أو M4A.'
-            : code === 4
-              ? 'الرابط الصوتي غير صالح أو الصيغة غير مدعومة على هذا الجهاز.'
-              : 'تعذّر تشغيل الملف الصوتي لهذه التلاوة.';
+      const isBlobSrc = this.currentUrl.startsWith('blob:');
+      const isDriveSrc = /drive\.google\.com|drive\.usercontent\.google\.com|\/api\/gdrive\/stream\//i.test(
+        this.currentUrl
+      );
+      const isLocalUpload = /\/uploads\//i.test(this.currentUrl);
+      const msg = isBlobSrc
+        ? 'تعذّر تشغيل الملف الصوتي المحفوظ مؤقتًا — جارٍ إعادة التحميل، أو احذف التنزيل وأعد تشغيله.'
+        : isLocalUpload
+          ? 'الملف الصوتي المرفوع محليًا غير متوفر على هذا الخادم. أعد رفعه عبر التخزين السحابي أو Google Drive.'
+          : isDriveSrc
+            ? 'تعذّر تشغيل الملف من Google Drive. تأكد من أن المشاركة مضبوطة على «أي شخص لديه الرابط» أو أعد المحاولة.'
+            : code === 2
+              ? 'تعذّر تحميل الملف الصوتي بسبب الشبكة. تحقق من الاتصال أو نزّل التلاوة للاستماع دون إنترنت.'
+              : code === 3
+                ? 'حدث خطأ أثناء فك ترميز الملف الصوتي. يرجى إعادة رفع التلاوة بصيغة MP3 أو M4A.'
+                : code === 4
+                  ? 'الرابط الصوتي غير صالح أو الصيغة غير مدعومة على هذا الجهاز.'
+                  : 'تعذّر تشغيل الملف الصوتي لهذه التلاوة.';
       this.callbacks.onError?.(msg);
     });
   }

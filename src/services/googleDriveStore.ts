@@ -294,12 +294,23 @@ export function buildGoogleDriveLegacyStreamUrl(fileId: string): string {
   return `https://drive.google.com/uc?export=download&confirm=t&id=${clean}`;
 }
 
+function getConfiguredMediaApiBase(): string {
+  try {
+    const raw = (import.meta.env?.VITE_MEDIA_API_BASE as string | undefined) || '';
+    return raw.trim().replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+}
+
 export function buildGoogleDriveProxyStreamUrl(fileId: string): string {
   const clean = encodeURIComponent(fileId.trim());
-  return `/api/gdrive/stream/${clean}`;
+  const base = getConfiguredMediaApiBase();
+  return `${base}/api/gdrive/stream/${clean}`;
 }
 
 export function canUseSameOriginDriveProxy(): boolean {
+  if (getConfiguredMediaApiBase()) return true;
   if (typeof window === 'undefined') return false;
   const { protocol, hostname } = window.location;
   if (protocol !== 'http:' && protocol !== 'https:') return false;

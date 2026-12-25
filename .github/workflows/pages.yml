@@ -19,20 +19,30 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
       - name: Install dependencies
         run: npm install --legacy-peer-deps
-      - name: Build Web App for GitHub Pages (with 404.html & PWA)
+      - name: Build Web App for GitHub Pages (with 404.html, PWA & timestamped download page)
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
-        run: npm run build
+        run: |
+          npm run build
+          BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if [ -f dist/download.html ]; then
+            sed -i "s|__RELEASES_REPO__|${{ github.repository }}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist/download.html
+          fi
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
       - name: Build portable root archive separately
-        run: npx vite build --outDir dist-portable
+        run: |
+          npx vite build --outDir dist-portable
+          BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if [ -f dist-portable/download.html ]; then
+            sed -i "s|__RELEASES_REPO__|${{ github.repository }}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist-portable/download.html
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: web-dist

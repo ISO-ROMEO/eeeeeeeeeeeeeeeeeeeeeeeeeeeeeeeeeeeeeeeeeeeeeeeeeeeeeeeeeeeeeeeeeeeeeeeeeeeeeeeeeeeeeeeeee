@@ -284,6 +284,24 @@ export default defineConfig(() => {
           if (fs.existsSync(indexHtml)) {
             fs.copyFileSync(indexHtml, notFoundHtml);
           }
+          const buildTimestamp = new Date().toISOString();
+          const buildInfo = {
+            builtAt: buildTimestamp,
+            epochMs: Date.now(),
+            basePath,
+            source: process.env.GITHUB_SHA ? `github:${process.env.GITHUB_SHA.slice(0, 7)}` : 'vite-build',
+          };
+          fs.writeFileSync(
+            path.join(resolvedOutDir, 'build-info.json'),
+            JSON.stringify(buildInfo, null, 2),
+            'utf8'
+          );
+          const distDownloadHtml = path.join(resolvedOutDir, 'download.html');
+          if (fs.existsSync(distDownloadHtml)) {
+            const html = fs.readFileSync(distDownloadHtml, 'utf8');
+            const stamped = html.replace(/__BUILD_TIMESTAMP__/g, buildTimestamp);
+            fs.writeFileSync(distDownloadHtml, stamped, 'utf8');
+          }
           // Strip AI Studio attachment scratch directory so screenshots & unoptimized raw uploads never bloat the APK/web bundle
           const aiStudioDir = path.join(resolvedOutDir, 'assets', 'aistudio');
           if (fs.existsSync(aiStudioDir)) {

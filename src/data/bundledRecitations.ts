@@ -4,6 +4,8 @@ import {
   SURAH_076_VERIFIED_TIMING,
   getSurah076TimingForRecitation,
 } from './surah076Timing';
+import { isFirestoreAudioUrl } from '../services/firestoreAudioStore';
+import { isGoogleDriveStoragePath } from '../services/googleDriveStore';
 
 function localRecitationUrl(relativePath: string): string {
   const base = (import.meta.env?.BASE_URL || '/').replace(/\/+$/, '');
@@ -46,6 +48,8 @@ function isPlayableRecitationUrl(raw?: string | null): boolean {
   if (!raw) return false;
   const trimmed = raw.trim();
   if (!trimmed) return false;
+  if (isFirestoreAudioUrl(trimmed)) return true;
+  if (isGoogleDriveStoragePath(trimmed)) return true;
   if (/^https?:\/\//i.test(trimmed)) return true;
   if (/^\/?(?:audio|uploads|assets)\//i.test(trimmed)) return true;
   return false;

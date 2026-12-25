@@ -1,22 +1,37 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import {
+  ArrowRight,
+  BadgeCheck,
+  Bell,
+  BellOff,
+  Bookmark,
+  BookmarkCheck,
   CheckCircle2,
+  Clock,
   Download,
   ExternalLink,
-  Film,
+  Flame,
   Globe2,
   HardDrive,
   Headphones,
   Heart,
+  History,
+  Home,
   Loader2,
+  Menu,
+  Moon,
   Play,
   RefreshCw,
   Repeat,
   Search,
+  Share2,
   SkipBack,
   SkipForward,
+  Sun,
   Trash2,
   Tv,
+  Users,
   Video,
   WifiOff,
   X,
@@ -36,6 +51,29 @@ import {
   type VideoQualityOption,
 } from '../services/islamiyatApi';
 import {
+  ISLAMIYAT_YT_CATEGORY_META,
+  VERIFIED_CHANNEL_BY_ID,
+  VERIFIED_YOUTUBE_CHANNELS,
+  clearWatchHistory,
+  fetchYouTubeIslamiyatFeed,
+  formatArabicRelativeTime,
+  formatArabicViews,
+  formatSyncClockArabic,
+  loadSubscribedChannelIds,
+  loadWatchHistory,
+  loadWatchLaterVideos,
+  matchesChannelOrVideoQuery,
+  pushWatchHistory,
+  saveSubscribedChannelIds,
+  saveWatchLaterVideos,
+  searchYouTubeIslamiyatRemote,
+  type IslamiyatYTCategory,
+  type IslamiyatYTFeedTab,
+  type WatchHistoryEntry,
+  type YouTubeScholarChannel,
+  type YouTubeVideoItem,
+} from '../services/islamiyatYouTube';
+import {
   EXTERNAL_OFFLINE_UPDATED_EVENT,
   downloadExternalTrackInApp,
   formatBytesArabic,
@@ -52,19 +90,13 @@ import {
   toArabicDigits,
 } from '../utils/arabicNumbers';
 import type { DigitsMode } from '../types';
-import {
-  Button,
-  Chip,
-  EmptyState,
-  ScreenHeader,
-  Sheet,
-  Surface,
-} from '../design/ui';
+import { Button, Chip, EmptyState, Sheet, Surface } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
 
-const MAX_IN_APP_VIDEO_BYTES = 60 * 1024 * 1024; // 60 MB safe quota for in-app offline storage
+const MAX_IN_APP_VIDEO_BYTES = 60 * 1024 * 1024;
+const AUTO_SYNC_INTERVAL_MS = 15 * 60 * 1000;
 
-const CATEGORY_KEYS: IslamiyatCategory[] = [
+const ARCHIVE_CATEGORY_KEYS: IslamiyatCategory[] = [
   'all',
   'tafseer',
   'khutab',
@@ -105,6 +137,12 @@ function getDefaultQuality(episode: IslamicEpisode): VideoQualityOption {
   return episode.qualities[0];
 }
 
+function isNewVideo(isoDate: string): boolean {
+  const ms = Date.parse(isoDate || '');
+  if (!Number.isFinite(ms)) return false;
+  return Date.now() - ms < 24 * 60 * 60 * 1000;
+}
+
 interface ThumbnailProps {
   src?: string;
   alt: string;
@@ -112,6 +150,8 @@ interface ThumbnailProps {
   digitsMode: DigitsMode;
   isAudioOnly?: boolean;
   isOffline?: boolean;
+  isShort?: boolean;
+  isNew?: boolean;
   className?: string;
 }
 
@@ -122,6 +162,8 @@ const VideoThumbnail: React.FC<ThumbnailProps> = ({
   digitsMode,
   isAudioOnly,
   isOffline,
+  isShort,
+  isNew,
   className = '',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -149,20 +191,30 @@ const VideoThumbnail: React.FC<ThumbnailProps> = ({
         </div>
       )}
 
-      {/* Subtle play icon overlay */}
-      <span className="absolute inset-0 bg-black/15 group-hover:bg-black/30 transition-colors flex items-center justify-center pointer-events-none">
-        <span className="w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all">
+      <span className="absolute inset-0 bg-black/10 group-hover:bg-black/28 transition-colors flex items-center justify-center pointer-events-none">
+        <span className="w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all">
           {isAudioOnly ? (
-            <Headphones className="w-3.5 h-3.5" />
+            <Headphones className="w-4 h-4" />
           ) : (
-            <Play className="w-3.5 h-3.5 fill-current ms-0.5" />
+            <Play className="w-4 h-4 fill-current ms-0.5" />
           )}
         </span>
       </span>
 
       {durationSec && durationSec > 0 ? (
-        <span className="absolute bottom-1.5 start-1.5 px-1.5 py-0.5 rounded bg-black/75 text-white text-[10px] font-bold tabular-nums leading-none">
+        <span className="absolute bottom-1.5 start-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10.5px] font-bold tabular-nums leading-none">
           {formatArabicClock(durationSec, digitsMode)}
+        </span>
+      ) : null}
+
+      {isShort ? (
+        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-[9.5px] font-extrabold leading-none inline-flex items-center gap-0.5">
+          <Flame className="w-2.5 h-2.5" />
+          Shorts
+        </span>
+      ) : isNew ? (
+        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-white text-[9.5px] font-extrabold leading-none">
+          جديد
         </span>
       ) : null}
 
@@ -175,42 +227,96 @@ const VideoThumbnail: React.FC<ThumbnailProps> = ({
   );
 };
 
+interface ScholarAvatarProps {
+  channel?: YouTubeScholarChannel;
+  name?: string;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const ScholarAvatar: React.FC<ScholarAvatarProps> = ({ channel, name, size = 'md' }) => {
+  const dim =
+    size === 'lg'
+      ? 'w-14 h-14 text-2xl'
+      : size === 'sm'
+        ? 'w-7 h-7 text-xs'
+        : 'w-9 h-9 text-sm';
+  const letter = channel?.letter || (name || 'إ').trim().charAt(0) || 'إ';
+  const bg = channel?.avatarBg || 'from-[#0E5A4A] to-[#062C24]';
+  return (
+    <span
+      className={`${dim} rounded-full bg-gradient-to-br ${bg} text-[#F6E2A5] font-amiri font-bold flex items-center justify-center shrink-0 border border-[#F6E2A5]/30 select-none`}
+      aria-hidden="true"
+    >
+      {letter}
+    </span>
+  );
+};
+
 export const IslamiyatPage: React.FC = () => {
   const showToast = useUiStore((s) => s.showToast);
   const settings = useUserDataStore((s) => s.settings);
+  const updateSettings = useUserDataStore((s) => s.updateSettings);
 
-  const [category, setCategory] = useState<IslamiyatCategory>('all');
+  const isDarkTheme = useMemo(() => {
+    if (settings.theme === 'dark' || settings.theme === 'oled' || settings.theme === 'mihrab_night') {
+      return true;
+    }
+    if (settings.theme === 'system' && typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    return false;
+  }, [settings.theme]);
+
+  // =================== YouTube Clone Navigation & State ===================
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<IslamiyatYTFeedTab>('home');
+  const [activeCategory, setActiveCategory] = useState<IslamiyatYTCategory>('all');
+  const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [favorites, setFavorites] = useState<string[]>(() => loadFavoriteScholarIds());
 
-  // Offline saved items index
+  const [ytVideos, setYtVideos] = useState<YouTubeVideoItem[]>([]);
+  const [ytRemoteSearchResults, setYtRemoteSearchResults] = useState<YouTubeVideoItem[]>([]);
+  const [ytLoading, setYtLoading] = useState(true);
+  const [ytSyncing, setYtSyncing] = useState(false);
+  const [ytOfflineFallback, setYtOfflineFallback] = useState(false);
+  const [ytSource, setYtSource] = useState<'rss' | 'youtube-api' | 'cache'>('rss');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+
+  const [subscribedIds, setSubscribedIds] = useState<string[]>(() => loadSubscribedChannelIds());
+  const [watchLater, setWatchLater] = useState<YouTubeVideoItem[]>(() => loadWatchLaterVideos());
+  const [history, setHistory] = useState<WatchHistoryEntry[]>(() => loadWatchHistory());
+
+  const [activeYTWatch, setActiveYTWatch] = useState<YouTubeVideoItem | null>(null);
+  const [descExpanded, setDescExpanded] = useState(false);
+
+  const topAnchorRef = useRef<HTMLDivElement | null>(null);
+  const triedFallbackIdsRef = useRef<Set<string>>(new Set());
+
+  const subscribedSet = useMemo(() => new Set(subscribedIds), [subscribedIds]);
+  const watchLaterSet = useMemo(() => new Set(watchLater.map((v) => v.videoId)), [watchLater]);
+
+  // =================== Archive Offline Sub-View State ===================
+  const [archiveCategory, setArchiveCategory] = useState<IslamiyatCategory>('all');
+  const [archiveFavorites, setArchiveFavorites] = useState<string[]>(() => loadFavoriteScholarIds());
   const [savedItems, setSavedItems] = useState<SavedExternalTrack[]>(() =>
     loadSavedExternalTracks('islamiyat')
   );
   const [downloadingUrls, setDownloadingUrls] = useState<Record<string, boolean>>({});
   const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
-
-  // Selected scholar / custom online result
-  const [selectedScholar, setSelectedScholar] = useState<IslamicScholar | null>(null);
+  const [selectedArchiveScholar, setSelectedArchiveScholar] = useState<IslamicScholar | null>(null);
   const [customCollection, setCustomCollection] = useState<OnlineScholarSearchResult | null>(null);
   const [episodes, setEpisodes] = useState<IslamicEpisode[]>([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
   const [episodesError, setEpisodesError] = useState<string | null>(null);
   const [episodesFromCache, setEpisodesFromCache] = useState(false);
-
-  // Live deep search across archive.org
   const [onlineResults, setOnlineResults] = useState<OnlineScholarSearchResult[]>([]);
   const [onlineSearching, setOnlineSearching] = useState(false);
-  const [onlineSearchAttempted, setOnlineSearchAttempted] = useState(false);
-
-  // Quality picker sheet for downloading
   const [downloadTarget, setDownloadTarget] = useState<IslamicEpisode | null>(null);
-
-  // YouTube-style In-App Video / Audio Player state
   const [playerEpisode, setPlayerEpisode] = useState<IslamicEpisode | null>(null);
   const [playerPlaylist, setPlayerPlaylist] = useState<IslamicEpisode[]>([]);
   const [playerQuality, setPlayerQuality] = useState<VideoQualityOption | null>(null);
-  const [playerSrc, setPlayerSrc] = useState<string>('');
+  const [playerSrc, setPlayerSrc] = useState('');
   const [playerLoading, setPlayerLoading] = useState(false);
   const [playerOffline, setPlayerOffline] = useState(false);
   const [playerError, setPlayerError] = useState<string | null>(null);
@@ -219,8 +325,56 @@ export const IslamiyatPage: React.FC = () => {
   const activeObjectUrlRef = useRef<string | null>(null);
   const episodesRequestIdRef = useRef(0);
   const playerRequestIdRef = useRef(0);
-  const triedFallbackIdsRef = useRef<Set<string>>(new Set());
-  const topAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  const savedUrlSet = useMemo(() => new Set(savedItems.map((t) => t.url)), [savedItems]);
+  const archiveFavSet = useMemo(() => new Set(archiveFavorites), [archiveFavorites]);
+
+  const scrollToTop = useCallback(() => {
+    if (topAnchorRef.current) {
+      topAnchorRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  // =================== Sync YouTube RSS Feed ===================
+  const syncFeed = useCallback(
+    async (force = false, silent = false) => {
+      if (force) setYtSyncing(true);
+      else if (!silent) setYtLoading(true);
+      try {
+        const res = await fetchYouTubeIslamiyatFeed({ force });
+        setYtVideos(res.videos);
+        setLastSyncedAt(res.syncedAt);
+        setYtSource(res.source);
+        setYtOfflineFallback(Boolean(res.offlineFallback));
+        if (force && !silent) {
+          if (res.offlineFallback) {
+            showToast('تعذّر التحديث المباشر الآن، تم عرض آخر نسخة محفوظة.', 'warning');
+          } else {
+            showToast(
+              `تم تحديث ${toArabicDigits(res.videos.length, settings.digitsMode)} مقطع إسلامي من ${toArabicDigits(res.totalChannels, settings.digitsMode)} قناة رسمية`,
+              'success'
+            );
+          }
+        }
+      } finally {
+        setYtLoading(false);
+        setYtSyncing(false);
+      }
+    },
+    [settings.digitsMode, showToast]
+  );
+
+  useEffect(() => {
+    void syncFeed(false, false);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncFeed(true, true);
+      }
+    }, AUTO_SYNC_INTERVAL_MS);
+    return () => window.clearInterval(interval);
+  }, [syncFeed]);
 
   useEffect(() => {
     const syncSaved = () => setSavedItems(loadSavedExternalTracks('islamiyat'));
@@ -243,41 +397,202 @@ export const IslamiyatPage: React.FC = () => {
     };
   }, [revokeActiveBlob]);
 
-  // Close player cleanly with Escape key on desktop
-  useEffect(() => {
-    if (!playerEpisode) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !downloadTarget) {
-        playerRequestIdRef.current += 1;
-        setPlayerEpisode(null);
-        setPlayerQuality(null);
-        setPlayerSrc('');
-        setPlayerOffline(false);
-        setPlayerError(null);
-        revokeActiveBlob();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [playerEpisode, downloadTarget, revokeActiveBlob]);
-
-  const savedUrlSet = useMemo(() => new Set(savedItems.map((t) => t.url)), [savedItems]);
-  const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
-
-  const totalEstimatedEpisodes = useMemo(
-    () => SCHOLARS_CATALOG.reduce((sum, s) => sum + s.estimatedCount, 0),
-    []
+  // =================== Actions: Subscribe, Watch Later, Share, Watch ===================
+  const toggleSubscribe = useCallback(
+    (channelId: string, e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const channel = VERIFIED_CHANNEL_BY_ID.get(channelId);
+      triggerHaptic('light', settings.hapticsEnabled);
+      setSubscribedIds((prev) => {
+        const exists = prev.includes(channelId);
+        const next = exists ? prev.filter((id) => id !== channelId) : [channelId, ...prev];
+        saveSubscribedChannelIds(next);
+        showToast(
+          exists
+            ? `تم إلغاء الاشتراك في ${channel?.name || 'القناة'}`
+            : `تم الاشتراك في ${channel?.name || 'القناة'}`,
+          exists ? 'info' : 'success'
+        );
+        return next;
+      });
+    },
+    [settings.hapticsEnabled, showToast]
   );
 
-  const filteredScholars = useMemo(() => {
+  const toggleWatchLater = useCallback(
+    (video: YouTubeVideoItem, e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      triggerHaptic('light', settings.hapticsEnabled);
+      setWatchLater((prev) => {
+        const exists = prev.some((v) => v.videoId === video.videoId);
+        const next = exists
+          ? prev.filter((v) => v.videoId !== video.videoId)
+          : [video, ...prev];
+        saveWatchLaterVideos(next);
+        showToast(
+          exists ? 'تمت الإزالة من المشاهدة لاحقاً' : 'أُضيف إلى قائمة المشاهدة لاحقاً',
+          exists ? 'info' : 'success'
+        );
+        return next;
+      });
+    },
+    [settings.hapticsEnabled, showToast]
+  );
+
+  const shareVideo = useCallback(
+    async (video: YouTubeVideoItem, e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const shareData = { title: video.title, text: `${video.title} — ${video.author}`, url: video.watchUrl };
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+          return;
+        }
+        await navigator.clipboard.writeText(video.watchUrl);
+        showToast('تم نسخ رابط المقطع للمشاركة', 'success');
+      } catch {
+        // User cancelled share or clipboard unavailable
+      }
+    },
+    [showToast]
+  );
+
+  const openYouTubeWatch = useCallback(
+    (video: YouTubeVideoItem) => {
+      audioEngine.pause();
+      triggerHaptic('light', settings.hapticsEnabled);
+      setActiveYTWatch(video);
+      setDescExpanded(false);
+      setHistory(pushWatchHistory(video));
+      setMobileMenuOpen(false);
+      scrollToTop();
+    },
+    [scrollToTop, settings.hapticsEnabled]
+  );
+
+  const toggleDarkLight = () => {
+    triggerHaptic('light', settings.hapticsEnabled);
+    updateSettings({ theme: isDarkTheme ? 'light' : 'dark' });
+  };
+
+  const runSearch = useCallback(async () => {
+    const q = searchQuery.trim();
+    if (!q) return;
+    if (activeTab === 'archive') {
+      setOnlineSearching(true);
+      try {
+        const res = await searchArchiveIslamicVideos(q);
+        setOnlineResults(res);
+        if (res.length === 0) showToast('لم تُعثر على سلاسل إضافية في الأرشيف.', 'info');
+      } finally {
+        setOnlineSearching(false);
+      }
+      return;
+    }
+    setActiveYTWatch(null);
+    setOnlineSearching(true);
+    try {
+      const remote = await searchYouTubeIslamiyatRemote(q);
+      setYtRemoteSearchResults(remote);
+      if (remote.length > 0) {
+        setYtVideos((prev) => {
+          const seen = new Set(prev.map((v) => v.videoId));
+          const merged = [...prev];
+          for (const r of remote) {
+            if (!seen.has(r.videoId)) merged.push(r);
+          }
+          return merged;
+        });
+      }
+    } finally {
+      setOnlineSearching(false);
+    }
+  }, [activeTab, searchQuery, showToast]);
+
+  // =================== Filtered YouTube Feed ===================
+  const baseYouTubePool = useMemo(() => {
+    if (ytRemoteSearchResults.length > 0 && searchQuery.trim().length >= 2) {
+      const seen = new Set<string>();
+      const out: YouTubeVideoItem[] = [];
+      for (const v of [...ytRemoteSearchResults, ...ytVideos]) {
+        if (seen.has(v.videoId)) continue;
+        seen.add(v.videoId);
+        out.push(v);
+      }
+      return out;
+    }
+    if (activeTab === 'subscriptions') {
+      return ytVideos.filter((v) => subscribedSet.has(v.channelId));
+    }
+    if (activeTab === 'watchLater') {
+      return watchLater;
+    }
+    if (activeTab === 'history') {
+      return history.map((h) => h.video);
+    }
+    if (activeTab === 'shorts') {
+      return ytVideos.filter((v) => v.isShort || v.categories.includes('shorts'));
+    }
+    return ytVideos;
+  }, [activeTab, history, searchQuery, subscribedSet, watchLater, ytRemoteSearchResults, ytVideos]);
+
+  const displayedVideos = useMemo(() => {
+    let list = baseYouTubePool;
+    if (selectedChannelId) {
+      list = ytVideos.filter((v) => v.channelId === selectedChannelId);
+    } else if (activeTab === 'home' && activeCategory !== 'all') {
+      if (activeCategory === 'shorts') {
+        list = list.filter((v) => v.isShort || v.categories.includes('shorts'));
+      } else {
+        list = list.filter(
+          (v) => v.category === activeCategory || v.categories.includes(activeCategory)
+        );
+      }
+    }
+    const q = searchQuery.trim();
+    if (q) {
+      list = list.filter((v) => matchesChannelOrVideoQuery(v, q));
+    }
+    return list;
+  }, [activeCategory, activeTab, baseYouTubePool, searchQuery, selectedChannelId, ytVideos]);
+
+  const suggestedYTVideos = useMemo(() => {
+    if (!activeYTWatch) return [];
+    const sameChannel = ytVideos.filter(
+      (v) => v.videoId !== activeYTWatch.videoId && v.channelId === activeYTWatch.channelId
+    );
+    const sameCategory = ytVideos.filter(
+      (v) =>
+        v.videoId !== activeYTWatch.videoId &&
+        v.channelId !== activeYTWatch.channelId &&
+        v.category === activeYTWatch.category
+    );
+    const others = ytVideos.filter(
+      (v) =>
+        v.videoId !== activeYTWatch.videoId &&
+        v.channelId !== activeYTWatch.channelId &&
+        v.category !== activeYTWatch.category
+    );
+    return [...sameChannel, ...sameCategory, ...others].slice(0, 24);
+  }, [activeYTWatch, ytVideos]);
+
+  const selectedChannel = selectedChannelId
+    ? VERIFIED_CHANNEL_BY_ID.get(selectedChannelId) || null
+    : null;
+
+  const isShortsView =
+    !activeYTWatch && !selectedChannelId && (activeTab === 'shorts' || (activeTab === 'home' && activeCategory === 'shorts'));
+
+  // =================== Archive Offline Helpers ===================
+  const filteredArchiveScholars = useMemo(() => {
     const norm = normalizeArabicForSearch(searchQuery);
     return SCHOLARS_CATALOG.filter((s) => {
-      if (category === 'favorites' && !favoriteSet.has(s.id)) return false;
+      if (archiveCategory === 'favorites' && !archiveFavSet.has(s.id)) return false;
       if (
-        category !== 'all' &&
-        category !== 'favorites' &&
-        category !== 'offline' &&
-        s.category !== category
+        archiveCategory !== 'all' &&
+        archiveCategory !== 'favorites' &&
+        archiveCategory !== 'offline' &&
+        s.category !== archiveCategory
       ) {
         return false;
       }
@@ -285,23 +600,10 @@ export const IslamiyatPage: React.FC = () => {
       return (
         normalizeArabicForSearch(s.name).includes(norm) ||
         normalizeArabicForSearch(s.seriesTitle).includes(norm) ||
-        normalizeArabicForSearch(s.description).includes(norm) ||
-        normalizeArabicForSearch(s.badge || '').includes(norm) ||
-        normalizeArabicForSearch(s.origin || '').includes(norm)
+        normalizeArabicForSearch(s.description).includes(norm)
       );
     });
-  }, [category, favoriteSet, searchQuery]);
-
-  const filteredEpisodes = useMemo(() => {
-    const norm = normalizeArabicForSearch(searchQuery);
-    if (!norm || (!selectedScholar && !customCollection && !playerEpisode)) return episodes;
-    const matches = episodes.filter(
-      (ep) =>
-        normalizeArabicForSearch(ep.title).includes(norm) ||
-        normalizeArabicForSearch(ep.scholarName).includes(norm)
-    );
-    return matches;
-  }, [episodes, searchQuery, selectedScholar, customCollection, playerEpisode]);
+  }, [archiveCategory, archiveFavSet, searchQuery]);
 
   const savedAsEpisodes = useMemo<IslamicEpisode[]>(
     () =>
@@ -335,48 +637,11 @@ export const IslamiyatPage: React.FC = () => {
     [savedItems]
   );
 
-  // Suggested ("Up Next") videos list for YouTube-style Watch Mode
-  const suggestedVideos = useMemo(() => {
-    if (!playerEpisode) return [];
-    const basePool = playerPlaylist.length > 0 ? playerPlaylist : episodes;
-    const norm = normalizeArabicForSearch(searchQuery);
-    const filtered = norm
-      ? basePool.filter(
-          (ep) =>
-            normalizeArabicForSearch(ep.title).includes(norm) ||
-            normalizeArabicForSearch(ep.scholarName).includes(norm)
-        )
-      : basePool;
-    return filtered.filter((ep) => ep.id !== playerEpisode.id).slice(0, 40);
-  }, [playerEpisode, playerPlaylist, episodes, searchQuery]);
-
-  const toggleFavorite = (scholarId: string, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    triggerHaptic('light', settings.hapticsEnabled);
-    setFavorites((prev) => {
-      const exists = prev.includes(scholarId);
-      const next = exists ? prev.filter((id) => id !== scholarId) : [scholarId, ...prev];
-      saveFavoriteScholarIds(next);
-      showToast(exists ? 'أُزيل الشيخ من المفضلة' : 'أُضيف الشيخ إلى المفضلة', 'success');
-      return next;
-    });
-  };
-
-  const scrollToTop = useCallback(() => {
-    if (topAnchorRef.current) {
-      topAnchorRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
-
-  const openScholar = useCallback(
-    async (scholar: IslamicScholar, force = false, autoWatchFirst = false) => {
+  const openArchiveScholar = useCallback(
+    async (scholar: IslamicScholar, force = false) => {
       const reqId = ++episodesRequestIdRef.current;
-      triggerHaptic('light', settings.hapticsEnabled);
-      setSelectedScholar(scholar);
+      setSelectedArchiveScholar(scholar);
       setCustomCollection(null);
-      setSearchQuery('');
       setEpisodes([]);
       setEpisodesError(null);
       setEpisodesLoading(true);
@@ -385,96 +650,44 @@ export const IslamiyatPage: React.FC = () => {
         if (reqId !== episodesRequestIdRef.current) return;
         setEpisodes(res.episodes);
         setEpisodesFromCache(res.fromCache);
-        if (autoWatchFirst && res.episodes.length > 0) {
-          audioEngine.pause();
-          const first = res.episodes[0];
-          const cachedMatch = first.qualities.find((q) => savedUrlSet.has(q.url));
-          const chosen = cachedMatch || getDefaultQuality(first);
-          setPlayerEpisode(first);
-          setPlayerPlaylist(res.episodes);
-          setPlayerQuality(chosen);
-          setPlayerError(null);
-          setPlayerLoading(true);
-          triedFallbackIdsRef.current = new Set([chosen.id]);
-          const pReq = ++playerRequestIdRef.current;
-          const resolved = await resolveExternalPlayableUrl(chosen.url).catch(() => chosen.url);
-          if (pReq === playerRequestIdRef.current) {
-            revokeActiveBlob();
-            if (resolved.startsWith('blob:')) activeObjectUrlRef.current = resolved;
-            setPlayerOffline(resolved !== chosen.url);
-            setPlayerSrc(resolved);
-            setPlayerLoading(false);
-          } else if (resolved.startsWith('blob:')) {
-            URL.revokeObjectURL(resolved);
-          }
-        }
       } catch {
         if (reqId !== episodesRequestIdRef.current) return;
-        setEpisodesError('تعذّر جلب الحلقات الآن. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.');
+        setEpisodesError('تعذّر جلب الحلقات الآن. تحقق من الاتصال ثم أعد المحاولة.');
       } finally {
         if (reqId === episodesRequestIdRef.current) setEpisodesLoading(false);
       }
     },
-    [revokeActiveBlob, savedUrlSet, settings.hapticsEnabled]
+    []
   );
 
-  const openCustomCollection = useCallback(
-    async (item: OnlineScholarSearchResult) => {
-      const reqId = ++episodesRequestIdRef.current;
-      triggerHaptic('light', settings.hapticsEnabled);
-      setSelectedScholar(null);
-      setCustomCollection(item);
-      setEpisodes([]);
-      setEpisodesError(null);
-      setEpisodesLoading(true);
-      try {
-        const list = await fetchCustomVideoCollection(item.identifier, item.title, item.creator);
-        if (reqId !== episodesRequestIdRef.current) return;
-        if (list.length === 0) {
-          setEpisodesError('لم تُعثر على ملفات فيديو أو صوت قابلة للتشغيل داخل هذه السلسلة.');
-        } else {
-          setEpisodes(list);
-          setEpisodesFromCache(false);
-        }
-      } catch {
-        if (reqId !== episodesRequestIdRef.current) return;
-        setEpisodesError('تعذّر فتح هذه السلسلة الآن.');
-      } finally {
-        if (reqId === episodesRequestIdRef.current) setEpisodesLoading(false);
-      }
-    },
-    [settings.hapticsEnabled]
-  );
-
-  const runDeepOnlineSearch = useCallback(async () => {
-    const q = searchQuery.trim();
-    if (q.length < 2) {
-      showToast('اكتب اسم الخطيب أو موضوع الفيديو للبحث أون لاين.', 'warning');
-      return;
-    }
-    setOnlineSearching(true);
-    setOnlineSearchAttempted(true);
+  const openCustomCollection = useCallback(async (item: OnlineScholarSearchResult) => {
+    const reqId = ++episodesRequestIdRef.current;
+    setSelectedArchiveScholar(null);
+    setCustomCollection(item);
+    setEpisodes([]);
+    setEpisodesError(null);
+    setEpisodesLoading(true);
     try {
-      const res = await searchArchiveIslamicVideos(q);
-      setOnlineResults(res);
-      if (res.length === 0) {
-        showToast('لم تُعثر على سلاسل إضافية مطابقة في الأرشيف.', 'info');
+      const list = await fetchCustomVideoCollection(item.identifier, item.title, item.creator);
+      if (reqId !== episodesRequestIdRef.current) return;
+      if (list.length === 0) setEpisodesError('لم تُعثر على ملفات قابلة للتشغيل في هذه السلسلة.');
+      else {
+        setEpisodes(list);
+        setEpisodesFromCache(false);
       }
     } catch {
-      showToast('تعذّر الاتصال بمحرك البحث. تحقق من الإنترنت.', 'warning');
+      if (reqId !== episodesRequestIdRef.current) return;
+      setEpisodesError('تعذّر فتح هذه السلسلة الآن.');
     } finally {
-      setOnlineSearching(false);
+      if (reqId === episodesRequestIdRef.current) setEpisodesLoading(false);
     }
-  }, [searchQuery, showToast]);
+  }, []);
 
   const loadQualitySource = useCallback(
     async (quality: VideoQualityOption, isAutoFallback = false) => {
       const reqId = ++playerRequestIdRef.current;
-      if (!isAutoFallback) {
-        triedFallbackIdsRef.current = new Set([quality.id]);
-      } else {
-        triedFallbackIdsRef.current.add(quality.id);
-      }
+      if (!isAutoFallback) triedFallbackIdsRef.current = new Set([quality.id]);
+      else triedFallbackIdsRef.current.add(quality.id);
       setPlayerLoading(true);
       setPlayerError(null);
       setPlayerQuality(quality);
@@ -488,9 +701,7 @@ export const IslamiyatPage: React.FC = () => {
           return;
         }
         revokeActiveBlob();
-        if (resolved.startsWith('blob:')) {
-          activeObjectUrlRef.current = resolved;
-        }
+        if (resolved.startsWith('blob:')) activeObjectUrlRef.current = resolved;
         setPlayerOffline(resolved !== quality.url);
         setPlayerSrc(resolved);
       } catch {
@@ -504,95 +715,64 @@ export const IslamiyatPage: React.FC = () => {
     [revokeActiveBlob]
   );
 
-  const openPlayer = useCallback(
-    async (
-      episode: IslamicEpisode,
-      playlistContext?: IslamicEpisode[],
-      preferredQuality?: VideoQualityOption
-    ) => {
-      if (episode.qualities.length === 0) {
-        showToast('لا توجد صيغ متاحة لتشغيل هذه الحلقة.', 'warning');
-        return;
-      }
+  const openArchivePlayer = useCallback(
+    async (episode: IslamicEpisode, playlistContext?: IslamicEpisode[], preferredQuality?: VideoQualityOption) => {
+      if (episode.qualities.length === 0) return;
       audioEngine.pause();
-      triggerHaptic('light', settings.hapticsEnabled);
       setPlayerEpisode(episode);
       setPlayerError(null);
-      if (playlistContext && playlistContext.length > 0) {
-        setPlayerPlaylist(playlistContext);
-      }
+      if (playlistContext?.length) setPlayerPlaylist(playlistContext);
       const cachedMatch = episode.qualities.find((q) => savedUrlSet.has(q.url));
       const chosen = preferredQuality || cachedMatch || getDefaultQuality(episode);
       scrollToTop();
       await loadQualitySource(chosen);
     },
-    [loadQualitySource, savedUrlSet, scrollToTop, settings.hapticsEnabled, showToast]
+    [loadQualitySource, savedUrlSet, scrollToTop]
   );
 
-  const closePlayer = useCallback(() => {
-    playerRequestIdRef.current += 1;
-    setPlayerEpisode(null);
-    setPlayerQuality(null);
-    setPlayerSrc('');
-    setPlayerOffline(false);
-    setPlayerError(null);
-    revokeActiveBlob();
-  }, [revokeActiveBlob]);
-
-  const handleMediaError = useCallback(() => {
+  const handleArchiveMediaError = useCallback(() => {
     if (!playerEpisode || !playerQuality) return;
-    // Try one automatic fallback to an untried lower video resolution or MP3 before showing error card
     const fallbackCandidate = playerEpisode.qualities.find(
       (q) => q.id !== playerQuality.id && !triedFallbackIdsRef.current.has(q.id)
     );
     if (fallbackCandidate) {
-      showToast(`تعذّرت دقة ${playerQuality.shortLabel}، جارٍ التبديل تلقائيًا إلى ${fallbackCandidate.shortLabel}...`, 'info');
+      showToast(`جارٍ التبديل تلقائياً إلى دقة ${fallbackCandidate.shortLabel}...`, 'info');
       void loadQualitySource(fallbackCandidate, true);
       return;
     }
-    setPlayerError(
-      'تعذّر تشغيل هذا الفيديو على جهازك حاليًا. جرّب إعادة المحاولة أو التنزيل المباشر.'
-    );
+    setPlayerError('تعذّر تشغيل هذا الفيديو حالياً. جرّب التنزيل المباشر أو إعادة المحاولة.');
   }, [loadQualitySource, playerEpisode, playerQuality, showToast]);
 
-  const stepEpisode = useCallback(
+  const stepArchiveEpisode = useCallback(
     (direction: 1 | -1) => {
       if (!playerEpisode || playerPlaylist.length === 0) return;
       const idx = playerPlaylist.findIndex((e) => e.id === playerEpisode.id);
-      if (idx < 0) return;
       const nextIdx = idx + direction;
-      if (nextIdx >= 0 && nextIdx < playerPlaylist.length) {
-        void openPlayer(playerPlaylist[nextIdx], playerPlaylist);
+      if (idx >= 0 && nextIdx >= 0 && nextIdx < playerPlaylist.length) {
+        void openArchivePlayer(playerPlaylist[nextIdx], playerPlaylist);
       }
     },
-    [openPlayer, playerEpisode, playerPlaylist]
+    [openArchivePlayer, playerEpisode, playerPlaylist]
   );
 
   const handleSelectDownloadQuality = useCallback(
     async (episode: IslamicEpisode, quality: VideoQualityOption) => {
       if (downloadingUrls[quality.url]) return;
-
       if (savedUrlSet.has(quality.url)) {
         await removeExternalTrackInApp(quality.url);
         showToast('تم حذف النسخة من التنزيلات داخل التطبيق', 'info');
         return;
       }
-
-      const isLargeVideo =
+      if (
         quality.kind === 'video' &&
         typeof quality.sizeBytes === 'number' &&
-        quality.sizeBytes > MAX_IN_APP_VIDEO_BYTES;
-
-      if (isLargeVideo) {
+        quality.sizeBytes > MAX_IN_APP_VIDEO_BYTES
+      ) {
         triggerDirectDeviceDownload(quality.url, quality.fileName);
         setDownloadTarget(null);
-        showToast(
-          `جارٍ تنزيل الجودة العالية (${quality.shortLabel}) مباشرة إلى جهازك. لحفظها داخل التطبيق بدون نت، اختر دقة أصغر أو MP3.`,
-          'info'
-        );
+        showToast(`جارٍ تنزيل (${quality.shortLabel}) مباشرة إلى جهازك.`, 'info');
         return;
       }
-
       setDownloadingUrls((prev) => ({ ...prev, [quality.url]: true }));
       setDownloadProgress((prev) => ({ ...prev, [quality.url]: 5 }));
       const ok = await downloadExternalTrackInApp(
@@ -624,909 +804,1253 @@ export const IslamiyatPage: React.FC = () => {
         return next;
       });
       if (ok) {
-        triggerHaptic('medium', settings.hapticsEnabled);
-        showToast(
-          `تم تنزيل «${episode.title}» (${quality.shortLabel}) داخل التطبيق وتعمل بدون إنترنت`,
-          'success'
-        );
+        showToast(`تم حفظ «${episode.title}» داخل التطبيق بدون نت`, 'success');
       } else {
-        showToast(
-          'تعذّر الحفظ داخل التطبيق. قد تكون المساحة ممتلئة — جرّب التنزيل المباشر للجهاز أو صيغة MP3.',
-          'danger'
-        );
+        showToast('تعذّر الحفظ داخل التطبيق — جرّب التنزيل المباشر.', 'danger');
       }
     },
-    [downloadingUrls, savedUrlSet, settings.hapticsEnabled, showToast]
+    [downloadingUrls, savedUrlSet, showToast]
   );
 
-  const inDetailView = Boolean(selectedScholar || customCollection);
+  const toggleArchiveFavorite = (scholarId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setArchiveFavorites((prev) => {
+      const exists = prev.includes(scholarId);
+      const next = exists ? prev.filter((id) => id !== scholarId) : [scholarId, ...prev];
+      saveFavoriteScholarIds(next);
+      return next;
+    });
+  };
 
-  const headerTitle = playerEpisode
-    ? 'مشغّل الفيديو'
-    : selectedScholar
-      ? selectedScholar.name
-      : customCollection
-        ? customCollection.title
-        : 'إسلاميات';
+  const selectTab = (tab: IslamiyatYTFeedTab) => {
+    setActiveTab(tab);
+    setSelectedChannelId(null);
+    setActiveYTWatch(null);
+    setPlayerEpisode(null);
+    setMobileMenuOpen(false);
+    if (tab !== 'archive') {
+      setSelectedArchiveScholar(null);
+      setCustomCollection(null);
+    }
+    scrollToTop();
+  };
 
-  const currentEpisodeIndex = useMemo(() => {
-    if (!playerEpisode || playerPlaylist.length === 0) return -1;
-    return playerPlaylist.findIndex((e) => e.id === playerEpisode.id);
-  }, [playerEpisode, playerPlaylist]);
+  const selectChannel = (channelId: string) => {
+    setActiveTab('home');
+    setSelectedChannelId(channelId);
+    setActiveYTWatch(null);
+    setPlayerEpisode(null);
+    setMobileMenuOpen(false);
+    scrollToTop();
+  };
 
-  return (
-    <div ref={topAnchorRef} className="min-h-dvh flex flex-col pb-16">
-      <ScreenHeader
-        title={headerTitle}
-        backTo={playerEpisode || inDetailView ? undefined : '/'}
-        onBack={
-          playerEpisode
-            ? closePlayer
-            : inDetailView
-              ? () => {
-                  setSelectedScholar(null);
-                  setCustomCollection(null);
-                  setSearchQuery('');
-                }
-              : undefined
-        }
-        action={
-          selectedScholar && !playerEpisode ? (
+  const navItems: Array<{
+    id: IslamiyatYTFeedTab;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }> = [
+    { id: 'home', label: 'الرئيسية', icon: <Home className="w-5 h-5" /> },
+    { id: 'shorts', label: 'مقاطع قصيرة', icon: <Flame className="w-5 h-5" /> },
+    {
+      id: 'subscriptions',
+      label: 'الاشتراكات',
+      icon: <Users className="w-5 h-5" />,
+      badge: subscribedIds.length,
+    },
+    { id: 'history', label: 'السجل', icon: <History className="w-5 h-5" /> },
+    {
+      id: 'watchLater',
+      label: 'المشاهدة لاحقاً',
+      icon: <Clock className="w-5 h-5" />,
+      badge: watchLater.length || undefined,
+    },
+    {
+      id: 'archive',
+      label: 'أرشيف بدون نت',
+      icon: <HardDrive className="w-5 h-5" />,
+      badge: savedItems.length || undefined,
+    },
+  ];
+
+  const sidebarContent = (
+    <div className="flex flex-col gap-1 p-2.5 h-full overflow-y-auto">
+      <div className="space-y-0.5 pb-2 border-b border-[var(--line)]">
+        {navItems.map((item) => {
+          const active = activeTab === item.id && !selectedChannelId && !activeYTWatch;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => selectTab(item.id)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${
+                active
+                  ? 'bg-[var(--primary-tint)] text-[var(--primary)] font-bold'
+                  : 'text-[var(--ink)] hover:bg-[var(--surface-2)]'
+              }`}
+            >
+              <span className="shrink-0">{item.icon}</span>
+              <span className="flex-1 text-start truncate">{item.label}</span>
+              {item.badge !== undefined && item.badge > 0 ? (
+                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--ink-2)] tabular-nums">
+                  {toArabicDigits(item.badge, settings.digitsMode)}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="pt-2 space-y-1">
+        <p className="px-3 py-1 text-[11.5px] font-extrabold text-[var(--ink-2)]">
+          أشهر المشايخ والقنوات المعتمدة
+        </p>
+        {VERIFIED_YOUTUBE_CHANNELS.map((ch) => {
+          const isSub = subscribedSet.has(ch.id);
+          const active = selectedChannelId === ch.id;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              onClick={() => selectChannel(ch.id)}
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] cursor-pointer transition-colors ${
+                active
+                  ? 'bg-[var(--primary-tint)] text-[var(--primary)] font-bold'
+                  : 'text-[var(--ink)] hover:bg-[var(--surface-2)] font-medium'
+              }`}
+            >
+              <ScholarAvatar channel={ch} size="sm" />
+              <span className="flex-1 text-start truncate">{ch.name}</span>
+              {isSub ? (
+                <span
+                  className="w-2 h-2 rounded-full bg-[var(--primary)] shrink-0"
+                  title="مشترك"
+                />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const renderYouTubeVideoCard = (video: YouTubeVideoItem, compact = false) => {
+    const channel = VERIFIED_CHANNEL_BY_ID.get(video.channelId);
+    const inWatchLater = watchLaterSet.has(video.videoId);
+    const fresh = isNewVideo(video.publishedAt);
+
+    return (
+      <article
+        key={video.videoId}
+        className={`group flex flex-col ${
+          compact ? 'rounded-xl overflow-hidden' : 'rounded-2xl'
+        } transition-colors`}
+      >
+        <button
+          type="button"
+          onClick={() => openYouTubeWatch(video)}
+          className="text-start cursor-pointer relative"
+        >
+          <VideoThumbnail
+            src={video.thumbnailUrl}
+            alt={video.title}
+            durationSec={video.durationSec}
+            digitsMode={settings.digitsMode}
+            isShort={video.isShort}
+            isNew={fresh}
+            className="w-full aspect-video rounded-xl border border-[var(--line)]/60"
+          />
+        </button>
+
+        <div className="flex items-start gap-2.5 pt-2.5 px-0.5">
+          <button
+            type="button"
+            onClick={() => selectChannel(video.channelId)}
+            title={channel?.name || video.author}
+            className="cursor-pointer shrink-0 mt-0.5"
+          >
+            <ScholarAvatar channel={channel} name={video.author} size="md" />
+          </button>
+
+          <div className="min-w-0 flex-1 space-y-1">
             <button
               type="button"
-              onClick={() => void openScholar(selectedScholar, true)}
-              disabled={episodesLoading}
-              aria-label="تحديث الحلقات"
-              className="w-9 h-9 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer disabled:opacity-50"
+              onClick={() => openYouTubeWatch(video)}
+              className="text-start cursor-pointer w-full"
             >
-              <RefreshCw className={`w-4 h-4 ${episodesLoading ? 'animate-spin' : ''}`} />
+              <h3 className="text-[14px] font-bold text-[var(--ink)] line-clamp-2 leading-snug group-hover:text-[var(--primary)] transition-colors">
+                {video.title}
+              </h3>
             </button>
-          ) : undefined
-        }
-      />
 
-      <div className="max-w-6xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-4">
-        {/* ===================== Unified Top Search Bar (YouTube-style) ===================== */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[var(--ink-2)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (!e.target.value.trim()) {
-                  setOnlineResults([]);
-                  setOnlineSearchAttempted(false);
+            <button
+              type="button"
+              onClick={() => selectChannel(video.channelId)}
+              className="flex items-center gap-1 text-[12px] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer max-w-full"
+            >
+              <span className="truncate">{channel?.name || video.author}</span>
+              <BadgeCheck className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
+            </button>
+
+            <p className="text-[11.5px] text-[var(--ink-2)] tabular-nums truncate">
+              {formatArabicViews(video.views, settings.digitsMode)} ·{' '}
+              {formatArabicRelativeTime(video.publishedAt, settings.digitsMode)}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={(e) => toggleWatchLater(video, e)}
+              aria-label={inWatchLater ? 'إزالة من المشاهدة لاحقاً' : 'حفظ للمشاهدة لاحقاً'}
+              title={inWatchLater ? 'في المشاهدة لاحقاً' : 'المشاهدة لاحقاً'}
+              className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                inWatchLater
+                  ? 'text-[var(--primary)] bg-[var(--primary-tint)]'
+                  : 'text-[var(--ink-2)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {inWatchLater ? (
+                <BookmarkCheck className="w-4 h-4" />
+              ) : (
+                <Bookmark className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div
+      ref={topAnchorRef}
+      dir="rtl"
+      className="min-h-dvh flex flex-col bg-[var(--bg)] text-[var(--ink)] pb-20"
+    >
+      {/* ===================== Sticky YouTube-Style Top Header ===================== */}
+      <header className="sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--line)]">
+        <div className="h-16 px-3 sm:px-4 flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                  setSidebarOpen((v) => !v);
+                } else {
+                  setMobileMenuOpen(true);
                 }
               }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void runDeepOnlineSearch();
+              aria-label="القائمة الجانبية"
+              className="w-10 h-10 rounded-full hover:bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <Link
+              to="/"
+              aria-label="العودة للرئيسية"
+              className="w-9 h-9 rounded-full hover:bg-[var(--surface-2)] text-[var(--ink-2)] flex items-center justify-center"
+            >
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                selectTab('home');
+                setActiveCategory('all');
+                setSearchQuery('');
+                setYtRemoteSearchResults([]);
               }}
-              placeholder={
-                playerEpisode || inDetailView
-                  ? 'ابحث في الفيديوهات أو اضغط بحث للإنترنت...'
-                  : 'ابحث عن شيخ أو درس أو فيديو إسلامي...'
+              className="flex items-center gap-2 cursor-pointer"
+            >
+              <span className="w-8 h-6 rounded-lg bg-[#DC2626] text-white flex items-center justify-center shadow-sm">
+                <Play className="w-3.5 h-3.5 fill-current ms-0.5" />
+              </span>
+              <span className="font-amiri text-xl font-bold text-[var(--ink)] hidden sm:inline">
+                إسلاميات
+              </span>
+            </button>
+          </div>
+
+          {/* Smart Instant Search Bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runSearch();
+            }}
+            className="flex-1 max-w-2xl mx-auto flex items-center"
+          >
+            <div className="flex w-full items-center rounded-full border border-[var(--line)] bg-[var(--bg)] focus-within:border-[var(--primary)] overflow-hidden transition-colors">
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  if (!val.trim()) {
+                    setYtRemoteSearchResults([]);
+                    setOnlineResults([]);
+                  }
+                }}
+                placeholder="ابحث عن شيخ، خطبة، تفسير، أو الشيخ زين خير الله..."
+                aria-label="بحث في منصة إسلاميات"
+                className="flex-1 h-10 px-4 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)] focus:outline-none min-w-0"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setYtRemoteSearchResults([]);
+                    setOnlineResults([]);
+                  }}
+                  aria-label="مسح البحث"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              ) : null}
+              <button
+                type="submit"
+                disabled={onlineSearching}
+                aria-label="بحث"
+                className="h-10 px-4 bg-[var(--surface-2)] border-s border-[var(--line)] text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer shrink-0"
+              >
+                {onlineSearching ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Search className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </form>
+
+          {/* Refresh / Sync + Dark/Light */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void syncFeed(true, false)}
+              disabled={ytSyncing || ytLoading}
+              aria-label="تحديث الفيديوهات من يوتيوب"
+              title={
+                lastSyncedAt
+                  ? `آخر مزامنة: ${formatSyncClockArabic(lastSyncedAt)}`
+                  : 'تحديث تلقائي مجاني من يوتيوب'
               }
-              aria-label="بحث في الفيديوهات الإسلامية"
-              className="w-full min-h-[44px] ps-10 pe-10 rounded-full bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)] shadow-sm"
-            />
-            {searchQuery && (
+              className="h-9 px-2.5 sm:px-3 rounded-full bg-[var(--primary-tint)] border border-[var(--primary)]/30 text-[var(--primary)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${ytSyncing || ytLoading ? 'animate-spin' : ''}`} />
+              <span className="hidden md:inline">تحديث</span>
+              {lastSyncedAt ? (
+                <span className="hidden xl:inline text-[10.5px] opacity-80 tabular-nums">
+                  {formatSyncClockArabic(lastSyncedAt)}
+                </span>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleDarkLight}
+              aria-label={isDarkTheme ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
+              className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer"
+            >
+              {isDarkTheme ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Quick Tab Strip */}
+        <div className="lg:hidden flex items-center gap-1.5 px-3 pb-2 overflow-x-auto no-scrollbar">
+          {navItems.map((item) => {
+            const active = activeTab === item.id && !selectedChannelId && !activeYTWatch;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectTab(item.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer border ${
+                  active
+                    ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]'
+                    : 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--line)]'
+                }`}
+              >
+                {item.label}
+                {item.badge !== undefined && item.badge > 0 ? (
+                  <span className="opacity-75 tabular-nums">
+                    ({toArabicDigits(item.badge, settings.digitsMode)})
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* ===================== Mobile Slide-In Sidebar ===================== */}
+      {mobileMenuOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative w-72 max-w-[85vw] bg-[var(--surface)] border-e border-[var(--line)] h-full shadow-2xl flex flex-col">
+            <div className="h-14 px-4 border-b border-[var(--line)] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-7 h-5 rounded-md bg-[#DC2626] text-white flex items-center justify-center">
+                  <Play className="w-3 h-3 fill-current ms-0.5" />
+                </span>
+                <span className="font-amiri text-lg font-bold">إسلاميات</span>
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setOnlineResults([]);
-                  setOnlineSearchAttempted(false);
-                }}
-                aria-label="مسح البحث"
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="إغلاق القائمة"
+                className="w-8 h-8 rounded-full hover:bg-[var(--surface-2)] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
-            )}
-          </div>
-
-          <Button
-            variant="secondary"
-            size="md"
-            icon={
-              onlineSearching ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Globe2 className="w-4 h-4" />
-              )
-            }
-            onClick={() => void runDeepOnlineSearch()}
-            disabled={onlineSearching}
-            className="shrink-0 !rounded-full !min-h-[44px]"
-          >
-            <span className="hidden sm:inline">بحث أون لاين</span>
-            <span className="sm:hidden">بحث</span>
-          </Button>
-        </div>
-
-        {/* ===================== YouTube-Style Watch View (Video + Search + Suggested) ===================== */}
-        {playerEpisode && playerQuality ? (
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
-            {/* Main Video Stage + Essential Actions */}
-            <div className="space-y-3 min-w-0">
-              <div className="rounded-2xl overflow-hidden bg-black border border-[var(--line-strong)] shadow-xl">
-                {playerLoading ? (
-                  <div className="aspect-video flex flex-col items-center justify-center gap-2 text-white/85 bg-[#061813]">
-                    <Loader2 className="w-8 h-8 animate-spin text-[#F3DC99]" />
-                    <span className="text-xs">جارٍ تجهيز الفيديو...</span>
-                  </div>
-                ) : playerError ? (
-                  <div className="aspect-video p-5 flex flex-col items-center justify-center gap-3 text-center text-white/90 bg-[#061813]">
-                    <WifiOff className="w-8 h-8 text-[#F3DC99]" />
-                    <p className="text-sm font-semibold max-w-sm leading-relaxed">{playerError}</p>
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => void loadQualitySource(playerQuality)}
-                      >
-                        إعادة المحاولة
-                      </Button>
-                      {playerEpisode.qualities.find((q) => q.kind === 'audio') ? (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            const audioOpt = playerEpisode.qualities.find((q) => q.kind === 'audio');
-                            if (audioOpt) void loadQualitySource(audioOpt);
-                          }}
-                        >
-                          تشغيل صوت MP3
-                        </Button>
-                      ) : null}
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => triggerDirectDeviceDownload(playerQuality.url, playerQuality.fileName)}
-                      >
-                        تنزيل مباشر
-                      </Button>
-                    </div>
-                  </div>
-                ) : playerQuality.kind === 'video' ? (
-                  <video
-                    key={playerSrc}
-                    src={playerSrc}
-                    poster={playerEpisode.thumbnailUrl || undefined}
-                    controls
-                    autoPlay
-                    playsInline
-                    preload="metadata"
-                    onEnded={() => {
-                      if (autoPlayNext) stepEpisode(1);
-                    }}
-                    onError={handleMediaError}
-                    className="w-full aspect-video bg-black"
-                  />
-                ) : (
-                  <div className="aspect-video p-6 flex flex-col items-center justify-center gap-4 text-center bg-gradient-to-br from-[#061813] via-[#0B3026] to-[#061813]">
-                    <span className="w-16 h-16 rounded-2xl bg-[#E5BF69]/20 border border-[#E5BF69]/40 text-[#F5DF9F] flex items-center justify-center">
-                      <Headphones className="w-8 h-8" />
-                    </span>
-                    <div className="space-y-0.5 max-w-md">
-                      <p className="font-amiri text-lg font-bold text-white line-clamp-1">
-                        {playerEpisode.title}
-                      </p>
-                      <p className="text-xs text-white/70">{playerEpisode.scholarName}</p>
-                    </div>
-                    <audio
-                      key={playerSrc}
-                      src={playerSrc}
-                      controls
-                      autoPlay
-                      preload="metadata"
-                      onEnded={() => {
-                        if (autoPlayNext) stepEpisode(1);
-                      }}
-                      onError={handleMediaError}
-                      className="w-full max-w-md"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Clean Video Info & Action Row */}
-              <Surface padding="md" className="rounded-2xl space-y-3">
-                <div className="space-y-1">
-                  <h1 className="font-amiri text-xl sm:text-2xl font-bold text-[var(--ink)] leading-snug">
-                    {playerEpisode.title}
-                  </h1>
-                  <p className="text-xs text-[var(--ink-2)] tabular-nums">
-                    <span className="font-semibold text-[var(--primary)]">{playerEpisode.scholarName}</span>
-                    <span className="mx-1.5">·</span>
-                    <span>{playerQuality.shortLabel}</span>
-                    {playerQuality.sizeBytes ? (
-                      <>
-                        <span className="mx-1.5">·</span>
-                        <span>{formatBytesArabic(playerQuality.sizeBytes)}</span>
-                      </>
-                    ) : null}
-                    {playerOffline ? (
-                      <span className="text-[var(--primary)] font-bold"> · يعمل بدون إنترنت</span>
-                    ) : null}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {playerEpisode.qualities.map((q) => {
-                      const active = q.id === playerQuality.id;
-                      return (
-                        <button
-                          key={q.id}
-                          type="button"
-                          onClick={() => void loadQualitySource(q)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
-                            active
-                              ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
-                              : 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--primary)]/50'
-                          }`}
-                        >
-                          {q.shortLabel}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setAutoPlayNext((v) => !v)}
-                      aria-label="تشغيل التالي تلقائيًا"
-                      aria-pressed={autoPlayNext}
-                      title={autoPlayNext ? 'التشغيل التلقائي مفعّل' : 'التشغيل التلقائي متوقف'}
-                      className={`h-9 px-2.5 rounded-full border text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                        autoPlayNext
-                          ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
-                          : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)]'
-                      }`}
-                    >
-                      <Repeat className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">تلقائي</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => stepEpisode(-1)}
-                      disabled={currentEpisodeIndex <= 0}
-                      aria-label="السابق"
-                      className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] flex items-center justify-center cursor-pointer disabled:opacity-40"
-                    >
-                      <SkipForward className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => stepEpisode(1)}
-                      disabled={currentEpisodeIndex < 0 || currentEpisodeIndex >= playerPlaylist.length - 1}
-                      aria-label="التالي"
-                      className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] flex items-center justify-center cursor-pointer disabled:opacity-40"
-                    >
-                      <SkipBack className="w-4 h-4" />
-                    </button>
-
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      icon={<Download className="w-4 h-4" />}
-                      onClick={() => setDownloadTarget(playerEpisode)}
-                      className="!rounded-full"
-                    >
-                      تنزيل
-                    </Button>
-                  </div>
-                </div>
-              </Surface>
-
-              {/* Inline online search results while watching (if user searched) */}
-              {onlineResults.length > 0 && (
-                <div className="space-y-2.5 pt-1">
-                  <h2 className="text-sm font-bold text-[var(--ink)] flex items-center gap-1.5">
-                    <Globe2 className="w-4 h-4 text-[var(--gold)]" />
-                    نتائج البحث أون لاين
-                  </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {onlineResults.slice(0, 6).map((item) => (
-                      <button
-                        key={item.identifier}
-                        type="button"
-                        onClick={() => {
-                          closePlayer();
-                          void openCustomCollection(item);
-                        }}
-                        className="group flex items-center gap-2.5 p-2 rounded-xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--primary)]/50 text-start cursor-pointer transition-colors"
-                      >
-                        <VideoThumbnail
-                          src={item.thumbnailUrl}
-                          alt={item.title}
-                          digitsMode={settings.digitsMode}
-                          className="w-24 aspect-video rounded-lg"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-[var(--ink)] line-clamp-2 leading-snug">
-                            {item.title}
-                          </p>
-                          <p className="text-[10.5px] text-[var(--ink-2)] truncate mt-0.5">
-                            {item.creator || 'أرشيف إسلامي'}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
+            <div className="flex-1 overflow-hidden">{sidebarContent}</div>
+          </aside>
+        </div>
+      ) : null}
 
-            {/* Suggested / Up Next Column (YouTube-style) */}
-            <aside className="space-y-2.5" aria-label="فيديوهات مقترحة">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-[var(--ink)]">مقترح لك</h2>
-                <span className="text-[11px] text-[var(--ink-2)] tabular-nums">
-                  {toArabicDigits(suggestedVideos.length, settings.digitsMode)} فيديو
-                </span>
-              </div>
-
-              {suggestedVideos.length === 0 ? (
-                <Surface padding="md" className="rounded-2xl text-center text-xs text-[var(--ink-2)]">
-                  لا توجد مقترحات إضافية مطابقة لبحثك.
-                </Surface>
-              ) : (
-                <div className="space-y-2 lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:pe-1">
-                  {suggestedVideos.map((ep) => {
-                    const hasSaved = ep.qualities.some((q) => savedUrlSet.has(q.url));
-                    const isAudioOnly = ep.qualities.every((q) => q.kind === 'audio');
-                    return (
-                      <div
-                        key={ep.id}
-                        className="group flex items-start gap-2.5 p-1.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--primary)]/50 transition-colors"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => void openPlayer(ep, playerPlaylist)}
-                          className="flex items-start gap-2.5 min-w-0 flex-1 text-start cursor-pointer"
-                        >
-                          <VideoThumbnail
-                            src={ep.thumbnailUrl}
-                            alt={ep.title}
-                            durationSec={ep.durationSec}
-                            digitsMode={settings.digitsMode}
-                            isAudioOnly={isAudioOnly}
-                            isOffline={hasSaved}
-                            className="w-32 aspect-video rounded-lg"
-                          />
-                          <div className="min-w-0 flex-1 py-0.5 space-y-1">
-                            <p className="text-[12.5px] font-bold text-[var(--ink)] line-clamp-2 leading-snug">
-                              {ep.title}
-                            </p>
-                            <p className="text-[11px] text-[var(--ink-2)] truncate">
-                              {ep.scholarName}
-                            </p>
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDownloadTarget(ep);
-                          }}
-                          aria-label={`تنزيل ${ep.title}`}
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
-                            hasSaved
-                              ? 'text-[var(--primary)]'
-                              : 'text-[var(--ink-2)] hover:text-[var(--primary)]'
-                          }`}
-                        >
-                          {hasSaved ? (
-                            <CheckCircle2 className="w-4 h-4" />
-                          ) : (
-                            <Download className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </aside>
-          </div>
-        ) : inDetailView ? (
-          /* ===================== Scholar / Series Feed (YouTube Channel View) ===================== */
-          <div className="space-y-4">
-            <Surface
-              variant="elevated"
-              padding="md"
-              className="rounded-2xl border-[var(--gold)]/28 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                <span
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center font-amiri text-2xl font-bold shrink-0 border ${
-                    selectedScholar?.accent === 'gold'
-                      ? 'bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/8 text-[var(--gold)] border-[var(--gold)]/35'
-                      : 'bg-gradient-to-br from-[var(--primary)]/16 to-[var(--primary)]/6 text-[var(--primary)] border-[var(--primary)]/25'
-                  }`}
-                >
-                  {selectedScholar?.letter || <Tv className="w-6 h-6" />}
-                </span>
-                <div className="min-w-0 space-y-0.5">
-                  <h2 className="font-amiri text-xl sm:text-2xl font-bold text-[var(--ink)] truncate">
-                    {selectedScholar?.name || customCollection?.title}
-                  </h2>
-                  <p className="text-xs font-semibold text-[var(--gold)] truncate">
-                    {selectedScholar?.seriesTitle || customCollection?.creator || 'سلسلة مرئية وصوتية'}
-                  </p>
-                  {episodes.length > 0 && (
-                    <p className="text-[11px] font-semibold text-[var(--primary)] tabular-nums">
-                      {toArabicDigits(episodes.length, settings.digitsMode)} فيديو ودرس
-                      {episodesFromCache ? ' · تحميل سريع' : ''}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {episodes.length > 0 && (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon={<Play className="w-4 h-4 fill-current" />}
-                    onClick={() => void openPlayer(episodes[0], episodes)}
-                    className="!rounded-full"
-                  >
-                    تشغيل الآن
-                  </Button>
-                )}
-                {selectedScholar && (
+      {/* ===================== Main YouTube Layout (Sidebar + Content) ===================== */}
+      <div className="flex flex-1 min-h-0">
+        {/* Desktop Collapsible Sidebar */}
+        <aside
+          className={`hidden lg:block shrink-0 border-e border-[var(--line)] bg-[var(--surface)] sticky top-16 h-[calc(100dvh-4rem)] transition-all duration-200 overflow-hidden ${
+            sidebarOpen ? 'w-60' : 'w-[72px]'
+          }`}
+        >
+          {sidebarOpen ? (
+            sidebarContent
+          ) : (
+            <div className="flex flex-col items-center gap-1.5 py-3 px-1">
+              {navItems.map((item) => {
+                const active = activeTab === item.id && !selectedChannelId && !activeYTWatch;
+                return (
                   <button
+                    key={item.id}
                     type="button"
-                    onClick={() => toggleFavorite(selectedScholar.id)}
-                    aria-label={favoriteSet.has(selectedScholar.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
-                    className={`w-9 h-9 rounded-full flex items-center justify-center border shrink-0 cursor-pointer transition-colors ${
-                      favoriteSet.has(selectedScholar.id)
-                        ? 'bg-[var(--danger-tint)] border-[var(--danger)]/40 text-[var(--danger)]'
-                        : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)]'
+                    onClick={() => selectTab(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={`w-14 py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold cursor-pointer ${
+                      active
+                        ? 'bg-[var(--primary-tint)] text-[var(--primary)]'
+                        : 'text-[var(--ink-2)] hover:bg-[var(--surface-2)]'
                     }`}
                   >
-                    <Heart
-                      className="w-4 h-4"
-                      fill={favoriteSet.has(selectedScholar.id) ? 'currentColor' : 'none'}
-                    />
+                    {item.icon}
+                    <span className="truncate max-w-full px-0.5">{item.label.split(' ')[0]}</span>
                   </button>
-                )}
-              </div>
-            </Surface>
-
-            {episodesLoading ? (
-              <div className="py-16 flex flex-col items-center justify-center gap-3 text-[var(--ink-2)]">
-                <Loader2 className="w-7 h-7 animate-spin text-[var(--primary)]" />
-                <p className="text-sm font-medium">جارٍ جلب جميع الفيديوهات...</p>
-              </div>
-            ) : episodesError ? (
-              <EmptyState
-                icon={<WifiOff className="w-6 h-6" />}
-                title="تعذّر تحميل الفيديوهات"
-                description={episodesError}
-                actionLabel="إعادة المحاولة"
-                onAction={() => {
-                  if (selectedScholar) void openScholar(selectedScholar, true);
-                  else if (customCollection) void openCustomCollection(customCollection);
-                }}
-              />
-            ) : filteredEpisodes.length === 0 ? (
-              <EmptyState
-                icon={<Film className="w-6 h-6" />}
-                title="لا توجد حلقات مطابقة"
-                description="جرّب كلمة بحث مختلفة أو اضغط «بحث أون لاين»."
-              />
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {filteredEpisodes.map((ep) => {
-                  const hasSaved = ep.qualities.some((q) => savedUrlSet.has(q.url));
-                  const isAudioOnly = ep.qualities.every((q) => q.kind === 'audio');
-                  const activeDownloading = ep.qualities.find((q) => downloadingUrls[q.url]);
-                  const bestQuality = ep.qualities[0];
-                  const sizeLabel = formatBytesArabic(bestQuality?.sizeBytes);
-
-                  return (
-                    <div
-                      key={ep.id}
-                      className="group rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--primary)]/55 transition-all flex flex-col"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => void openPlayer(ep, filteredEpisodes)}
-                        className="text-start cursor-pointer"
-                      >
-                        <VideoThumbnail
-                          src={ep.thumbnailUrl}
-                          alt={ep.title}
-                          durationSec={ep.durationSec}
-                          digitsMode={settings.digitsMode}
-                          isAudioOnly={isAudioOnly}
-                          isOffline={hasSaved}
-                          className="w-full aspect-video"
-                        />
-                      </button>
-
-                      <div className="p-3 flex items-start justify-between gap-2 flex-1">
-                        <button
-                          type="button"
-                          onClick={() => void openPlayer(ep, filteredEpisodes)}
-                          className="min-w-0 flex-1 text-start cursor-pointer space-y-1"
-                        >
-                          <h3 className="text-sm font-bold text-[var(--ink)] line-clamp-2 leading-snug">
-                            {ep.title}
-                          </h3>
-                          <p className="text-[11px] text-[var(--ink-2)] truncate tabular-nums">
-                            {ep.scholarName}
-                            {bestQuality ? ` · ${bestQuality.shortLabel}` : ''}
-                            {sizeLabel ? ` · ${sizeLabel}` : ''}
-                          </p>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDownloadTarget(ep);
-                          }}
-                          aria-label={`اختيار الدقة والتنزيل لـ ${ep.title}`}
-                          className={`min-w-[36px] h-9 px-2 rounded-xl border flex items-center justify-center gap-1 text-[10.5px] font-bold shrink-0 cursor-pointer transition-colors ${
-                            hasSaved
-                              ? 'bg-[var(--primary-tint)] border-[var(--primary)]/35 text-[var(--primary)]'
-                              : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)]'
-                          }`}
-                        >
-                          {activeDownloading ? (
-                            <span className="inline-flex items-center gap-1 tabular-nums">
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--primary)]" />
-                              {downloadProgress[activeDownloading.url] || 0}%
-                            </span>
-                          ) : hasSaved ? (
-                            <CheckCircle2 className="w-4 h-4" />
-                          ) : (
-                            <Download className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ) : (
-          /* ===================== Main Scholars & Series Catalog View ===================== */
-          <div className="space-y-4">
-            {/* Compact Category Filter Chips */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-              {CATEGORY_KEYS.map((key) => {
-                const count =
-                  key === 'offline'
-                    ? savedItems.length
-                    : key === 'favorites'
-                      ? favorites.length
-                      : undefined;
-                return (
-                  <Chip
-                    key={key}
-                    active={category === key}
-                    onClick={() => setCategory(key)}
-                    icon={
-                      key === 'offline' ? (
-                        <HardDrive className="w-3.5 h-3.5" />
-                      ) : key === 'favorites' ? (
-                        <Heart className="w-3.5 h-3.5" />
-                      ) : undefined
-                    }
-                  >
-                    {ISLAMIYAT_CATEGORY_LABELS[key]}
-                    {count !== undefined
-                      ? ` (${toArabicDigits(count, settings.digitsMode)})`
-                      : ''}
-                  </Chip>
                 );
               })}
             </div>
+          )}
+        </aside>
 
-            {/* Subtle Stats Line */}
-            {category === 'all' && !searchQuery && (
-              <p className="text-xs text-[var(--ink-2)] tabular-nums px-1">
-                {toArabicDigits(SCHOLARS_CATALOG.length, settings.digitsMode)} شيخًا وسلسلة · أكثر من{' '}
-                {toArabicDigits(totalEstimatedEpisodes, settings.digitsMode)} فيديو ودرس مع مشغّل مدمج وتنزيل باختيار الدقة
-              </p>
-            )}
+        {/* Main Workspace */}
+        <main className="flex-1 min-w-0 px-3 sm:px-5 py-4 space-y-4">
+          {/* ===================== 1. YouTube Watch Page ===================== */}
+          {activeYTWatch ? (
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start max-w-[1440px] mx-auto">
+              <div className="space-y-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveYTWatch(null)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] hover:underline cursor-pointer"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  العودة إلى قائمة الفيديوهات
+                </button>
 
-            {/* Offline Saved Items View */}
-            {category === 'offline' ? (
-              savedAsEpisodes.length === 0 ? (
-                <EmptyState
-                  icon={<HardDrive className="w-6 h-6" />}
-                  title="لا توجد حلقات محفوظة بعد"
-                  description="افتح أي شيخ واضغط زر التنزيل لحفظ الصوت (MP3) أو الفيديو الخفيف داخل التطبيق بدون نت."
-                  actionLabel="تصفّح الفيديوهات"
-                  onAction={() => setCategory('all')}
-                />
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {savedAsEpisodes.map((ep) => {
-                    const q = ep.qualities[0];
+                {/* Embedded Privacy-Enhanced YouTube Player */}
+                <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-xl border border-[var(--line)]">
+                  <iframe
+                    key={activeYTWatch.videoId}
+                    src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+                      activeYTWatch.videoId
+                    )}?rel=0&modestbranding=1&autoplay=1`}
+                    title={activeYTWatch.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="w-full h-full border-0"
+                  />
+                </div>
+
+                {/* Title */}
+                <h1 className="text-lg sm:text-xl font-extrabold text-[var(--ink)] leading-snug">
+                  {activeYTWatch.title}
+                </h1>
+
+                {/* Channel Bar + Subscribe + Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-[var(--line)]">
+                  {(() => {
+                    const ch = VERIFIED_CHANNEL_BY_ID.get(activeYTWatch.channelId);
+                    const isSub = subscribedSet.has(activeYTWatch.channelId);
                     return (
-                      <div
-                        key={ep.id}
-                        className="group rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] flex flex-col"
-                      >
+                      <div className="flex items-center gap-3 min-w-0">
                         <button
                           type="button"
-                          onClick={() => void openPlayer(ep, savedAsEpisodes, q)}
-                          className="text-start cursor-pointer"
+                          onClick={() => selectChannel(activeYTWatch.channelId)}
+                          className="flex items-center gap-2.5 min-w-0 cursor-pointer text-start"
                         >
-                          <VideoThumbnail
-                            src={ep.thumbnailUrl}
-                            alt={ep.title}
-                            durationSec={ep.durationSec}
-                            digitsMode={settings.digitsMode}
-                            isAudioOnly={q.kind === 'audio'}
-                            isOffline
-                            className="w-full aspect-video"
-                          />
+                          <ScholarAvatar channel={ch} name={activeYTWatch.author} size="md" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-extrabold text-[var(--ink)] flex items-center gap-1 truncate">
+                              <span className="truncate">{ch?.name || activeYTWatch.author}</span>
+                              <BadgeCheck className="w-4 h-4 text-[var(--primary)] shrink-0" />
+                            </p>
+                            <p className="text-[11.5px] text-[var(--ink-2)] truncate">
+                              {ch ? `${ch.origin} · ${ch.specialty}` : 'قناة إسلامية رسمية موثقة'}
+                            </p>
+                          </div>
                         </button>
-                        <div className="p-3 flex items-start justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => void openPlayer(ep, savedAsEpisodes, q)}
-                            className="min-w-0 flex-1 text-start cursor-pointer"
-                          >
-                            <p className="text-sm font-bold text-[var(--ink)] line-clamp-2">
-                              {ep.title}
-                            </p>
-                            <p className="text-[11px] text-[var(--ink-2)] truncate tabular-nums mt-0.5">
-                              {ep.scholarName} · {q.shortLabel}
-                              {q.sizeBytes ? ` · ${formatBytesArabic(q.sizeBytes)}` : ''}
-                            </p>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await removeExternalTrackInApp(q.url);
-                              showToast('تم حذف الملف من التنزيلات داخل التطبيق', 'info');
-                            }}
-                            aria-label={`حذف ${ep.title}`}
-                            className="w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center shrink-0 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => toggleSubscribe(activeYTWatch.channelId, e)}
+                          className={`h-9 px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
+                            isSub
+                              ? 'bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--line)] hover:opacity-85'
+                              : 'bg-[var(--ink)] text-[var(--bg)] hover:opacity-90'
+                          }`}
+                        >
+                          {isSub ? (
+                            <>
+                              <BellOff className="w-3.5 h-3.5" />
+                              مشترك
+                            </>
+                          ) : (
+                            <>
+                              <Bell className="w-3.5 h-3.5" />
+                              اشتراك
+                            </>
+                          )}
+                        </button>
                       </div>
+                    );
+                  })()}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => toggleWatchLater(activeYTWatch, e)}
+                      className={`h-9 px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                        watchLaterSet.has(activeYTWatch.videoId)
+                          ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
+                          : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink)]'
+                      }`}
+                    >
+                      {watchLaterSet.has(activeYTWatch.videoId) ? (
+                        <BookmarkCheck className="w-4 h-4" />
+                      ) : (
+                        <Bookmark className="w-4 h-4" />
+                      )}
+                      {watchLaterSet.has(activeYTWatch.videoId) ? 'محفوظ' : 'المشاهدة لاحقاً'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => void shareVideo(activeYTWatch, e)}
+                      className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      مشاركة
+                    </button>
+
+                    <a
+                      href={activeYTWatch.watchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      يوتيوب
+                    </a>
+                  </div>
+                </div>
+
+                {/* Expandable Description Box */}
+                <div
+                  onClick={() => setDescExpanded((v) => !v)}
+                  className="rounded-2xl bg-[var(--surface-2)] border border-[var(--line)] p-3.5 cursor-pointer space-y-1.5"
+                >
+                  <p className="text-xs font-bold text-[var(--ink)] tabular-nums">
+                    {formatArabicViews(activeYTWatch.views, settings.digitsMode)} ·{' '}
+                    {formatArabicRelativeTime(activeYTWatch.publishedAt, settings.digitsMode)}
+                  </p>
+                  <p
+                    className={`text-xs sm:text-[13px] text-[var(--ink-2)] whitespace-pre-wrap leading-relaxed ${
+                      descExpanded ? '' : 'line-clamp-3'
+                    }`}
+                  >
+                    {activeYTWatch.description || 'مقطع إسلامي رسمي مجلوب تلقائياً من قناة الشيخ الموثقة على يوتيوب.'}
+                  </p>
+                  <span className="text-xs font-extrabold text-[var(--primary)]">
+                    {descExpanded ? 'عرض أقل' : 'عرض المزيد'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Suggested Videos Sidebar */}
+              <aside className="space-y-2.5" aria-label="فيديوهات مقترحة">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-[var(--ink)]">مقترح لك</h2>
+                  <span className="text-[11px] text-[var(--ink-2)] tabular-nums">
+                    {toArabicDigits(suggestedYTVideos.length, settings.digitsMode)} فيديو
+                  </span>
+                </div>
+                <div className="space-y-2.5 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:pe-1">
+                  {suggestedYTVideos.map((v) => {
+                    const ch = VERIFIED_CHANNEL_BY_ID.get(v.channelId);
+                    return (
+                      <button
+                        key={v.videoId}
+                        type="button"
+                        onClick={() => openYouTubeWatch(v)}
+                        className="group w-full flex items-start gap-2.5 text-start cursor-pointer rounded-xl p-1 hover:bg-[var(--surface-2)] transition-colors"
+                      >
+                        <VideoThumbnail
+                          src={v.thumbnailUrl}
+                          alt={v.title}
+                          durationSec={v.durationSec}
+                          digitsMode={settings.digitsMode}
+                          isShort={v.isShort}
+                          className="w-36 aspect-video rounded-lg shrink-0"
+                        />
+                        <div className="min-w-0 flex-1 space-y-1 py-0.5">
+                          <p className="text-[12.5px] font-bold text-[var(--ink)] line-clamp-2 leading-snug">
+                            {v.title}
+                          </p>
+                          <p className="text-[11px] text-[var(--ink-2)] truncate flex items-center gap-1">
+                            <span className="truncate">{ch?.name || v.author}</span>
+                            <BadgeCheck className="w-3 h-3 text-[var(--primary)] shrink-0" />
+                          </p>
+                          <p className="text-[10.5px] text-[var(--ink-2)] tabular-nums truncate">
+                            {formatArabicRelativeTime(v.publishedAt, settings.digitsMode)}
+                          </p>
+                        </div>
+                      </button>
                     );
                   })}
                 </div>
-              )
-            ) : (
-              <>
-                {/* Scholars Grid */}
-                {filteredScholars.length === 0 && !onlineSearchAttempted ? (
+              </aside>
+            </div>
+          ) : activeTab === 'archive' ? (
+            /* ===================== 2. Internet Archive Offline Tab ===================== */
+            <div className="space-y-4 max-w-6xl mx-auto">
+              <Surface variant="elevated" padding="md" className="rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-amiri text-xl font-bold text-[var(--ink)]">
+                    أرشيف التحميل بدون إنترنت (MP3 &amp; MP4)
+                  </h2>
+                  <p className="text-xs text-[var(--ink-2)] mt-0.5">
+                    مكتبة إضافية تتيح حفظ الدروس والصوتيات داخل التطبيق للاستماع بدون اتصال بالإنترنت.
+                  </p>
+                </div>
+                {(selectedArchiveScholar || customCollection || playerEpisode) && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setPlayerEpisode(null);
+                      setSelectedArchiveScholar(null);
+                      setCustomCollection(null);
+                    }}
+                  >
+                    العودة لقائمة الأرشيف
+                  </Button>
+                )}
+              </Surface>
+
+              {playerEpisode && playerQuality ? (
+                <div className="space-y-3">
+                  <div className="rounded-2xl overflow-hidden bg-black border border-[var(--line)]">
+                    {playerLoading ? (
+                      <div className="aspect-video flex items-center justify-center text-white">
+                        <Loader2 className="w-8 h-8 animate-spin" />
+                      </div>
+                    ) : playerError ? (
+                      <div className="aspect-video p-6 flex flex-col items-center justify-center gap-3 text-center text-white">
+                        <WifiOff className="w-8 h-8 text-[#F3DC99]" />
+                        <p className="text-sm">{playerError}</p>
+                        <Button variant="primary" size="sm" onClick={() => void loadQualitySource(playerQuality)}>
+                          إعادة المحاولة
+                        </Button>
+                      </div>
+                    ) : playerQuality.kind === 'video' ? (
+                      <video
+                        key={playerSrc}
+                        src={playerSrc}
+                        poster={playerEpisode.thumbnailUrl || undefined}
+                        controls
+                        autoPlay
+                        playsInline
+                        onEnded={() => {
+                          if (autoPlayNext) stepArchiveEpisode(1);
+                        }}
+                        onError={handleArchiveMediaError}
+                        className="w-full aspect-video bg-black"
+                      />
+                    ) : (
+                      <div className="aspect-video p-6 flex flex-col items-center justify-center gap-4 text-center bg-[#061813]">
+                        <Headphones className="w-12 h-12 text-[#F5DF9F]" />
+                        <p className="text-white font-bold">{playerEpisode.title}</p>
+                        <audio
+                          key={playerSrc}
+                          src={playerSrc}
+                          controls
+                          autoPlay
+                          onEnded={() => {
+                            if (autoPlayNext) stepArchiveEpisode(1);
+                          }}
+                          onError={handleArchiveMediaError}
+                          className="w-full max-w-md"
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-[var(--ink)]">{playerEpisode.title}</p>
+                      <p className="text-xs text-[var(--ink-2)]">
+                        {playerEpisode.scholarName}
+                        {playerOffline ? ' · يعمل بدون نت' : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAutoPlayNext((v) => !v)}
+                        className={`h-9 px-3 rounded-full border text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                          autoPlayNext
+                            ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
+                            : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)]'
+                        }`}
+                      >
+                        <Repeat className="w-3.5 h-3.5" />
+                        تلقائي
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepArchiveEpisode(-1)}
+                        className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center cursor-pointer"
+                      >
+                        <SkipForward className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepArchiveEpisode(1)}
+                        className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center cursor-pointer"
+                      >
+                        <SkipBack className="w-4 h-4" />
+                      </button>
+                      <Button variant="primary" size="sm" icon={<Download className="w-4 h-4" />} onClick={() => setDownloadTarget(playerEpisode)}>
+                        تنزيل
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : selectedArchiveScholar || customCollection ? (
+                episodesLoading ? (
+                  <div className="py-12 flex flex-col items-center gap-2 text-[var(--ink-2)]">
+                    <Loader2 className="w-7 h-7 animate-spin text-[var(--primary)]" />
+                    <span className="text-sm">جارٍ جلب الحلقات...</span>
+                  </div>
+                ) : episodesError ? (
                   <EmptyState
-                    icon={<Tv className="w-6 h-6" />}
-                    title={
-                      category === 'favorites'
-                        ? 'لا يوجد خطباء أو شيوخ في المفضلة بعد'
-                        : 'لم يُعثر على عالم أو سلسلة مطابقة'
-                    }
-                    description={
-                      category === 'favorites'
-                        ? 'اضغط على أيقونة القلب بجانب أي شيخ لحفظه هنا.'
-                        : 'اضغط «بحث أون لاين» للبحث في آلاف الخطب والحلقات المرئية الإسلامية.'
-                    }
-                    actionLabel={category === 'favorites' ? 'عرض الكل' : 'بحث أون لاين'}
+                    icon={<WifiOff className="w-6 h-6" />}
+                    title="تعذّر تحميل الحلقات"
+                    description={episodesError}
+                    actionLabel="إعادة المحاولة"
                     onAction={() => {
-                      if (category === 'favorites') setCategory('all');
-                      else void runDeepOnlineSearch();
+                      if (selectedArchiveScholar) void openArchiveScholar(selectedArchiveScholar, true);
+                      else if (customCollection) void openCustomCollection(customCollection);
                     }}
                   />
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {filteredScholars.map((s) => {
-                      const isFav = favoriteSet.has(s.id);
-                      const thumbUrl = s.identifiers[0]
-                        ? `https://archive.org/services/img/${encodeURIComponent(s.identifiers[0])}`
-                        : '';
-                      return (
-                        <div
-                          key={s.id}
-                          className="group rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/60 shadow-[0_4px_16px_-10px_rgba(9,67,54,0.12)] transition-all hover:-translate-y-0.5 flex flex-col"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => void openScholar(s)}
-                            className="text-start cursor-pointer"
-                          >
+                  <div className="space-y-2">
+                    {episodesFromCache ? (
+                      <p className="text-[11px] text-[var(--ink-2)]">تم التحميل من الذاكرة السريعة</p>
+                    ) : null}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {episodes.map((ep) => {
+                        const hasSaved = ep.qualities.some((q) => savedUrlSet.has(q.url));
+                        return (
+                          <div key={ep.id} className="group rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] flex flex-col">
+                            <button type="button" onClick={() => void openArchivePlayer(ep, episodes)} className="text-start cursor-pointer">
+                              <VideoThumbnail
+                                src={ep.thumbnailUrl}
+                                alt={ep.title}
+                                durationSec={ep.durationSec}
+                                digitsMode={settings.digitsMode}
+                                isAudioOnly={ep.qualities.every((q) => q.kind === 'audio')}
+                                isOffline={hasSaved}
+                                className="w-full aspect-video"
+                              />
+                            </button>
+                            <div className="p-3 flex items-start justify-between gap-2">
+                              <button type="button" onClick={() => void openArchivePlayer(ep, episodes)} className="min-w-0 flex-1 text-start cursor-pointer">
+                                <p className="text-sm font-bold text-[var(--ink)] line-clamp-2">{ep.title}</p>
+                                <p className="text-[11px] text-[var(--ink-2)] truncate mt-0.5">{ep.scholarName}</p>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDownloadTarget(ep)}
+                                aria-label={`تنزيل ${ep.title}`}
+                                className="w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center shrink-0 cursor-pointer"
+                              >
+                                {hasSaved ? <CheckCircle2 className="w-4 h-4 text-[var(--primary)]" /> : <Download className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    {ARCHIVE_CATEGORY_KEYS.map((key) => (
+                      <Chip
+                        key={key}
+                        active={archiveCategory === key}
+                        onClick={() => setArchiveCategory(key)}
+                      >
+                        {ISLAMIYAT_CATEGORY_LABELS[key]}
+                        {key === 'offline' ? ` (${toArabicDigits(savedItems.length, settings.digitsMode)})` : ''}
+                      </Chip>
+                    ))}
+                  </div>
+
+                  {archiveCategory === 'offline' ? (
+                    savedAsEpisodes.length === 0 ? (
+                      <EmptyState
+                        icon={<HardDrive className="w-6 h-6" />}
+                        title="لا توجد ملفات محفوظة بدون نت بعد"
+                        description="افتح أي سلسلة واضغط زر التنزيل لحفظ الصوت (MP3) أو الفيديو داخل التطبيق."
+                        actionLabel="تصفّح الأرشيف"
+                        onAction={() => setArchiveCategory('all')}
+                      />
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {savedAsEpisodes.map((ep) => {
+                          const q = ep.qualities[0];
+                          return (
+                            <div key={ep.id} className="group rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] flex flex-col">
+                              <button type="button" onClick={() => void openArchivePlayer(ep, savedAsEpisodes, q)} className="text-start cursor-pointer">
+                                <VideoThumbnail
+                                  src={ep.thumbnailUrl}
+                                  alt={ep.title}
+                                  durationSec={ep.durationSec}
+                                  digitsMode={settings.digitsMode}
+                                  isAudioOnly={q.kind === 'audio'}
+                                  isOffline
+                                  className="w-full aspect-video"
+                                />
+                              </button>
+                              <div className="p-3 flex items-start justify-between gap-2">
+                                <p className="text-sm font-bold line-clamp-2 flex-1">{ep.title}</p>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await removeExternalTrackInApp(q.url);
+                                    showToast('تم الحذف من التنزيلات', 'info');
+                                  }}
+                                  aria-label={`حذف ${ep.title}`}
+                                  className="w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center cursor-pointer text-[var(--danger)]"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      {filteredArchiveScholars.map((s) => (
+                        <div key={s.id} className="group rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] flex flex-col">
+                          <button type="button" onClick={() => void openArchiveScholar(s)} className="text-start cursor-pointer">
                             <VideoThumbnail
-                              src={thumbUrl}
+                              src={s.identifiers[0] ? `https://archive.org/services/img/${encodeURIComponent(s.identifiers[0])}` : ''}
                               alt={s.name}
                               digitsMode={settings.digitsMode}
                               isAudioOnly={s.id === 'nour-eldin-misallati'}
                               className="w-full aspect-video"
                             />
                           </button>
-
-                          <div className="p-3 flex items-start justify-between gap-2 flex-1">
-                            <button
-                              type="button"
-                              onClick={() => void openScholar(s)}
-                              className="min-w-0 flex-1 text-start cursor-pointer space-y-0.5"
-                            >
-                              <h3 className="font-amiri text-lg font-bold text-[var(--ink)] truncate leading-snug">
-                                {s.name}
-                              </h3>
-                              <p className="text-[11px] font-semibold text-[var(--gold)] truncate">
-                                {s.seriesTitle}
-                              </p>
-                              <p className="text-[10.5px] font-semibold text-[var(--primary)] tabular-nums pt-0.5">
-                                +{toArabicDigits(s.estimatedCount, settings.digitsMode)} حلقة
-                                {s.badge ? ` · ${s.badge}` : ''}
-                              </p>
+                          <div className="p-3 flex items-start justify-between gap-2">
+                            <button type="button" onClick={() => void openArchiveScholar(s)} className="min-w-0 flex-1 text-start cursor-pointer">
+                              <h3 className="font-amiri text-lg font-bold text-[var(--ink)] truncate">{s.name}</h3>
+                              <p className="text-[11px] font-semibold text-[var(--gold)] truncate">{s.seriesTitle}</p>
                             </button>
-
                             <button
                               type="button"
-                              onClick={(e) => toggleFavorite(s.id, e)}
-                              aria-label={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
-                              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
-                                isFav
-                                  ? 'text-[var(--danger)]'
-                                  : 'text-[var(--ink-2)] hover:text-[var(--danger)]'
-                              }`}
+                              onClick={(e) => toggleArchiveFavorite(s.id, e)}
+                              aria-label="المفضلة"
+                              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
                             >
-                              <Heart className="w-4 h-4" fill={isFav ? 'currentColor' : 'none'} />
+                              <Heart className="w-4 h-4" fill={archiveFavSet.has(s.id) ? 'currentColor' : 'none'} />
                             </button>
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Deep Online Archive Results */}
-                {onlineResults.length > 0 && (
-                  <div className="space-y-2.5 pt-2">
-                    <div className="flex items-center gap-2">
-                      <Globe2 className="w-4 h-4 text-[var(--gold)]" />
-                      <h3 className="font-amiri text-lg font-bold text-[var(--ink)]">
-                        نتائج البحث أون لاين
-                      </h3>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {onlineResults.map((item) => (
-                        <button
-                          key={item.identifier}
-                          type="button"
-                          onClick={() => void openCustomCollection(item)}
-                          className="group rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/60 text-start cursor-pointer transition-colors flex flex-col"
-                        >
-                          <VideoThumbnail
-                            src={item.thumbnailUrl}
-                            alt={item.title}
-                            digitsMode={settings.digitsMode}
-                            className="w-full aspect-video"
-                          />
-                          <div className="p-3 min-w-0">
-                            <p className="text-sm font-bold text-[var(--ink)] line-clamp-2 leading-snug">
-                              {item.title}
-                            </p>
-                            <p className="text-[11px] text-[var(--ink-2)] truncate tabular-nums mt-0.5">
-                              {item.creator || 'أرشيف إسلامي مرئي'}
-                              {item.downloads > 0
-                                ? ` · ${toArabicDigits(item.downloads, settings.digitsMode)} مشاهدة`
-                                : ''}
-                            </p>
-                          </div>
-                        </button>
                       ))}
                     </div>
+                  )}
+
+                  {onlineResults.length > 0 ? (
+                    <div className="space-y-2 pt-2">
+                      <h3 className="text-sm font-bold flex items-center gap-1.5">
+                        <Globe2 className="w-4 h-4 text-[var(--gold)]" />
+                        نتائج البحث في الأرشيف
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {onlineResults.map((item) => (
+                          <button
+                            key={item.identifier}
+                            type="button"
+                            onClick={() => void openCustomCollection(item)}
+                            className="group rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line)] text-start cursor-pointer"
+                          >
+                            <VideoThumbnail src={item.thumbnailUrl} alt={item.title} digitsMode={settings.digitsMode} className="w-full aspect-video" />
+                            <div className="p-3">
+                              <p className="text-sm font-bold line-clamp-2">{item.title}</p>
+                              <p className="text-[11px] text-[var(--ink-2)] truncate">{item.creator}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </div>
+          ) : (
+            /* ===================== 3. Main YouTube Feed / Channel / Shorts / Subscriptions ===================== */
+            <div className="space-y-4">
+              {/* Channel Banner when browsing a specific scholar */}
+              {selectedChannel ? (
+                <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <ScholarAvatar channel={selectedChannel} size="lg" />
+                    <div className="min-w-0 space-y-0.5">
+                      <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--ink)] flex items-center gap-1.5 truncate">
+                        <span className="truncate">{selectedChannel.name}</span>
+                        <BadgeCheck className="w-5 h-5 text-[var(--primary)] shrink-0" />
+                      </h1>
+                      <p className="text-xs text-[var(--ink-2)] truncate">
+                        {selectedChannel.handle} · {selectedChannel.origin} · {selectedChannel.specialty}
+                      </p>
+                      <p className="text-[11.5px] font-bold text-[var(--primary)] tabular-nums">
+                        {toArabicDigits(displayedVideos.length, settings.digitsMode)} مقطع محدّث تلقائياً من القناة الرسمية
+                      </p>
+                    </div>
                   </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => toggleSubscribe(selectedChannel.id, e)}
+                      className={`h-10 px-5 rounded-full text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer transition-all ${
+                        subscribedSet.has(selectedChannel.id)
+                          ? 'bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--line)]'
+                          : 'bg-[var(--ink)] text-[var(--bg)]'
+                      }`}
+                    >
+                      {subscribedSet.has(selectedChannel.id) ? (
+                        <>
+                          <BellOff className="w-4 h-4" />
+                          مشترك
+                        </>
+                      ) : (
+                        <>
+                          <Bell className="w-4 h-4" />
+                          اشتراك
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChannelId(null)}
+                      className="h-10 px-4 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-xs font-bold cursor-pointer"
+                    >
+                      الكل
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Horizontal Category Pills Bar (YouTube Style) */}
+              {!selectedChannel && activeTab === 'home' ? (
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                  {ISLAMIYAT_YT_CATEGORY_META.map((cat) => {
+                    const active = activeCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setActiveCategory(cat.id)}
+                        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors border ${
+                          active
+                            ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]'
+                            : 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--primary)]/50'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {/* Feed Header Row for Special Tabs */}
+              {!selectedChannel && activeTab !== 'home' ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h1 className="text-xl font-extrabold text-[var(--ink)] flex items-center gap-2">
+                      {activeTab === 'shorts' ? (
+                        <>
+                          <Flame className="w-5 h-5 text-[#E11D48]" />
+                          مقاطع قصيرة Shorts
+                        </>
+                      ) : activeTab === 'subscriptions' ? (
+                        <>
+                          <Users className="w-5 h-5 text-[var(--primary)]" />
+                          الاشتراكات ({toArabicDigits(subscribedIds.length, settings.digitsMode)} قناة)
+                        </>
+                      ) : activeTab === 'watchLater' ? (
+                        <>
+                          <Clock className="w-5 h-5 text-[var(--primary)]" />
+                          المشاهدة لاحقاً ({toArabicDigits(watchLater.length, settings.digitsMode)})
+                        </>
+                      ) : (
+                        <>
+                          <History className="w-5 h-5 text-[var(--primary)]" />
+                          سجل المشاهدة ({toArabicDigits(history.length, settings.digitsMode)})
+                        </>
+                      )}
+                    </h1>
+                  </div>
+                  {activeTab === 'history' && history.length > 0 ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<Trash2 className="w-3.5 h-3.5" />}
+                      onClick={() => {
+                        clearWatchHistory();
+                        setHistory([]);
+                        showToast('تم مسح سجل المشاهدة', 'info');
+                      }}
+                    >
+                      مسح السجل
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* Quick Subscribed Scholars Strip inside Subscriptions tab */}
+              {activeTab === 'subscriptions' && !selectedChannel ? (
+                <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1">
+                  {VERIFIED_YOUTUBE_CHANNELS.map((ch) => {
+                    const isSub = subscribedSet.has(ch.id);
+                    return (
+                      <div
+                        key={ch.id}
+                        className="flex flex-col items-center gap-1.5 shrink-0 w-24 p-2 rounded-2xl bg-[var(--surface)] border border-[var(--line)]"
+                      >
+                        <button type="button" onClick={() => selectChannel(ch.id)} className="cursor-pointer">
+                          <ScholarAvatar channel={ch} size="md" />
+                        </button>
+                        <span className="text-[11px] font-bold text-[var(--ink)] truncate w-full text-center">
+                          {ch.name.replace('الشيخ ', '').replace('د. ', '')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => toggleSubscribe(ch.id, e)}
+                          className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full cursor-pointer ${
+                            isSub
+                              ? 'bg-[var(--surface-2)] text-[var(--ink-2)]'
+                              : 'bg-[var(--ink)] text-[var(--bg)]'
+                          }`}
+                        >
+                          {isSub ? 'مشترك' : 'اشتراك'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {/* Subtle Sync Info Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--ink-2)] px-0.5">
+                <span className="tabular-nums">
+                  محتوى إسلامي رسمي فقط · {toArabicDigits(VERIFIED_YOUTUBE_CHANNELS.length, settings.digitsMode)} قناة معتمدة · مجاني بالكامل (
+                  {ytSource === 'youtube-api'
+                    ? 'YouTube API + RSS'
+                    : ytSource === 'cache'
+                      ? 'نسخة محفوظة'
+                      : 'YouTube RSS مباشر'}
+                  )
+                </span>
+                {lastSyncedAt ? (
+                  <span className="tabular-nums">
+                    آخر مزامنة: {formatSyncClockArabic(lastSyncedAt)}
+                  </span>
+                ) : null}
+              </div>
+
+              {ytOfflineFallback && ytVideos.length === 0 ? (
+                <EmptyState
+                  icon={<WifiOff className="w-6 h-6" />}
+                  title="تعذّر جلب فيديوهات يوتيوب الآن"
+                  description="تأكد من الاتصال بالإنترنت واضغط «تحديث»، أو افتح قسم «أرشيف بدون نت» للتشغيل المحلي."
+                  actionLabel="فتح أرشيف بدون نت"
+                  onAction={() => selectTab('archive')}
+                />
+              ) : ytLoading && ytVideos.length === 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {Array.from({ length: 8 }).map((_, idx) => (
+                    <div key={idx} className="space-y-2.5 animate-pulse">
+                      <div className="w-full aspect-video rounded-xl bg-[var(--surface-2)]" />
+                      <div className="flex gap-2.5">
+                        <div className="w-9 h-9 rounded-full bg-[var(--surface-2)] shrink-0" />
+                        <div className="flex-1 space-y-2 pt-1">
+                          <div className="h-3.5 rounded bg-[var(--surface-2)] w-11/12" />
+                          <div className="h-3 rounded bg-[var(--surface-2)] w-2/3" />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : displayedVideos.length === 0 ? (
+                <EmptyState
+                  icon={<Tv className="w-6 h-6" />}
+                  title="لا توجد مقاطع مطابقة حالياً"
+                  description={
+                    activeTab === 'subscriptions'
+                      ? 'اشترك في قنوات المشايخ من الأعلى لتظهر أحدث خطبهم ودروسهم هنا تلقائياً.'
+                      : 'جرّب تغيير التصنيف أو البحث باسم شيخ مثل «زين خير الله» أو «عثمان الخميس».'
+                  }
+                  actionLabel="عرض جميع المقاطع"
+                  onAction={() => {
+                    setActiveTab('home');
+                    setActiveCategory('all');
+                    setSelectedChannelId(null);
+                    setSearchQuery('');
+                    setYtRemoteSearchResults([]);
+                  }}
+                />
+              ) : isShortsView ? (
+                /* Shorts 9:16 Vertical Grid */
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5">
+                  {displayedVideos.map((v) => {
+                    const ch = VERIFIED_CHANNEL_BY_ID.get(v.channelId);
+                    return (
+                      <button
+                        key={v.videoId}
+                        type="button"
+                        onClick={() => openYouTubeWatch(v)}
+                        className="group text-start cursor-pointer space-y-2"
+                      >
+                        <div className="relative aspect-[9/16] rounded-2xl overflow-hidden bg-black border border-[var(--line)]">
+                          <img
+                            src={v.thumbnailUrl}
+                            alt={v.title}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 pt-10 text-white">
+                            <p className="text-xs font-bold line-clamp-2 leading-snug">{v.title}</p>
+                            <p className="text-[10.5px] opacity-80 truncate mt-0.5">
+                              {ch?.name || v.author}
+                            </p>
+                          </div>
+                          <span className="absolute top-2 start-2 px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-[9.5px] font-extrabold">
+                            Shorts
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                /* Standard Responsive YouTube Video Grid */
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-6">
+                  {displayedVideos.map((video) => renderYouTubeVideoCard(video))}
+                </div>
+              )}
+            </div>
+          )}
+        </main>
       </div>
 
-      {/* ===================== Quality Picker & Download Sheet ===================== */}
+      {/* ===================== Archive Download Quality Sheet ===================== */}
       <Sheet
         open={Boolean(downloadTarget)}
         onClose={() => setDownloadTarget(null)}
         title="اختيار الدقة والتنزيل"
       >
-        {downloadTarget && (
-          <div className="space-y-4">
-            <div className="space-y-0.5">
-              <p className="font-amiri text-lg font-bold text-[var(--ink)] leading-snug">
-                {downloadTarget.title}
-              </p>
+        {downloadTarget ? (
+          <div className="space-y-3">
+            <div>
+              <p className="font-amiri text-lg font-bold text-[var(--ink)]">{downloadTarget.title}</p>
               <p className="text-xs text-[var(--ink-2)]">{downloadTarget.scholarName}</p>
             </div>
-
-            <div className="rounded-xl bg-[var(--primary-tint)]/55 border border-[var(--primary)]/20 p-3 text-xs text-[var(--ink-2)] leading-relaxed">
-              ملفات الصوت <strong className="text-[var(--ink)]">MP3</strong> والفيديو الخفيف (أقل من{' '}
-              {toArabicDigits(60, settings.digitsMode)} م.ب) تُحفظ <strong className="text-[var(--primary)]">داخل التطبيق</strong> لتعمل بدون إنترنت. أما الجودات الكبيرة فتُنزَّل مباشرة إلى جهازك.
-            </div>
-
             <div className="space-y-2">
               {downloadTarget.qualities.map((q) => {
                 const isSaved = savedUrlSet.has(q.url);
                 const isDl = Boolean(downloadingUrls[q.url]);
                 const pct = downloadProgress[q.url] || 0;
-                const isLarge =
-                  q.kind === 'video' &&
-                  typeof q.sizeBytes === 'number' &&
-                  q.sizeBytes > MAX_IN_APP_VIDEO_BYTES;
-                const sizeText = formatBytesArabic(q.sizeBytes);
-
                 return (
                   <button
                     key={q.id}
                     type="button"
                     disabled={isDl}
                     onClick={() => void handleSelectDownloadQuality(downloadTarget, q)}
-                    className={`w-full p-3 rounded-xl border flex items-center justify-between gap-3 text-start cursor-pointer transition-colors disabled:opacity-60 ${
+                    className={`w-full p-3 rounded-xl border flex items-center justify-between gap-3 text-start cursor-pointer ${
                       isSaved
                         ? 'bg-[var(--primary-tint)]/60 border-[var(--primary)]/40'
-                        : 'bg-[var(--surface)] border-[var(--line)] hover:border-[var(--gold)]/60'
+                        : 'bg-[var(--surface)] border-[var(--line)]'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                          q.kind === 'audio'
-                            ? 'bg-[var(--gold)]/16 text-[var(--gold)]'
-                            : 'bg-[var(--primary)]/12 text-[var(--primary)]'
-                        }`}
-                      >
-                        {q.kind === 'audio' ? (
-                          <Headphones className="w-4.5 h-4.5" />
-                        ) : (
-                          <Video className="w-4.5 h-4.5" />
-                        )}
-                      </span>
+                      {q.kind === 'audio' ? (
+                        <Headphones className="w-5 h-5 text-[var(--gold)] shrink-0" />
+                      ) : (
+                        <Video className="w-5 h-5 text-[var(--primary)] shrink-0" />
+                      )}
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[var(--ink)] truncate">{q.label}</p>
+                        <p className="text-sm font-bold truncate">{q.label}</p>
                         <p className="text-[11px] text-[var(--ink-2)] tabular-nums">
-                          {sizeText || 'حجم غير محدد'}
-                          {isSaved
-                            ? ' · محفوظة داخل التطبيق (اضغط للحذف)'
-                            : isLarge
-                              ? ' · تنزيل مباشر إلى الجهاز'
-                              : ' · حفظ داخل التطبيق بدون نت'}
+                          {formatBytesArabic(q.sizeBytes) || 'حجم غير محدد'}
                         </p>
                       </div>
                     </div>
-
-                    <div className="shrink-0 flex items-center gap-1.5 text-xs font-bold">
-                      {isDl ? (
-                        <span className="inline-flex items-center gap-1 text-[var(--primary)] tabular-nums">
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {pct}%
-                        </span>
-                      ) : isSaved ? (
-                        <CheckCircle2 className="w-5 h-5 text-[var(--primary)]" />
-                      ) : isLarge ? (
-                        <ExternalLink className="w-4.5 h-4.5 text-[var(--gold)]" />
-                      ) : (
-                        <Download className="w-4.5 h-4.5 text-[var(--primary)]" />
-                      )}
-                    </div>
+                    {isDl ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] tabular-nums">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {pct}%
+                      </span>
+                    ) : isSaved ? (
+                      <CheckCircle2 className="w-5 h-5 text-[var(--primary)]" />
+                    ) : (
+                      <Download className="w-4 h-4 text-[var(--primary)]" />
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
-        )}
+        ) : null}
       </Sheet>
     </div>
   );

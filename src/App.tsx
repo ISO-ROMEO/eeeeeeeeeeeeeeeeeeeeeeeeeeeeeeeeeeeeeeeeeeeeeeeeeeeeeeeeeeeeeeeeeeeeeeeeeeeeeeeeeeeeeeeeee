@@ -540,13 +540,19 @@ function AppContent() {
     const shouldStreamDirectly = isBundledLocal || (isLocalPath && !isOffline);
 
     if (shouldStreamDirectly) {
-      setResolvedAudioUrl(currentRecitation.audioUrl);
+      const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+      const cleanRel = currentRecitation.audioUrl.replace(/^\/+/, '');
+      const resolvedLocal =
+        isBundledLocal && base ? `${base}/${cleanRel}` : currentRecitation.audioUrl;
+      setResolvedAudioUrl(resolvedLocal);
       setDurationSec(currentRecitation.duration || 0);
       const shouldAutoPlay = pendingAutoPlayRef.current;
       pendingAutoPlayRef.current = false;
-      audioEngine.loadTrack(currentRecitation.audioUrl, {
+      audioEngine.loadTrack(resolvedLocal, {
         autoPlay: shouldAutoPlay,
         durationHintSec: currentRecitation.duration || 0,
+        fallbackUrls:
+          resolvedLocal !== currentRecitation.audioUrl ? [currentRecitation.audioUrl] : [],
       });
       return () => {
         active = false;
@@ -589,19 +595,28 @@ function AppContent() {
           return;
         }
         if (url.startsWith('blob:')) objUrlToRevoke = url;
-        setResolvedAudioUrl(url);
+        const driveId = extractGoogleDriveFileId(currentRecitation.audioUrl);
+        const driveFallbacks = driveId
+          ? getGoogleDrivePlaybackCandidates(currentRecitation.audioUrl)
+          : [];
+        const isRawDrivePrefix = /^gdrive:/i.test(currentRecitation.audioUrl.trim());
+        const primaryUrl =
+          isRawDrivePrefix && driveFallbacks.length > 0 && url === currentRecitation.audioUrl
+            ? driveFallbacks[0]
+            : url;
+        setResolvedAudioUrl(primaryUrl);
         setDurationSec(currentRecitation.duration || 0);
         const shouldAutoPlay = pendingAutoPlayRef.current;
         pendingAutoPlayRef.current = false;
-        const driveFallbacks = extractGoogleDriveFileId(currentRecitation.audioUrl)
-          ? getGoogleDrivePlaybackCandidates(currentRecitation.audioUrl)
-          : [];
         const fallbackUrls = Array.from(
           new Set(
-            [...driveFallbacks, currentRecitation.audioUrl].filter((u) => u && u !== url)
+            [
+              ...driveFallbacks,
+              ...(!isRawDrivePrefix ? [currentRecitation.audioUrl] : []),
+            ].filter((u) => u && u !== primaryUrl)
           )
         );
-        audioEngine.loadTrack(url, {
+        audioEngine.loadTrack(primaryUrl, {
           autoPlay: shouldAutoPlay,
           durationHintSec: currentRecitation.duration || 0,
           fallbackUrls,

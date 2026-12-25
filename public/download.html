@@ -122,6 +122,85 @@
       background: #10B981;
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
     }
+    .update-tracker {
+      margin: 0 auto 24px;
+      max-width: 780px;
+      padding: 16px 20px;
+      border-radius: 20px;
+      background: linear-gradient(170deg, #FFFFFF 0%, #F4ECE0 100%);
+      border: 1.5px solid rgba(14, 90, 74, 0.24);
+      box-shadow:
+        0 5px 0 rgba(14, 90, 74, 0.11),
+        0 14px 28px rgba(28, 25, 21, 0.08),
+        inset 0 2px 0 rgba(255, 255, 255, 0.92);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      align-items: center;
+      text-align: right;
+    }
+    .ut-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(14, 90, 74, 0.05);
+      border: 1px solid rgba(14, 90, 74, 0.12);
+    }
+    .ut-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--emerald);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ut-time {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      direction: rtl;
+    }
+    .ut-ago {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-deep);
+      font-variant-numeric: tabular-nums;
+    }
+    .ut-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .btn-refresh {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #EFE6D6 100%);
+      border: 1.5px solid rgba(14, 90, 74, 0.34);
+      color: var(--emerald-deep);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(14, 90, 74, 0.18);
+      transition: transform 110ms ease, background 130ms ease;
+    }
+    .btn-refresh:hover { background: linear-gradient(180deg, #FFFFFF 0%, #E8DEC9 100%); }
+    .btn-refresh:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(14, 90, 74, 0.18); }
+    .btn-refresh:disabled { opacity: 0.65; cursor: wait; }
+    .live-clock-bar {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
     .recommended {
       margin: 0 auto 30px;
       max-width: 780px;
@@ -421,7 +500,27 @@
         </div>
         <div class="meta-pill">ملفات تثبيت أصلية فقط (.APK · .IPA · .DMG · .EXE · .AppImage)</div>
       </div>
+      <div id="live-clock" class="live-clock-bar">جاري قراءة توقيت التحديث الحالي...</div>
     </header>
+
+    <section class="update-tracker" aria-label="توقيت آخر تحديث بدقة الثواني" aria-live="polite">
+      <div class="ut-item">
+        <span class="ut-label"><span class="meta-dot"></span>آخر تحديث للصفحة والبناء</span>
+        <span id="build-time-exact" class="ut-time">جاري التحقق...</span>
+        <span id="build-time-ago" class="ut-ago">—</span>
+      </div>
+      <div class="ut-item">
+        <span class="ut-label">آخر رفع لملفات التثبيت (GitHub)</span>
+        <span id="release-time-exact" class="ut-time">جاري التحقق...</span>
+        <span id="release-time-ago" class="ut-ago">—</span>
+      </div>
+      <div class="ut-actions">
+        <button id="refresh-status-btn" type="button" class="btn-refresh">
+          <span aria-hidden="true">↻</span>
+          <span>تحديث الآن</span>
+        </button>
+      </div>
+    </section>
 
     <section id="recommended-box" class="recommended" aria-live="polite">
       <div class="rec-row">
@@ -539,6 +638,8 @@
       var PLACEHOLDER = '__RELEASES_' + 'REPO__';
       var CONFIGURED_REPO = '__RELEASES_REPO__';
       var FALLBACK_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
+      var BUILD_PLACEHOLDER = '__BUILD_' + 'TIMESTAMP__';
+      var INLINE_BUILD_TS = '__BUILD_TIMESTAMP__';
 
       var queryRepo = '';
       try {
@@ -550,6 +651,118 @@
       } catch (e) {}
 
       var repo = queryRepo || (CONFIGURED_REPO !== PLACEHOLDER ? CONFIGURED_REPO : FALLBACK_REPO);
+
+      var buildDateObj = null;
+      var releaseDateObj = null;
+      var lastCheckedAt = null;
+
+      function parseValidDate(value) {
+        if (!value) return null;
+        var d = typeof value === 'number' ? new Date(value) : new Date(String(value));
+        return isNaN(d.getTime()) ? null : d;
+      }
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function formatExactArabicDateTime(d) {
+        if (!d) return 'غير متاح حالياً';
+        var hh = pad2(d.getHours());
+        var mm = pad2(d.getMinutes());
+        var ss = pad2(d.getSeconds());
+        var datePart = '';
+        try {
+          datePart = d.toLocaleDateString('ar-EG', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          });
+        } catch (e) {
+          datePart = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+        }
+        return datePart + ' · ' + hh + ':' + mm + ':' + ss;
+      }
+
+      function formatElapsedArabic(d) {
+        if (!d) return '—';
+        var diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+        var days = Math.floor(diffSec / 86400);
+        var hours = Math.floor((diffSec % 86400) / 3600);
+        var mins = Math.floor((diffSec % 3600) / 60);
+        var secs = diffSec % 60;
+        var parts = [];
+        if (days > 0) parts.push(days + ' يوم');
+        if (hours > 0 || days > 0) parts.push(hours + ' ساعة');
+        parts.push(mins + ' دقيقة');
+        parts.push(secs + ' ثانية');
+        return 'منذ ' + parts.join(' و ');
+      }
+
+      function tickTimestamps() {
+        var buildExactEl = document.getElementById('build-time-exact');
+        var buildAgoEl = document.getElementById('build-time-ago');
+        var relExactEl = document.getElementById('release-time-exact');
+        var relAgoEl = document.getElementById('release-time-ago');
+        var clockEl = document.getElementById('live-clock');
+
+        if (buildDateObj) {
+          buildExactEl.textContent = formatExactArabicDateTime(buildDateObj);
+          buildAgoEl.textContent = formatElapsedArabic(buildDateObj);
+        }
+        if (releaseDateObj) {
+          relExactEl.textContent = formatExactArabicDateTime(releaseDateObj);
+          relAgoEl.textContent = formatElapsedArabic(releaseDateObj);
+        }
+        if (clockEl) {
+          var nowStr = formatExactArabicDateTime(new Date());
+          var checkedStr = lastCheckedAt
+            ? ' · آخر فحص: ' + pad2(lastCheckedAt.getHours()) + ':' + pad2(lastCheckedAt.getMinutes()) + ':' + pad2(lastCheckedAt.getSeconds())
+            : '';
+          clockEl.textContent = 'الوقت الآن: ' + nowStr + checkedStr;
+        }
+      }
+
+      function setInitialBuildDate() {
+        if (INLINE_BUILD_TS && INLINE_BUILD_TS !== BUILD_PLACEHOLDER) {
+          var inlineParsed = parseValidDate(INLINE_BUILD_TS);
+          if (inlineParsed) buildDateObj = inlineParsed;
+        }
+        if (!buildDateObj && document.lastModified) {
+          var docMod = parseValidDate(document.lastModified);
+          if (docMod) buildDateObj = docMod;
+        }
+        tickTimestamps();
+      }
+
+      function loadBuildInfo() {
+        var bust = '?t=' + Date.now();
+        return fetch('./build-info.json' + bust, { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('no build-info');
+            var lm = res.headers.get('last-modified');
+            return res.json().then(function (data) {
+              var parsed = parseValidDate(data.epochMs || data.builtAt || lm);
+              if (parsed) {
+                buildDateObj = parsed;
+                tickTimestamps();
+              }
+            });
+          })
+          .catch(function () {
+            return fetch(window.location.pathname + bust, { method: 'HEAD', cache: 'no-store' })
+              .then(function (res) {
+                var lm = parseValidDate(res.headers.get('last-modified'));
+                if (lm && !buildDateObj) {
+                  buildDateObj = lm;
+                }
+                tickTimestamps();
+              })
+              .catch(function () {
+                tickTimestamps();
+              });
+          });
+      }
 
       function detectPlatform() {
         var ua = (navigator.userAgent || '').toLowerCase();
@@ -619,6 +832,12 @@
         el.className = 'status-note is-warn';
       }
 
+      function clearWarning() {
+        var el = document.getElementById('status-note');
+        el.textContent = '';
+        el.className = 'status-note';
+      }
+
       function setVersionText(text) {
         var badge = document.getElementById('version-badge');
         badge.innerHTML = '<span class="meta-dot"></span><span></span>';
@@ -626,15 +845,17 @@
       }
 
       function applyRelease(release) {
+        clearWarning();
         var tag = release.tag_name || 'أحدث إصدار';
-        var dateText = '';
-        if (release.published_at) {
-          try {
-            var d = new Date(release.published_at);
-            dateText = ' • ' + d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-          } catch (e) {}
-        }
+        var parsedPub = parseValidDate(release.published_at || release.created_at);
+        releaseDateObj = parsedPub;
+        var dateText = parsedPub ? ' • ' + formatExactArabicDateTime(parsedPub) : '';
         setVersionText('أحدث إصدار: ' + tag + dateText);
+        if (!parsedPub) {
+          document.getElementById('release-time-exact').textContent = 'غير محدد';
+          document.getElementById('release-time-ago').textContent = '—';
+        }
+        tickTimestamps();
 
         if (release.body && String(release.body).trim()) {
           var notesPanel = document.getElementById('changelog-panel');
@@ -692,19 +913,41 @@
         }
       }
 
-      var apiUrl = 'https://api.github.com/repos/' + repo + '/releases/latest';
-
-      fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } })
-        .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
+      function loadRelease() {
+        var apiUrl = 'https://api.github.com/repos/' + repo + '/releases/latest?_=' + Date.now();
+        return fetch(apiUrl, {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github+json' }
         })
-        .then(applyRelease)
-        .catch(function () {
-          setVersionText('لا يوجد إصدار منشور بعد');
-          markUnavailable();
-          showWarning('لم يتم العثور على إصدار عام جاهز للتحميل حاليًا. أنشئ وسم إصدار (مثل v1.0.2) وارفعه إلى GitHub ليبدأ بناء ملفات التثبيت (.apk / .ipa / .exe / .dmg / .AppImage) تلقائيًا.');
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(applyRelease)
+          .catch(function () {
+            setVersionText('لا يوجد إصدار منشور بعد');
+            document.getElementById('release-time-exact').textContent = 'لا يوجد إصدار منشور بعد';
+            document.getElementById('release-time-ago').textContent = '—';
+            markUnavailable();
+            showWarning('لم يتم العثور على إصدار عام جاهز للتحميل حاليًا. أنشئ وسم إصدار (مثل v1.0.2) وارفعه إلى GitHub ليبدأ بناء ملفات التثبيت (.apk / .ipa / .exe / .dmg / .AppImage) تلقائيًا.');
+          });
+      }
+
+      function refreshAll() {
+        var btn = document.getElementById('refresh-status-btn');
+        if (btn) btn.disabled = true;
+        return Promise.all([loadBuildInfo(), loadRelease()]).then(function () {
+          lastCheckedAt = new Date();
+          tickTimestamps();
+          if (btn) btn.disabled = false;
         });
+      }
+
+      setInitialBuildDate();
+      setInterval(tickTimestamps, 1000);
+      var refreshBtn = document.getElementById('refresh-status-btn');
+      if (refreshBtn) refreshBtn.addEventListener('click', refreshAll);
+      refreshAll();
     })();
   </script>
 </body>
