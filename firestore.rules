@@ -90,11 +90,30 @@ service cloud.firestore {
         && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid));
     }
 
+    function isValidLegalConfig(data) {
+      return data.keys().hasAll(['privacyTitle', 'privacyBody', 'termsTitle', 'termsBody', 'fontFamily', 'updatedAt'])
+        && data.keys().hasOnly(['privacyTitle', 'privacySubtitle', 'privacyBody', 'termsTitle', 'termsSubtitle', 'termsBody', 'fontFamily', 'fontSizeScale', 'showOrnamentFrame', 'contactEmail', 'effectiveDateLabel', 'updatedAt', 'updatedBy'])
+        && data.privacyTitle is string && data.privacyTitle.size() >= 1 && data.privacyTitle.size() <= 120
+        && (!('privacySubtitle' in data) || (data.privacySubtitle is string && data.privacySubtitle.size() <= 240))
+        && data.privacyBody is string && data.privacyBody.size() >= 1 && data.privacyBody.size() <= 25000
+        && data.termsTitle is string && data.termsTitle.size() >= 1 && data.termsTitle.size() <= 120
+        && (!('termsSubtitle' in data) || (data.termsSubtitle is string && data.termsSubtitle.size() <= 240))
+        && data.termsBody is string && data.termsBody.size() >= 1 && data.termsBody.size() <= 25000
+        && data.fontFamily in ['amiri', 'ibm_plex', 'amiri_quran', 'aref_ruqaa', 'reem_kufi', 'tajawal']
+        && (!('fontSizeScale' in data) || (data.fontSizeScale is number && data.fontSizeScale >= 0.85 && data.fontSizeScale <= 1.45))
+        && (!('showOrnamentFrame' in data) || data.showOrnamentFrame is bool)
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 200))
+        && (!('effectiveDateLabel' in data) || (data.effectiveDateLabel is string && data.effectiveDateLabel.size() <= 80))
+        && data.updatedAt is number && data.updatedAt >= 0
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid));
+    }
+
     match /appConfig/{docId} {
       allow read: if true;
       allow write: if isOwner() && (
         (docId == 'maker' && request.resource.data.makerTitle is string && request.resource.data.makerTitle.size() <= 120 && request.resource.data.makerName is string && request.resource.data.makerName.size() <= 120)
         || (docId == 'appUpdate' && isValidAppUpdateConfig(request.resource.data))
+        || (docId == 'legal' && isValidLegalConfig(request.resource.data))
       );
     }
 

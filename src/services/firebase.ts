@@ -131,9 +131,9 @@ const MAKER_CONFIG_CACHE_KEY = 'fareed_maker_config_cache_v1';
 
 export const DEFAULT_APP_SHARE_URL =
   'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/';
-export const DEFAULT_APP_SHARE_LABEL = 'مشاركة التطبيق';
+export const DEFAULT_APP_SHARE_LABEL = 'انشر الأجر';
 export const DEFAULT_APP_SHARE_MESSAGE =
-  'حمّل تطبيق القارئ فريد حسين الرسمي (أندرويد · آيفون · ويندوز · ماك · لينكس) مباشرة بدون تسجيل دخول:';
+  'استمع إلى تلاوات خاشعة بصوت القارئ فريد حسين مع المصحف الكامل ومواقيت الصلاة والأذان — حمّل التطبيق مجانًا لجميع الأجهزة (أندرويد · آيفون · ويندوز · ماك · لينكس):';
 
 export const DEFAULT_MAKER_CONFIG: AppMakerConfig = {
   makerTitle: 'بقلم إسلام رمضان',

@@ -1,9 +1,15 @@
-import React, { useState } from 'react';
-import { Check, Copy, Download, Share2 } from 'lucide-react';
-import { BrandMark } from '../brand';
+import React, { useEffect, useState } from 'react';
+import { Check, Copy, Download, Image as ImageIcon, Loader2, Share2 } from 'lucide-react';
 import { Button, Sheet } from '../design/ui';
 import { getShareableAppUrl, shareContent } from '../platform';
 import { toArabicDigits } from '../utils/arabicNumbers';
+import {
+  AYAH_CARD_THEMES,
+  canvasToPngBlob,
+  renderAyahCardCanvas,
+  type AyahCardFormat,
+  type AyahCardThemeId,
+} from '../utils/ayahCardRenderer';
 
 export interface ShareVerseInput {
   surahNumber: number;
@@ -12,24 +18,117 @@ export interface ShareVerseInput {
   text: string;
 }
 
+export interface ShareCustomCardInput {
+  modalTitle: string;
+  eyebrowText?: string;
+  badgeLabel: string;
+  text: string;
+  footerTitle?: string;
+  footerSubtitle?: string;
+  shareUrl: string;
+  shareText: string;
+  fileSlug?: string;
+  helperHint?: string;
+  wrapWithBrackets?: boolean;
+}
+
 interface ShareCardModalProps {
-  verse: ShareVerseInput;
+  verse?: ShareVerseInput;
+  customCard?: ShareCustomCardInput;
   reciterName?: string;
   rewaya?: string;
   onClose: () => void;
 }
 
+const THEME_ORDER: AyahCardThemeId[] = ['emerald', 'ivory', 'obsidian', 'sunset'];
+
 export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   verse,
+  customCard,
   reciterName = 'القارئ فريد حسين',
   rewaya = 'حفص عن عاصم',
   onClose,
 }) => {
+  const [themeId, setThemeId] = useState<AyahCardThemeId>('emerald');
+  const [format, setFormat] = useState<AyahCardFormat>('post');
+  const [previewUrl, setPreviewUrl] = useState<string>('');
+  const [rendering, setRendering] = useState(true);
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [sharingImage, setSharingImage] = useState(false);
 
-  const shareUrl = getShareableAppUrl(`surah=${verse.surahNumber}&ayah=${verse.ayahNumber}`);
-  const shareText = `﴿ ${verse.text} ﴾\n[${verse.surahName}: ${toArabicDigits(verse.ayahNumber)}] — بصوت ${reciterName} (${rewaya})`;
+  const isCustom = Boolean(customCard && !verse);
+  const activeText = isCustom ? customCard!.text : verse?.text || '';
+  const shareUrl = isCustom
+    ? customCard!.shareUrl
+    : getShareableAppUrl(`surah=${verse?.surahNumber || 1}&ayah=${verse?.ayahNumber || 1}`);
+  const shareText = isCustom
+    ? customCard!.shareText
+    : `﴿ ${(verse?.text || '').trim()} ﴾\n[سورة ${verse?.surahName || ''}: ${toArabicDigits(verse?.ayahNumber || 1)}]\nبصوت ${reciterName} (${rewaya})\nافتح الآية في التطبيق:`;
+  const modalTitle = isCustom
+    ? customCard!.modalTitle
+    : `تصميم ومشاركة الآية · ${verse?.surahName || ''}`;
+  const shareTitle = isCustom
+    ? customCard!.badgeLabel
+    : `سورة ${verse?.surahName || ''} · الآية ${toArabicDigits(verse?.ayahNumber || 1)}`;
+  const fileName = isCustom
+    ? `fareed-${(customCard!.fileSlug || 'card').replace(/[^a-zA-Z0-9_-]/g, '')}-${themeId}-${format}.png`
+    : `fareed-hussein-${verse?.surahNumber || 1}-${verse?.ayahNumber || 1}-${themeId}-${format}.png`;
+  const helperHint = isCustom
+    ? customCard!.helperHint || 'الرابط المرفق يفتح هذا المحتوى مباشرة داخل التطبيق، مع خيار التحميل لمن لا يملكه بعد.'
+    : 'الرابط المرفق يفتح هذه الآية وحدها مباشرة، مع خيار تحميل التطبيق لمن لا يملكه بعد.';
+
+  const buildRenderInput = () => ({
+    surahNumber: verse?.surahNumber || 1,
+    surahName: verse?.surahName || '',
+    ayahNumber: verse?.ayahNumber || 1,
+    text: activeText,
+    reciterName: isCustom ? customCard!.footerTitle || reciterName : reciterName,
+    rewaya,
+    shareUrl,
+    themeId,
+    format,
+    eyebrowText: isCustom ? customCard!.eyebrowText : undefined,
+    badgeLabel: isCustom ? customCard!.badgeLabel : undefined,
+    footerSubtitle: isCustom ? customCard!.footerSubtitle : undefined,
+    wrapWithBrackets: isCustom ? customCard!.wrapWithBrackets ?? false : true,
+  });
+
+  // Render live crisp Canvas preview whenever content, theme, or format changes
+  useEffect(() => {
+    let alive = true;
+    let currentObjUrl = '';
+    setRendering(true);
+
+    (async () => {
+      try {
+        const canvas = await renderAyahCardCanvas(buildRenderInput());
+        const blob = await canvasToPngBlob(canvas);
+        if (!alive) return;
+        if (blob) {
+          currentObjUrl = URL.createObjectURL(blob);
+          setPreviewUrl(currentObjUrl);
+        } else {
+          setPreviewUrl(canvas.toDataURL('image/png'));
+        }
+      } finally {
+        if (alive) setRendering(false);
+      }
+    })();
+
+    return () => {
+      alive = false;
+      if (currentObjUrl) {
+        URL.revokeObjectURL(currentObjUrl);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeText, shareUrl, themeId, format, reciterName, rewaya, isCustom, customCard?.badgeLabel, customCard?.eyebrowText, customCard?.footerSubtitle, customCard?.footerTitle]);
+
+  const buildFreshBlob = async (): Promise<Blob | null> => {
+    const canvas = await renderAyahCardCanvas(buildRenderInput());
+    return canvasToPngBlob(canvas);
+  };
 
   const handleCopyLink = async () => {
     try {
@@ -41,119 +140,55 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     }
   };
 
-  const handleNativeShare = async () => {
-    const res = await shareContent({
-      title: `تلاوة من سورة ${verse.surahName} — ${reciterName}`,
-      text: shareText,
-      url: shareUrl,
-    });
-    if (res === 'copied') {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
+  const handleShareImageAndLink = async () => {
+    setSharingImage(true);
+    try {
+      const blob = await buildFreshBlob();
+      if (blob && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        const canShareFiles =
+          typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+        if (canShareFiles) {
+          try {
+            await navigator.share({
+              title: shareTitle,
+              text: `${shareText}\n${shareUrl}`,
+              files: [file],
+            });
+            return;
+          } catch (err) {
+            if (err instanceof Error && err.name === 'AbortError') return;
+          }
+        }
+      }
+
+      const res = await shareContent({
+        title: `${shareTitle} — ${reciterName}`,
+        text: shareText,
+        url: shareUrl,
+      });
+      if (res === 'copied') {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2500);
+      }
+    } finally {
+      setSharingImage(false);
     }
   };
 
   const handleDownloadImage = async () => {
     setDownloading(true);
     try {
-      const styles = getComputedStyle(document.documentElement);
-      const bgCanvas = styles.getPropertyValue('--canvas').trim() || 'rgb(248, 245, 238)';
-      const bgSurface = styles.getPropertyValue('--surface').trim() || 'rgb(255, 253, 249)';
-      const inkPrimary = styles.getPropertyValue('--ink').trim() || 'rgb(28, 25, 21)';
-      const inkMuted = styles.getPropertyValue('--ink-2').trim() || 'rgb(89, 82, 72)';
-      const accentPrimary = styles.getPropertyValue('--primary').trim() || 'rgb(14, 90, 74)';
-      const onPrimary = styles.getPropertyValue('--on-primary').trim() || 'rgb(255, 255, 255)';
-      const accentGold = styles.getPropertyValue('--gold').trim() || 'rgb(138, 100, 18)';
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 1080;
-      canvas.height = 1350;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      ctx.fillStyle = bgCanvas;
-      ctx.fillRect(0, 0, 1080, 1350);
-
-      ctx.fillStyle = bgSurface;
-      ctx.beginPath();
-      ctx.roundRect(48, 48, 984, 1254, 40);
-      ctx.fill();
-
-      ctx.strokeStyle = accentPrimary;
-      ctx.lineWidth = 10;
-      ctx.strokeRect(48, 48, 984, 1254);
-
-      ctx.strokeStyle = accentGold;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(68, 68, 944, 1214);
-
-      ctx.fillStyle = accentPrimary;
-      ctx.font = 'bold 34px "Amiri Quran", "Amiri", serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', 540, 160);
-
-      ctx.fillStyle = accentPrimary;
-      ctx.beginPath();
-      ctx.roundRect(350, 208, 380, 62, 31);
-      ctx.fill();
-
-      ctx.fillStyle = onPrimary;
-      ctx.font = 'bold 28px "IBM Plex Sans Arabic", sans-serif';
-      ctx.fillText(
-        `سورة ${verse.surahName} · الآية ${toArabicDigits(verse.ayahNumber)}`,
-        540,
-        249
-      );
-
-      ctx.fillStyle = inkPrimary;
-      ctx.font = '46px "Amiri Quran", "Amiri", serif';
-      const words = verse.text.split(' ');
-      let line = '';
-      const lines: string[] = [];
-      const maxWidth = 840;
-
-      for (let n = 0; n < words.length; n++) {
-        const testLine = `${line}${words[n]} `;
-        if (ctx.measureText(testLine).width > maxWidth && n > 0) {
-          lines.push(line.trim());
-          line = `${words[n]} `;
-        } else {
-          line = testLine;
-        }
-      }
-      if (line.trim()) lines.push(line.trim());
-
-      const lineHeight = lines.length > 6 ? 68 : 82;
-      const startY = Math.max(380, 640 - ((lines.length - 1) * lineHeight) / 2);
-      lines.forEach((l, idx) => {
-        const prefix = idx === 0 ? '﴿ ' : '';
-        const suffix = idx === lines.length - 1 ? ' ﴾' : '';
-        ctx.fillText(`${prefix}${l}${suffix}`, 540, startY + idx * lineHeight);
-      });
-
-      const bottomY = 1130;
-      ctx.strokeStyle = accentGold;
-      ctx.globalAlpha = 0.4;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(140, bottomY - 56);
-      ctx.lineTo(940, bottomY - 56);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-
-      ctx.fillStyle = accentPrimary;
-      ctx.font = 'bold 36px "Amiri", serif';
-      ctx.fillText(reciterName, 540, bottomY);
-
-      ctx.fillStyle = inkMuted;
-      ctx.font = '26px "IBM Plex Sans Arabic", sans-serif';
-      ctx.fillText(`برواية ${rewaya}`, 540, bottomY + 46);
-
-      const dataUrl = canvas.toDataURL('image/png');
+      const blob = await buildFreshBlob();
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `fareed-hussein-surah-${verse.surahNumber}-ayah-${verse.ayahNumber}.png`;
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     } finally {
       setDownloading(false);
     }
@@ -163,31 +198,36 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     <Sheet
       open={true}
       onClose={onClose}
-      title={`مشاركة الآية · ${verse.surahName}`}
+      title={modalTitle}
       footer={
         <div className="space-y-2.5">
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={handleNativeShare}
-            icon={<Share2 className="w-4 h-4" />}
+          <button
+            type="button"
+            disabled={sharingImage}
+            onClick={() => void handleShareImageAndLink()}
+            className="share-jewel-btn w-full min-h-[48px] px-4 rounded-xl inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer disabled:opacity-60"
           >
-            مشاركة الآية والرابط
-          </Button>
+            {sharingImage ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Share2 className="w-4 h-4" strokeWidth={2.2} />
+            )}
+            <span>مشاركة الصورة والرابط</span>
+          </button>
 
           <div className="grid grid-cols-2 gap-2.5">
             <Button
-              variant="secondary"
-              onClick={handleDownloadImage}
+              variant="primary"
+              onClick={() => void handleDownloadImage()}
               disabled={downloading}
-              icon={<Download className="w-4 h-4" />}
+              icon={downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             >
-              {downloading ? 'جاري التوليد...' : 'حفظ كصورة'}
+              {downloading ? 'جاري الحفظ...' : 'حفظ كصورة PNG'}
             </Button>
 
             <Button
               variant="secondary"
-              onClick={handleCopyLink}
+              onClick={() => void handleCopyLink()}
               icon={
                 copied ? (
                   <Check className="w-4 h-4 text-[var(--success)]" />
@@ -196,40 +236,93 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 )
               }
             >
-              {copied ? 'تم النسخ!' : 'نسخ النص والرابط'}
+              {copied ? 'تم النسخ!' : isCustom ? 'نسخ النص والرابط' : 'نسخ الآية والرابط'}
             </Button>
           </div>
         </div>
       }
     >
-      <div className="p-6 sm:p-7 rounded-lg bg-[var(--surface)] border border-[var(--line-strong)] relative text-center shadow-sm overflow-hidden">
-        <div className="relative z-10 flex items-center justify-center gap-2 text-[var(--gold)] mb-3">
-          <span className="h-px w-8 bg-[var(--gold)]/45" />
-          <BrandMark size="sm" framed={false} />
-          <span className="h-px w-8 bg-[var(--gold)]/45" />
-        </div>
-
-        <div className="relative z-10 text-xs font-bold font-naskh text-[var(--primary)] tracking-wide mb-3">
-          <span>سورة {verse.surahName}</span>
-          <span className="mx-1.5 text-[var(--gold)]" aria-hidden="true">
-            ·
-          </span>
-          <span className="tabular-nums">الآية {toArabicDigits(verse.ayahNumber)}</span>
-        </div>
-
-        <p className="relative z-10 font-quran text-xl sm:text-2xl text-[var(--ink)] leading-[2.3] mb-5 px-1">
-          ﴿ {verse.text} ﴾
-        </p>
-
-        <div className="relative z-10 pt-3.5 border-t border-[var(--line)] flex items-center justify-between">
-          <div className="w-9 h-9 rounded-md bg-[var(--primary-tint)] flex items-center justify-center border border-[var(--line-strong)] text-[var(--primary)]">
-            <BrandMark size="sm" framed={false} className="w-5 h-5" />
+      <div className="space-y-4">
+        {/* Theme & Format Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap" role="radiogroup" aria-label="نمط البطاقة">
+            {THEME_ORDER.map((id) => {
+              const t = AYAH_CARD_THEMES[id];
+              const active = themeId === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setThemeId(id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'border-[var(--primary)] bg-[var(--primary-tint)] text-[var(--primary)] shadow-sm'
+                      : 'border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink-2)] hover:border-[var(--line-strong)]'
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-full border border-[var(--line-strong)] shrink-0 shadow-inner"
+                    style={{ background: t.previewSwatch }}
+                  />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
           </div>
-          <div className="text-start">
-            <div className="text-xs font-semibold text-[var(--primary)]">{reciterName}</div>
-            <div className="text-xs text-[var(--ink-2)]">برواية {rewaya}</div>
+
+          <div className="inline-flex items-center p-0.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)]">
+            <button
+              type="button"
+              onClick={() => setFormat('post')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                format === 'post'
+                  ? 'bg-[var(--surface)] text-[var(--primary)] shadow-sm'
+                  : 'text-[var(--ink-2)]'
+              }`}
+            >
+              منشور ٤:٥
+            </button>
+            <button
+              type="button"
+              onClick={() => setFormat('story')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                format === 'story'
+                  ? 'bg-[var(--surface)] text-[var(--primary)] shadow-sm'
+                  : 'text-[var(--ink-2)]'
+              }`}
+            >
+              قصة ٩:١٦
+            </button>
           </div>
         </div>
+
+        {/* Live Rendered High-Resolution Card Preview */}
+        <div className="relative rounded-2xl overflow-hidden bg-[var(--surface-2)] border border-[var(--line-strong)] flex items-center justify-center p-3 min-h-[260px]">
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt={`معاينة بطاقة ${shareTitle}`}
+              className={`rounded-xl shadow-lg transition-opacity duration-200 object-contain ${
+                format === 'story' ? 'max-h-[420px] w-auto' : 'max-h-[400px] w-auto max-w-full'
+              } ${rendering ? 'opacity-65' : 'opacity-100'}`}
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-2 text-xs text-[var(--ink-2)] py-12">
+              <ImageIcon className="w-6 h-6 text-[var(--primary)]" />
+              <span>جاري تجهيز المخطوطة...</span>
+            </div>
+          )}
+
+          {rendering && previewUrl && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[var(--kaaba-black)]/15 pointer-events-none">
+              <Loader2 className="w-6 h-6 animate-spin text-[var(--gold)]" />
+            </div>
+          )}
+        </div>
+
+        <p className="text-xs text-[var(--ink-2)] leading-relaxed text-center">{helperHint}</p>
       </div>
     </Sheet>
   );

@@ -173,7 +173,7 @@ jobs:
     needs: verify
     if: ${{ !inputs.skip_apple }}
     timeout-minutes: 45
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -286,7 +286,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.skip_apple && '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","label":"windows"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","label":"linux"}]' || '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","label":"windows"},{"platform":"macos-latest","rust_targets":"aarch64-apple-darwin,x86_64-apple-darwin","tauri_target":"universal-apple-darwin","bundles":"dmg","label":"macos"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","label":"linux"}]') }}
+        include: ${{ fromJSON(inputs.skip_apple && '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","label":"windows"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","label":"linux"}]' || '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","label":"windows"},{"platform":"macos-15","rust_targets":"aarch64-apple-darwin,x86_64-apple-darwin","tauri_target":"universal-apple-darwin","bundles":"dmg","label":"macos"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","label":"linux"}]') }}
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Enable Windows long paths before checkout
@@ -353,7 +353,7 @@ jobs:
           else
             BUNDLE_DIR="src-tauri/target/${{ matrix.tauri_target }}/release/bundle"
           fi
-          if [ "${{ matrix.platform }}" = "macos-latest" ]; then
+          if [ "${{ matrix.platform }}" = "macos-15" ]; then
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles app
             APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
             if [ -z "$APP_SRC" ]; then
@@ -385,7 +385,7 @@ jobs:
               exit 1
             fi
             cp "$SRC" release-files/FareedHusseinQuran-Setup.exe
-          elif [ "${{ matrix.platform }}" = "macos-latest" ]; then
+          elif [ "${{ matrix.platform }}" = "macos-15" ]; then
             SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.dmg" | head -n 1)"
             if [ -z "$SRC" ]; then
               echo "::error::No .dmg installer found under $BUNDLE_DIR"

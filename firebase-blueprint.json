@@ -105,6 +105,27 @@
       },
       "required": ["versionCode", "versionName", "updatedAt"]
     },
+    "LegalConfig": {
+      "title": "LegalConfig",
+      "description": "Owner-editable Privacy Policy, Terms of Use, and manuscript typography settings",
+      "type": "object",
+      "properties": {
+        "privacyTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "privacySubtitle": { "type": "string", "maxLength": 240 },
+        "privacyBody": { "type": "string", "minLength": 1, "maxLength": 25000 },
+        "termsTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "termsSubtitle": { "type": "string", "maxLength": 240 },
+        "termsBody": { "type": "string", "minLength": 1, "maxLength": 25000 },
+        "fontFamily": { "type": "string", "enum": ["amiri", "ibm_plex", "amiri_quran", "aref_ruqaa", "reem_kufi", "tajawal"] },
+        "fontSizeScale": { "type": "number" },
+        "showOrnamentFrame": { "type": "boolean" },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "effectiveDateLabel": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["privacyTitle", "privacyBody", "termsTitle", "termsBody", "fontFamily", "updatedAt"]
+    },
     "ReciterProfile": {
       "title": "ReciterProfile",
       "description": "Public profile and social channels for Sheikh Fareed Hussein",
@@ -296,7 +317,7 @@
     "/recitations/{recitationId}/timings/{versionId}": { "schema": "RecitationTiming", "description": "Versioned sync timings" },
     "/recitations/{recitationId}/audioChunks/{chunkId}": { "schema": "RecitationAudioChunk", "description": "Chunked Base64 audio payloads" },
     "/settings/{settingId}": { "schema": "ReciterProfile", "description": "Reciter public profile" },
-    "/appConfig/{configId}": { "schema": "AppMakerConfig", "description": "Dynamic maker identity & channels" },
+    "/appConfig/{configId}": { "schema": "AppMakerConfig", "description": "Dynamic maker identity, appUpdate metadata, and legal documents (appConfig/legal)" },
     "/orphans/{orphanId}": { "schema": "OrphanAsset", "description": "Orphaned Storage cleanup queue" },
     "/alignmentJobs/{jobId}": { "schema": "AlignmentJob", "description": "Forced-alignment status logs" },
     "/notifications/{notifId}": { "schema": "object", "description": "Follower notifications" },

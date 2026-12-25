@@ -20,6 +20,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.location.LocationManagerCompat;
@@ -414,8 +415,17 @@ public class NativeAdhanPlugin extends Plugin {
     @PluginMethod
     public void setSystemBars(PluginCall call) {
         String statusHex = call.getString("statusBarColor", "#F8F5EE");
-        String navHex = call.getString("navBarColor", "#FFFDF9");
+        String navHex = call.getString("navBarColor", "#F8F5EE");
         boolean isDark = Boolean.TRUE.equals(call.getBoolean("isDark", false));
+
+        try {
+            SharedPreferences prefs = getContext().getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit()
+                .putString("sys_bar_status_color", statusHex)
+                .putString("sys_bar_nav_color", navHex)
+                .putBoolean("sys_bar_is_dark", isDark)
+                .apply();
+        } catch (Exception ignored) {}
 
         if (getActivity() == null) {
             call.resolve();
@@ -424,22 +434,42 @@ public class NativeAdhanPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             try {
                 Window window = getActivity().getWindow();
-                View decor = window.getDecorView();
-                WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decor);
-                if (controller != null) {
-                    controller.setAppearanceLightStatusBars(!isDark);
-                    controller.setAppearanceLightNavigationBars(!isDark);
-                }
-                if (Build.VERSION.SDK_INT < 35) {
-                    window.setStatusBarColor(Color.parseColor(statusHex));
-                    window.setNavigationBarColor(Color.parseColor(navHex));
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    window.setNavigationBarContrastEnforced(false);
-                }
+                int statusColor = Color.parseColor(statusHex);
+                int navColor = Color.parseColor(navHex);
+                applyWindowSystemBars(window, statusColor, navColor, isDark);
             } catch (Exception ignored) {}
             call.resolve();
         });
+    }
+
+    static void applyWindowSystemBars(Window window, int statusColor, int navColor, boolean isDark) {
+        if (window == null) return;
+        View decor = window.getDecorView();
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decor);
+        if (controller != null) {
+            controller.setAppearanceLightStatusBars(!isDark);
+            controller.setAppearanceLightNavigationBars(!isDark);
+        }
+        if (Build.VERSION.SDK_INT < 35) {
+            window.clearFlags(
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                    | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+            );
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setStatusBarColor(statusColor);
+            // API 24-25 cannot render dark 3-button nav icons, so use a deep ink-compatible bar on light themes
+            int safeNavColor = (!isDark && Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+                ? Color.parseColor("#191D1B")
+                : navColor;
+            window.setNavigationBarColor(safeNavColor);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.setNavigationBarDividerColor(Color.TRANSPARENT);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
     }
 
     @PluginMethod

@@ -282,27 +282,52 @@ export const SideRail: React.FC<SideRailProps> = ({
         aria-hidden="true"
         className={`pointer-events-none absolute top-0 inset-x-5 h-px rounded-full ${
           isReels
-            ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold-soft)]/40 to-transparent'
-            : 'bg-gradient-to-r from-transparent via-[var(--reels-ink)]/60 dark:via-[var(--reels-gold-soft)]/30 to-transparent'
+            ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold-soft)]/55 to-transparent'
+            : 'bg-gradient-to-r from-transparent via-[var(--gold-soft)]/55 to-transparent'
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-0 inset-x-6 h-px rounded-full ${
+          isReels
+            ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold)]/28 to-transparent'
+            : 'bg-gradient-to-r from-transparent via-[var(--gold)]/25 to-transparent'
         }`}
       />
 
       <div className="flex flex-col min-h-0 flex-1 overflow-y-auto no-scrollbar">
         <div
           className={`flex items-center pb-4 mb-3 border-b ${
-            isReels ? 'border-[var(--reels-ink)]/10' : 'border-[var(--line)]'
+            isReels ? 'border-[var(--reels-gold)]/18' : 'border-[var(--line)]'
           } ${collapsed ? 'flex-col gap-2.5 px-0' : 'justify-between gap-2 px-1'}`}
         >
           <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? 'justify-center' : ''}`}>
             <span
               className={`relative w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 font-amiri text-xl font-bold border shadow-[var(--shadow-sm)] ${
                 isReels
-                  ? 'bg-[var(--reels-gold)]/15 border-[var(--reels-gold)]/50 text-[var(--reels-gold-bright)]'
+                  ? 'bg-[var(--reels-gold)]/15 border-[var(--reels-gold)]/55 text-[var(--reels-gold-bright)]'
                   : 'bg-[var(--primary-tint)] border-[var(--line-strong)] text-[var(--primary)]'
               }`}
               aria-hidden="true"
             >
-              ف
+              <svg
+                viewBox="0 0 40 40"
+                fill="none"
+                className="pointer-events-none absolute inset-0 w-full h-full opacity-40"
+              >
+                <rect x="8" y="8" width="24" height="24" rx="2" stroke="currentColor" strokeWidth="1" />
+                <rect
+                  x="8"
+                  y="8"
+                  width="24"
+                  height="24"
+                  rx="2"
+                  transform="rotate(45 20 20)"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                />
+              </svg>
+              <span className="relative z-10">ف</span>
               <span
                 className={`absolute -top-[3px] inset-x-0 mx-auto w-1.5 h-1.5 rotate-45 ${
                   isReels ? 'bg-[var(--reels-gold-bright)]' : 'bg-[var(--gold)]'

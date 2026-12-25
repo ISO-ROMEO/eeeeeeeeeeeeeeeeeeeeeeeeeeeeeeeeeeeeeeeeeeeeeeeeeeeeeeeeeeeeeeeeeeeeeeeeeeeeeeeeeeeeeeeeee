@@ -73,6 +73,7 @@ import { ReciterImageEditor } from '../components/ReciterImageEditor';
 import { OwnerAdhanManager } from '../components/OwnerAdhanManager';
 import { ContentStudioManager } from '../components/ContentStudioManager';
 import { AppUpdatePublisherCard } from '../components/AppUpdatePublisherCard';
+import { LegalAdminEditor } from '../components/LegalAdminEditor';
 import {
   Button,
   EmptyState,
@@ -89,7 +90,7 @@ import {
 } from '../design/ui';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
 
-type OwnerTab = 'maker' | 'users' | 'recitations' | 'content' | 'adhan' | 'orphans' | 'audit';
+type OwnerTab = 'maker' | 'legal' | 'users' | 'recitations' | 'content' | 'adhan' | 'orphans' | 'audit';
 
 const PLATFORMS: Array<{ id: MakerPlatform; label: string; placeholder: string }> = [
   { id: 'email', label: 'البريد الإلكتروني', placeholder: 'name@example.com' },
@@ -594,6 +595,7 @@ export const OwnerPage: React.FC = () => {
           onChange={setTab}
           options={[
             { value: 'maker', label: 'التوقيع' },
+            { value: 'legal', label: 'الخصوصية والشروط' },
             { value: 'users', label: 'الأدوار' },
             { value: 'recitations', label: 'التلاوات' },
             { value: 'content', label: 'مِشكاة والأذكار' },
@@ -603,6 +605,7 @@ export const OwnerPage: React.FC = () => {
           ]}
         />
 
+        {tab === 'legal' && user?.uid && <LegalAdminEditor actorUid={user.uid} />}
         {tab === 'content' && <ContentStudioManager />}
         {tab === 'adhan' && <OwnerAdhanManager />}
 

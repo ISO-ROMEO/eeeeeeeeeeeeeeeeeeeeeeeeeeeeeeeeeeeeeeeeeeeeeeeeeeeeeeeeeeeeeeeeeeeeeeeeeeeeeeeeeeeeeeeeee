@@ -79,6 +79,7 @@ import {
   loadStoredPrayerPrefs,
 } from './services/prayerTimes';
 import { syncDynamicAppIcon } from './utils/dynamicAppIcon';
+import { parseUniversalShareParams } from './utils/universalShare';
 import { applySakinaTheme } from './design/theme';
 import { ErrorBoundary } from './design/ui';
 import { AppShell } from './components/layout';
@@ -160,6 +161,15 @@ const OwnerPage = React.lazy(() =>
 const SetupGuidePage = React.lazy(() =>
   import('./pages/SetupGuidePage').then((m) => ({ default: m.SetupGuidePage }))
 );
+const SharedAyahPage = React.lazy(() =>
+  import('./pages/SharedAyahPage').then((m) => ({ default: m.SharedAyahPage }))
+);
+const SharedContentPage = React.lazy(() =>
+  import('./pages/SharedContentPage').then((m) => ({ default: m.SharedContentPage }))
+);
+const LegalPage = React.lazy(() =>
+  import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
+);
 const SyncStudioWorkspace = React.lazy(() =>
   import('./components/SyncStudioOverlay').then((m) => ({ default: m.SyncStudioWorkspace }))
 );
@@ -219,7 +229,22 @@ function AppContent() {
   const setSyncModalRec = useUiStore((s) => s.setSyncModalRecitation);
   const setOnboardingOpen = useUiStore((s) => s.setOnboardingOpen);
 
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const p = window.location.pathname;
+    if (
+      p.startsWith('/ayah/') ||
+      p.startsWith('/shared') ||
+      p.startsWith('/privacy') ||
+      p.startsWith('/terms') ||
+      p.startsWith('/legal')
+    )
+      return false;
+    const params = new URLSearchParams(window.location.search);
+    if (p.startsWith('/reels') && params.get('id')) return false;
+    if (parseUniversalShareParams(params) !== null) return false;
+    return true;
+  });
   const [notifPromptOpen, setNotifPromptOpen] = useState(false);
   const notifCheckedRef = useRef(false);
   const appUpdateCheckedRef = useRef(false);
@@ -243,9 +268,41 @@ function AppContent() {
   const [isBatchUpdating, setIsBatchUpdating] = useState(false);
   const lastServerManifestVersionRef = useRef<number>(0);
 
-  // Initialize URL query deep links once (?surah=&ayah=)
+  // Initialize URL query deep links once (?surah=&ayah=, ?type=video/nasheed/dua/azkar/surah/link/reel)
+  const handledInitialDeepLinkRef = useRef(false);
   useEffect(() => {
+    if (handledInitialDeepLinkRef.current) return;
+    handledInitialDeepLinkRef.current = true;
     const params = new URLSearchParams(window.location.search);
+    const pathname = window.location.pathname;
+    const parsed = parseUniversalShareParams(params);
+
+    if (parsed?.type === 'ayah') {
+      setSelectedSurahNumber(parsed.surahNumber);
+      setDeepLinkAyah(parsed.ayahNumber);
+      if (!pathname.startsWith('/read/') && !pathname.startsWith('/ayah/')) {
+        navigate(`/ayah/${parsed.surahNumber}/${parsed.ayahNumber}`, { replace: true });
+      }
+      return;
+    }
+
+    if (parsed?.type === 'reel') {
+      if (!pathname.startsWith('/reels')) {
+        navigate(`/reels?id=${encodeURIComponent(parsed.id)}`, { replace: true });
+      }
+      return;
+    }
+
+    if (parsed) {
+      if (parsed.type === 'surah') {
+        setSelectedSurahNumber(parsed.surahNumber);
+      }
+      if (!pathname.startsWith('/shared')) {
+        navigate(`/shared${window.location.search}`, { replace: true });
+      }
+      return;
+    }
+
     const s = Number(params.get('surah'));
     const a = Number(params.get('ayah'));
     if (Number.isInteger(s) && s >= 1 && s <= 114) {
@@ -254,7 +311,7 @@ function AppContent() {
     if (Number.isInteger(a) && a >= 1) {
       setDeepLinkAyah(a);
     }
-  }, [setSelectedSurahNumber, setDeepLinkAyah]);
+  }, [setSelectedSurahNumber, setDeepLinkAyah, navigate]);
 
   // Apply Sakina theme and watch system theme changes when mode === 'system'
   useEffect(() => {
@@ -1357,6 +1414,17 @@ function AppContent() {
               <Route path="/studio/sync/:id" element={<SyncStudioPage />} />
               <Route path="/owner" element={<OwnerPage />} />
               <Route path="/setup" element={<SetupGuidePage />} />
+              <Route
+                path="/ayah/:surah/:ayah"
+                element={<SharedAyahPage onSelectSurah={handleSelectSurah} />}
+              />
+              <Route
+                path="/shared"
+                element={<SharedContentPage onSelectSurah={handleSelectSurah} />}
+              />
+              <Route path="/privacy" element={<LegalPage defaultDoc="privacy" />} />
+              <Route path="/terms" element={<LegalPage defaultDoc="terms" />} />
+              <Route path="/legal" element={<Navigate to="/privacy" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

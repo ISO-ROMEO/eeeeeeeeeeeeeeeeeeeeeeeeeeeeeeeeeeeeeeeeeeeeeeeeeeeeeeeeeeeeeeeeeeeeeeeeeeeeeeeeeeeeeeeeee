@@ -8,6 +8,11 @@ import '@fontsource/amiri/700.css';
 import '@fontsource/amiri-quran/400.css';
 import '@fontsource/aref-ruqaa/400.css';
 import '@fontsource/aref-ruqaa/700.css';
+import '@fontsource/reem-kufi/400.css';
+import '@fontsource/reem-kufi/600.css';
+import '@fontsource/tajawal/400.css';
+import '@fontsource/tajawal/500.css';
+import '@fontsource/tajawal/700.css';
 import App from './App.tsx';
 import './design/tokens.css';
 

@@ -6,6 +6,7 @@ export interface MakerSignatureProps {
   label?: string;
   writeDurationMs?: number;
   className?: string;
+  tone?: 'default' | 'light';
 }
 
 const SIZE_CLASSES: Record<NonNullable<MakerSignatureProps['size']>, string> = {
@@ -21,10 +22,13 @@ export const MakerSignature: React.FC<MakerSignatureProps> = ({
   label = 'بقلم إسلام رمضان',
   writeDurationMs = 4600,
   className = '',
+  tone = 'default',
 }) => {
   const safeWriteMs = Math.max(600, Math.min(12000, writeDurationMs));
   const flourishMs = Math.max(800, Math.round(safeWriteMs * 0.52));
   const flourishDelayMs = Math.round(safeWriteMs * 0.44);
+
+  const isLight = tone === 'light';
 
   const timingStyle = animate
     ? ({
@@ -42,9 +46,9 @@ export const MakerSignature: React.FC<MakerSignatureProps> = ({
     >
       <div className="relative inline-block">
         <span
-          className={`inline-block font-signature leading-relaxed text-[var(--primary)] whitespace-nowrap px-2 ${SIZE_CLASSES[size]} ${
-            animate ? 'animate-pen-write' : ''
-          }`}
+          className={`inline-block font-signature leading-relaxed whitespace-nowrap px-2 ${
+            isLight ? 'text-[var(--reels-gold-bright)]' : 'text-[var(--primary)]'
+          } ${SIZE_CLASSES[size]} ${animate ? 'animate-pen-write' : ''}`}
         >
           {label}
         </span>
@@ -55,7 +59,13 @@ export const MakerSignature: React.FC<MakerSignatureProps> = ({
             className="pointer-events-none absolute inset-y-0 inset-x-0 overflow-visible"
           >
             <span className="w-full h-full flex items-center animate-pen-tip">
-              <span className="block w-1.5 h-1.5 rounded-full bg-[var(--gold)] shadow-[0_0_8px_var(--gold)] shrink-0" />
+              <span
+                className={`block w-1.5 h-1.5 rounded-full shrink-0 ${
+                  isLight
+                    ? 'bg-[var(--reels-gold-bright)] shadow-[0_0_10px_var(--reels-gold-bright)]'
+                    : 'bg-[var(--gold)] shadow-[0_0_8px_var(--gold)]'
+                }`}
+              />
             </span>
           </span>
         )}
@@ -65,7 +75,7 @@ export const MakerSignature: React.FC<MakerSignatureProps> = ({
         viewBox="0 0 180 12"
         fill="none"
         aria-hidden="true"
-        className={`h-2.5 text-[var(--gold)] ${
+        className={`h-2.5 ${isLight ? 'text-[var(--reels-gold)]' : 'text-[var(--gold)]'} ${
           size === 'sm'
             ? 'w-24'
             : size === 'xl'

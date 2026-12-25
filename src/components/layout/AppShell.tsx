@@ -1,8 +1,10 @@
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { WifiOff } from 'lucide-react';
 import type { AppMakerConfig, Recitation, ReciterProfile, UserProfile } from '../../types';
+import { syncSystemBarsForRoute } from '../../design/theme';
 import { ToastContainer } from '../../design/ui';
+import { useUserDataStore } from '../../stores';
 import { BottomNav } from './BottomNav';
 import { SideRail } from './SideRail';
 import { MiniPlayer } from './MiniPlayer';
@@ -45,12 +47,17 @@ export const AppShell: React.FC<AppShellProps> = ({
   onNextSurah,
 }) => {
   const { pathname } = useLocation();
+  const activeTheme = useUserDataStore((s) => s.settings.theme);
   const isReelsRoute = pathname.startsWith('/reels');
   const isNowPlayingRoute = pathname === '/now';
   const isMediaHubRoute =
     pathname.startsWith('/islamiyat') ||
     pathname.startsWith('/reciters') ||
     pathname.startsWith('/nasheeds');
+
+  useEffect(() => {
+    syncSystemBarsForRoute(activeTheme, isReelsRoute);
+  }, [activeTheme, isReelsRoute]);
 
   const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
     try {
@@ -97,11 +104,38 @@ export const AppShell: React.FC<AppShellProps> = ({
         />
       )}
 
-      {/* Harmonized translucent backdrop behind the OS status bar (clock/battery/icons stay visible) */}
-      {!isReelsRoute && !isNowPlayingRoute && (
+      {/* Exact backdrop behind the OS status bar (clock, battery, icons) */}
+      {isReelsRoute ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed top-0 inset-x-0 h-[calc(var(--status-pad-top)*0.7)] z-30 bg-gradient-to-b from-[var(--canvas)]/95 via-[var(--canvas)]/80 to-transparent backdrop-blur-sm"
+          className="pointer-events-none fixed top-0 inset-x-0 h-[var(--safe-top)] z-30 bg-[var(--sanctuary-bar)]"
+        />
+      ) : (
+        !isNowPlayingRoute && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed top-0 inset-x-0 h-[var(--safe-top)] z-30 bg-[var(--canvas)]/95 backdrop-blur-md"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed top-[var(--safe-top)] inset-x-0 h-2.5 z-30 bg-gradient-to-b from-[var(--canvas)]/90 to-transparent"
+            />
+          </>
+        )
+      )}
+
+      {/* Exact backdrop behind OS bottom system navigation bar (back/home/recents or gesture pill) */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed bottom-0 inset-x-0 h-[var(--safe-bottom)] z-20 ${
+          isReelsRoute ? 'bg-[var(--sanctuary-bar)]' : 'bg-[var(--canvas)]'
+        }`}
+      />
+      {!isReelsRoute && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed bottom-[var(--safe-bottom)] inset-x-0 h-3 z-10 bg-gradient-to-t from-[var(--canvas)]/95 to-transparent"
         />
       )}
 

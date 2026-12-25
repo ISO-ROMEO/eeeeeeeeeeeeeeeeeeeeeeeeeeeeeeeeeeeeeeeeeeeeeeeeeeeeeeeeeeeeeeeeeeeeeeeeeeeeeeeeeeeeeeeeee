@@ -256,6 +256,30 @@ export interface AppMakerConfig {
   updatedAt: number;
 }
 
+export type LegalFontId =
+  | 'amiri'
+  | 'ibm_plex'
+  | 'amiri_quran'
+  | 'aref_ruqaa'
+  | 'reem_kufi'
+  | 'tajawal';
+
+export interface LegalConfig {
+  privacyTitle: string;
+  privacySubtitle?: string;
+  privacyBody: string;
+  termsTitle: string;
+  termsSubtitle?: string;
+  termsBody: string;
+  fontFamily: LegalFontId;
+  fontSizeScale?: number;
+  showOrnamentFrame?: boolean;
+  contactEmail?: string;
+  effectiveDateLabel?: string;
+  updatedAt: number;
+  updatedBy?: string;
+}
+
 export interface AuditLogEntry {
   id: string;
   actorUid: string;

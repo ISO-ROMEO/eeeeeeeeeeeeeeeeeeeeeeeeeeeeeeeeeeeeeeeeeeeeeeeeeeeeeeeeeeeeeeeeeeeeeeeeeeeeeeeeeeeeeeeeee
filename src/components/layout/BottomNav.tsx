@@ -346,21 +346,29 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-hidden="true"
           className={`pointer-events-none absolute top-0 inset-x-6 h-px rounded-full ${
             isReels
-              ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold-soft)]/40 to-transparent'
-              : 'bg-gradient-to-r from-transparent via-[var(--reels-ink)]/55 dark:via-[var(--reels-gold-soft)]/30 to-transparent'
+              ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold-soft)]/55 to-transparent'
+              : 'bg-gradient-to-r from-transparent via-[var(--gold-soft)]/60 to-transparent'
+          }`}
+        />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-0 inset-x-10 h-px rounded-full ${
+            isReels
+              ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold)]/30 to-transparent'
+              : 'bg-gradient-to-r from-transparent via-[var(--gold)]/28 to-transparent'
           }`}
         />
 
         <span
           aria-hidden="true"
           className={`hidden sm:block pointer-events-none absolute top-1/2 start-2.5 -translate-y-1/2 w-1.5 h-1.5 rotate-45 ${
-            isReels ? 'bg-[var(--reels-gold)]/45' : 'bg-[var(--gold)]/40'
+            isReels ? 'bg-[var(--reels-gold)]/60' : 'bg-[var(--gold)]/55'
           }`}
         />
         <span
           aria-hidden="true"
           className={`hidden sm:block pointer-events-none absolute top-1/2 end-2.5 -translate-y-1/2 w-1.5 h-1.5 rotate-45 ${
-            isReels ? 'bg-[var(--reels-gold)]/45' : 'bg-[var(--gold)]/40'
+            isReels ? 'bg-[var(--reels-gold)]/60' : 'bg-[var(--gold)]/55'
           }`}
         />
 
@@ -399,10 +407,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               }}
             >
               <span
-                className={`absolute top-0 inset-x-3 sm:inset-x-4 h-[1.5px] rounded-full ${
+                className={`absolute top-0 inset-x-2.5 sm:inset-x-4 h-[1.5px] rounded-full ${
                   isReels
                     ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold-bright)] to-transparent'
                     : 'bg-gradient-to-r from-transparent via-[var(--gold-soft)] to-transparent'
+                }`}
+              />
+              <span
+                className={`absolute top-[2.5px] inset-x-0 mx-auto w-[3px] h-[3px] rotate-45 opacity-85 ${
+                  isReels ? 'bg-[var(--reels-on-gold)]' : 'bg-[var(--gold-soft)]'
                 }`}
               />
               <span

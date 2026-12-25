@@ -52,6 +52,23 @@ function addBackgroundAudioToInfoPlist(plistPath, appVersion = '1.3.1') {
     changed = true;
   }
 
+  if (!plist.includes('<key>UIViewControllerBasedStatusBarAppearance</key>')) {
+    plist = plist.replace(
+      /<\/dict>\s*<\/plist>\s*$/,
+      '\t<key>UIViewControllerBasedStatusBarAppearance</key>\n\t<true/>\n</dict>\n</plist>\n'
+    );
+    changed = true;
+  } else {
+    const next = plist.replace(
+      /(<key>UIViewControllerBasedStatusBarAppearance<\/key>\s*)<false\/>/,
+      '$1<true/>'
+    );
+    if (next !== plist) {
+      plist = next;
+      changed = true;
+    }
+  }
+
   if (plist.includes('<key>CFBundleShortVersionString</key>')) {
     const next = plist.replace(
       /(<key>CFBundleShortVersionString<\/key>\s*<string>)[^<]*(<\/string>)/,

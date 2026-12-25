@@ -195,33 +195,30 @@ export const MorePage: React.FC = () => {
               onClick={async () => {
                 const outcome = await shareAppDownloadLink(makerConfig);
                 if (outcome === 'copied') {
-                  showToast('تم نسخ رابط تحميل التطبيق للمشاركة', 'success');
+                  showToast('تم نسخ رسالة ورابط التطبيق للمشاركة — جزاك الله خيرًا', 'success');
                 } else if (outcome === 'shared') {
                   showToast('تم فتح نافذة المشاركة', 'success');
                 } else if (outcome === 'failed') {
                   showToast('تعذرت مشاركة الرابط الآن', 'warning');
                 }
               }}
-              className="btn-3d-gold w-full rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 text-start cursor-pointer"
+              className="share-jewel-btn w-full rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 text-start cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-[#0B4A3C] text-[#F6E2A5] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
+                <span className="w-10 h-10 rounded-xl bg-[#0B4639] text-[#F6E2A5] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
                   <Share2 className="w-5 h-5" strokeWidth={2.2} />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#1A1305] truncate">
+                  <div className="text-sm font-semibold text-[#1A1204] truncate">
                     {shareCfg.label}
                   </div>
-                  <div
-                    dir="ltr"
-                    className="text-xs font-mono text-[#3E2C0A]/90 truncate text-end"
-                  >
-                    {shareCfg.url}
+                  <div className="text-xs font-medium text-[#3B2A08]/90 truncate">
+                    شارك رابط التطبيق مع من تحب ليكون لك أجر التلاوة
                   </div>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-[#0B4A3C]/15 text-xs font-semibold text-[#1A1305] shrink-0">
-                إرسال الرابط
+              <span className="px-3 py-1.5 rounded-xl bg-[#0B4639] text-[#F7E4A6] text-xs font-semibold shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+                مشاركة الآن
               </span>
             </button>
           );

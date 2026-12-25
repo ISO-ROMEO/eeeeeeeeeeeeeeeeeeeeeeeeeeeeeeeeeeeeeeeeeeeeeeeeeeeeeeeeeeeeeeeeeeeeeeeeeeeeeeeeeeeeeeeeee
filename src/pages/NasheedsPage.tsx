@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Repeat,
   Search,
+  Share2,
   SkipBack,
   SkipForward,
   Sparkles,
@@ -57,6 +58,7 @@ import {
   normalizeArabicForSearch,
   toArabicDigits,
 } from '../utils/arabicNumbers';
+import { shareUniversalItem } from '../utils/universalShare';
 import {
   Button,
   Chip,
@@ -544,6 +546,43 @@ export const NasheedsPage: React.FC = () => {
     [downloadingUrls, savedUrlSet, settings.hapticsEnabled, showToast]
   );
 
+  const handleShareNasheed = useCallback(
+    async (track: NasheedTrack, e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const res = await shareUniversalItem({
+        type: 'nasheed',
+        title: track.title,
+        author: track.artist,
+        audioUrl: track.url,
+        identifier: track.identifier,
+      });
+      if (res === 'copied') {
+        showToast('تم نسخ رابط النشيد داخل التطبيق للمشاركة', 'success');
+      } else if (res === 'failed') {
+        showToast('تعذّرت مشاركة النشيد حاليًا', 'warning');
+      }
+    },
+    [showToast]
+  );
+
+  const handleShareYtNasheed = useCallback(
+    async (item: LiveYouTubeNasheed, e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const res = await shareUniversalItem({
+        type: 'nasheed',
+        title: item.title,
+        author: item.author,
+        videoId: item.videoId,
+      });
+      if (res === 'copied') {
+        showToast('تم نسخ رابط النشيد داخل التطبيق للمشاركة', 'success');
+      } else if (res === 'failed') {
+        showToast('تعذّرت مشاركة النشيد حاليًا', 'warning');
+      }
+    },
+    [showToast]
+  );
+
   const stepTrack = useCallback(
     (direction: 1 | -1) => {
       if (!activeTrack || activePlaylist.length === 0) return;
@@ -878,6 +917,16 @@ export const NasheedsPage: React.FC = () => {
                           ) : (
                             <Download className="w-4 h-4" />
                           )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => void handleShareNasheed(track, e)}
+                          aria-label={`مشاركة ${track.title}`}
+                          title="مشاركة رابط النشيد"
+                          className="w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40 flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <Share2 className="w-4 h-4" />
                         </button>
 
                         <button
@@ -1708,6 +1757,15 @@ export const NasheedsPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={(e) => void handleShareNasheed(activeTrack, e)}
+                  aria-label="مشاركة النشيد"
+                  title="مشاركة رابط النشيد"
+                  className="btn-3d-secondary w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
                   onClick={closeDockedPlayer}
                   aria-label="إغلاق المشغل"
                   className="btn-3d-secondary w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
@@ -1771,7 +1829,7 @@ export const NasheedsPage: React.FC = () => {
                 allowFullScreen
               />
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--ink)] truncate">
                   {activeYtModal.author}
@@ -1782,15 +1840,25 @@ export const NasheedsPage: React.FC = () => {
                   </p>
                 )}
               </div>
-              <a
-                href={activeYtModal.watchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>فتح على يوتيوب</span>
-              </a>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => void handleShareYtNasheed(activeYtModal, e)}
+                  className="px-3 py-2 rounded-xl bg-[var(--primary-tint)] border border-[var(--gold)]/35 text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>مشاركة الرابط</span>
+                </button>
+                <a
+                  href={activeYtModal.watchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>فتح على يوتيوب</span>
+                </a>
+              </div>
             </div>
           </div>
         )}

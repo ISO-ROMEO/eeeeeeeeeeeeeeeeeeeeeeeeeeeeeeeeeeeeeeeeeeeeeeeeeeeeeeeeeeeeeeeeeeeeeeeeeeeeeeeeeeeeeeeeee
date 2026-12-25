@@ -12,6 +12,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Share2,
   Sparkles,
   Trash2,
   Volume2,
@@ -38,6 +39,7 @@ import {
 import { tapSoundEngine } from '../services/tapSoundEngine';
 import type { CustomDhikrItem } from '../types';
 import { toArabicDigits } from '../utils/arabicNumbers';
+import { shareUniversalItem } from '../utils/universalShare';
 import { triggerHaptic } from '../platform';
 import { TapSoundSheet } from '../components/TapSoundSheet';
 import {
@@ -554,6 +556,26 @@ export const AzkarPage: React.FC = () => {
                   className="w-9 h-9 min-w-[36px] min-h-[36px]"
                 >
                   <Copy className="w-4 h-4" />
+                </IconButton>
+                <IconButton
+                  label="مشاركة الذكر"
+                  variant="surface"
+                  onClick={async () => {
+                    const res = await shareUniversalItem({
+                      type: 'azkar',
+                      id: current.id,
+                      categoryId: current.categoryId,
+                      title: current.title,
+                      text: current.text,
+                      source: current.source,
+                    });
+                    if (res === 'copied') {
+                      showToast('تم نسخ الذكر ورابطه المباشر', 'success');
+                    }
+                  }}
+                  className="w-9 h-9 min-w-[36px] min-h-[36px]"
+                >
+                  <Share2 className="w-4 h-4" />
                 </IconButton>
                 <IconButton
                   label="تصفير العداد"

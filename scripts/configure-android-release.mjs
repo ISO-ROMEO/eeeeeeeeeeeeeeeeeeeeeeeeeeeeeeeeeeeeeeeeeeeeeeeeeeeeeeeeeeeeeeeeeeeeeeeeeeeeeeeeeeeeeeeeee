@@ -233,6 +233,103 @@ export function patchAndroidManifest(manifestContent) {
     next = next.replace('</application>', `${components}\n    </application>`);
   }
 
+  if (!next.includes('android:host="shared"') && next.includes('</activity>')) {
+    const deepLinkFilter = `
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.isoromeo.faridhussain.reader" android:host="ayah" />
+                <data android:scheme="com.isoromeo.faridhussain.reader" android:host="shared" />
+                <data android:scheme="com.isoromeo.faridhussain.reader" android:host="reels" />
+            </intent-filter>`;
+    if (next.includes('android:scheme="com.isoromeo.faridhussain.reader"')) {
+      next = next.replace(
+        /<data\s+android:scheme="com\.isoromeo\.faridhussain\.reader"\s+android:host="ayah"\s*\/>/,
+        `<data android:scheme="com.isoromeo.faridhussain.reader" android:host="ayah" />\n                <data android:scheme="com.isoromeo.faridhussain.reader" android:host="shared" />\n                <data android:scheme="com.isoromeo.faridhussain.reader" android:host="reels" />`
+      );
+    } else {
+      next = next.replace('</activity>', `${deepLinkFilter}\n        </activity>`);
+    }
+  }
+
+  return next;
+}
+
+/**
+ * Pure patcher for `android/app/src/main/res/values/styles.xml` and `values-night/styles.xml`.
+ * Keeps the native launch window, status bar, and 3-button/gesture navigation bar matched
+ * to Sakina's light (#F8F5EE) and dark (#111412) identity from frame 0 before WebView paints.
+ */
+export function patchAndroidStyles(stylesContent, isNight = false) {
+  const bgColor = isNight ? '#111412' : '#F8F5EE';
+  const lightBars = isNight ? 'false' : 'true';
+  const styleItems = [
+    `        <item name="android:windowBackground">${bgColor}</item>`,
+    `        <item name="android:statusBarColor">${bgColor}</item>`,
+    `        <item name="android:navigationBarColor">${bgColor}</item>`,
+    `        <item name="android:windowLightStatusBar">${lightBars}</item>`,
+    `        <item name="android:windowLightNavigationBar" tools:targetApi="27">${lightBars}</item>`,
+    `        <item name="android:navigationBarDividerColor" tools:targetApi="28">@android:color/transparent</item>`,
+    `        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>`,
+    `        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>`,
+  ];
+
+  const base =
+    stylesContent && stylesContent.includes('<resources')
+      ? stylesContent
+      : `<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools">\n    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n        <item name="android:background">@drawable/splash</item>\n    </style>\n</resources>\n`;
+
+  let next = base;
+  if (!next.includes('xmlns:tools=')) {
+    next = next.replace('<resources', '<resources xmlns:tools="http://schemas.android.com/tools"');
+  }
+
+  // Strip any previously managed bar items so re-runs stay idempotent
+  const managedNames = [
+    'android:windowBackground',
+    'android:statusBarColor',
+    'android:navigationBarColor',
+    'android:windowLightStatusBar',
+    'android:windowLightNavigationBar',
+    'android:navigationBarDividerColor',
+    'android:enforceStatusBarContrast',
+    'android:enforceNavigationBarContrast',
+  ];
+  for (const name of managedNames) {
+    const re = new RegExp(`\\s*<item\\s+name="${name}"[^>]*>[^<]*</item>`, 'g');
+    next = next.replace(re, '');
+  }
+
+  const block = `\n${styleItems.join('\n')}\n    `;
+  if (/<style\s+name="AppTheme\.NoActionBarLaunch"[\s\S]*?<\/style>/.test(next)) {
+    next = next.replace(
+      /(<style\s+name="AppTheme\.NoActionBarLaunch"[^>]*>[\s\S]*?)(\s*<\/style>)/,
+      `$1${block}</style>`
+    );
+  } else if (/<style\s+name="AppTheme\.NoActionBar"[\s\S]*?<\/style>/.test(next)) {
+    next = next.replace(
+      /(<style\s+name="AppTheme\.NoActionBar"[^>]*>[\s\S]*?)(\s*<\/style>)/,
+      `$1${block}</style>`
+    );
+  } else {
+    next = next.replace(
+      '</resources>',
+      `    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n${styleItems.join('\n')}\n    </style>\n</resources>`
+    );
+  }
+
+  // Also apply matching bar tokens to AppTheme.NoActionBar if present separately
+  if (
+    /<style\s+name="AppTheme\.NoActionBarLaunch"/.test(next) &&
+    /<style\s+name="AppTheme\.NoActionBar"[^>]*>[\s\S]*?<\/style>/.test(next)
+  ) {
+    next = next.replace(
+      /(<style\s+name="AppTheme\.NoActionBar"[^>]*>[\s\S]*?)(\s*<\/style>)/,
+      `$1${block}</style>`
+    );
+  }
+
   return next;
 }
 
@@ -251,6 +348,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -316,9 +415,7 @@ public class MainActivity extends BridgeActivity {
 
         Window window = getWindow();
         WindowCompat.setDecorFitsSystemWindows(window, false);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.setNavigationBarContrastEnforced(false);
-        }
+        applyPersistedSystemBars();
 
         View root = findViewById(android.R.id.content);
         if (root != null) {
@@ -358,9 +455,35 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        applyPersistedSystemBars();
         if (lastTopDp >= 0f || lastBottomDp >= 0f) {
             pushInsetsToWebView(Math.max(0f, lastTopDp), Math.max(0f, lastBottomDp));
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            applyPersistedSystemBars();
+        }
+    }
+
+    private void applyPersistedSystemBars() {
+        try {
+            SharedPreferences prefs = getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+            int uiNight = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            boolean systemIsDark = (uiNight == Configuration.UI_MODE_NIGHT_YES);
+            String defaultHex = systemIsDark ? "#111412" : "#F8F5EE";
+            String statusHex = prefs.getString("sys_bar_status_color", defaultHex);
+            String navHex = prefs.getString("sys_bar_nav_color", statusHex);
+            boolean isDark = prefs.contains("sys_bar_is_dark")
+                ? prefs.getBoolean("sys_bar_is_dark", systemIsDark)
+                : systemIsDark;
+            int statusColor = Color.parseColor(statusHex);
+            int navColor = Color.parseColor(navHex);
+            NativeAdhanPlugin.applyWindowSystemBars(getWindow(), statusColor, navColor, isDark);
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -414,11 +537,26 @@ public class MainActivity extends BridgeActivity {
     private void handleNotificationRoute(Intent intent) {
         if (intent == null) return;
         String route = intent.getStringExtra("route");
+        if ((route == null || route.isEmpty()) && intent.getData() != null) {
+            android.net.Uri uri = intent.getData();
+            if ("com.isoromeo.faridhussain.reader".equals(uri.getScheme())) {
+                String host = uri.getHost();
+                String path = uri.getPath();
+                String query = uri.getEncodedQuery();
+                if ("ayah".equals(host) && path != null && path.matches("^/\\d+/\\d+$")) {
+                    route = "/ayah" + path;
+                } else if ("shared".equals(host)) {
+                    route = (query != null && !query.isEmpty()) ? "/shared?" + query : "/shared";
+                } else if ("reels".equals(host)) {
+                    route = (query != null && !query.isEmpty()) ? "/reels?" + query : "/reels";
+                }
+            }
+        }
         if (route == null || route.isEmpty() || !route.startsWith("/")) return;
         if (bridge == null) return;
         WebView webView = bridge.getWebView();
         if (webView == null) return;
-        String safe = route.replace("'", "");
+        String safe = route.replace("\\\\", "\\\\\\\\").replace("'", "\\\\'").replace("\\n", "").replace("\\r", "");
         String js = "window.history.pushState({}, '', '" + safe + "'); window.dispatchEvent(new PopStateEvent('popstate'));";
         webView.postDelayed(() -> webView.evaluateJavascript(js, null), 600L);
     }
@@ -482,6 +620,23 @@ function main() {
       'utf8'
     );
   }
+
+  // Match Android native launch/system bars in both day and night styles.xml
+  const stylesLightPath = path.join(root, 'android/app/src/main/res/values/styles.xml');
+  if (fs.existsSync(stylesLightPath)) {
+    fs.writeFileSync(
+      stylesLightPath,
+      patchAndroidStyles(fs.readFileSync(stylesLightPath, 'utf8'), false),
+      'utf8'
+    );
+  }
+  const stylesNightDir = path.join(root, 'android/app/src/main/res/values-night');
+  fs.mkdirSync(stylesNightDir, { recursive: true });
+  const stylesNightPath = path.join(stylesNightDir, 'styles.xml');
+  const existingNight = fs.existsSync(stylesNightPath)
+    ? fs.readFileSync(stylesNightPath, 'utf8')
+    : '';
+  fs.writeFileSync(stylesNightPath, patchAndroidStyles(existingNight, true), 'utf8');
 
   // Copy native Java alarm/foreground service/plugin classes & updated MainActivity.java
   const javaDstDir = path.join(root, 'android/app/src/main/java/com/isoromeo/faridhussain/reader');

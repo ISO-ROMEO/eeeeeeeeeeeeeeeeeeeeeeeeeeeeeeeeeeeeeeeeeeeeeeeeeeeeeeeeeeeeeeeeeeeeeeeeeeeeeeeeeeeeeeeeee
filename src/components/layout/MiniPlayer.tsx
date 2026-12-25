@@ -93,6 +93,11 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
       className="pointer-events-none fixed bottom-[calc(66px+var(--nav-pad-bottom)+0.55rem)] sm:bottom-[calc(64px+var(--nav-pad-bottom)+0.65rem)] lg:bottom-3.5 inset-x-0 px-2.5 sm:px-6 lg:ps-[calc(var(--rail-width)+0.75rem)] lg:pe-4 transition-[padding-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-20"
     >
       <div className="pointer-events-auto relative max-w-[460px] sm:max-w-[700px] lg:max-w-4xl mx-auto rounded-[24px] overflow-hidden miniplayer-3d-card">
+        {/* Delicate brushed-gold top rim */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-6 h-px z-10 bg-gradient-to-r from-transparent via-[var(--gold-soft)]/70 to-transparent"
+        />
         {/* Top Glowing Progress Track */}
         <div className="relative h-[3.5px] w-full bg-[var(--surface-2)]/90" aria-hidden="true">
           <div
@@ -102,7 +107,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
           />
           <span
             ref={progressDotRef}
-            className="absolute top-1/2 -translate-y-1/2 translate-x-1/2 w-2 h-2 rounded-full bg-[var(--gold)] shadow-[0_0_8px_rgba(217,180,91,0.85)] transition-[inset-inline-start] duration-200"
+            className="absolute top-1/2 -translate-y-1/2 translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[var(--gold-soft)] border border-[var(--gold)] shadow-[0_0_8px_var(--gold)] transition-[inset-inline-start] duration-200"
             style={{ insetInlineStart: '0%' }}
           />
         </div>
@@ -160,7 +165,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
                 />
               </span>
 
-              <span className="flex items-center gap-1 text-xs sm:text-xs text-[var(--ink-2)] truncate tabular-nums">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-2)] truncate tabular-nums">
                 <span className="truncate font-medium text-[var(--primary)]/90 dark:text-[var(--gold-soft)]">
                   {reciterProfile.name || 'القارئ فريد حسين'}
                 </span>

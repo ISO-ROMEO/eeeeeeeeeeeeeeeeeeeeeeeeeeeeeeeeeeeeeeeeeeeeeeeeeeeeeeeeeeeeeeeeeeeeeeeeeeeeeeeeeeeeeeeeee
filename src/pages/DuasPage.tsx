@@ -23,6 +23,7 @@ import {
 import { tapSoundEngine } from '../services/tapSoundEngine';
 import { triggerHaptic } from '../platform';
 import { normalizeArabicForSearch, toArabicDigits } from '../utils/arabicNumbers';
+import { shareUniversalItem } from '../utils/universalShare';
 import { Chip, EmptyState, ScreenHeader, Surface } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
 
@@ -137,16 +138,22 @@ export const DuasPage: React.FC = () => {
   };
 
   const handleShare = async (dua: DuaItem) => {
-    const payload = `${dua.title}\n\n${dua.text}\n\n(${dua.source})\nعبر تطبيق القارئ فريد حسين`;
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: dua.title, text: payload });
-        return;
-      } catch {
-        // Fallback to clipboard when cancelled or unsupported
-      }
+    const res = await shareUniversalItem({
+      type: 'dua',
+      id: dua.id,
+      title: dua.title,
+      text: dua.text,
+      source: dua.source,
+    });
+    if (res === 'copied') {
+      setCopiedId(dua.id);
+      showToast('تم نسخ الدعاء ورابطه المباشر', 'success');
+      window.setTimeout(() => {
+        setCopiedId((cur) => (cur === dua.id ? null : cur));
+      }, 1800);
+    } else if (res === 'failed') {
+      await handleCopy(dua);
     }
-    await handleCopy(dua);
   };
 
   const categoryCounts = useMemo(() => {

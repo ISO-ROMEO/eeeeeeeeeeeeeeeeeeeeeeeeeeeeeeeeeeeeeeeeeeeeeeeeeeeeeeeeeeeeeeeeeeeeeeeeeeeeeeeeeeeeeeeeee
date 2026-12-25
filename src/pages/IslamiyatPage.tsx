@@ -37,6 +37,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { shareUniversalItem } from '../utils/universalShare';
 import {
   ISLAMIYAT_CATEGORY_LABELS,
   SCHOLARS_CATALOG,
@@ -532,16 +533,16 @@ export const IslamiyatPage: React.FC = () => {
   const shareVideo = useCallback(
     async (video: YouTubeVideoItem, e?: React.MouseEvent) => {
       e?.stopPropagation();
-      const shareData = { title: video.title, text: `${video.title} — ${video.author}`, url: video.watchUrl };
-      try {
-        if (navigator.share) {
-          await navigator.share(shareData);
-          return;
-        }
-        await navigator.clipboard.writeText(video.watchUrl);
-        showToast('تم نسخ رابط المقطع للمشاركة', 'success');
-      } catch {
-        // User cancelled share or clipboard unavailable
+      const res = await shareUniversalItem({
+        type: 'video',
+        videoId: video.videoId,
+        title: video.title,
+        author: video.author,
+      });
+      if (res === 'copied') {
+        showToast('تم نسخ رابط المقطع داخل التطبيق للمشاركة', 'success');
+      } else if (res === 'failed') {
+        showToast('تعذّر نسخ رابط المقطع حاليًا', 'warning');
       }
     },
     [showToast]

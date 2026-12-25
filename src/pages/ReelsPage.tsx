@@ -27,7 +27,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import mishkahSanctuaryImg from '../assets/images/mishkah_lantern_sanctuary_1797806051466.jpg';
+import mishkahArchwayImg from '../assets/images/mishkah_archway_frame_1798233262390.jpg';
+import mishkahBannerImg from '../assets/images/mishkah_banner_wide_1798233264093.jpg';
 import type { ReelCategory, ReelComment, ReelItem } from '../types';
 import { SURAHS_META, getSurahMeta, getSurahVerses } from '../data/quranData';
 import { audioEngine } from '../engines';
@@ -45,6 +46,7 @@ import {
   toggleReelSave,
 } from '../services/communityContent';
 import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
+import { shareUniversalItem } from '../utils/universalShare';
 import {
   getGoogleDrivePlaybackCandidates,
   resolveGoogleDriveThumbnailUrl,
@@ -218,6 +220,42 @@ const CURATED_REFLECTION_NOTES = [
   'وقفة هادئة مع كلام الله من رحاب المصحف الشريف.',
 ];
 
+// Curated moods mapped to real verified indices in SANCTUARY_REFLECTIONS
+const REFLECTION_MOODS: ReadonlyArray<{ id: string; label: string; index: number }> = [
+  { id: 'sakinah', label: 'السكينة', index: 1 },
+  { id: 'sabr', label: 'الصبر', index: 2 },
+  { id: 'shukr', label: 'الشكر', index: 9 },
+  { id: 'tawakkul', label: 'التوكل', index: 4 },
+  { id: 'rahmah', label: 'الرحمة', index: 5 },
+];
+
+/** Eight-point Rub-el-Hizb ornamental crest */
+const RubElHizbCrest: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
+    <rect x="7" y="7" width="18" height="18" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+    <rect
+      x="7"
+      y="7"
+      width="18"
+      height="18"
+      rx="1.5"
+      transform="rotate(45 16 16)"
+      stroke="currentColor"
+      strokeWidth="1.4"
+    />
+    <circle cx="16" cy="16" r="3" fill="currentColor" fillOpacity="0.82" />
+  </svg>
+);
+
+/** Delicate corner filigree for sanctuary frames */
+const ArabesqueCorner: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <svg viewBox="0 0 28 28" fill="none" aria-hidden="true" className={`pointer-events-none select-none w-6 h-6 ${className}`}>
+    <path d="M2 26V8C2 4.686 4.686 2 8 2h18" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.7" />
+    <path d="M6 20V9a3 3 0 0 1 3-3h11" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.4" />
+    <rect x="6.5" y="6.5" width="3" height="3" transform="rotate(45 8 8)" fill="currentColor" fillOpacity="0.75" />
+  </svg>
+);
+
 function formatRelativeArabic(timestampMs: number, digitsMode: 'arabic' | 'latin'): string {
   if (!timestampMs || !Number.isFinite(timestampMs)) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - timestampMs) / 1000));
@@ -230,12 +268,6 @@ function formatRelativeArabic(timestampMs: number, digitsMode: 'arabic' | 'latin
   if (diffDay < 30) return `منذ ${toArabicDigits(diffDay, digitsMode)} ي`;
   const diffMo = Math.floor(diffDay / 30);
   return `منذ ${toArabicDigits(diffMo, digitsMode)} ش`;
-}
-
-function getReelShareUrl(reelId: string): string {
-  const base = import.meta.env.BASE_URL || '/';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  return `${window.location.origin}${normalizedBase}reels?id=${encodeURIComponent(reelId)}`;
 }
 
 interface SingleReelCardProps {
@@ -331,9 +363,9 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
   const activeVideoSrc = videoCandidates[Math.min(sourceIdx, videoCandidates.length - 1)] || reel.videoUrl;
   const resolvedThumbUrl = useMemo(() => {
     if (reel.thumbnailStoragePath?.startsWith('gdrive:') || reel.thumbnailUrl) {
-      return resolveGoogleDriveThumbnailUrl(reel.thumbnailStoragePath || reel.thumbnailUrl) || mishkahSanctuaryImg;
+      return resolveGoogleDriveThumbnailUrl(reel.thumbnailStoragePath || reel.thumbnailUrl) || mishkahArchwayImg;
     }
-    return mishkahSanctuaryImg;
+    return mishkahArchwayImg;
   }, [reel.thumbnailStoragePath, reel.thumbnailUrl]);
 
   useEffect(() => {
@@ -483,8 +515,11 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
         className="pointer-events-none absolute inset-0 bg-[#04110E]/45"
       />
 
-      {/* Centered cinema frame on desktop, edge-to-edge on mobile */}
-      <div className="relative w-full h-full lg:w-auto lg:h-[calc(100%-2.25rem)] lg:aspect-[9/16] lg:max-w-[min(520px,calc(100%-16rem))] xl:max-w-[460px] lg:rounded-lg overflow-hidden bg-[#061310] lg:border lg:border-[#E5BE62]/25 lg:shadow-2xl flex items-center justify-center">
+      {/* Centered cinema archway frame on desktop, edge-to-edge on mobile */}
+      <div className="relative w-full h-full lg:w-auto lg:h-[calc(100%-2.25rem)] lg:aspect-[9/16] lg:max-w-[min(520px,calc(100%-16rem))] xl:max-w-[460px] lg:rounded-2xl overflow-hidden bg-[#061310] lg:mishkah-video-frame flex items-center justify-center">
+        {/* Delicate gilded corner filigree on desktop theater frame */}
+        <ArabesqueCorner className="hidden lg:block absolute top-2.5 start-2.5 z-20 text-[#E5BE62]" />
+        <ArabesqueCorner className="hidden lg:block absolute top-2.5 end-2.5 z-20 text-[#E5BE62] -scale-x-100" />
         {mediaError ? (
           <div className="relative z-10 flex flex-col items-center justify-center text-center px-6 gap-4 text-white/90">
             <div className="w-14 h-14 rounded-lg bg-[#0E5A4A]/50 border border-[#E5BE62]/35 flex items-center justify-center">
@@ -579,7 +614,10 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
         {/* Double-tap spring heart burst */}
         {heartBurst && (
           <div className="pointer-events-none absolute z-20 animate-mishkah-heart">
-            <Heart className="w-24 h-24 text-rose-400 fill-rose-400 drop-shadow-lg" />
+            <Heart
+              className="w-24 h-24 drop-shadow-2xl"
+              style={{ color: '#D6645F', fill: '#D6645F' }}
+            />
           </div>
         )}
 
@@ -596,7 +634,7 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
           </button>
         )}
 
-        {/* End-side Action Rail (hidden in Khushoo mode) */}
+        {/* End-side Sculpted Jewel Action Rail (hidden in Khushoo mode) */}
         <div
           className={`absolute end-3 bottom-16 z-10 flex flex-col items-center gap-2.5 text-white transition-opacity duration-200 ${
             khushooMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -609,15 +647,13 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
             className="flex flex-col items-center gap-1 cursor-pointer min-w-[44px]"
           >
             <span
-              className={`w-11 h-11 rounded-lg backdrop-blur-md border flex items-center justify-center transition-transform active:scale-90 ${
-                liked
-                  ? 'bg-rose-500/85 border-rose-300 text-white'
-                  : 'bg-black/45 border-white/20 text-white hover:bg-black/60'
+              className={`w-11 h-11 rounded-xl flex items-center justify-center transition-transform active:scale-90 ${
+                liked ? 'mishkah-action-jewel-liked' : 'mishkah-action-jewel'
               }`}
             >
-              <Heart className={`w-5 h-5 ${liked ? 'fill-white' : ''}`} />
+              <Heart className={`w-5 h-5 ${liked ? 'fill-current' : ''}`} />
             </span>
-            <span className="text-xs font-semibold tabular-nums">
+            <span className="text-xs font-semibold tabular-nums drop-shadow">
               {toArabicDigits(Math.max(0, reel.likeCount), digitsMode)}
             </span>
           </button>
@@ -628,10 +664,10 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
             aria-label="التعليقات"
             className="flex flex-col items-center gap-1 cursor-pointer min-w-[44px]"
           >
-            <span className="w-11 h-11 rounded-lg bg-black/45 backdrop-blur-md border border-white/20 text-white flex items-center justify-center active:scale-90 transition-transform hover:bg-black/60">
+            <span className="w-11 h-11 rounded-xl mishkah-action-jewel flex items-center justify-center">
               <MessageCircle className="w-5 h-5" />
             </span>
-            <span className="text-xs font-semibold tabular-nums">
+            <span className="text-xs font-semibold tabular-nums drop-shadow">
               {toArabicDigits(Math.max(0, reel.commentCount), digitsMode)}
             </span>
           </button>
@@ -643,15 +679,13 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
             className="flex flex-col items-center gap-1 cursor-pointer min-w-[44px]"
           >
             <span
-              className={`w-11 h-11 rounded-lg backdrop-blur-md border flex items-center justify-center transition-transform active:scale-90 ${
-                saved
-                  ? 'bg-[#C8A24A]/92 border-[#F3DC99] text-[#091813]'
-                  : 'bg-black/45 border-white/20 text-white hover:bg-black/60'
+              className={`w-11 h-11 rounded-xl flex items-center justify-center transition-transform active:scale-90 ${
+                saved ? 'mishkah-action-jewel-saved' : 'mishkah-action-jewel'
               }`}
             >
-              <Bookmark className={`w-5 h-5 ${saved ? 'fill-[#091813]' : ''}`} />
+              <Bookmark className={`w-5 h-5 ${saved ? 'fill-current' : ''}`} />
             </span>
-            <span className="text-xs font-semibold tabular-nums">
+            <span className="text-xs font-semibold tabular-nums drop-shadow">
               {toArabicDigits(Math.max(0, reel.saveCount), digitsMode)}
             </span>
           </button>
@@ -662,18 +696,18 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
             aria-label="مشاركة المقطع"
             className="flex flex-col items-center gap-1 cursor-pointer min-w-[44px]"
           >
-            <span className="w-11 h-11 rounded-lg bg-black/45 backdrop-blur-md border border-white/20 text-white flex items-center justify-center active:scale-90 transition-transform hover:bg-black/60">
+            <span className="w-11 h-11 rounded-xl mishkah-action-jewel flex items-center justify-center">
               <Share2 className="w-5 h-5" />
             </span>
-            <span className="text-xs font-semibold">مشاركة</span>
+            <span className="text-xs font-semibold drop-shadow">مشاركة</span>
           </button>
 
-          <div className="flex flex-col items-center gap-1.5 pt-1 border-t border-white/15">
+          <div className="flex flex-col items-center gap-1.5 pt-1.5 border-t border-[#E5BE62]/25">
             <button
               type="button"
               onClick={onToggleMute}
               aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
-              className="w-11 h-11 rounded-lg bg-black/45 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer hover:bg-black/60 transition-colors"
+              className="w-10 h-10 rounded-xl mishkah-action-jewel flex items-center justify-center cursor-pointer"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -683,7 +717,7 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
               onClick={onCycleSpeed}
               aria-label="تغيير سرعة العرض"
               title="سرعة التشغيل"
-              className="w-11 h-11 rounded-lg bg-black/45 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer hover:bg-black/60 transition-colors text-xs font-semibold tabular-nums"
+              className="w-10 h-10 rounded-xl mishkah-action-jewel flex items-center justify-center cursor-pointer text-xs font-semibold tabular-nums"
             >
               {toArabicDigits(playbackSpeed, digitsMode)}×
             </button>
@@ -693,10 +727,8 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
               onClick={onToggleAutoAdvance}
               aria-label={autoAdvance ? 'إيقاف الانتقال التلقائي' : 'تفعيل الانتقال التلقائي'}
               title={autoAdvance ? 'الانتقال التلقائي مفعّل' : 'تكرار المقطع الحالي'}
-              className={`w-11 h-11 rounded-lg backdrop-blur-md border flex items-center justify-center cursor-pointer transition-colors ${
-                autoAdvance
-                  ? 'bg-[#0E5A4A]/85 border-[#E5BE62]/55 text-[#F3DC99]'
-                  : 'bg-black/45 border-white/20 text-white hover:bg-black/60'
+              className={`w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
+                autoAdvance ? 'mishkah-action-jewel-emerald' : 'mishkah-action-jewel'
               }`}
             >
               <SkipForward className="w-4 h-4" />
@@ -713,7 +745,7 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
                     ? 'ملء الإطار'
                     : 'إظهار كامل الفيديو'
               }
-              className="w-11 h-11 rounded-lg bg-black/45 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer hover:bg-black/60 transition-colors"
+              className="w-10 h-10 rounded-xl mishkah-action-jewel flex items-center justify-center cursor-pointer"
             >
               {shouldCover ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
@@ -723,19 +755,19 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
               onClick={onToggleKhushoo}
               aria-label="وضع الخشوع بدون عناصر تحكم"
               title="وضع الخشوع"
-              className="w-11 h-11 rounded-lg bg-black/45 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer hover:bg-black/60 transition-colors"
+              className="w-10 h-10 rounded-xl mishkah-action-jewel flex items-center justify-center cursor-pointer"
             >
               <EyeOff className="w-4 h-4" />
             </button>
           </div>
 
           {canManage && (
-            <div className="flex flex-col items-center gap-1.5 pt-1.5 border-t border-white/20">
+            <div className="flex flex-col items-center gap-1.5 pt-1.5 border-t border-[#E5BE62]/25">
               <button
                 type="button"
                 onClick={() => onEdit(reel)}
                 aria-label="تعديل بيانات المقطع"
-                className="w-10 h-10 rounded-lg bg-black/55 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-xl mishkah-action-jewel flex items-center justify-center cursor-pointer"
               >
                 <Edit3 className="w-4 h-4" />
               </button>
@@ -743,7 +775,7 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
                 type="button"
                 onClick={() => onDelete(reel)}
                 aria-label="حذف المقطع"
-                className="w-10 h-10 rounded-lg bg-rose-900/75 border border-rose-300/40 text-rose-100 flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-xl mishkah-action-jewel-liked flex items-center justify-center cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -1171,17 +1203,16 @@ export const ReelsPage: React.FC = () => {
 
   const handleShare = useCallback(
     async (reel: ReelItem) => {
-      const shareUrl = getReelShareUrl(reel.id);
-      const text = `${reel.title} — مِشكاة (${reel.authorName})`;
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: reel.title, text, url: shareUrl });
-        } else {
-          await navigator.clipboard.writeText(`${text}\n${shareUrl}`);
-          showToast('تم نسخ رابط المقطع للمشاركة.', 'success');
-        }
-      } catch {
-        // User canceled share
+      const res = await shareUniversalItem({
+        type: 'reel',
+        id: reel.id,
+        title: reel.title,
+        author: reel.authorName,
+      });
+      if (res === 'copied') {
+        showToast('تم نسخ رابط المقطع للمشاركة.', 'success');
+      } else if (res === 'failed') {
+        showToast('تعذّرت مشاركة المقطع حاليًا.', 'warning');
       }
     },
     [showToast]
@@ -1322,25 +1353,22 @@ export const ReelsPage: React.FC = () => {
       >
         <div className="flex items-center justify-between gap-2 pointer-events-auto">
           <div className="flex items-center gap-2.5 text-white min-w-0">
-            <img
-              src={`${import.meta.env.BASE_URL || '/'}app-icon-512.png`}
-              alt="القارئ فريد حسين"
-              referrerPolicy="no-referrer"
-              className="w-9 h-9 rounded-lg border border-[#E5BE62]/55 object-cover shrink-0"
-            />
+            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E5A4A]/85 to-[#06241D]/90 border border-[#E5BE62]/50 shadow-md flex items-center justify-center shrink-0 text-[#F3DC99]">
+              <RubElHizbCrest className="w-6 h-6" />
+            </span>
             <div className="min-w-0">
-              <h1 className="font-amiri text-xl font-semibold leading-none text-[#F3DC99] truncate">
+              <h1 className="font-amiri text-[22px] font-semibold leading-none text-[#F3DC99] truncate drop-shadow">
                 مِشكاة
               </h1>
               <p className="text-xs text-white/75 leading-tight mt-0.5 truncate">
-                تلاوات قصيرة وتأملات القارئ
+                رواق التلاوات المرئية والتأملات
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {visibleReels.length > 0 && (
-              <div className="hidden sm:flex items-center gap-1 rounded-lg bg-black/45 backdrop-blur-md border border-white/15 p-1">
+              <div className="hidden sm:flex items-center gap-1 rounded-xl bg-[#04120E]/70 backdrop-blur-md border border-[#E5BE62]/25 p-1">
                 {([
                   { id: 'newest', label: 'الأحدث' },
                   { id: 'views', label: 'الأكثر مشاهدة' },
@@ -1350,9 +1378,9 @@ export const ReelsPage: React.FC = () => {
                     key={s.id}
                     type="button"
                     onClick={() => setSortMode(s.id)}
-                    className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[30px] px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       sortMode === s.id
-                        ? 'bg-[#0E5A4A] text-[#F3DC99]'
+                        ? 'bg-gradient-to-l from-[#177E67] to-[#0B4F3F] text-[#F3DC99] border border-[#E5BE62]/35'
                         : 'text-white/75 hover:text-white'
                     }`}
                   >
@@ -1369,7 +1397,7 @@ export const ReelsPage: React.FC = () => {
                   setEditingReel(null);
                   setUploadOpen(true);
                 }}
-                className="min-h-[40px] px-3.5 rounded-lg bg-[#0E5A4A] border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-md cursor-pointer hover:bg-[#126B58] transition-colors whitespace-nowrap"
+                className="btn-3d-gold min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>نشر مقطع</span>
@@ -1378,8 +1406,8 @@ export const ReelsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Underline category filter ribbon */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pointer-events-auto border-b border-white/15 pb-0.5">
+        {/* Underline gilded category filter ribbon */}
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[#E5BE62]/20 pb-0.5">
           {filters.map((f) => {
             const active = filter === f.id;
             return (
@@ -1387,10 +1415,10 @@ export const ReelsPage: React.FC = () => {
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className={`shrink-0 min-h-[36px] px-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`shrink-0 min-h-[36px] px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                   active
                     ? 'text-[#F3DC99] border-[#E5BE62]'
-                    : 'text-white/75 border-transparent hover:text-white'
+                    : 'text-white/72 border-transparent hover:text-white'
                 }`}
               >
                 {f.label}
@@ -1400,37 +1428,44 @@ export const ReelsPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Content: Loading | Elevated Sanctuary Empty State | Feed + Desktop Theater Companion */}
+      {/* Main Content: Loading | Museum Panoramic Sanctuary Empty State | Feed + Desktop Theater Companion */}
       {loading ? (
         <div className="relative flex-1 flex items-center justify-center p-6 overflow-hidden">
           <img
-            src={mishkahSanctuaryImg}
+            src={mishkahArchwayImg}
             alt=""
             aria-hidden="true"
             referrerPolicy="no-referrer"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-35"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 animate-mishkah-sway"
           />
-          <div className="pointer-events-none absolute inset-0 bg-[#04110E]/70" />
+          <div className="pointer-events-none absolute inset-0 bg-[#04110E]/72" />
           <div className="relative flex flex-col items-center gap-4 text-center text-white">
-            <div className="w-16 h-16 rounded-full bg-[#0E5A4A]/50 border border-[#E5BE62]/45 flex items-center justify-center animate-mishkah-ring">
-              <Loader2 className="w-7 h-7 text-[#F3DC99] animate-spin" />
+            <div className="relative w-20 h-20 rounded-full mishkah-action-jewel-emerald flex items-center justify-center animate-mishkah-ring">
+              <RubElHizbCrest className="w-9 h-9 text-[#F3DC99]" />
             </div>
-            <p className="font-amiri text-xl text-[#F3DC99]">تُضاء مِشكاة…</p>
+            <p className="font-amiri text-2xl text-[#F3DC99] drop-shadow">تُضاء مِشكاة…</p>
           </div>
         </div>
       ) : visibleReels.length === 0 ? (
-        <div className="relative flex-1 flex items-center justify-center p-5 pt-28 overflow-hidden">
-          {/* Bespoke Sanctuary Lantern Background */}
+        <div className="relative flex-1 flex items-center justify-center p-4 sm:p-6 pt-28 pb-6 overflow-y-auto no-scrollbar">
+          {/* Panoramic twilight sanctuary colonnade reflected in calm dark water */}
           <img
-            src={mishkahSanctuaryImg}
+            src={mishkahBannerImg}
             alt=""
             aria-hidden="true"
             referrerPolicy="no-referrer"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-75"
+            className="pointer-events-none hidden sm:block absolute inset-0 w-full h-full object-cover opacity-70 animate-mishkah-sway"
+          />
+          <img
+            src={mishkahArchwayImg}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            className="pointer-events-none sm:hidden absolute inset-0 w-full h-full object-cover opacity-75 animate-mishkah-sway"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04110E]/92 via-[#04110E]/55 to-[#04110E]/82"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030D0A]/94 via-[#04110E]/58 to-[#04110E]/82"
           />
           <div
             aria-hidden="true"
@@ -1438,12 +1473,24 @@ export const ReelsPage: React.FC = () => {
             style={{ background: 'radial-gradient(circle, #D9B45B 0%, transparent 65%)' }}
           />
 
-          <div className="relative max-w-md w-full rounded-lg border border-[#E5BE62]/30 bg-[#071914]/82 backdrop-blur-md p-6 text-center text-white shadow-2xl space-y-5">
-            <div className="space-y-1.5">
-              <p className="text-xs text-[#F3DC99]/90 font-semibold">
-                {filter === 'saved' ? 'محفوظات مِشكاة' : 'تأمل اليوم · مِشكاة'}
-              </p>
-              <h2 className="font-amiri text-2xl font-semibold text-white text-balance">
+          <div className="relative max-w-lg w-full rounded-2xl mishkah-frame-arch p-5 sm:p-7 text-center text-white space-y-5 overflow-hidden">
+            {/* Corner Arabesque Ornaments */}
+            <ArabesqueCorner className="absolute top-2.5 start-2.5 text-[#E5BE62]" />
+            <ArabesqueCorner className="absolute top-2.5 end-2.5 text-[#E5BE62] -scale-x-100" />
+            <ArabesqueCorner className="absolute bottom-2.5 start-2.5 text-[#E5BE62] -scale-y-100" />
+            <ArabesqueCorner className="absolute bottom-2.5 end-2.5 text-[#E5BE62] -scale-100" />
+
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-center gap-2 text-[#F3DC99]/90">
+                <span className="h-px w-8 bg-gradient-to-l from-[#E5BE62]/70 to-transparent" aria-hidden="true" />
+                <RubElHizbCrest className="w-5 h-5" />
+                <span className="text-xs font-semibold">
+                  {filter === 'saved' ? 'محفوظات مِشكاة' : 'تأمل اليوم · مِشكاة'}
+                </span>
+                <RubElHizbCrest className="w-5 h-5" />
+                <span className="h-px w-8 bg-gradient-to-r from-[#E5BE62]/70 to-transparent" aria-hidden="true" />
+              </div>
+              <h2 className="font-amiri text-2xl sm:text-3xl font-semibold text-[#FFFDF6] text-balance">
                 {filter === 'saved'
                   ? 'لا توجد مقاطع محفوظة بعد'
                   : 'مِشكاة بانتظار أول إشراقة'}
@@ -1451,51 +1498,82 @@ export const ReelsPage: React.FC = () => {
             </div>
 
             {filter !== 'saved' ? (
-              <div className="rounded-md border border-[#E5BE62]/20 bg-black/25 p-4 space-y-3">
-                <p className="font-quran text-xl leading-loose text-[#F3DC99] text-balance">
-                  ﴿ {reflection.ayahText} ﴾
-                </p>
-                <div className="flex items-center justify-center gap-2 text-xs text-white/75">
-                  <span>سورة {reflection.surahName}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
-                    آية {toArabicDigits(reflection.ayahNumber, settings.digitsMode)}
-                  </span>
+              <div className="space-y-4">
+                {/* Curated Mood Ribbon */}
+                <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                  {REFLECTION_MOODS.map((mood) => {
+                    const activeMood = !dynamicReflection && reflectionIdx % SANCTUARY_REFLECTIONS.length === mood.index;
+                    return (
+                      <button
+                        key={mood.id}
+                        type="button"
+                        onClick={() => {
+                          setDynamicReflection(null);
+                          setReflectionIdx(mood.index);
+                        }}
+                        className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                          activeMood
+                            ? 'bg-gradient-to-l from-[#F3DC99] to-[#C89B3C] text-[#091A14] border-[#FFF3CE]'
+                            : 'bg-white/[0.06] text-[#F3DC99]/88 border-[#E5BE62]/25 hover:border-[#E5BE62]/55 hover:bg-white/[0.1]'
+                        }`}
+                      >
+                        {mood.label}
+                      </button>
+                    );
+                  })}
                 </div>
-                <p className="text-xs text-white/80 leading-relaxed">{reflection.note}</p>
-                <button
-                  type="button"
-                  disabled={loadingReflection}
-                  onClick={() => void handleNextReflection()}
-                  className="text-xs font-semibold text-[#F3DC99] hover:underline cursor-pointer inline-flex items-center gap-1.5 pt-1 disabled:opacity-60"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loadingReflection ? 'animate-spin' : ''}`} />
-                  <span>آية أخرى للتأمل</span>
-                </button>
+
+                {/* Double-hairline Illuminated Ayah Arch */}
+                <div className="rounded-xl border border-[#E5BE62]/32 bg-black/30 p-5 space-y-3 shadow-inner">
+                  <p className="font-quran text-xl sm:text-2xl leading-loose text-[#F5DFA0] text-balance drop-shadow">
+                    ﴿ {reflection.ayahText} ﴾
+                  </p>
+                  <div className="flex items-center justify-center gap-2 text-xs text-white/75">
+                    <span>سورة {reflection.surahName}</span>
+                    <span className="w-1.5 h-1.5 rotate-45 bg-[#E5BE62]/70" aria-hidden="true" />
+                    <span className="tabular-nums">
+                      آية {toArabicDigits(reflection.ayahNumber, settings.digitsMode)}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-white/84 leading-relaxed">{reflection.note}</p>
+                  <button
+                    type="button"
+                    disabled={loadingReflection}
+                    onClick={() => void handleNextReflection()}
+                    className="text-xs font-semibold text-[#F3DC99] hover:text-[#FFF1C4] cursor-pointer inline-flex items-center gap-1.5 pt-1 disabled:opacity-60 transition-colors"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loadingReflection ? 'animate-spin' : ''}`} />
+                    <span>آية أخرى للتأمل</span>
+                  </button>
+                </div>
               </div>
             ) : (
-              <p className="text-xs text-white/80 leading-relaxed">
+              <p className="text-sm text-white/82 leading-relaxed">
                 اضغط على أيقونة الحفظ في أي مقطع من مِشكاة للعودة إليه في أي وقت.
               </p>
             )}
 
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               {canManage && filter !== 'saved' ? (
-                <Button
-                  variant="primary"
-                  fullWidth
-                  icon={<Plus className="w-4 h-4" />}
+                <button
+                  type="button"
                   onClick={() => {
                     setEditingReel(null);
                     setUploadOpen(true);
                   }}
+                  className="btn-3d-gold min-h-[46px] flex-1 px-5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  نشر أول مقطع في مِشكاة
-                </Button>
+                  <Plus className="w-4 h-4" />
+                  <span>نشر أول مقطع في مِشكاة</span>
+                </button>
               ) : filter === 'saved' ? (
-                <Button variant="primary" fullWidth onClick={() => setFilter('all')}>
+                <button
+                  type="button"
+                  onClick={() => setFilter('all')}
+                  className="btn-3d-gold min-h-[46px] flex-1 px-5 rounded-xl text-sm font-semibold flex items-center justify-center cursor-pointer"
+                >
                   عرض جميع المقاطع
-                </Button>
+                </button>
               ) : (
                 <>
                   <button
@@ -1503,17 +1581,17 @@ export const ReelsPage: React.FC = () => {
                     onClick={() =>
                       navigate(`/read/${reflection.surahNumber}?ayah=${reflection.ayahNumber}`)
                     }
-                    className="min-h-[44px] w-full px-4 rounded-lg bg-[#0E5A4A] border border-[#E5BE62]/45 text-white text-xs font-semibold flex items-center justify-center gap-2 hover:bg-[#126B58] transition-colors cursor-pointer"
+                    className="btn-3d-gold min-h-[46px] flex-1 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <BookOpen className="w-4 h-4 text-[#F3DC99]" />
-                    <span>قراءة سورة {reflection.surahName} في المصحف</span>
+                    <BookOpen className="w-4 h-4" />
+                    <span>قراءة سورة {reflection.surahName}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/quran')}
-                    className="min-h-[44px] w-full px-4 rounded-lg border border-white/25 bg-black/25 text-white/95 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-white/10 transition-colors cursor-pointer"
+                    className="min-h-[46px] sm:w-auto px-5 rounded-xl border border-[#E5BE62]/35 bg-[#0A261F]/70 text-[#F3DC99] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#0E5A4A]/70 transition-colors cursor-pointer"
                   >
-                    <span>تصفّح المصحف الشريف</span>
+                    <span>تصفّح المصحف</span>
                   </button>
                 </>
               )}
@@ -1601,15 +1679,12 @@ export const ReelsPage: React.FC = () => {
 
           {/* Desktop Companion Details & Controls Panel */}
           {activeReel && !khushooMode && (
-            <aside className="hidden xl:flex flex-col w-80 shrink-0 border-s border-white/10 bg-[#071914]/90 backdrop-blur-md pt-28 pb-6 px-5 text-white justify-between gap-4 overflow-y-auto no-scrollbar">
+            <aside className="hidden xl:flex flex-col w-80 shrink-0 border-s border-[#E5BE62]/20 bg-[#061612]/92 backdrop-blur-lg pt-28 pb-6 px-5 text-white justify-between gap-4 overflow-y-auto no-scrollbar">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={`${import.meta.env.BASE_URL || '/'}app-icon-512.png`}
-                    alt={activeReel.authorName}
-                    referrerPolicy="no-referrer"
-                    className="w-11 h-11 rounded-lg border border-[#E5BE62]/50 object-cover shrink-0"
-                  />
+                  <span className="w-11 h-11 rounded-xl border border-[#E5BE62]/50 bg-[#0E5A4A]/60 flex items-center justify-center shrink-0 text-[#F3DC99]">
+                    <RubElHizbCrest className="w-6 h-6" />
+                  </span>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold truncate">{activeReel.authorName}</div>
                     <div className="text-xs text-white/70 flex items-center gap-1.5">
@@ -1622,7 +1697,13 @@ export const ReelsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-white/10 pt-4">
+                <div className="flex items-center gap-2 text-[#E5BE62]/60" aria-hidden="true">
+                  <span className="flex-1 h-px bg-gradient-to-l from-current to-transparent" />
+                  <span className="w-1.5 h-1.5 rotate-45 bg-current" />
+                  <span className="flex-1 h-px bg-gradient-to-r from-current to-transparent" />
+                </div>
+
+                <div className="space-y-2">
                   <h2 className="font-amiri text-2xl font-semibold text-[#F3DC99] leading-snug text-balance">
                     {activeReel.title}
                   </h2>
@@ -1637,7 +1718,7 @@ export const ReelsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate(`/read/${activeSurahMeta.number}`)}
-                    className="w-full min-h-[48px] px-4 rounded-lg bg-[#0E5A4A]/80 border border-[#E5BE62]/40 text-white text-xs font-semibold flex items-center justify-between gap-2 hover:bg-[#0E5A4A] transition-colors cursor-pointer"
+                    className="w-full min-h-[48px] px-4 rounded-xl mishkah-action-jewel-emerald text-xs font-semibold flex items-center justify-between gap-2 hover:brightness-110 transition-all cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
                       <BookOpen className="w-4 h-4 text-[#F3DC99]" />

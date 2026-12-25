@@ -89,27 +89,74 @@ export function isDarkResolvedTheme(theme: ResolvedSakinaTheme): boolean {
   return theme === 'sakina_dark' || theme === 'sakina_oled' || theme === 'sakina_sunset';
 }
 
-async function syncNativeSystemBars(resolved: ResolvedSakinaTheme): Promise<void> {
+export const IMMERSIVE_DARK_BAR_COLOR = '#05100D';
+
+export function getSystemBarPalette(
+  resolved: ResolvedSakinaTheme,
+  isImmersiveDark = false
+): { statusBarColor: string; navBarColor: string; isDark: boolean } {
+  if (isImmersiveDark) {
+    return {
+      statusBarColor: IMMERSIVE_DARK_BAR_COLOR,
+      navBarColor: IMMERSIVE_DARK_BAR_COLOR,
+      isDark: true,
+    };
+  }
+  const canvasColor = THEME_META_COLOR[resolved];
+  return {
+    statusBarColor: canvasColor,
+    navBarColor: canvasColor,
+    isDark: isDarkResolvedTheme(resolved),
+  };
+}
+
+let activeImmersiveDark = false;
+
+function syncDocumentBarMeta(statusBarColor: string, isDark: boolean): void {
+  if (typeof document === 'undefined') return;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', statusBarColor);
+  }
+  const appleStatusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if (appleStatusBar) {
+    appleStatusBar.setAttribute('content', isDark ? 'black-translucent' : 'default');
+  }
+}
+
+async function syncNativeSystemBars(
+  resolved: ResolvedSakinaTheme,
+  isImmersiveDark = activeImmersiveDark
+): Promise<void> {
   if (typeof window === 'undefined') return;
   try {
     const { Capacitor } = await import('@capacitor/core');
     if (!Capacitor.isNativePlatform()) return;
-    const isDark = isDarkResolvedTheme(resolved);
-    const statusColor = THEME_META_COLOR[resolved];
-    const navColor = THEME_SURFACE_COLOR[resolved];
+    const { statusBarColor, navBarColor, isDark } = getSystemBarPalette(resolved, isImmersiveDark);
 
     const { StatusBar, Style } = await import('@capacitor/status-bar');
     // overlaysWebView: true keeps layout consistent on Android 15+ edge-to-edge & iOS
     await StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
-    await StatusBar.setBackgroundColor({ color: statusColor }).catch(() => {});
+    await StatusBar.setBackgroundColor({ color: statusBarColor }).catch(() => {});
     // In Capacitor: Style.Dark = light (white) icons for dark bg; Style.Light = dark icons for light bg
     await StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
 
     const { syncNativeSystemBarsColor } = await import('../services/nativeAdhan');
-    await syncNativeSystemBarsColor(statusColor, navColor, isDark);
+    await syncNativeSystemBarsColor(statusBarColor, navBarColor, isDark);
   } catch {
     // Ignore when running outside native shell
   }
+}
+
+export function syncSystemBarsForRoute(
+  mode: SakinaThemeMode | ThemeId | string,
+  isImmersiveDark: boolean
+): void {
+  activeImmersiveDark = isImmersiveDark;
+  const resolved = resolveThemeFromMode(mode);
+  const { statusBarColor, isDark } = getSystemBarPalette(resolved, isImmersiveDark);
+  syncDocumentBarMeta(statusBarColor, isDark);
+  void syncNativeSystemBars(resolved, isImmersiveDark);
 }
 
 export function applySakinaTheme(mode: SakinaThemeMode | ThemeId | string): ResolvedSakinaTheme {
@@ -121,16 +168,9 @@ export function applySakinaTheme(mode: SakinaThemeMode | ThemeId | string): Reso
     root.setAttribute('data-theme-mode', isDark ? 'dark' : 'light');
     root.style.backgroundColor = THEME_META_COLOR[resolved];
     root.style.colorScheme = isDark ? 'dark' : 'light';
-
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', THEME_META_COLOR[resolved]);
-    }
-    const appleStatusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-    if (appleStatusBar) {
-      appleStatusBar.setAttribute('content', isDark ? 'black-translucent' : 'default');
-    }
   }
-  void syncNativeSystemBars(resolved);
+  const palette = getSystemBarPalette(resolved, activeImmersiveDark);
+  syncDocumentBarMeta(palette.statusBarColor, palette.isDark);
+  void syncNativeSystemBars(resolved, activeImmersiveDark);
   return resolved;
 }

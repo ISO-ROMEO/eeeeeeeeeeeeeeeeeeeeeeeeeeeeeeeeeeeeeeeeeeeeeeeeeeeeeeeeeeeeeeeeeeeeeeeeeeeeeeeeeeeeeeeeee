@@ -10,7 +10,6 @@ import {
   Headphones,
   HeartHandshake,
   Music2,
-  Navigation,
   Pause,
   Play,
   Share2,
@@ -178,16 +177,21 @@ export const HomePage: React.FC<HomePageProps> = ({
               onClick={async () => {
                 const outcome = await shareAppDownloadLink(makerConfig);
                 if (outcome === 'copied') {
-                  showToast('تم نسخ رابط تحميل التطبيق للمشاركة', 'success');
+                  showToast('تم نسخ رسالة ورابط التطبيق للمشاركة — جزاك الله خيرًا', 'success');
                 } else if (outcome === 'shared') {
                   showToast('تم فتح نافذة المشاركة', 'success');
                 } else if (outcome === 'failed') {
                   showToast('تعذرت مشاركة الرابط الآن', 'warning');
                 }
               }}
-              className="btn-3d-gold shrink-0 w-12 h-12 rounded-2xl inline-flex items-center justify-center cursor-pointer"
+              className="share-jewel-btn shrink-0 min-h-[48px] px-3 sm:px-3.5 py-1.5 rounded-2xl inline-flex items-center gap-2 cursor-pointer"
             >
-              <Share2 className="w-5 h-5 text-[#1A1305]" strokeWidth={2.2} />
+              <span className="w-7 h-7 rounded-lg bg-[#0B4639] text-[#F7E4A6] inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
+                <Share2 className="w-3.5 h-3.5" strokeWidth={2.3} />
+              </span>
+              <span className="hidden sm:inline text-xs font-semibold text-[#1A1204] whitespace-nowrap">
+                {shareCfg.label}
+              </span>
             </button>
           )}
 
@@ -196,8 +200,97 @@ export const HomePage: React.FC<HomePageProps> = ({
             aria-label="اتجاه القبلة ومواقيت الصلاة"
             className="qibla-header-btn shrink-0 min-h-[48px] px-3 py-1.5 rounded-2xl inline-flex items-center gap-2.5 text-start cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] flex items-center justify-center shrink-0">
-              <Navigation className="w-4 h-4 -rotate-45" strokeWidth={2.2} />
+            <span className="qibla-jewel-medallion w-9 h-9 flex items-center justify-center shrink-0">
+              <svg
+                viewBox="0 0 24 24"
+                className="qibla-jewel-svg w-5 h-5"
+                fill="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="qiblaRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#FFF2C6" stopOpacity="0.9" />
+                    <stop offset="50%" stopColor="#DFB150" stopOpacity="0.55" />
+                    <stop offset="100%" stopColor="#9C6E18" stopOpacity="0.35" />
+                  </linearGradient>
+                  <linearGradient id="qiblaGoldBright" x1="15%" y1="5%" x2="85%" y2="95%">
+                    <stop offset="0%" stopColor="#FFF8DF" />
+                    <stop offset="42%" stopColor="#F4D37C" />
+                    <stop offset="100%" stopColor="#C89328" />
+                  </linearGradient>
+                  <linearGradient id="qiblaGoldShade" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#D7A134" />
+                    <stop offset="100%" stopColor="#7C530D" />
+                  </linearGradient>
+                  <radialGradient id="qiblaCoreGlow" cx="50%" cy="42%" r="58%">
+                    <stop offset="0%" stopColor="#FFF3C8" stopOpacity="0.38" />
+                    <stop offset="100%" stopColor="#0E5A4A" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+
+                {/* Ambient inner cavity halo */}
+                <circle cx="12" cy="12" r="9.4" fill="url(#qiblaCoreGlow)" />
+
+                {/* Fine engraved astrolabe degree ring */}
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9.2"
+                  stroke="url(#qiblaRimGrad)"
+                  strokeWidth="0.95"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="7.1"
+                  stroke="#F3DC99"
+                  strokeOpacity="0.28"
+                  strokeWidth="0.65"
+                  strokeDasharray="1.1 2.2"
+                />
+
+                {/* Four cardinal ticks */}
+                <path
+                  d="M12 1.6V3.5M12 20.5V22.4M1.6 12H3.5M20.5 12H22.4"
+                  stroke="#F6E2A6"
+                  strokeOpacity="0.72"
+                  strokeWidth="1"
+                  strokeLinecap="round"
+                />
+
+                {/* Primary sculpted Qibla pointer polygon (illuminated facet) */}
+                <polygon
+                  points="18.6,5.4 12.1,12.2 13.7,19.1"
+                  fill="url(#qiblaGoldBright)"
+                  stroke="#FFF6D6"
+                  strokeOpacity="0.55"
+                  strokeWidth="0.35"
+                  strokeLinejoin="round"
+                />
+                {/* Shaded companion facet for true 3D metallic crease */}
+                <polygon
+                  points="18.6,5.4 4.9,10.3 12.1,12.2"
+                  fill="url(#qiblaGoldShade)"
+                  stroke="#F6E09E"
+                  strokeOpacity="0.38"
+                  strokeWidth="0.35"
+                  strokeLinejoin="round"
+                />
+                {/* Specular ridge highlight down the spine */}
+                <line
+                  x1="18.3"
+                  y1="5.7"
+                  x2="12.1"
+                  y2="12.2"
+                  stroke="#FFFBEF"
+                  strokeOpacity="0.88"
+                  strokeWidth="0.65"
+                  strokeLinecap="round"
+                />
+                {/* Center jewel pivot */}
+                <circle cx="12.1" cy="12.2" r="1.35" fill="#073329" stroke="#F6E2A6" strokeWidth="0.65" />
+                <circle cx="11.85" cy="11.95" r="0.48" fill="#FFF9E6" />
+              </svg>
             </span>
             <span className="flex flex-col leading-tight min-w-0">
               <span className="text-xs font-semibold text-[var(--ink)] whitespace-nowrap">
