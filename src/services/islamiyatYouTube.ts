@@ -55,7 +55,7 @@ export interface YouTubeFeedResponse {
   videos: YouTubeVideoItem[];
   syncedAt: string;
   totalChannels: number;
-  source: 'rss' | 'youtube-api' | 'cache';
+  source: 'rss' | 'youtube-api' | 'cache' | 'snapshot';
   fromCache?: boolean;
   offlineFallback?: boolean;
 }
@@ -442,6 +442,146 @@ function getIslamiyatApiBase(): string {
   return '';
 }
 
+function canQuerySameOriginIslamiyatApi(): boolean {
+  if (getIslamiyatApiBase()) return true;
+  if (typeof window === 'undefined') return false;
+  const { protocol, hostname, port } = window.location;
+  if (protocol !== 'http:' && protocol !== 'https:') return false;
+  if (/\.github\.io$/i.test(hostname)) return false;
+  // Capacitor Android/iOS serves assets on https://localhost (port === '') with no Express backend
+  if (hostname === 'localhost' && port === '') return false;
+  return true;
+}
+
+function classifyClientVideo(
+  channelId: string,
+  title: string,
+  description: string,
+  isShort: boolean
+): string[] {
+  const cats = new Set<string>();
+  const ch = VERIFIED_CHANNEL_BY_ID.get(channelId);
+  if (ch?.defaultCategory) cats.add(ch.defaultCategory);
+  if (channelId === 'UCGQbOgvYf1sYCm4eIRCis5A') cats.add('zain');
+  if (isShort) cats.add('shorts');
+  const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
+  if (/خطبة|خطب\s+الجمعة|الجمعة|منبر|khutbah/i.test(text)) cats.add('khutab');
+  if (/تفسير|تدبر|سورة|القرآن\s+الكريم|تجويد|قرآن|مخارج\s+الحروف/i.test(text)) cats.add('tafseer');
+  if (/السيرة|النبي|صلى\s+الله\s+عليه\s+وسلم|الصحابة|غزوة|الرسول|الهجرة/i.test(text)) cats.add('seerah');
+  if (/فتوى|فتاوى|سؤال|حكم\s+شرعي|ما\s+حكم|هل\s+يجوز|أحكام|استفتاء|فقه/i.test(text)) cats.add('fatwa');
+  if (/تلاوة|تلاوات|قراءة\s+خاشعة|مصحف|بصوت\s+الشيخ/i.test(text)) cats.add('recitations');
+  if (/بودكاست|بدون\s+ورق|وعي|حوار|لقاء|podcast/i.test(text)) cats.add('podcast');
+  if (/درس|محاضرة|دروس|سلسلة|شرح|العقيدة|مقارنة\s+أديان|شبهات|مناظرة|رقائق|موعظة/i.test(text)) {
+    cats.add('lessons');
+  }
+  return Array.from(cats);
+}
+
+async function fetchViaClientRssProxy(channelIds: string[]): Promise<YouTubeVideoItem[]> {
+  const ids = channelIds.filter((id) => VERIFIED_CHANNEL_BY_ID.has(id)).slice(0, 8);
+  if (ids.length === 0) return [];
+  const results = await Promise.all(
+    ids.map(async (channelId): Promise<YouTubeVideoItem[]> => {
+      const ch = VERIFIED_CHANNEL_BY_ID.get(channelId);
+      const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
+      const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+      try {
+        const resp = await fetch(proxyUrl, {
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(7000),
+        });
+        if (!resp.ok) return [];
+        const data = (await resp.json()) as {
+          status?: string;
+          items?: Array<{
+            guid?: string;
+            link?: string;
+            title?: string;
+            pubDate?: string;
+            description?: string;
+            author?: string;
+            thumbnail?: string;
+          }>;
+        };
+        if (data.status !== 'ok' || !Array.isArray(data.items)) return [];
+        return data.items
+          .map((item): YouTubeVideoItem | null => {
+            const rawLink = item.link || '';
+            const idMatch =
+              rawLink.match(/[?&]v=([A-Za-z0-9_-]{6,20})/) ||
+              rawLink.match(/\/shorts\/([A-Za-z0-9_-]{6,20})/) ||
+              (item.guid || '').match(/yt:video:([A-Za-z0-9_-]{6,20})/);
+            const videoId = idMatch?.[1] || '';
+            if (!videoId) return null;
+            const title = (item.title || '').trim();
+            const desc = (item.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
+            const isShort =
+              /\/shorts\//i.test(rawLink) ||
+              /#shorts?\b|#شورتس\b|مقطع\s+قصير/i.test(`${title} ${desc.slice(0, 200)}`);
+            const categories = classifyClientVideo(channelId, title, desc, isShort);
+            const category = categories.find((c) => c !== 'shorts') || ch?.defaultCategory || 'lessons';
+            const pubIso = (() => {
+              const rawDate = (item.pubDate || '').trim();
+              if (!rawDate) return '';
+              const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(rawDate)
+                ? rawDate.replace(' ', 'T')
+                : rawDate.replace(' ', 'T') + 'Z';
+              const parsed = Date.parse(normalized);
+              const fallback = Number.isFinite(parsed) ? parsed : Date.parse(rawDate);
+              return Number.isFinite(fallback) ? new Date(fallback).toISOString() : '';
+            })();
+            const candidate: YouTubeVideoItem = {
+              videoId,
+              channelId,
+              author: item.author || ch?.name || '',
+              title,
+              description: desc,
+              publishedAt: pubIso && !isNaN(Date.parse(pubIso)) ? pubIso : '',
+              updatedAt: pubIso && !isNaN(Date.parse(pubIso)) ? pubIso : '',
+              thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+              watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
+              views: 0,
+              isShort,
+              category,
+              categories,
+            };
+            return isIslamicVideoSafe(candidate) ? candidate : null;
+          })
+          .filter((v): v is YouTubeVideoItem => v !== null);
+      } catch {
+        return [];
+      }
+    })
+  );
+  return results.flat();
+}
+
+async function loadBundledIslamiyatSnapshot(): Promise<YouTubeFeedResponse | null> {
+  try {
+    const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
+    const resp = await fetch(`${base}data/islamiyat-feed.json`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!resp.ok) return null;
+    const json = (await resp.json()) as {
+      videos?: YouTubeVideoItem[];
+      syncedAt?: string;
+      totalChannels?: number;
+    };
+    const videos = Array.isArray(json.videos) ? json.videos.filter(isIslamicVideoSafe) : [];
+    if (videos.length === 0) return null;
+    return {
+      videos,
+      syncedAt: json.syncedAt || '',
+      totalChannels: json.totalChannels || VERIFIED_YOUTUBE_CHANNELS.length,
+      source: 'snapshot',
+      fromCache: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchYouTubeIslamiyatFeed(options?: {
   force?: boolean;
   channelIds?: string[];
@@ -458,56 +598,115 @@ export async function fetchYouTubeIslamiyatFeed(options?: {
     };
   }
 
-  const base = getIslamiyatApiBase();
-  const params = new URLSearchParams();
-  if (force) params.set('force', '1');
-  if (options?.channelIds && options.channelIds.length > 0) {
-    params.set('channelIds', options.channelIds.join(','));
-  }
-  const url = `${base}/api/islamiyat/feed${params.toString() ? `?${params.toString()}` : ''}`;
+  // Tier 1: Same-origin Express RSS API (or configured VITE_MEDIA_API_BASE)
+  if (canQuerySameOriginIslamiyatApi()) {
+    const base = getIslamiyatApiBase();
+    const params = new URLSearchParams();
+    if (force) params.set('force', '1');
+    if (options?.channelIds && options.channelIds.length > 0) {
+      params.set('channelIds', options.channelIds.join(','));
+    }
+    const url = `${base}/api/islamiyat/feed${params.toString() ? `?${params.toString()}` : ''}`;
 
-  try {
-    const resp = await fetch(url, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const json = (await resp.json()) as {
-      videos?: YouTubeVideoItem[];
-      syncedAt?: string;
-      totalChannels?: number;
-      source?: 'rss' | 'youtube-api';
-    };
-    const videos = Array.isArray(json.videos) ? json.videos.filter(isIslamicVideoSafe) : [];
-    const payload: YouTubeFeedResponse = {
-      videos,
-      syncedAt: json.syncedAt || new Date().toISOString(),
-      totalChannels: json.totalChannels || VERIFIED_YOUTUBE_CHANNELS.length,
-      source: json.source || 'rss',
-      fromCache: false,
-    };
-    if (isFull && videos.length > 0) {
-      saveCachedFeed(payload);
-    }
-    return payload;
-  } catch {
-    if (cached) {
-      return {
-        ...cached.data,
-        videos: cached.data.videos.filter(isIslamicVideoSafe),
-        source: 'cache',
-        fromCache: true,
-        offlineFallback: true,
+    try {
+      const resp = await fetch(url, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = (await resp.json()) as {
+        videos?: YouTubeVideoItem[];
+        syncedAt?: string;
+        totalChannels?: number;
+        source?: 'rss' | 'youtube-api';
       };
+      const videos = Array.isArray(json.videos) ? json.videos.filter(isIslamicVideoSafe) : [];
+      if (videos.length > 0) {
+        const payload: YouTubeFeedResponse = {
+          videos,
+          syncedAt: json.syncedAt || new Date().toISOString(),
+          totalChannels: json.totalChannels || VERIFIED_YOUTUBE_CHANNELS.length,
+          source: json.source || 'rss',
+          fromCache: false,
+        };
+        if (isFull) saveCachedFeed(payload);
+        return payload;
+      }
+    } catch {
+      // Fall through cleanly to client RSS proxy, cache, and bundled snapshot
     }
+  }
+
+  // Tier 2: Load bundled snapshot right away as base for static/APK origins
+  const snapshot = isFull ? await loadBundledIslamiyatSnapshot() : null;
+
+  // On static/APK origins, also attempt live free RSS updates for Sheikh Zain & subscribed channels
+  const priorityIds = Array.from(
+    new Set([
+      ...(options?.channelIds || []),
+      'UCGQbOgvYf1sYCm4eIRCis5A',
+      ...loadSubscribedChannelIds(),
+      'UC_FFy2YxiElNMba-t-6VwTA',
+      'UCKtLDrh3IgxwcZtxiTvOQAA',
+      'UCmMcOjsVehVlEOteyrhjI2Q',
+    ])
+  );
+  const shouldTryClientProxy = !canQuerySameOriginIslamiyatApi() || force || !snapshot;
+  if (shouldTryClientProxy) {
+    const liveItems = await fetchViaClientRssProxy(priorityIds);
+    if (liveItems.length > 0) {
+      const mergedMap = new Map<string, YouTubeVideoItem>();
+      for (const v of liveItems) mergedMap.set(v.videoId, v);
+      for (const v of cached?.data.videos || []) {
+        if (!mergedMap.has(v.videoId)) mergedMap.set(v.videoId, v);
+      }
+      for (const v of snapshot?.videos || []) {
+        if (!mergedMap.has(v.videoId)) mergedMap.set(v.videoId, v);
+      }
+      const merged = Array.from(mergedMap.values())
+        .filter(isIslamicVideoSafe)
+        .sort((a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || ''))
+        .slice(0, 320);
+      const payload: YouTubeFeedResponse = {
+        videos: merged,
+        syncedAt: new Date().toISOString(),
+        totalChannels: VERIFIED_YOUTUBE_CHANNELS.length,
+        source: 'rss',
+        fromCache: false,
+      };
+      if (isFull) saveCachedFeed(payload);
+      return payload;
+    }
+  }
+
+  // Tier 3: Local cache
+  if (cached && cached.data.videos.length > 0) {
     return {
-      videos: [],
-      syncedAt: new Date().toISOString(),
-      totalChannels: VERIFIED_YOUTUBE_CHANNELS.length,
-      source: 'rss',
-      offlineFallback: true,
+      ...cached.data,
+      videos: cached.data.videos.filter(isIslamicVideoSafe),
+      source: 'cache',
+      fromCache: true,
+      offlineFallback: force,
     };
   }
+
+  // Tier 4: Bundled snapshot (real verified videos baked into APK & GitHub Pages!)
+  if (snapshot && snapshot.videos.length > 0) {
+    if (isFull) saveCachedFeed(snapshot);
+    return {
+      ...snapshot,
+      offlineFallback: false,
+    };
+  }
+
+  return {
+    videos: [],
+    syncedAt: '',
+    totalChannels: VERIFIED_YOUTUBE_CHANNELS.length,
+    source: 'rss',
+    offlineFallback: true,
+  };
 }
 
 export async function searchYouTubeIslamiyatRemote(query: string): Promise<YouTubeVideoItem[]> {

@@ -226,7 +226,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             e.stopPropagation();
             handleExit();
           }}
-          className="btn-3d-emerald min-h-[42px] px-5 rounded-xl text-xs sm:text-sm font-bold tracking-wide inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+          className="btn-3d-emerald min-h-[42px] px-5 rounded-xl text-xs sm:text-sm font-semibold tracking-wide inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
         >
           <span>{isPreview ? 'إغلاق المعاينة' : 'تخطي'}</span>
           <ArrowLeft className="w-3.5 h-3.5 opacity-95" />
@@ -385,7 +385,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   e.stopPropagation();
                   handleExit();
                 }}
-                className="btn-3d-emerald mt-2 min-h-[46px] px-7 rounded-xl text-sm font-bold flex items-center gap-2 animate-soft-reveal cursor-pointer"
+                className="btn-3d-emerald mt-2 min-h-[46px] px-7 rounded-xl text-sm font-semibold flex items-center gap-2 animate-soft-reveal cursor-pointer"
               >
                 <span>{isPreview ? 'إغلاق المعاينة' : 'ابدأ الاستماع'}</span>
                 <ArrowLeft className="w-4 h-4" />

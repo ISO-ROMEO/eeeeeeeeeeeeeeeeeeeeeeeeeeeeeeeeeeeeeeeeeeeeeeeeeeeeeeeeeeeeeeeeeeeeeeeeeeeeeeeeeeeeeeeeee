@@ -258,14 +258,14 @@ export const SideRail: React.FC<SideRailProps> = ({
     `group relative z-10 w-full min-h-[44px] ${
       collapsed ? 'px-0 justify-center' : 'px-3.5 justify-start gap-3'
     } py-2 rounded-[14px] flex items-center text-start transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
-      isReels ? 'focus-visible:outline-[#F3DC99]' : 'focus-visible:outline-[var(--primary)]'
+      isReels ? 'focus-visible:outline-[var(--reels-gold-soft)]' : 'focus-visible:outline-[var(--primary)]'
     } ${
       active
         ? isReels
-          ? 'text-[#071410] font-bold'
-          : 'text-[var(--on-primary)] font-bold'
+          ? 'text-[var(--reels-on-gold)] font-semibold'
+          : 'text-[var(--on-primary)] font-semibold'
         : isReels
-          ? 'text-white/78 hover:text-white hover:bg-white/[0.08] font-medium'
+          ? 'text-[var(--reels-ink)]/78 hover:text-[var(--reels-ink)] hover:bg-[var(--reels-ink)]/[0.08] font-medium'
           : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--primary-tint)]/55 font-medium'
     }`;
 
@@ -282,30 +282,30 @@ export const SideRail: React.FC<SideRailProps> = ({
         aria-hidden="true"
         className={`pointer-events-none absolute top-0 inset-x-5 h-px rounded-full ${
           isReels
-            ? 'bg-gradient-to-r from-transparent via-[#F3DC99]/40 to-transparent'
-            : 'bg-gradient-to-r from-transparent via-white/60 dark:via-[#F3DC99]/30 to-transparent'
+            ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold-soft)]/40 to-transparent'
+            : 'bg-gradient-to-r from-transparent via-[var(--reels-ink)]/60 dark:via-[var(--reels-gold-soft)]/30 to-transparent'
         }`}
       />
 
       <div className="flex flex-col min-h-0 flex-1 overflow-y-auto no-scrollbar">
         <div
           className={`flex items-center pb-4 mb-3 border-b ${
-            isReels ? 'border-white/10' : 'border-[var(--line)]'
+            isReels ? 'border-[var(--reels-ink)]/10' : 'border-[var(--line)]'
           } ${collapsed ? 'flex-col gap-2.5 px-0' : 'justify-between gap-2 px-1'}`}
         >
           <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? 'justify-center' : ''}`}>
             <span
               className={`relative w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 font-amiri text-xl font-bold border shadow-[var(--shadow-sm)] ${
                 isReels
-                  ? 'bg-[#E5BF69]/15 border-[#E5BF69]/50 text-[#F5DF9F]'
+                  ? 'bg-[var(--reels-gold)]/15 border-[var(--reels-gold)]/50 text-[var(--reels-gold-bright)]'
                   : 'bg-[var(--primary-tint)] border-[var(--line-strong)] text-[var(--primary)]'
               }`}
               aria-hidden="true"
             >
               ف
               <span
-                className={`absolute -top-[3px] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rotate-45 ${
-                  isReels ? 'bg-[#F5DF9F]' : 'bg-[var(--gold)]'
+                className={`absolute -top-[3px] inset-x-0 mx-auto w-1.5 h-1.5 rotate-45 ${
+                  isReels ? 'bg-[var(--reels-gold-bright)]' : 'bg-[var(--gold)]'
                 }`}
               />
             </span>
@@ -314,14 +314,14 @@ export const SideRail: React.FC<SideRailProps> = ({
               <div className="min-w-0">
                 <h1
                   className={`font-amiri text-[17px] leading-tight font-bold truncate ${
-                    isReels ? 'text-[#F5DF9F]' : 'text-[var(--primary)]'
+                    isReels ? 'text-[var(--reels-gold-bright)]' : 'text-[var(--primary)]'
                   }`}
                 >
                   {reciterProfile.name || 'القارئ فريد حسين'}
                 </h1>
                 <p
-                  className={`text-[11px] truncate mt-0.5 ${
-                    isReels ? 'text-white/60' : 'text-[var(--ink-2)]'
+                  className={`text-xs truncate mt-0.5 ${
+                    isReels ? 'text-[var(--reels-ink)]/60' : 'text-[var(--ink-2)]'
                   }`}
                 >
                   برواية حفص عن عاصم
@@ -341,7 +341,7 @@ export const SideRail: React.FC<SideRailProps> = ({
               title={collapsed ? 'توسيع شريط التنقل' : 'طي شريط التنقل'}
               className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                 isReels
-                  ? 'text-white/65 hover:text-white hover:bg-white/10'
+                  ? 'text-[var(--reels-ink)]/65 hover:text-[var(--reels-ink)] hover:bg-[var(--reels-ink)]/10'
                   : 'text-[var(--ink-2)] hover:text-[var(--primary)] hover:bg-[var(--primary-tint)]'
               }`}
             >
@@ -367,15 +367,15 @@ export const SideRail: React.FC<SideRailProps> = ({
           >
             <span
               className={`absolute top-2.5 bottom-2.5 start-[3px] w-[2.5px] rounded-full ${
-                isReels ? 'bg-[#F5DF9F]' : 'bg-[var(--gold-soft)]'
+                isReels ? 'bg-[var(--reels-gold-bright)]' : 'bg-[var(--gold-soft)]'
               }`}
             />
           </div>
 
           {!collapsed && (
             <p
-              className={`px-3 mb-1.5 text-[11px] font-medium ${
-                isReels ? 'text-white/45' : 'text-[var(--ink-2)]/80'
+              className={`px-3 mb-1.5 text-xs font-medium ${
+                isReels ? 'text-[var(--reels-ink)]/45' : 'text-[var(--ink-2)]/80'
               }`}
             >
               الأقسام الرئيسية
@@ -410,10 +410,10 @@ export const SideRail: React.FC<SideRailProps> = ({
                           className={`w-[2px] rounded-full nav-eq-bar-1 ${
                             active
                               ? isReels
-                                ? 'bg-[#071410]'
+                                ? 'bg-[var(--reels-on-gold)]'
                                 : 'bg-[var(--gold-soft)]'
                               : isReels
-                                ? 'bg-[#F3DC99]'
+                                ? 'bg-[var(--reels-gold-soft)]'
                                 : 'bg-[var(--gold)]'
                           }`}
                         />
@@ -421,10 +421,10 @@ export const SideRail: React.FC<SideRailProps> = ({
                           className={`w-[2px] rounded-full nav-eq-bar-2 ${
                             active
                               ? isReels
-                                ? 'bg-[#071410]'
+                                ? 'bg-[var(--reels-on-gold)]'
                                 : 'bg-[var(--gold-soft)]'
                               : isReels
-                                ? 'bg-[#F3DC99]'
+                                ? 'bg-[var(--reels-gold-soft)]'
                                 : 'bg-[var(--gold)]'
                           }`}
                         />
@@ -443,10 +443,10 @@ export const SideRail: React.FC<SideRailProps> = ({
                             className={`w-[2px] rounded-full nav-eq-bar-1 ${
                               active
                                 ? isReels
-                                  ? 'bg-[#071410]'
+                                  ? 'bg-[var(--reels-on-gold)]'
                                   : 'bg-[var(--gold-soft)]'
                                 : isReels
-                                  ? 'bg-[#F3DC99]'
+                                  ? 'bg-[var(--reels-gold-soft)]'
                                   : 'bg-[var(--gold)]'
                             }`}
                           />
@@ -454,10 +454,10 @@ export const SideRail: React.FC<SideRailProps> = ({
                             className={`w-[2px] rounded-full nav-eq-bar-2 ${
                               active
                                 ? isReels
-                                  ? 'bg-[#071410]'
+                                  ? 'bg-[var(--reels-on-gold)]'
                                   : 'bg-[var(--gold-soft)]'
                                 : isReels
-                                  ? 'bg-[#F3DC99]'
+                                  ? 'bg-[var(--reels-gold-soft)]'
                                   : 'bg-[var(--gold)]'
                             }`}
                           />
@@ -465,10 +465,10 @@ export const SideRail: React.FC<SideRailProps> = ({
                             className={`w-[2px] rounded-full nav-eq-bar-3 ${
                               active
                                 ? isReels
-                                  ? 'bg-[#071410]'
+                                  ? 'bg-[var(--reels-on-gold)]'
                                   : 'bg-[var(--gold-soft)]'
                                 : isReels
-                                  ? 'bg-[#F3DC99]'
+                                  ? 'bg-[var(--reels-gold-soft)]'
                                   : 'bg-[var(--gold)]'
                             }`}
                           />
@@ -482,19 +482,19 @@ export const SideRail: React.FC<SideRailProps> = ({
           </nav>
 
           <div className="my-3.5 px-2 flex items-center gap-2" aria-hidden="true">
-            <span className={`flex-1 h-px ${isReels ? 'bg-white/12' : 'bg-[var(--line)]'}`} />
+            <span className={`flex-1 h-px ${isReels ? 'bg-[var(--reels-ink)]/12' : 'bg-[var(--line)]'}`} />
             <span
               className={`w-1.5 h-1.5 rotate-45 shrink-0 ${
-                isReels ? 'bg-[#E5BF69]/55' : 'bg-[var(--gold)]/45'
+                isReels ? 'bg-[var(--reels-gold)]/55' : 'bg-[var(--gold)]/45'
               }`}
             />
-            <span className={`flex-1 h-px ${isReels ? 'bg-white/12' : 'bg-[var(--line)]'}`} />
+            <span className={`flex-1 h-px ${isReels ? 'bg-[var(--reels-ink)]/12' : 'bg-[var(--line)]'}`} />
           </div>
 
           {!collapsed && (
             <p
-              className={`px-3 mb-1.5 text-[11px] font-medium ${
-                isReels ? 'text-white/45' : 'text-[var(--ink-2)]/80'
+              className={`px-3 mb-1.5 text-xs font-medium ${
+                isReels ? 'text-[var(--reels-ink)]/45' : 'text-[var(--ink-2)]/80'
               }`}
             >
               الأدوات والإدارة
@@ -533,7 +533,7 @@ export const SideRail: React.FC<SideRailProps> = ({
 
       <div
         className={`pt-3.5 mt-3 border-t space-y-3 ${
-          isReels ? 'border-white/10' : 'border-[var(--line)]'
+          isReels ? 'border-[var(--reels-ink)]/10' : 'border-[var(--line)]'
         }`}
       >
         {currentRecitation && onTogglePlayPause && (
@@ -545,7 +545,7 @@ export const SideRail: React.FC<SideRailProps> = ({
               title={surahMeta ? `سورة ${surahMeta.name}` : currentRecitation.surahName}
               className={`w-full h-11 rounded-[14px] flex items-center justify-center border transition-all cursor-pointer active:scale-95 ${
                 isReels
-                  ? 'bg-[#E5BF69]/18 border-[#E5BF69]/40 text-[#F5DF9F]'
+                  ? 'bg-[var(--reels-gold)]/18 border-[var(--reels-gold)]/40 text-[var(--reels-gold-bright)]'
                   : 'bg-[var(--primary-tint)] border-[var(--line-strong)] text-[var(--primary)]'
               }`}
             >
@@ -555,7 +555,7 @@ export const SideRail: React.FC<SideRailProps> = ({
             <div
               className={`flex items-center gap-2.5 p-2 rounded-[14px] border ${
                 isReels
-                  ? 'bg-white/[0.06] border-white/12 text-white'
+                  ? 'bg-[var(--reels-ink)]/[0.06] border-[var(--reels-ink)]/12 text-[var(--reels-ink)]'
                   : 'bg-[var(--surface-2)]/75 border-[var(--line)] text-[var(--ink)]'
               }`}
             >
@@ -565,7 +565,7 @@ export const SideRail: React.FC<SideRailProps> = ({
                 aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
                 className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 ${
                   isReels
-                    ? 'bg-[#E5BF69] text-[#071410]'
+                    ? 'bg-[var(--reels-gold)] text-[var(--reels-on-gold)]'
                     : 'bg-[var(--primary)] text-[var(--on-primary)]'
                 }`}
               >
@@ -580,8 +580,8 @@ export const SideRail: React.FC<SideRailProps> = ({
                   سورة {surahMeta?.name || currentRecitation.surahName}
                 </span>
                 <span
-                  className={`block text-[10.5px] truncate mt-0.5 ${
-                    isReels ? 'text-white/60' : 'text-[var(--ink-2)]'
+                  className={`block text-xs truncate mt-0.5 ${
+                    isReels ? 'text-[var(--reels-ink)]/60' : 'text-[var(--ink-2)]'
                   }`}
                 >
                   {isPlaying ? 'تُتلى الآن' : 'متوقفة مؤقتًا'}
@@ -600,7 +600,7 @@ export const SideRail: React.FC<SideRailProps> = ({
               collapsed ? 'px-0 justify-center' : 'px-2.5 gap-2.5'
             } py-2 rounded-[14px] border flex items-center text-start transition-colors cursor-pointer ${
               isReels
-                ? 'bg-white/[0.06] border-white/12 hover:border-[#E5BF69]/55 text-white'
+                ? 'bg-[var(--reels-ink)]/[0.06] border-[var(--reels-ink)]/12 hover:border-[var(--reels-gold)]/55 text-[var(--reels-ink)]'
                 : 'bg-[var(--surface-2)]/70 border-[var(--line)] hover:border-[var(--primary)] text-[var(--ink)]'
             }`}
           >
@@ -614,9 +614,9 @@ export const SideRail: React.FC<SideRailProps> = ({
               />
             ) : (
               <span
-                className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                className={`w-7 h-7 rounded-full text-xs font-semibold flex items-center justify-center shrink-0 ${
                   isReels
-                    ? 'bg-[#E5BF69] text-[#071410]'
+                    ? 'bg-[var(--reels-gold)] text-[var(--reels-on-gold)]'
                     : 'bg-[var(--primary)] text-[var(--on-primary)]'
                 }`}
               >
@@ -629,8 +629,8 @@ export const SideRail: React.FC<SideRailProps> = ({
                   {user.displayName || 'حسابي'}
                 </span>
                 <span
-                  className={`block text-[11px] truncate ${
-                    isReels ? 'text-white/60' : 'text-[var(--ink-2)]'
+                  className={`block text-xs truncate ${
+                    isReels ? 'text-[var(--reels-ink)]/60' : 'text-[var(--ink-2)]'
                   }`}
                 >
                   {user.email || 'متصل'}
@@ -647,7 +647,7 @@ export const SideRail: React.FC<SideRailProps> = ({
               collapsed ? 'px-0' : 'px-3.5'
             } py-2 rounded-[14px] border flex items-center justify-center gap-2 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98] ${
               isReels
-                ? 'bg-[#E5BF69]/15 text-[#F5DF9F] border-[#E5BF69]/40 hover:bg-[#E5BF69] hover:text-[#071410]'
+                ? 'bg-[var(--reels-gold)]/15 text-[var(--reels-gold-bright)] border-[var(--reels-gold)]/40 hover:bg-[var(--reels-gold)] hover:text-[var(--reels-on-gold)]'
                 : 'bg-[var(--primary-tint)] text-[var(--primary)] border-[var(--line-strong)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)]'
             }`}
           >
@@ -660,12 +660,12 @@ export const SideRail: React.FC<SideRailProps> = ({
           <div className="text-center space-y-0.5 pt-0.5">
             <p
               className={`font-signature text-[15px] ${
-                isReels ? 'text-[#F3DC99]' : 'text-[var(--primary)]'
+                isReels ? 'text-[var(--reels-gold-soft)]' : 'text-[var(--primary)]'
               }`}
             >
               بقلم إسلام رمضان
             </p>
-            <p className={`text-[10.5px] ${isReels ? 'text-white/45' : 'text-[var(--ink-2)]'}`}>
+            <p className={`text-xs ${isReels ? 'text-[var(--reels-ink)]/45' : 'text-[var(--ink-2)]'}`}>
               {makerConfig.copyrightText}
             </p>
           </div>

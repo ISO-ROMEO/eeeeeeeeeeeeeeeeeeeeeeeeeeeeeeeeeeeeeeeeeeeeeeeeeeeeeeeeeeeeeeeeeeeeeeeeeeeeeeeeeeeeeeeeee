@@ -346,21 +346,21 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-hidden="true"
           className={`pointer-events-none absolute top-0 inset-x-6 h-px rounded-full ${
             isReels
-              ? 'bg-gradient-to-r from-transparent via-[#F3DC99]/40 to-transparent'
-              : 'bg-gradient-to-r from-transparent via-white/55 dark:via-[#F3DC99]/30 to-transparent'
+              ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold-soft)]/40 to-transparent'
+              : 'bg-gradient-to-r from-transparent via-[var(--reels-ink)]/55 dark:via-[var(--reels-gold-soft)]/30 to-transparent'
           }`}
         />
 
         <span
           aria-hidden="true"
           className={`hidden sm:block pointer-events-none absolute top-1/2 start-2.5 -translate-y-1/2 w-1.5 h-1.5 rotate-45 ${
-            isReels ? 'bg-[#E5BF69]/45' : 'bg-[var(--gold)]/40'
+            isReels ? 'bg-[var(--reels-gold)]/45' : 'bg-[var(--gold)]/40'
           }`}
         />
         <span
           aria-hidden="true"
           className={`hidden sm:block pointer-events-none absolute top-1/2 end-2.5 -translate-y-1/2 w-1.5 h-1.5 rotate-45 ${
-            isReels ? 'bg-[#E5BF69]/45' : 'bg-[var(--gold)]/40'
+            isReels ? 'bg-[var(--reels-gold)]/45' : 'bg-[var(--gold)]/40'
           }`}
         />
 
@@ -377,7 +377,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <div
               ref={sheenRef}
               className={`absolute top-0 bottom-0 rounded-[19px] sm:rounded-[22px] transition-opacity duration-200 ${
-                isReels ? 'bg-white/[0.07]' : 'bg-[var(--primary-tint)]/65'
+                isReels ? 'bg-[var(--reels-ink)]/[0.07]' : 'bg-[var(--primary-tint)]/65'
               }`}
               style={{
                 left: 0,
@@ -401,13 +401,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               <span
                 className={`absolute top-0 inset-x-3 sm:inset-x-4 h-[1.5px] rounded-full ${
                   isReels
-                    ? 'bg-gradient-to-r from-transparent via-[#F5DF9F] to-transparent'
+                    ? 'bg-gradient-to-r from-transparent via-[var(--reels-gold-bright)] to-transparent'
                     : 'bg-gradient-to-r from-transparent via-[var(--gold-soft)] to-transparent'
                 }`}
               />
               <span
-                className={`absolute bottom-[3px] left-1/2 -translate-x-1/2 w-[3.5px] h-[3.5px] rotate-45 ${
-                  isReels ? 'bg-[#F3DC99]' : 'bg-[var(--gold-soft)]'
+                className={`absolute bottom-[3px] inset-x-0 mx-auto w-[3.5px] h-[3.5px] rotate-45 ${
+                  isReels ? 'bg-[var(--reels-gold-soft)]' : 'bg-[var(--gold-soft)]'
                 }`}
               />
             </div>
@@ -438,7 +438,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   aria-label={label}
                   className={`group relative min-w-0 min-h-[48px] h-full flex flex-col sm:flex-row items-center justify-center gap-[3px] sm:gap-2 px-0.5 sm:px-2 rounded-[19px] sm:rounded-[22px] transition-transform duration-150 active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
                     isReels
-                      ? 'focus-visible:outline-[#F3DC99]'
+                      ? 'focus-visible:outline-[var(--reels-gold-soft)]'
                       : 'focus-visible:outline-[var(--primary)]'
                   }`}
                 >
@@ -447,10 +447,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                       className={`w-[19px] h-[19px] sm:w-[18px] sm:h-[18px] transition-all duration-250 ${
                         isActive
                           ? isReels
-                            ? 'text-[#071410] -translate-y-[1px] sm:translate-y-0 scale-[1.06]'
+                            ? 'text-[var(--reels-on-gold)] -translate-y-[1px] sm:translate-y-0 scale-[1.06]'
                             : 'text-[var(--on-primary)] -translate-y-[1px] sm:translate-y-0 scale-[1.06]'
                           : isReels
-                            ? 'text-white/74 group-hover:text-white'
+                            ? 'text-[var(--reels-ink)]/74 group-hover:text-[var(--reels-ink)]'
                             : 'text-[var(--ink-2)] group-hover:text-[var(--ink)]'
                       }`}
                       strokeWidth={isActive ? 2.25 : 1.75}
@@ -465,10 +465,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                           className={`w-[2px] rounded-full nav-eq-bar-1 ${
                             isActive
                               ? isReels
-                                ? 'bg-[#071410]'
+                                ? 'bg-[var(--reels-on-gold)]'
                                 : 'bg-[var(--gold-soft)]'
                               : isReels
-                                ? 'bg-[#F3DC99]'
+                                ? 'bg-[var(--reels-gold-soft)]'
                                 : 'bg-[var(--gold)]'
                           }`}
                         />
@@ -476,10 +476,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                           className={`w-[2px] rounded-full nav-eq-bar-2 ${
                             isActive
                               ? isReels
-                                ? 'bg-[#071410]'
+                                ? 'bg-[var(--reels-on-gold)]'
                                 : 'bg-[var(--gold-soft)]'
                               : isReels
-                                ? 'bg-[#F3DC99]'
+                                ? 'bg-[var(--reels-gold-soft)]'
                                 : 'bg-[var(--gold)]'
                           }`}
                         />
@@ -487,10 +487,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                           className={`w-[2px] rounded-full nav-eq-bar-3 ${
                             isActive
                               ? isReels
-                                ? 'bg-[#071410]'
+                                ? 'bg-[var(--reels-on-gold)]'
                                 : 'bg-[var(--gold-soft)]'
                               : isReels
-                                ? 'bg-[#F3DC99]'
+                                ? 'bg-[var(--reels-gold-soft)]'
                                 : 'bg-[var(--gold)]'
                           }`}
                         />
@@ -499,13 +499,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   </span>
 
                   <span
-                    className={`text-[11px] sm:text-[13px] leading-none whitespace-nowrap tracking-[-0.01em] transition-all duration-200 max-w-full ${
+                    className={`text-xs sm:text-[13px] leading-none whitespace-nowrap tracking-[-0.01em] transition-all duration-200 max-w-full ${
                       isActive
                         ? isReels
-                          ? 'text-[#071410] font-bold -translate-y-[0.5px] sm:translate-y-0'
-                          : 'text-[var(--on-primary)] font-bold -translate-y-[0.5px] sm:translate-y-0'
+                          ? 'text-[var(--reels-on-gold)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
+                          : 'text-[var(--on-primary)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
                         : isReels
-                          ? 'text-white/76 font-medium group-hover:text-white'
+                          ? 'text-[var(--reels-ink)]/76 font-medium group-hover:text-[var(--reels-ink)]'
                           : 'text-[var(--ink-2)] font-medium group-hover:text-[var(--ink)]'
                     }`}
                   >

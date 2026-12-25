@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { KAABA_TEXTURE_PALETTE } from '../data/qiblaKaabaPalette';
 
 export interface QiblaKaaba3DProps {
   /** Signed rotation delta from current facing direction to Qibla in degrees (-180..180). */
@@ -36,7 +37,7 @@ function createKiswahTexture(maxAnisotropy: number): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#0d0f13';
+  ctx.fillStyle = KAABA_TEXTURE_PALETTE.kiswahBase;
   ctx.fillRect(0, 0, 512, 512);
 
   // Subtle silk jacquard chevron & diamond weave
@@ -90,14 +91,14 @@ function createHizamTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
 
   // Dark embroidered Kiswah base inside the belt
-  ctx.fillStyle = '#0c0d11';
+  ctx.fillStyle = KAABA_TEXTURE_PALETTE.hizamBase;
   ctx.fillRect(0, 0, 1024, 192);
 
   // Outer gold brocade frame
   const goldGrad = ctx.createLinearGradient(0, 0, 0, 192);
-  goldGrad.addColorStop(0, '#f3dc93');
-  goldGrad.addColorStop(0.5, '#cf9b33');
-  goldGrad.addColorStop(1, '#9d7018');
+  goldGrad.addColorStop(0, KAABA_TEXTURE_PALETTE.hizamGoldStart);
+  goldGrad.addColorStop(0.5, KAABA_TEXTURE_PALETTE.hizamGoldMid);
+  goldGrad.addColorStop(1, KAABA_TEXTURE_PALETTE.hizamGoldEnd);
 
   ctx.fillStyle = goldGrad;
   ctx.fillRect(0, 0, 1024, 20);
@@ -113,14 +114,14 @@ function createHizamTexture(maxAnisotropy: number): THREE.CanvasTexture {
     ctx.strokeRect(x + 12, 42, 232, 108);
 
     // Ornate scalloped inner corners
-    ctx.fillStyle = '#e2be62';
+    ctx.fillStyle = KAABA_TEXTURE_PALETTE.hizamGoldAccent;
     ctx.beginPath();
     ctx.arc(x + 28, 96, 6, 0, Math.PI * 2);
     ctx.arc(x + 228, 96, 6, 0, Math.PI * 2);
     ctx.fill();
 
     // Stylized geometric calligraphic strokes
-    ctx.strokeStyle = '#f2da8d';
+    ctx.strokeStyle = KAABA_TEXTURE_PALETTE.hizamGoldStroke;
     ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -143,7 +144,7 @@ function createHizamTexture(maxAnisotropy: number): THREE.CanvasTexture {
     ctx.stroke();
 
     // Diamond diacritic accents
-    ctx.fillStyle = '#f6e3a4';
+    ctx.fillStyle = KAABA_TEXTURE_PALETTE.hizamGoldDiamond;
     [82, 126, 162].forEach((dx) => {
       ctx.beginPath();
       ctx.moveTo(x + dx, 58);
@@ -168,14 +169,14 @@ function createDoorTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
 
   const bg = ctx.createLinearGradient(0, 0, 256, 384);
-  bg.addColorStop(0, '#f4da8b');
-  bg.addColorStop(0.5, '#c8952e');
-  bg.addColorStop(1, '#8c6112');
+  bg.addColorStop(0, KAABA_TEXTURE_PALETTE.doorGoldStart);
+  bg.addColorStop(0.5, KAABA_TEXTURE_PALETTE.doorGoldMid);
+  bg.addColorStop(1, KAABA_TEXTURE_PALETTE.doorGoldEnd);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 256, 384);
 
   // Double leaf recess
-  ctx.strokeStyle = '#5a3d0a';
+  ctx.strokeStyle = KAABA_TEXTURE_PALETTE.doorShadow;
   ctx.lineWidth = 5;
   ctx.strokeRect(12, 12, 232, 360);
   ctx.beginPath();
@@ -185,35 +186,35 @@ function createDoorTexture(maxAnisotropy: number): THREE.CanvasTexture {
 
   // Ornate arch crest & lower medallions
   [68, 188].forEach((cx) => {
-    ctx.fillStyle = '#4f3509';
+    ctx.fillStyle = KAABA_TEXTURE_PALETTE.doorRecess;
     ctx.fillRect(cx - 42, 46, 84, 72);
-    ctx.strokeStyle = '#fae5a6';
+    ctx.strokeStyle = KAABA_TEXTURE_PALETTE.doorRimLight;
     ctx.lineWidth = 3;
     ctx.strokeRect(cx - 38, 50, 76, 64);
 
     ctx.beginPath();
     ctx.arc(cx, 192, 32, 0, Math.PI * 2);
-    ctx.fillStyle = '#f8e39e';
+    ctx.fillStyle = KAABA_TEXTURE_PALETTE.doorMedallion;
     ctx.fill();
-    ctx.strokeStyle = '#6c490c';
+    ctx.strokeStyle = KAABA_TEXTURE_PALETTE.doorMedallionStroke;
     ctx.lineWidth = 4;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(cx, 192, 18, 0, Math.PI * 2);
-    ctx.strokeStyle = '#6c490c';
+    ctx.strokeStyle = KAABA_TEXTURE_PALETTE.doorMedallionStroke;
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#4f3509';
+    ctx.fillStyle = KAABA_TEXTURE_PALETTE.doorRecess;
     ctx.fillRect(cx - 40, 268, 80, 72);
-    ctx.strokeStyle = '#f7e19c';
+    ctx.strokeStyle = KAABA_TEXTURE_PALETTE.doorPanelStroke;
     ctx.lineWidth = 3;
     ctx.strokeRect(cx - 36, 272, 72, 64);
   });
 
   // Ring knockers
-  ctx.strokeStyle = '#4f3509';
+  ctx.strokeStyle = KAABA_TEXTURE_PALETTE.doorRecess;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(106, 232, 8, 0, Math.PI * 2);
@@ -236,17 +237,11 @@ function createMatafTexture(maxAnisotropy: number, isDark: boolean): THREE.Canva
   const c = 512;
 
   const baseGrad = ctx.createRadialGradient(c, c, 80, c, c, 512);
-  if (isDark) {
-    baseGrad.addColorStop(0, '#cfc7b7');
-    baseGrad.addColorStop(0.55, '#aba293');
-    baseGrad.addColorStop(0.88, '#6e6a63');
-    baseGrad.addColorStop(1, '#313835');
-  } else {
-    baseGrad.addColorStop(0, '#fbf8f1');
-    baseGrad.addColorStop(0.55, '#ece4d4');
-    baseGrad.addColorStop(0.88, '#dcd2be');
-    baseGrad.addColorStop(1, '#c8bca6');
-  }
+  const stops = isDark ? KAABA_TEXTURE_PALETTE.matafDark : KAABA_TEXTURE_PALETTE.matafLight;
+  baseGrad.addColorStop(0, stops[0]);
+  baseGrad.addColorStop(0.55, stops[1]);
+  baseGrad.addColorStop(0.88, stops[2]);
+  baseGrad.addColorStop(1, stops[3]);
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, 1024, 1024);
 
@@ -280,7 +275,7 @@ function createMatafTexture(maxAnisotropy: number, isDark: boolean): THREE.Canva
     ctx.beginPath();
     ctx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0);
     ctx.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1);
-    ctx.strokeStyle = isMajor ? '#0e5a4a' : isMid ? '#9b7421' : 'rgba(140, 110, 50, 0.45)';
+    ctx.strokeStyle = isMajor ? KAABA_TEXTURE_PALETTE.compassMajor : isMid ? KAABA_TEXTURE_PALETTE.compassMid : 'rgba(140, 110, 50, 0.45)';
     ctx.lineWidth = isMajor ? 6 : isMid ? 3 : 1.5;
     ctx.stroke();
   }
@@ -290,10 +285,10 @@ function createMatafTexture(maxAnisotropy: number, isDark: boolean): THREE.Canva
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const cardinals: Array<{ label: string; deg: number; color: string }> = [
-    { label: 'ش', deg: 0, color: '#0e5a4a' },
-    { label: 'شر', deg: 90, color: '#7a5d22' },
-    { label: 'ج', deg: 180, color: '#7a5d22' },
-    { label: 'غ', deg: 270, color: '#7a5d22' },
+    { label: 'ش', deg: 0, color: KAABA_TEXTURE_PALETTE.compassMajor },
+    { label: 'شر', deg: 90, color: KAABA_TEXTURE_PALETTE.cardinalMuted },
+    { label: 'ج', deg: 180, color: KAABA_TEXTURE_PALETTE.cardinalMuted },
+    { label: 'غ', deg: 270, color: KAABA_TEXTURE_PALETTE.cardinalMuted },
   ];
   cardinals.forEach(({ label, deg, color }) => {
     const a = ((deg - 90) * Math.PI) / 180;
@@ -938,7 +933,7 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
     return (
       <div className="w-full h-72 rounded-md border border-[var(--line)] bg-[var(--surface-2)] flex flex-col items-center justify-center gap-2 p-6 text-center">
         <div
-          className="w-20 h-20 rounded-sm bg-[#101216] border-2 border-[var(--gold)] flex items-center justify-center transition-transform duration-300"
+          className="w-20 h-20 rounded-sm bg-[var(--kaaba-black)] border-2 border-[var(--gold)] flex items-center justify-center transition-transform duration-300"
           style={{ transform: `rotate(${relativeAngleDeg}deg)` }}
         >
           <div className="w-full h-2.5 bg-[var(--gold)] -mt-7" />

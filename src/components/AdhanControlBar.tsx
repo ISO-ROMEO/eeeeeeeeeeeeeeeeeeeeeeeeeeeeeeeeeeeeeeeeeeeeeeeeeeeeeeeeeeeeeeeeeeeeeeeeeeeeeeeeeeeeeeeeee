@@ -137,7 +137,7 @@ export const AdhanControlBar: React.FC = () => {
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[var(--ink-2)] truncate">
+              <p className="text-xs text-[var(--ink-2)] truncate">
                 {state.voice.name} · {formatArabicClock(state.currentTimeSec, digitsMode)}
               </p>
             </div>
@@ -197,14 +197,14 @@ export const AdhanControlBar: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label={`صفحة ${state.label}`}
-      className="fixed inset-0 z-[95] flex flex-col justify-between overflow-y-auto overscroll-none bg-[radial-gradient(ellipse_at_top,#124E3E_0%,#0A2921_46%,#061813_100%)] text-[#F8F3E6]"
+      className="fixed inset-0 z-[95] flex flex-col justify-between overflow-y-auto overscroll-none bg-[radial-gradient(ellipse_at_top,var(--sanctuary-bg-start)_0%,var(--sanctuary-bg-mid)_46%,var(--sanctuary-bg-end)_100%)] text-[var(--sanctuary-ink)]"
     >
       {/* Decorative Islamic Corner Glows & Filigree Geometry */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute -top-24 start-1/2 -translate-x-1/2 w-[560px] h-[560px] rounded-full bg-[radial-gradient(circle,rgba(229,191,105,0.20)_0%,rgba(24,139,114,0.12)_45%,transparent_72%)] blur-2xl" />
         <div className="absolute -bottom-32 inset-x-0 h-80 bg-[radial-gradient(ellipse_at_bottom,rgba(229,191,105,0.12)_0%,transparent_70%)]" />
         <svg
-          className="absolute top-6 end-6 w-28 h-28 text-[#E5BF69]/20"
+          className="absolute top-6 end-6 w-28 h-28 text-[var(--sanctuary-gold)]/20"
           viewBox="0 0 120 120"
           fill="none"
         >
@@ -212,7 +212,7 @@ export const AdhanControlBar: React.FC = () => {
           <circle cx="60" cy="60" r="34" stroke="currentColor" strokeWidth="0.9" strokeDasharray="4 4" />
         </svg>
         <svg
-          className="absolute bottom-28 start-6 w-24 h-24 text-[#45B092]/20"
+          className="absolute bottom-28 start-6 w-24 h-24 text-[var(--sanctuary-accent)]/20"
           viewBox="0 0 120 120"
           fill="none"
         >
@@ -228,12 +228,12 @@ export const AdhanControlBar: React.FC = () => {
           variant="secondary"
           icon={<Minimize2 className="w-4 h-4" />}
           onClick={() => setMinimized(true)}
-          className="!bg-[#143B31]/90 !text-[#F8F3E6] !border-[#E5BF69]/45 !shadow-[0_4px_0_#071A15]"
+          className="!bg-[var(--sanctuary-surface)]/90 !text-[var(--sanctuary-ink)] !border-[var(--sanctuary-gold)]/45 !shadow-[0_4px_0_var(--sanctuary-shadow)]"
         >
           تصغير للخلفية
         </Button>
 
-        <span className="text-xs font-bold tracking-wide text-[#F3DC99] px-3.5 py-1.5 rounded-full border border-[#E5BF69]/35 bg-[#0D2E25]/80">
+        <span className="text-xs font-semibold tracking-wide text-[var(--sanctuary-gold-soft)] px-3.5 py-1.5 rounded-full border border-[var(--sanctuary-gold)]/35 bg-[var(--sanctuary-surface-deep)]/80">
           {state.isTest ? 'تجربة صوت الأذان' : 'نداء الصلاة'}
         </span>
 
@@ -254,16 +254,16 @@ export const AdhanControlBar: React.FC = () => {
           {state.isPlaying && (
             <>
               <span
-                className="absolute inset-0 rounded-full border-2 border-[#E5BF69]/40 animate-adhan-ripple"
+                className="absolute inset-0 rounded-full border-2 border-[var(--sanctuary-gold)]/40 animate-adhan-ripple"
                 aria-hidden="true"
               />
               <span
-                className="absolute inset-0 rounded-full border-2 border-[#45B092]/45 animate-adhan-ripple"
+                className="absolute inset-0 rounded-full border-2 border-[var(--sanctuary-accent)]/45 animate-adhan-ripple"
                 style={{ animationDelay: '0.9s' }}
                 aria-hidden="true"
               />
               <span
-                className="absolute inset-0 rounded-full border border-[#F3DC99]/35 animate-adhan-ripple"
+                className="absolute inset-0 rounded-full border border-[var(--sanctuary-gold-soft)]/35 animate-adhan-ripple"
                 style={{ animationDelay: '1.8s' }}
                 aria-hidden="true"
               />
@@ -271,21 +271,21 @@ export const AdhanControlBar: React.FC = () => {
           )}
 
           {/* Outer Gold Engraved Ring */}
-          <div className="absolute inset-5 rounded-full border border-[#E5BF69]/45 bg-[radial-gradient(circle,rgba(229,191,105,0.16)_0%,rgba(14,90,74,0.22)_60%,transparent_100%)] shadow-[0_0_50px_rgba(229,191,105,0.22)]" />
+          <div className="absolute inset-5 rounded-full border border-[var(--sanctuary-gold)]/45 bg-[radial-gradient(circle,rgba(229,191,105,0.16)_0%,rgba(14,90,74,0.22)_60%,transparent_100%)] shadow-[0_0_50px_rgba(229,191,105,0.22)]" />
 
           {/* Main 3D Sanctuary Emblem Button */}
           <button
             type="button"
             onClick={() => adhanEngine.togglePlayPause()}
             aria-label={isPlayingOrLoading ? 'إيقاف الأذان مؤقتًا' : 'تشغيل الأذان'}
-            className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-full btn-3d-primary border-2 border-[#F3DC99]/70 flex flex-col items-center justify-center gap-1.5 cursor-pointer"
+            className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-full btn-3d-primary border-2 border-[var(--sanctuary-gold-soft)]/70 flex flex-col items-center justify-center gap-1.5 cursor-pointer"
           >
             {state.isLoading ? (
-              <Loader2 className="w-11 h-11 animate-spin text-[#FDFBF4]" />
+              <Loader2 className="w-11 h-11 animate-spin text-[var(--sanctuary-ink-soft)]" />
             ) : (
-              <Bell className={`w-11 h-11 text-[#F3DC99] drop-shadow-md ${state.isPlaying ? 'animate-pulse' : ''}`} />
+              <Bell className={`w-11 h-11 text-[var(--sanctuary-gold-soft)] drop-shadow-md ${state.isPlaying ? 'animate-pulse' : ''}`} />
             )}
-            <span className="text-[11px] font-bold text-[#FDFBF4]/90">
+            <span className="text-xs font-semibold text-[var(--sanctuary-ink-soft)]/90">
               {state.isLoading ? 'جارٍ التشغيل' : state.isPlaying ? 'يُرفع الآن' : 'متوقف مؤقتًا'}
             </span>
           </button>
@@ -293,19 +293,19 @@ export const AdhanControlBar: React.FC = () => {
 
         {/* Reverent Takbeer & Prayer Heading */}
         <div className="space-y-2.5">
-          <p className="font-amiri text-xl sm:text-2xl text-[#F3DC99]/95 tracking-wide drop-shadow-sm">
+          <p className="font-amiri text-xl sm:text-2xl text-[var(--sanctuary-gold-soft)]/95 tracking-wide drop-shadow-sm">
             اللَّهُ أَكْبَرُ • اللَّهُ أَكْبَرُ
           </p>
-          <h1 className="font-amiri text-4xl sm:text-5xl font-bold text-[#FFFFFF] leading-tight drop-shadow">
+          <h1 className="font-amiri text-4xl sm:text-5xl font-bold text-[var(--sanctuary-ink-bright)] leading-tight drop-shadow">
             {state.label}
           </h1>
-          <div className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-[#0C2B23]/80 border border-[#E5BF69]/30 text-sm text-[#E9E2CE]">
+          <div className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-[var(--sanctuary-pill-bg)]/80 border border-[var(--sanctuary-gold)]/30 text-sm text-[var(--sanctuary-ink-muted)]">
             <span className="font-semibold">{state.voice.name}</span>
             {state.voice.location && (
               <>
-                <span className="text-[#E5BF69]/70">·</span>
-                <span className="inline-flex items-center gap-1 text-xs text-[#C7C0AE]">
-                  <MapPin className="w-3.5 h-3.5 text-[#E5BF69]" />
+                <span className="text-[var(--sanctuary-gold)]/70">·</span>
+                <span className="inline-flex items-center gap-1 text-xs text-[var(--sanctuary-ink-dim)]">
+                  <MapPin className="w-3.5 h-3.5 text-[var(--sanctuary-gold)]" />
                   {state.voice.location}
                 </span>
               </>
@@ -314,20 +314,20 @@ export const AdhanControlBar: React.FC = () => {
         </div>
 
         {state.error && (
-          <p className="text-xs font-bold text-[#FFFBEB] bg-[#92400E]/90 border border-[#FCD34D]/50 rounded-2xl px-4 py-2.5 leading-relaxed max-w-md shadow-lg">
+          <p className="text-xs font-semibold text-[var(--sanctuary-warn-ink)] bg-[var(--sanctuary-warn-bg)]/90 border border-[var(--sanctuary-warn-border)]/50 rounded-2xl px-4 py-2.5 leading-relaxed max-w-md shadow-lg">
             {state.error}
           </p>
         )}
 
         {/* Reminder Sunnah Line */}
-        <p className="text-xs text-[#CFC8B6]/85 max-w-sm leading-relaxed">
+        <p className="text-xs text-[var(--sanctuary-ink-hint)]/85 max-w-sm leading-relaxed">
           «إِذَا سَمِعْتُمُ الْمُؤَذِّنَ فَقُولُوا مِثْلَ مَا يَقُولُ ثُمَّ صَلُّوا عَلَيَّ» — صحيح مسلم
         </p>
       </main>
 
       {/* Bottom Sculpted 3D Control Deck */}
       <footer className="relative z-10 px-4 sm:px-6 pb-[max(1.75rem,var(--nav-pad-bottom))] pt-2 max-w-xl mx-auto w-full">
-        <div className="rounded-3xl border border-[#E5BF69]/40 bg-[linear-gradient(180deg,rgba(19,61,50,0.92)_0%,rgba(9,33,27,0.96)_100%)] backdrop-blur-xl shadow-[0_-18px_46px_rgba(0,0,0,0.48),inset_0_1.5px_0_rgba(243,220,153,0.32)] p-4 sm:p-5 space-y-4">
+        <div className="rounded-3xl border border-[var(--sanctuary-gold)]/40 bg-[linear-gradient(180deg,rgba(19,61,50,0.92)_0%,rgba(9,33,27,0.96)_100%)] backdrop-blur-xl shadow-[0_-18px_46px_rgba(0,0,0,0.48),inset_0_1.5px_0_rgba(243,220,153,0.32)] p-4 sm:p-5 space-y-4">
           {/* Scrubbable 3D Progress Track */}
           <div className="space-y-1">
             {state.durationSec > 0 ? (
@@ -350,7 +350,7 @@ export const AdhanControlBar: React.FC = () => {
                 </div>
               </div>
             )}
-            <div className="flex items-center justify-between text-xs font-bold text-[#E5BF69]/90 tabular-nums">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--sanctuary-gold)]/90 tabular-nums">
               <span>{formatArabicClock(state.currentTimeSec, digitsMode)}</span>
               <span>{state.durationSec > 0 ? formatArabicClock(state.durationSec, digitsMode) : '--:--'}</span>
             </div>
@@ -395,7 +395,7 @@ export const AdhanControlBar: React.FC = () => {
               fullWidth
               icon={state.isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               onClick={() => adhanEngine.toggleMute()}
-              className={!state.isMuted ? '!bg-[#17463A] !text-[#F8F3E6] !border-[#E5BF69]/35 !shadow-[0_4px_0_#071A15]' : ''}
+              className={!state.isMuted ? '!bg-[var(--sanctuary-btn)] !text-[var(--sanctuary-ink)] !border-[var(--sanctuary-gold)]/35 !shadow-[0_4px_0_var(--sanctuary-shadow)]' : ''}
             >
               {state.isMuted ? 'إلغاء الكتم' : 'كتم'}
             </Button>
@@ -417,7 +417,7 @@ export const AdhanControlBar: React.FC = () => {
               fullWidth
               icon={<SkipForward className="w-4 h-4" />}
               onClick={handleNextMuezzin}
-              className="!bg-[#17463A] !text-[#F8F3E6] !border-[#E5BF69]/35 !shadow-[0_4px_0_#071A15]"
+              className="!bg-[var(--sanctuary-btn)] !text-[var(--sanctuary-ink)] !border-[var(--sanctuary-gold)]/35 !shadow-[0_4px_0_var(--sanctuary-shadow)]"
             >
               مؤذن آخر
             </Button>
@@ -425,7 +425,7 @@ export const AdhanControlBar: React.FC = () => {
 
           {/* Tactile 3D Volume Strip */}
           <div className="flex items-center gap-2.5 pt-1 px-0.5">
-            <Volume2 className="w-4 h-4 text-[#E5BF69] shrink-0" aria-hidden="true" />
+            <Volume2 className="w-4 h-4 text-[var(--sanctuary-gold)] shrink-0" aria-hidden="true" />
             <Slider
               tone="gold"
               min={0}
@@ -437,7 +437,7 @@ export const AdhanControlBar: React.FC = () => {
               ariaLabel="مستوى صوت الأذان"
               className="flex-1"
             />
-            <span className="text-xs font-bold text-[#F3DC99] tabular-nums w-10 text-end shrink-0">
+            <span className="text-xs font-semibold text-[var(--sanctuary-gold-soft)] tabular-nums w-10 text-end shrink-0">
               {toArabicDigits(Math.round((state.isMuted ? 0 : state.volume) * 100), digitsMode)}٪
             </span>
           </div>

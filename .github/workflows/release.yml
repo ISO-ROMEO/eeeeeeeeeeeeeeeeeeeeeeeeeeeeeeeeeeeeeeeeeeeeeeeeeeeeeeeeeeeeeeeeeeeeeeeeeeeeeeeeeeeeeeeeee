@@ -33,7 +33,7 @@ jobs:
           node-version: '24'
       - run: |
           npm install --legacy-peer-deps
-          npm run verify:quran && npm run lint && npm test && npm run build
+          npm run verify:quran && npm run check:contrast && npm run lint && npm test && npm run build
 
   android:
     name: Android Installer (APK)
@@ -192,14 +192,38 @@ jobs:
           rm -rf ios
           npx cap add ios
           if [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
-            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | tr -d '[:space:]' | base64 --decode > ios/App/App/GoogleService-Info.plist
+            node -e '
+              const fs = require("node:fs");
+              const raw = (process.env.GOOGLE_SERVICE_INFO_PLIST_BASE64 || "").trim();
+              let clean = raw
+                .replace(/^\uFEFF/, "")
+                .replace(/^["'\'']|["'\'']$/g, "")
+                .replace(/[\s\r\n]+/g, "")
+                .replace(/-/g, "+")
+                .replace(/_/g, "/");
+              const mod = clean.length % 4;
+              if (mod === 2) clean += "==";
+              else if (mod === 3) clean += "=";
+              let xml = raw.startsWith("<?xml") || raw.startsWith("<plist") ? raw : Buffer.from(clean, "base64").toString("utf8");
+              xml = xml.replace(/^\uFEFF/, "").trim();
+              if (mod !== 1 && xml.includes("<plist") && xml.includes("</plist>") && xml.includes("BUNDLE_ID")) {
+                fs.writeFileSync("ios/App/App/GoogleService-Info.plist", xml + "\n", "utf8");
+                console.log("Decoded valid GOOGLE_SERVICE_INFO_PLIST_BASE64.");
+              } else if (fs.existsSync("native-config/GoogleService-Info.plist")) {
+                console.warn("::warning::GOOGLE_SERVICE_INFO_PLIST_BASE64 is invalid or incomplete; falling back to bundled native-config/GoogleService-Info.plist.");
+                fs.copyFileSync("native-config/GoogleService-Info.plist", "ios/App/App/GoogleService-Info.plist");
+              } else {
+                console.error("::error::GOOGLE_SERVICE_INFO_PLIST_BASE64 is invalid and no bundled fallback exists.");
+                process.exit(1);
+              }
+            '
           elif [ -f native-config/GoogleService-Info.plist ]; then
             cp native-config/GoogleService-Info.plist ios/App/App/GoogleService-Info.plist
             echo "Using bundled native-config/GoogleService-Info.plist (no GitHub secret required)."
           fi
           npx capacitor-assets generate --ios --assetPath resources --iosProject ios/App
           if ! command -v ffmpeg >/dev/null 2>&1; then
-            brew install ffmpeg || true
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg || true
           fi
           node scripts/configure-ios-audio.mjs
           npx cap sync ios
@@ -222,9 +246,11 @@ jobs:
             -skipPackagePluginValidation \
             -skipMacroValidation \
             archive \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
             PROVISIONING_PROFILE_SPECIFIER=""
           mkdir -p build/Payload ../../release-files
@@ -264,7 +290,7 @@ jobs:
       - if: matrix.platform == 'ubuntu-latest'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev curl wget file
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev libglib2.0-dev libgdk-pixbuf-2.0-dev libpango1.0-dev libcairo2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev curl wget file
           sudo apt-get install -y libfuse2t64 || sudo apt-get install -y libfuse2
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -280,6 +306,28 @@ jobs:
             mkdir -p /c/t
             echo "CARGO_TARGET_DIR=C:/t" >> "$GITHUB_ENV"
           fi
+      - name: Verify Tauri desktop PNG icons are 8-bit RGBA
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const icons = [
+              "src-tauri/icons/32x32.png",
+              "src-tauri/icons/128x128.png",
+              "src-tauri/icons/128x128@2x.png",
+              "src-tauri/icons/icon.png",
+            ];
+            for (const f of icons) {
+              const b = fs.readFileSync(f);
+              const bit = b[24];
+              const colorType = b[25];
+              if (bit !== 8 || colorType !== 6) {
+                console.error(`::error::${f} must be 8-bit RGBA (bit=8, colorType=6), got bit=${bit}, colorType=${colorType}.`);
+                process.exit(1);
+              }
+            }
+            console.log("Verified all Tauri desktop PNG icons are 8-bit RGBA (colorType=6).");
+          '
       - shell: bash
         env:
           CI: 'true'
@@ -319,12 +367,24 @@ jobs:
           mkdir -p release-files
           if [ "${{ matrix.platform }}" = "windows-latest" ]; then
             SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.exe" | head -n 1)"
+            if [ -z "$SRC" ]; then
+              echo "::error::No .exe installer found under $BUNDLE_DIR"
+              exit 1
+            fi
             cp "$SRC" release-files/FareedHusseinQuran-Setup.exe
           elif [ "${{ matrix.platform }}" = "macos-latest" ]; then
             SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.dmg" | head -n 1)"
+            if [ -z "$SRC" ]; then
+              echo "::error::No .dmg installer found under $BUNDLE_DIR"
+              exit 1
+            fi
             cp "$SRC" release-files/FareedHusseinQuran.dmg
           else
             SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.AppImage" | head -n 1)"
+            if [ -z "$SRC" ]; then
+              echo "::error::No .AppImage installer found under $BUNDLE_DIR"
+              exit 1
+            fi
             cp "$SRC" release-files/FareedHusseinQuran.AppImage
           fi
           ls -lh release-files/

@@ -59,7 +59,7 @@ export const Sheet: React.FC<SheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="min-h-[42px] px-4 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-2)] hover:border-[var(--primary)] hover:text-[var(--primary)] inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)] transition-colors cursor-pointer shrink-0"
+            className="min-h-[42px] px-4 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-2)] hover:border-[var(--primary)] hover:text-[var(--primary)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
             <span>إغلاق</span>

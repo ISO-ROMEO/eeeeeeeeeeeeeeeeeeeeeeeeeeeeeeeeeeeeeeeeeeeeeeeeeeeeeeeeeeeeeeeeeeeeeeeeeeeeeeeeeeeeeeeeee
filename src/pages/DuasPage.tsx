@@ -91,13 +91,11 @@ export const DuasPage: React.FC = () => {
 
   const toggleFavorite = (id: string) => {
     triggerHaptic('light', settings.hapticsEnabled);
-    setFavorites((prev) => {
-      const exists = prev.includes(id);
-      const next = exists ? prev.filter((x) => x !== id) : [id, ...prev];
-      saveFavoriteDuaIds(next);
-      showToast(exists ? 'أُزيل من المفضلة' : 'حُفظ في الأدعية المفضلة', 'success');
-      return next;
-    });
+    const exists = favorites.includes(id);
+    const next = exists ? favorites.filter((x) => x !== id) : [id, ...favorites];
+    setFavorites(next);
+    saveFavoriteDuaIds(next);
+    showToast(exists ? 'أُزيل من المفضلة' : 'حُفظ في الأدعية المفضلة', 'success');
   };
 
   const handleCountTap = (dua: DuaItem) => {
@@ -205,7 +203,7 @@ export const DuasPage: React.FC = () => {
                 onClick={() => handleFontScale(s)}
                 aria-label={idx === 0 ? 'خط صغير' : idx === 1 ? 'خط متوسط' : 'خط كبير'}
                 aria-pressed={fontScale === s}
-                className={`min-w-[30px] h-7 rounded-sm px-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                className={`min-w-[30px] h-7 rounded-sm px-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   fontScale === s
                     ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                     : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -351,7 +349,7 @@ export const DuasPage: React.FC = () => {
                   {/* Header Meta */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span className="font-semibold text-[var(--primary)]">
                           {dua.categoryLabel}
                         </span>
@@ -400,7 +398,7 @@ export const DuasPage: React.FC = () => {
                       <span className="font-semibold text-[var(--ink)]">الفضل: </span>
                       {dua.fadl}
                     </p>
-                    <p className="text-[11px] font-medium text-[var(--primary)]">
+                    <p className="text-xs font-medium text-[var(--primary)]">
                       المصدر: {dua.source}
                     </p>
                   </div>

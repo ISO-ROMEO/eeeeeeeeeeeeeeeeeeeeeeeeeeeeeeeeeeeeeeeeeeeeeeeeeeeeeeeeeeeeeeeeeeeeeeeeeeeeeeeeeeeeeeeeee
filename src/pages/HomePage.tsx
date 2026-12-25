@@ -200,10 +200,10 @@ export const HomePage: React.FC<HomePageProps> = ({
               <Navigation className="w-4 h-4 -rotate-45" strokeWidth={2.2} />
             </span>
             <span className="flex flex-col leading-tight min-w-0">
-              <span className="text-xs font-bold text-[var(--ink)] whitespace-nowrap">
+              <span className="text-xs font-semibold text-[var(--ink)] whitespace-nowrap">
                 اتجاه القبلة
               </span>
-              <span className="text-[10px] font-medium text-[var(--gold)] whitespace-nowrap">
+              <span className="text-xs font-medium text-[var(--gold)] whitespace-nowrap">
                 البوصلة الحية
               </span>
             </span>
@@ -400,7 +400,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <Clock className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[var(--ink)] truncate tabular-nums">
+              <p className="text-sm font-semibold text-[var(--ink)] truncate tabular-nums">
                 الصلاة القادمة: <span className="text-[var(--primary)]">{prayerTimes.nextPrayer}</span> · {prayerTimes.nextPrayerTime}
               </p>
               <p className="text-xs text-[var(--ink-2)] truncate tabular-nums mt-0.5">
@@ -425,7 +425,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </span>
           <div className="min-w-0">
             <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">المصحف</span>
-            <span className="block text-[11px] text-[var(--ink-2)] truncate">١١٤ سورة دون نت</span>
+            <span className="block text-xs text-[var(--ink-2)] truncate">١١٤ سورة دون نت</span>
           </div>
         </Link>
 
@@ -438,7 +438,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </span>
           <div className="min-w-0">
             <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">القُرّاء</span>
-            <span className="block text-[11px] text-[var(--ink-2)] truncate">بث مباشر بجميع المصاحف</span>
+            <span className="block text-xs text-[var(--ink-2)] truncate">بث مباشر بجميع المصاحف</span>
           </div>
         </Link>
 
@@ -451,7 +451,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </span>
           <div className="min-w-0">
             <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">مِشكاة</span>
-            <span className="block text-[11px] text-[var(--ink-2)] truncate">مقاطع وتأملات</span>
+            <span className="block text-xs text-[var(--ink-2)] truncate">مقاطع وتأملات</span>
           </div>
         </Link>
 
@@ -464,7 +464,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </span>
           <div className="min-w-0">
             <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">الأذكار</span>
-            <span className="block text-[11px] text-[var(--ink-2)] truncate">حصن المسلم كاملًا</span>
+            <span className="block text-xs text-[var(--ink-2)] truncate">حصن المسلم كاملًا</span>
           </div>
         </Link>
 
@@ -477,7 +477,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </span>
           <div className="min-w-0">
             <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">الأدعية</span>
-            <span className="block text-[11px] text-[var(--ink-2)] truncate">قرآنية ونبوية مأثورة</span>
+            <span className="block text-xs text-[var(--ink-2)] truncate">قرآنية ونبوية مأثورة</span>
           </div>
         </Link>
 
@@ -490,7 +490,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </span>
           <div className="min-w-0">
             <span className="block font-amiri text-base font-bold text-[var(--ink)] leading-snug truncate">المسبحة</span>
-            <span className="block text-[11px] text-[var(--ink-2)] truncate">أذكار وعدّاد حر</span>
+            <span className="block text-xs text-[var(--ink-2)] truncate">أذكار وعدّاد حر</span>
           </div>
         </Link>
 
@@ -589,7 +589,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }
                   leading={
                     <span
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center text-sm font-bold tabular-nums border transition-colors ${
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center text-sm font-semibold tabular-nums border transition-colors ${
                         active
                           ? 'bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] border-[var(--gold)]/55 shadow-[0_6px_14px_-6px_rgba(9,67,54,0.45)]'
                           : 'bg-gradient-to-br from-[var(--primary)]/12 to-[var(--primary)]/5 text-[var(--primary)] border-[var(--gold)]/28'

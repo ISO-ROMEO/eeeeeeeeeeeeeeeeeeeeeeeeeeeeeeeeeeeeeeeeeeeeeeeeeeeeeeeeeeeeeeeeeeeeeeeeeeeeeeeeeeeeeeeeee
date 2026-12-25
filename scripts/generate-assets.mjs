@@ -193,10 +193,10 @@ function main() {
 
   // Tauri v2 desktop icons MUST be 8-bit RGBA (colorType 6) for tauri-build/codegen & bundlers
   const tauriIcon512Path = path.join(tauriIconsDir, 'icon.png');
-  run('convert', [masterIconPath, '-strip', '-resize', '32x32', '-colorspace', 'sRGB', '-depth', '8', '-alpha', 'set', `PNG32:${path.join(tauriIconsDir, '32x32.png')}`]);
-  run('convert', [masterIconPath, '-strip', '-resize', '128x128', '-colorspace', 'sRGB', '-depth', '8', '-alpha', 'set', `PNG32:${path.join(tauriIconsDir, '128x128.png')}`]);
-  run('convert', [masterIconPath, '-strip', '-resize', '256x256', '-colorspace', 'sRGB', '-depth', '8', '-alpha', 'set', `PNG32:${path.join(tauriIconsDir, '128x128@2x.png')}`]);
-  run('convert', [masterIconPath, '-strip', '-resize', '512x512', '-colorspace', 'sRGB', '-depth', '8', '-alpha', 'set', `PNG32:${tauriIcon512Path}`]);
+  run('convert', [masterIconPath, '-strip', '-resize', '32x32', '-colorspace', 'sRGB', '-depth', '8', '-alpha', 'set', '-define', 'png:color-type=6', `PNG32:${path.join(tauriIconsDir, '32x32.png')}`]);
+  run('convert', [masterIconPath, '-strip', '-resize', '128x128', '-colorspace', 'sRGB', '-depth', '8', '-alpha', 'set', '-define', 'png:color-type=6', `PNG32:${path.join(tauriIconsDir, '128x128.png')}`]);
+  run('convert', [masterIconPath, '-strip', '-resize', '256x256', '-colorspace', 'sRGB', '-depth', '8', '-alpha', 'set', '-define', 'png:color-type=6', `PNG32:${path.join(tauriIconsDir, '128x128@2x.png')}`]);
+  run('convert', [masterIconPath, '-strip', '-resize', '512x512', '-colorspace', 'sRGB', '-depth', '8', '-alpha', 'set', '-define', 'png:color-type=6', `PNG32:${tauriIcon512Path}`]);
   run('convert', [tauriIcon512Path, '-strip', '-define', 'icon:auto-resize=256,128,64,48,32,16', path.join(tauriIconsDir, 'icon.ico')]);
 
   // If a custom external portrait was passed, also update the bundled portrait formats

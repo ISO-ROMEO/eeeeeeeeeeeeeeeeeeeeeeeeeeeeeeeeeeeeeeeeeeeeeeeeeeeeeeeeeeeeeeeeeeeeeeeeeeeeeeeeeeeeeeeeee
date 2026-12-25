@@ -194,20 +194,16 @@ export const TasbeehPage: React.FC = () => {
   const handleUndo = () => {
     if (count <= 0) return;
     setCount((c) => Math.max(0, c - 1));
-    setLifetime((l) => {
-      const next = Math.max(0, l - 1);
-      try {
-        localStorage.setItem(LIFETIME_KEY, String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-    setDailyTotal((d) => {
-      const next = Math.max(0, d - 1);
-      saveDailyCounter(next);
-      return next;
-    });
+    const nextLifetime = Math.max(0, lifetime - 1);
+    setLifetime(nextLifetime);
+    try {
+      localStorage.setItem(LIFETIME_KEY, String(nextLifetime));
+    } catch {
+      // ignore
+    }
+    const nextDaily = Math.max(0, dailyTotal - 1);
+    setDailyTotal(nextDaily);
+    saveDailyCounter(nextDaily);
     triggerHaptic('light', settings.hapticsEnabled);
   };
 
@@ -375,7 +371,7 @@ export const TasbeehPage: React.FC = () => {
                     }
                     triggerHaptic('light', settings.hapticsEnabled);
                   }}
-                  className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold cursor-pointer ${
+                  className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer ${
                     active ? 'btn-3d-primary' : 'btn-3d-secondary'
                   }`}
                 >
@@ -467,12 +463,12 @@ export const TasbeehPage: React.FC = () => {
                 {toArabicDigits(count, settings.digitsMode)}
               </span>
               {numericTarget !== null ? (
-                <span className="text-xs font-bold flex items-center gap-1 mt-1">
+                <span className="text-xs font-semibold flex items-center gap-1 mt-1">
                   {reachedTarget && <Check className="w-3.5 h-3.5" />}
                   من {toArabicDigits(numericTarget, settings.digitsMode)}
                 </span>
               ) : (
-                <span className="text-xs font-bold mt-1">اضغط للذكر</span>
+                <span className="text-xs font-semibold mt-1">اضغط للذكر</span>
               )}
             </div>
           </div>
@@ -554,7 +550,7 @@ export const TasbeehPage: React.FC = () => {
                   key={cat.id}
                   type="button"
                   onClick={() => setPhraseCategoryFilter(cat.id)}
-                  className={`min-h-[36px] px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                     active ? 'btn-3d-primary' : 'btn-3d-secondary'
                   }`}
                 >
@@ -573,7 +569,7 @@ export const TasbeehPage: React.FC = () => {
                   title={p.text}
                   subtitle={`${p.fadl || 'ذكر مضاف'}${!p.isBuiltIn ? ' · إضافة خاصة' : ''}`}
                   trailing={
-                    <span className="text-xs font-bold text-[var(--primary)] tabular-nums">
+                    <span className="text-xs font-semibold text-[var(--primary)] tabular-nums">
                       {selected ? (
                         <Check className="w-4 h-4" />
                       ) : (

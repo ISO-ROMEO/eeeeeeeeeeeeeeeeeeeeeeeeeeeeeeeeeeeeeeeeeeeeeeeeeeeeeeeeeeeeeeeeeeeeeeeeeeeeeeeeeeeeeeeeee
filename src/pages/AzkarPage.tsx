@@ -465,7 +465,7 @@ export const AzkarPage: React.FC = () => {
         <div className="flex-1 max-w-2xl w-full mx-auto px-4 py-4 flex flex-col justify-between gap-4 pb-[max(1.5rem,var(--nav-pad-bottom))]">
           {/* Session Progress Header */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold">
+            <div className="flex items-center justify-between text-xs font-semibold">
               <span className="text-[var(--ink-2)]">
                 الذكر {toArabicDigits(safeIdx + 1, settings.digitsMode)} من{' '}
                 {toArabicDigits(sessionItems.length, settings.digitsMode)}
@@ -579,7 +579,7 @@ export const AzkarPage: React.FC = () => {
                     </p>
                   )}
                   {current.source && (
-                    <p className="text-[11px] font-bold text-[var(--gold)]">
+                    <p className="text-xs font-semibold text-[var(--gold)]">
                       {current.source}
                     </p>
                   )}
@@ -605,7 +605,7 @@ export const AzkarPage: React.FC = () => {
                     e.stopPropagation();
                     handleCountTap();
                   }}
-                  className={`min-h-[54px] px-8 rounded-2xl flex items-center justify-center gap-2.5 text-base font-bold tabular-nums cursor-pointer ${
+                  className={`min-h-[54px] px-8 rounded-2xl flex items-center justify-center gap-2.5 text-base font-semibold tabular-nums cursor-pointer ${
                     isCompleted ? 'btn-3d-gold' : 'btn-3d-primary'
                   }`}
                 >
@@ -712,7 +712,7 @@ export const AzkarPage: React.FC = () => {
               <div className="font-amiri text-2xl font-bold text-[var(--primary)] tabular-nums leading-none">
                 {toArabicDigits(totalCompletedToday, settings.digitsMode)}
               </div>
-              <div className="text-[11px] font-bold text-[var(--gold)] mt-0.5">
+              <div className="text-xs font-semibold text-[var(--gold)] mt-0.5">
                 مُنجَز اليوم ({toArabicDigits(overallPct, settings.digitsMode)}%)
               </div>
             </div>
@@ -790,7 +790,7 @@ export const AzkarPage: React.FC = () => {
                         </p>
                       </div>
                       <span
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold tabular-nums shrink-0 flex items-center gap-1 ${
+                        className={`px-2.5 py-1 rounded-xl text-xs font-semibold tabular-nums shrink-0 flex items-center gap-1 ${
                           isDoneAll
                             ? 'btn-3d-gold'
                             : done > 0
@@ -815,7 +815,7 @@ export const AzkarPage: React.FC = () => {
                         />
                       </div>
                       {customCount > 0 && (
-                        <span className="text-[10px] font-bold text-[var(--primary)] shrink-0">
+                        <span className="text-xs font-semibold text-[var(--primary)] shrink-0">
                           +{toArabicDigits(customCount, settings.digitsMode)} مضاف
                         </span>
                       )}

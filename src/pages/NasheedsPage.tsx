@@ -185,13 +185,11 @@ export const NasheedsPage: React.FC = () => {
   const toggleFavorite = (munshidId: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
     triggerHaptic('light', settings.hapticsEnabled);
-    setFavorites((prev) => {
-      const exists = prev.includes(munshidId);
-      const next = exists ? prev.filter((id) => id !== munshidId) : [munshidId, ...prev];
-      saveFavoriteMunshidIds(next);
-      showToast(exists ? 'أُزيل المنشد من المفضلة' : 'أُضيف المنشد إلى المفضلة', 'success');
-      return next;
-    });
+    const exists = favorites.includes(munshidId);
+    const next = exists ? favorites.filter((id) => id !== munshidId) : [munshidId, ...favorites];
+    setFavorites(next);
+    saveFavoriteMunshidIds(next);
+    showToast(exists ? 'أُزيل المنشد من المفضلة' : 'أُضيف المنشد إلى المفضلة', 'success');
   };
 
   const openMunshid = useCallback(async (munshid: MunshidCollection, force = false) => {
@@ -577,7 +575,7 @@ export const NasheedsPage: React.FC = () => {
                     {selectedMunshid?.description || customCollection?.creator || 'مجموعة صوتية من الأرشيف الإسلامي'}
                   </p>
                   {tracks.length > 0 && (
-                    <p className="text-[11px] font-semibold text-[var(--primary)] tabular-nums pt-0.5">
+                    <p className="text-xs font-semibold text-[var(--primary)] tabular-nums pt-0.5">
                       {toArabicDigits(tracks.length, settings.digitsMode)} نشيد متاح للاستماع والتنزيل داخل التطبيق
                       {tracksFromCache ? ' · محفوظة محليًا لسرعة الفتح' : ''}
                     </p>
@@ -677,7 +675,7 @@ export const NasheedsPage: React.FC = () => {
                         className="flex items-center gap-3 min-w-0 flex-1 text-start cursor-pointer"
                       >
                         <span
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 tabular-nums border ${
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-semibold shrink-0 tabular-nums border ${
                             isCurrent
                               ? 'bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] border-[var(--gold)]/55'
                               : 'bg-[var(--surface-2)] text-[var(--primary)] border-[var(--line)]'
@@ -695,7 +693,7 @@ export const NasheedsPage: React.FC = () => {
                           <span className="block font-amiri text-base font-bold text-[var(--ink)] truncate leading-snug">
                             {track.title}
                           </span>
-                          <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-[var(--ink-2)] tabular-nums">
+                          <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--ink-2)] tabular-nums">
                             {track.durationSec ? (
                               <span>{formatArabicClock(track.durationSec, settings.digitsMode)}</span>
                             ) : null}
@@ -720,7 +718,7 @@ export const NasheedsPage: React.FC = () => {
                               : `تنزيل ${track.title} داخل التطبيق`
                           }
                           title={isSaved ? 'محفوظة بدون نت — اضغط للحذف' : 'تنزيل للتشغيل بدون إنترنت'}
-                          className={`min-w-[38px] h-9 px-2 rounded-xl border flex items-center justify-center gap-1 text-[11px] font-bold cursor-pointer transition-colors ${
+                          className={`min-w-[38px] h-9 px-2 rounded-xl border flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer transition-colors ${
                             isSaved
                               ? 'bg-[var(--primary-tint)] border-[var(--primary)]/35 text-[var(--primary)] hover:bg-[var(--danger-tint)] hover:text-[var(--danger)] hover:border-[var(--danger)]/35'
                               : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40'
@@ -729,7 +727,7 @@ export const NasheedsPage: React.FC = () => {
                           {isDl ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--primary)]" />
-                              <span className="tabular-nums text-[10px]">{dlPct}%</span>
+                              <span className="tabular-nums text-xs">{dlPct}%</span>
                             </>
                           ) : isSaved ? (
                             <CheckCircle2 className="w-4 h-4" />
@@ -836,10 +834,10 @@ export const NasheedsPage: React.FC = () => {
                           <Play className="w-3.5 h-3.5 fill-current ms-0.5" />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[var(--ink)] truncate">
+                          <p className="text-xs font-semibold text-[var(--ink)] truncate">
                             {item.title}
                           </p>
-                          <p className="text-[11px] text-[var(--ink-2)] truncate">
+                          <p className="text-xs text-[var(--ink-2)] truncate">
                             {item.artist}
                           </p>
                         </div>
@@ -984,7 +982,7 @@ export const NasheedsPage: React.FC = () => {
                             <span className="block font-amiri text-base font-bold text-[var(--ink)] truncate">
                               {track.title}
                             </span>
-                            <span className="block text-[11px] text-[var(--ink-2)] truncate">
+                            <span className="block text-xs text-[var(--ink-2)] truncate">
                               {track.artist}
                               {track.sizeBytes ? ` · ${formatBytesArabic(track.sizeBytes)}` : ''}
                             </span>
@@ -1053,10 +1051,10 @@ export const NasheedsPage: React.FC = () => {
                               <h3 className="font-amiri text-lg font-bold text-[var(--ink)] truncate leading-snug">
                                 {m.name}
                               </h3>
-                              <p className="text-[11px] text-[var(--ink-2)] line-clamp-2 leading-relaxed">
+                              <p className="text-xs text-[var(--ink-2)] line-clamp-2 leading-relaxed">
                                 {m.description}
                               </p>
-                              <p className="text-[10.5px] font-semibold text-[var(--primary)] tabular-nums">
+                              <p className="text-xs font-semibold text-[var(--primary)] tabular-nums">
                                 +{toArabicDigits(m.estimatedCount, settings.digitsMode)} نشيد
                                 {m.badge ? ` · ${m.badge}` : ''}
                               </p>
@@ -1106,10 +1104,10 @@ export const NasheedsPage: React.FC = () => {
                               <Music2 className="w-4 h-4" />
                             </span>
                             <div className="min-w-0 flex-1">
-                              <p className="text-sm font-bold text-[var(--ink)] truncate">
+                              <p className="text-sm font-semibold text-[var(--ink)] truncate">
                                 {item.title}
                               </p>
-                              <p className="text-[11px] text-[var(--ink-2)] truncate tabular-nums">
+                              <p className="text-xs text-[var(--ink-2)] truncate tabular-nums">
                                 {item.creator || 'أرشيف إسلامي'} ·{' '}
                                 {toArabicDigits(item.downloads, settings.digitsMode)} استماع
                               </p>
@@ -1139,7 +1137,7 @@ export const NasheedsPage: React.FC = () => {
                 <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">
                   {activeTrack.title}
                 </p>
-                <p className="text-[11px] text-[var(--ink-2)] truncate">
+                <p className="text-xs text-[var(--ink-2)] truncate">
                   {activeTrack.artist}
                   {isPlayingOffline ? ' · تشغيل بدون إنترنت' : ' · بث أون لاين'}
                 </p>
@@ -1197,7 +1195,7 @@ export const NasheedsPage: React.FC = () => {
                     setPlaybackRate(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
                   }}
                   aria-label="سرعة التشغيل"
-                  className="btn-3d-secondary min-w-[44px] h-9 px-2 rounded-full text-[11px] font-bold text-[var(--ink)] cursor-pointer tabular-nums"
+                  className="btn-3d-secondary min-w-[44px] h-9 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer tabular-nums"
                 >
                   {toArabicDigits(playbackRate, settings.digitsMode)}×
                 </button>
@@ -1212,12 +1210,12 @@ export const NasheedsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--ink-2)] tabular-nums">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-2)] tabular-nums">
               <button
                 type="button"
                 onClick={() => jumpBy(-15)}
                 aria-label="رجوع 15 ثانية"
-                className="btn-3d-secondary h-8 px-2 rounded-full text-[10px] font-bold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
+                className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
               >
                 -{toArabicDigits(15, settings.digitsMode)}ث
               </button>
@@ -1241,7 +1239,7 @@ export const NasheedsPage: React.FC = () => {
                 type="button"
                 onClick={() => jumpBy(15)}
                 aria-label="تقديم 15 ثانية"
-                className="btn-3d-secondary h-8 px-2 rounded-full text-[10px] font-bold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
+                className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
               >
                 +{toArabicDigits(15, settings.digitsMode)}ث
               </button>

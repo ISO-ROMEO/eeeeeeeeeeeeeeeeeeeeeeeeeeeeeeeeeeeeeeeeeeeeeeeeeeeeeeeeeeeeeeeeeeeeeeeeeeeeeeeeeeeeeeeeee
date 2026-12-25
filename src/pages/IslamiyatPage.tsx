@@ -202,24 +202,24 @@ const VideoThumbnail: React.FC<ThumbnailProps> = ({
       </span>
 
       {durationSec && durationSec > 0 ? (
-        <span className="absolute bottom-1.5 start-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10.5px] font-bold tabular-nums leading-none">
+        <span className="absolute bottom-1.5 start-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white text-xs font-semibold tabular-nums leading-none">
           {formatArabicClock(durationSec, digitsMode)}
         </span>
       ) : null}
 
       {isShort ? (
-        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-[9.5px] font-extrabold leading-none inline-flex items-center gap-0.5">
+        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-xs font-semibold leading-none inline-flex items-center gap-0.5">
           <Flame className="w-2.5 h-2.5" />
           Shorts
         </span>
       ) : isNew ? (
-        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-white text-[9.5px] font-extrabold leading-none">
+        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-white text-xs font-semibold leading-none">
           جديد
         </span>
       ) : null}
 
       {isOffline ? (
-        <span className="absolute top-1.5 end-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-white text-[9.5px] font-bold leading-none">
+        <span className="absolute top-1.5 end-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-white text-xs font-semibold leading-none">
           محفوظة
         </span>
       ) : null}
@@ -280,7 +280,7 @@ export const IslamiyatPage: React.FC = () => {
   const [ytLoading, setYtLoading] = useState(true);
   const [ytSyncing, setYtSyncing] = useState(false);
   const [ytOfflineFallback, setYtOfflineFallback] = useState(false);
-  const [ytSource, setYtSource] = useState<'rss' | 'youtube-api' | 'cache'>('rss');
+  const [ytSource, setYtSource] = useState<'rss' | 'youtube-api' | 'cache' | 'snapshot'>('rss');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const [subscribedIds, setSubscribedIds] = useState<string[]>(() => loadSubscribedChannelIds());
@@ -345,11 +345,13 @@ export const IslamiyatPage: React.FC = () => {
       try {
         const res = await fetchYouTubeIslamiyatFeed({ force });
         setYtVideos(res.videos);
-        setLastSyncedAt(res.syncedAt);
+        setLastSyncedAt(res.videos.length > 0 ? res.syncedAt || null : null);
         setYtSource(res.source);
         setYtOfflineFallback(Boolean(res.offlineFallback));
         if (force && !silent) {
-          if (res.offlineFallback) {
+          if (res.offlineFallback && res.videos.length === 0) {
+            showToast('تعذّر جلب التحديث المباشر الآن. تحقق من الاتصال ثم أعد المحاولة.', 'warning');
+          } else if (res.offlineFallback) {
             showToast('تعذّر التحديث المباشر الآن، تم عرض آخر نسخة محفوظة.', 'warning');
           } else {
             showToast(
@@ -403,40 +405,38 @@ export const IslamiyatPage: React.FC = () => {
       e?.stopPropagation();
       const channel = VERIFIED_CHANNEL_BY_ID.get(channelId);
       triggerHaptic('light', settings.hapticsEnabled);
-      setSubscribedIds((prev) => {
-        const exists = prev.includes(channelId);
-        const next = exists ? prev.filter((id) => id !== channelId) : [channelId, ...prev];
-        saveSubscribedChannelIds(next);
-        showToast(
-          exists
-            ? `تم إلغاء الاشتراك في ${channel?.name || 'القناة'}`
-            : `تم الاشتراك في ${channel?.name || 'القناة'}`,
-          exists ? 'info' : 'success'
-        );
-        return next;
-      });
+      const exists = subscribedIds.includes(channelId);
+      const next = exists
+        ? subscribedIds.filter((id) => id !== channelId)
+        : [channelId, ...subscribedIds];
+      setSubscribedIds(next);
+      saveSubscribedChannelIds(next);
+      showToast(
+        exists
+          ? `تم إلغاء الاشتراك في ${channel?.name || 'القناة'}`
+          : `تم الاشتراك في ${channel?.name || 'القناة'}`,
+        exists ? 'info' : 'success'
+      );
     },
-    [settings.hapticsEnabled, showToast]
+    [settings.hapticsEnabled, showToast, subscribedIds]
   );
 
   const toggleWatchLater = useCallback(
     (video: YouTubeVideoItem, e?: React.MouseEvent) => {
       e?.stopPropagation();
       triggerHaptic('light', settings.hapticsEnabled);
-      setWatchLater((prev) => {
-        const exists = prev.some((v) => v.videoId === video.videoId);
-        const next = exists
-          ? prev.filter((v) => v.videoId !== video.videoId)
-          : [video, ...prev];
-        saveWatchLaterVideos(next);
-        showToast(
-          exists ? 'تمت الإزالة من المشاهدة لاحقاً' : 'أُضيف إلى قائمة المشاهدة لاحقاً',
-          exists ? 'info' : 'success'
-        );
-        return next;
-      });
+      const exists = watchLater.some((v) => v.videoId === video.videoId);
+      const next = exists
+        ? watchLater.filter((v) => v.videoId !== video.videoId)
+        : [video, ...watchLater];
+      setWatchLater(next);
+      saveWatchLaterVideos(next);
+      showToast(
+        exists ? 'تمت الإزالة من المشاهدة لاحقاً' : 'أُضيف إلى قائمة المشاهدة لاحقاً',
+        exists ? 'info' : 'success'
+      );
     },
-    [settings.hapticsEnabled, showToast]
+    [settings.hapticsEnabled, showToast, watchLater]
   );
 
   const shareVideo = useCallback(
@@ -814,12 +814,12 @@ export const IslamiyatPage: React.FC = () => {
 
   const toggleArchiveFavorite = (scholarId: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    setArchiveFavorites((prev) => {
-      const exists = prev.includes(scholarId);
-      const next = exists ? prev.filter((id) => id !== scholarId) : [scholarId, ...prev];
-      saveFavoriteScholarIds(next);
-      return next;
-    });
+    const exists = archiveFavorites.includes(scholarId);
+    const next = exists
+      ? archiveFavorites.filter((id) => id !== scholarId)
+      : [scholarId, ...archiveFavorites];
+    setArchiveFavorites(next);
+    saveFavoriteScholarIds(next);
   };
 
   const selectTab = (tab: IslamiyatYTFeedTab) => {
@@ -885,14 +885,14 @@ export const IslamiyatPage: React.FC = () => {
               onClick={() => selectTab(item.id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${
                 active
-                  ? 'bg-[var(--primary-tint)] text-[var(--primary)] font-bold'
+                  ? 'bg-[var(--primary-tint)] text-[var(--primary)] font-semibold'
                   : 'text-[var(--ink)] hover:bg-[var(--surface-2)]'
               }`}
             >
               <span className="shrink-0">{item.icon}</span>
               <span className="flex-1 text-start truncate">{item.label}</span>
               {item.badge !== undefined && item.badge > 0 ? (
-                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--ink-2)] tabular-nums">
+                <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--ink-2)] tabular-nums">
                   {toArabicDigits(item.badge, settings.digitsMode)}
                 </span>
               ) : null}
@@ -902,7 +902,7 @@ export const IslamiyatPage: React.FC = () => {
       </div>
 
       <div className="pt-2 space-y-1">
-        <p className="px-3 py-1 text-[11.5px] font-extrabold text-[var(--ink-2)]">
+        <p className="px-3 py-1 text-xs font-semibold text-[var(--ink-2)]">
           أشهر المشايخ والقنوات المعتمدة
         </p>
         {VERIFIED_YOUTUBE_CHANNELS.map((ch) => {
@@ -915,7 +915,7 @@ export const IslamiyatPage: React.FC = () => {
               onClick={() => selectChannel(ch.id)}
               className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] cursor-pointer transition-colors ${
                 active
-                  ? 'bg-[var(--primary-tint)] text-[var(--primary)] font-bold'
+                  ? 'bg-[var(--primary-tint)] text-[var(--primary)] font-semibold'
                   : 'text-[var(--ink)] hover:bg-[var(--surface-2)] font-medium'
               }`}
             >
@@ -978,7 +978,7 @@ export const IslamiyatPage: React.FC = () => {
               onClick={() => openYouTubeWatch(video)}
               className="text-start cursor-pointer w-full"
             >
-              <h3 className="text-[14px] font-bold text-[var(--ink)] line-clamp-2 leading-snug group-hover:text-[var(--primary)] transition-colors">
+              <h3 className="text-[14px] font-semibold text-[var(--ink)] line-clamp-2 leading-snug group-hover:text-[var(--primary)] transition-colors">
                 {video.title}
               </h3>
             </button>
@@ -992,7 +992,7 @@ export const IslamiyatPage: React.FC = () => {
               <BadgeCheck className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
             </button>
 
-            <p className="text-[11.5px] text-[var(--ink-2)] tabular-nums truncate">
+            <p className="text-xs text-[var(--ink-2)] tabular-nums truncate">
               {formatArabicViews(video.views, settings.digitsMode)} ·{' '}
               {formatArabicRelativeTime(video.publishedAt, settings.digitsMode)}
             </p>
@@ -1026,7 +1026,7 @@ export const IslamiyatPage: React.FC = () => {
     <div
       ref={topAnchorRef}
       dir="rtl"
-      className="min-h-dvh flex flex-col bg-[var(--bg)] text-[var(--ink)] pb-20"
+      className="min-h-dvh flex flex-col bg-[var(--canvas)] text-[var(--ink)] pb-20"
     >
       {/* ===================== Sticky YouTube-Style Top Header ===================== */}
       <header className="sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--line)]">
@@ -1082,7 +1082,7 @@ export const IslamiyatPage: React.FC = () => {
             }}
             className="flex-1 max-w-2xl mx-auto flex items-center"
           >
-            <div className="flex w-full items-center rounded-full border border-[var(--line)] bg-[var(--bg)] focus-within:border-[var(--primary)] overflow-hidden transition-colors">
+            <div className="flex w-full items-center rounded-full border border-[var(--line)] bg-[var(--canvas)] focus-within:border-[var(--primary)] overflow-hidden transition-colors">
               <input
                 type="search"
                 value={searchQuery}
@@ -1139,12 +1139,12 @@ export const IslamiyatPage: React.FC = () => {
                   ? `آخر مزامنة: ${formatSyncClockArabic(lastSyncedAt)}`
                   : 'تحديث تلقائي مجاني من يوتيوب'
               }
-              className="h-9 px-2.5 sm:px-3 rounded-full bg-[var(--primary-tint)] border border-[var(--primary)]/30 text-[var(--primary)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 disabled:opacity-60"
+              className="h-9 px-2.5 sm:px-3 rounded-full bg-[var(--primary-tint)] border border-[var(--primary)]/30 text-[var(--primary)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${ytSyncing || ytLoading ? 'animate-spin' : ''}`} />
               <span className="hidden md:inline">تحديث</span>
               {lastSyncedAt ? (
-                <span className="hidden xl:inline text-[10.5px] opacity-80 tabular-nums">
+                <span className="hidden xl:inline text-xs opacity-80 tabular-nums">
                   {formatSyncClockArabic(lastSyncedAt)}
                 </span>
               ) : null}
@@ -1170,9 +1170,9 @@ export const IslamiyatPage: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => selectTab(item.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer border ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer border ${
                   active
-                    ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]'
+                    ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)]'
                     : 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--line)]'
                 }`}
               >
@@ -1192,7 +1192,7 @@ export const IslamiyatPage: React.FC = () => {
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside className="relative w-72 max-w-[85vw] bg-[var(--surface)] border-e border-[var(--line)] h-full shadow-2xl flex flex-col">
@@ -1238,7 +1238,7 @@ export const IslamiyatPage: React.FC = () => {
                     onClick={() => selectTab(item.id)}
                     title={item.label}
                     aria-label={item.label}
-                    className={`w-14 py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold cursor-pointer ${
+                    className={`w-14 py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 text-xs font-semibold cursor-pointer ${
                       active
                         ? 'bg-[var(--primary-tint)] text-[var(--primary)]'
                         : 'text-[var(--ink-2)] hover:bg-[var(--surface-2)]'
@@ -1262,7 +1262,7 @@ export const IslamiyatPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveYTWatch(null)}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                 >
                   <ArrowRight className="w-3.5 h-3.5" />
                   العودة إلى قائمة الفيديوهات
@@ -1284,7 +1284,7 @@ export const IslamiyatPage: React.FC = () => {
                 </div>
 
                 {/* Title */}
-                <h1 className="text-lg sm:text-xl font-extrabold text-[var(--ink)] leading-snug">
+                <h1 className="text-lg sm:text-xl font-semibold text-[var(--ink)] leading-snug">
                   {activeYTWatch.title}
                 </h1>
 
@@ -1302,11 +1302,11 @@ export const IslamiyatPage: React.FC = () => {
                         >
                           <ScholarAvatar channel={ch} name={activeYTWatch.author} size="md" />
                           <div className="min-w-0">
-                            <p className="text-sm font-extrabold text-[var(--ink)] flex items-center gap-1 truncate">
+                            <p className="text-sm font-semibold text-[var(--ink)] flex items-center gap-1 truncate">
                               <span className="truncate">{ch?.name || activeYTWatch.author}</span>
                               <BadgeCheck className="w-4 h-4 text-[var(--primary)] shrink-0" />
                             </p>
-                            <p className="text-[11.5px] text-[var(--ink-2)] truncate">
+                            <p className="text-xs text-[var(--ink-2)] truncate">
                               {ch ? `${ch.origin} · ${ch.specialty}` : 'قناة إسلامية رسمية موثقة'}
                             </p>
                           </div>
@@ -1315,10 +1315,10 @@ export const IslamiyatPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={(e) => toggleSubscribe(activeYTWatch.channelId, e)}
-                          className={`h-9 px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
+                          className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
                             isSub
                               ? 'bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--line)] hover:opacity-85'
-                              : 'bg-[var(--ink)] text-[var(--bg)] hover:opacity-90'
+                              : 'bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90'
                           }`}
                         >
                           {isSub ? (
@@ -1341,7 +1341,7 @@ export const IslamiyatPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={(e) => toggleWatchLater(activeYTWatch, e)}
-                      className={`h-9 px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                      className={`h-9 px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                         watchLaterSet.has(activeYTWatch.videoId)
                           ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
                           : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink)]'
@@ -1358,7 +1358,7 @@ export const IslamiyatPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={(e) => void shareVideo(activeYTWatch, e)}
-                      className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Share2 className="w-3.5 h-3.5" />
                       مشاركة
@@ -1368,7 +1368,7 @@ export const IslamiyatPage: React.FC = () => {
                       href={activeYTWatch.watchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-1.5"
+                      className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-semibold inline-flex items-center gap-1.5"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       يوتيوب
@@ -1381,7 +1381,7 @@ export const IslamiyatPage: React.FC = () => {
                   onClick={() => setDescExpanded((v) => !v)}
                   className="rounded-2xl bg-[var(--surface-2)] border border-[var(--line)] p-3.5 cursor-pointer space-y-1.5"
                 >
-                  <p className="text-xs font-bold text-[var(--ink)] tabular-nums">
+                  <p className="text-xs font-semibold text-[var(--ink)] tabular-nums">
                     {formatArabicViews(activeYTWatch.views, settings.digitsMode)} ·{' '}
                     {formatArabicRelativeTime(activeYTWatch.publishedAt, settings.digitsMode)}
                   </p>
@@ -1392,7 +1392,7 @@ export const IslamiyatPage: React.FC = () => {
                   >
                     {activeYTWatch.description || 'مقطع إسلامي رسمي مجلوب تلقائياً من قناة الشيخ الموثقة على يوتيوب.'}
                   </p>
-                  <span className="text-xs font-extrabold text-[var(--primary)]">
+                  <span className="text-xs font-semibold text-[var(--primary)]">
                     {descExpanded ? 'عرض أقل' : 'عرض المزيد'}
                   </span>
                 </div>
@@ -1401,8 +1401,8 @@ export const IslamiyatPage: React.FC = () => {
               {/* Suggested Videos Sidebar */}
               <aside className="space-y-2.5" aria-label="فيديوهات مقترحة">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-[var(--ink)]">مقترح لك</h2>
-                  <span className="text-[11px] text-[var(--ink-2)] tabular-nums">
+                  <h2 className="text-sm font-semibold text-[var(--ink)]">مقترح لك</h2>
+                  <span className="text-xs text-[var(--ink-2)] tabular-nums">
                     {toArabicDigits(suggestedYTVideos.length, settings.digitsMode)} فيديو
                   </span>
                 </div>
@@ -1425,14 +1425,14 @@ export const IslamiyatPage: React.FC = () => {
                           className="w-36 aspect-video rounded-lg shrink-0"
                         />
                         <div className="min-w-0 flex-1 space-y-1 py-0.5">
-                          <p className="text-[12.5px] font-bold text-[var(--ink)] line-clamp-2 leading-snug">
+                          <p className="text-[12.5px] font-semibold text-[var(--ink)] line-clamp-2 leading-snug">
                             {v.title}
                           </p>
-                          <p className="text-[11px] text-[var(--ink-2)] truncate flex items-center gap-1">
+                          <p className="text-xs text-[var(--ink-2)] truncate flex items-center gap-1">
                             <span className="truncate">{ch?.name || v.author}</span>
                             <BadgeCheck className="w-3 h-3 text-[var(--primary)] shrink-0" />
                           </p>
-                          <p className="text-[10.5px] text-[var(--ink-2)] tabular-nums truncate">
+                          <p className="text-xs text-[var(--ink-2)] tabular-nums truncate">
                             {formatArabicRelativeTime(v.publishedAt, settings.digitsMode)}
                           </p>
                         </div>
@@ -1501,7 +1501,7 @@ export const IslamiyatPage: React.FC = () => {
                     ) : (
                       <div className="aspect-video p-6 flex flex-col items-center justify-center gap-4 text-center bg-[#061813]">
                         <Headphones className="w-12 h-12 text-[#F5DF9F]" />
-                        <p className="text-white font-bold">{playerEpisode.title}</p>
+                        <p className="text-white font-semibold">{playerEpisode.title}</p>
                         <audio
                           key={playerSrc}
                           src={playerSrc}
@@ -1518,7 +1518,7 @@ export const IslamiyatPage: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-bold text-[var(--ink)]">{playerEpisode.title}</p>
+                      <p className="font-semibold text-[var(--ink)]">{playerEpisode.title}</p>
                       <p className="text-xs text-[var(--ink-2)]">
                         {playerEpisode.scholarName}
                         {playerOffline ? ' · يعمل بدون نت' : ''}
@@ -1528,7 +1528,7 @@ export const IslamiyatPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setAutoPlayNext((v) => !v)}
-                        className={`h-9 px-3 rounded-full border text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                        className={`h-9 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
                           autoPlayNext
                             ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
                             : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)]'
@@ -1577,7 +1577,7 @@ export const IslamiyatPage: React.FC = () => {
                 ) : (
                   <div className="space-y-2">
                     {episodesFromCache ? (
-                      <p className="text-[11px] text-[var(--ink-2)]">تم التحميل من الذاكرة السريعة</p>
+                      <p className="text-xs text-[var(--ink-2)]">تم التحميل من الذاكرة السريعة</p>
                     ) : null}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {episodes.map((ep) => {
@@ -1597,8 +1597,8 @@ export const IslamiyatPage: React.FC = () => {
                             </button>
                             <div className="p-3 flex items-start justify-between gap-2">
                               <button type="button" onClick={() => void openArchivePlayer(ep, episodes)} className="min-w-0 flex-1 text-start cursor-pointer">
-                                <p className="text-sm font-bold text-[var(--ink)] line-clamp-2">{ep.title}</p>
-                                <p className="text-[11px] text-[var(--ink-2)] truncate mt-0.5">{ep.scholarName}</p>
+                                <p className="text-sm font-semibold text-[var(--ink)] line-clamp-2">{ep.title}</p>
+                                <p className="text-xs text-[var(--ink-2)] truncate mt-0.5">{ep.scholarName}</p>
                               </button>
                               <button
                                 type="button"
@@ -1657,7 +1657,7 @@ export const IslamiyatPage: React.FC = () => {
                                 />
                               </button>
                               <div className="p-3 flex items-start justify-between gap-2">
-                                <p className="text-sm font-bold line-clamp-2 flex-1">{ep.title}</p>
+                                <p className="text-sm font-semibold line-clamp-2 flex-1">{ep.title}</p>
                                 <button
                                   type="button"
                                   onClick={async () => {
@@ -1691,7 +1691,7 @@ export const IslamiyatPage: React.FC = () => {
                           <div className="p-3 flex items-start justify-between gap-2">
                             <button type="button" onClick={() => void openArchiveScholar(s)} className="min-w-0 flex-1 text-start cursor-pointer">
                               <h3 className="font-amiri text-lg font-bold text-[var(--ink)] truncate">{s.name}</h3>
-                              <p className="text-[11px] font-semibold text-[var(--gold)] truncate">{s.seriesTitle}</p>
+                              <p className="text-xs font-semibold text-[var(--gold)] truncate">{s.seriesTitle}</p>
                             </button>
                             <button
                               type="button"
@@ -1709,7 +1709,7 @@ export const IslamiyatPage: React.FC = () => {
 
                   {onlineResults.length > 0 ? (
                     <div className="space-y-2 pt-2">
-                      <h3 className="text-sm font-bold flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold flex items-center gap-1.5">
                         <Globe2 className="w-4 h-4 text-[var(--gold)]" />
                         نتائج البحث في الأرشيف
                       </h3>
@@ -1723,8 +1723,8 @@ export const IslamiyatPage: React.FC = () => {
                           >
                             <VideoThumbnail src={item.thumbnailUrl} alt={item.title} digitsMode={settings.digitsMode} className="w-full aspect-video" />
                             <div className="p-3">
-                              <p className="text-sm font-bold line-clamp-2">{item.title}</p>
-                              <p className="text-[11px] text-[var(--ink-2)] truncate">{item.creator}</p>
+                              <p className="text-sm font-semibold line-clamp-2">{item.title}</p>
+                              <p className="text-xs text-[var(--ink-2)] truncate">{item.creator}</p>
                             </div>
                           </button>
                         ))}
@@ -1743,14 +1743,14 @@ export const IslamiyatPage: React.FC = () => {
                   <div className="flex items-center gap-3.5 min-w-0">
                     <ScholarAvatar channel={selectedChannel} size="lg" />
                     <div className="min-w-0 space-y-0.5">
-                      <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--ink)] flex items-center gap-1.5 truncate">
+                      <h1 className="text-xl sm:text-2xl font-semibold text-[var(--ink)] flex items-center gap-1.5 truncate">
                         <span className="truncate">{selectedChannel.name}</span>
                         <BadgeCheck className="w-5 h-5 text-[var(--primary)] shrink-0" />
                       </h1>
                       <p className="text-xs text-[var(--ink-2)] truncate">
                         {selectedChannel.handle} · {selectedChannel.origin} · {selectedChannel.specialty}
                       </p>
-                      <p className="text-[11.5px] font-bold text-[var(--primary)] tabular-nums">
+                      <p className="text-xs font-semibold text-[var(--primary)] tabular-nums">
                         {toArabicDigits(displayedVideos.length, settings.digitsMode)} مقطع محدّث تلقائياً من القناة الرسمية
                       </p>
                     </div>
@@ -1759,10 +1759,10 @@ export const IslamiyatPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={(e) => toggleSubscribe(selectedChannel.id, e)}
-                      className={`h-10 px-5 rounded-full text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer transition-all ${
+                      className={`h-10 px-5 rounded-full text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-all ${
                         subscribedSet.has(selectedChannel.id)
                           ? 'bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--line)]'
-                          : 'bg-[var(--ink)] text-[var(--bg)]'
+                          : 'bg-[var(--primary)] text-[var(--on-primary)]'
                       }`}
                     >
                       {subscribedSet.has(selectedChannel.id) ? (
@@ -1780,7 +1780,7 @@ export const IslamiyatPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedChannelId(null)}
-                      className="h-10 px-4 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-xs font-bold cursor-pointer"
+                      className="h-10 px-4 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold cursor-pointer"
                     >
                       الكل
                     </button>
@@ -1798,9 +1798,9 @@ export const IslamiyatPage: React.FC = () => {
                         key={cat.id}
                         type="button"
                         onClick={() => setActiveCategory(cat.id)}
-                        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors border ${
+                        className={`px-3.5 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors border ${
                           active
-                            ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]'
+                            ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)]'
                             : 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--primary)]/50'
                         }`}
                       >
@@ -1815,7 +1815,7 @@ export const IslamiyatPage: React.FC = () => {
               {!selectedChannel && activeTab !== 'home' ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h1 className="text-xl font-extrabold text-[var(--ink)] flex items-center gap-2">
+                    <h1 className="text-xl font-semibold text-[var(--ink)] flex items-center gap-2">
                       {activeTab === 'shorts' ? (
                         <>
                           <Flame className="w-5 h-5 text-[#E11D48]" />
@@ -1869,16 +1869,16 @@ export const IslamiyatPage: React.FC = () => {
                         <button type="button" onClick={() => selectChannel(ch.id)} className="cursor-pointer">
                           <ScholarAvatar channel={ch} size="md" />
                         </button>
-                        <span className="text-[11px] font-bold text-[var(--ink)] truncate w-full text-center">
+                        <span className="text-xs font-semibold text-[var(--ink)] truncate w-full text-center">
                           {ch.name.replace('الشيخ ', '').replace('د. ', '')}
                         </span>
                         <button
                           type="button"
                           onClick={(e) => toggleSubscribe(ch.id, e)}
-                          className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full cursor-pointer ${
+                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-full cursor-pointer ${
                             isSub
                               ? 'bg-[var(--surface-2)] text-[var(--ink-2)]'
-                              : 'bg-[var(--ink)] text-[var(--bg)]'
+                              : 'bg-[var(--primary)] text-[var(--on-primary)]'
                           }`}
                         >
                           {isSub ? 'مشترك' : 'اشتراك'}
@@ -1890,17 +1890,19 @@ export const IslamiyatPage: React.FC = () => {
               ) : null}
 
               {/* Subtle Sync Info Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--ink-2)] px-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-2)] px-0.5">
                 <span className="tabular-nums">
                   محتوى إسلامي رسمي فقط · {toArabicDigits(VERIFIED_YOUTUBE_CHANNELS.length, settings.digitsMode)} قناة معتمدة · مجاني بالكامل (
                   {ytSource === 'youtube-api'
                     ? 'YouTube API + RSS'
                     : ytSource === 'cache'
                       ? 'نسخة محفوظة'
-                      : 'YouTube RSS مباشر'}
+                      : ytSource === 'snapshot'
+                        ? 'مكتبة مضمّنة محدّثة'
+                        : 'YouTube RSS مباشر'}
                   )
                 </span>
-                {lastSyncedAt ? (
+                {lastSyncedAt && ytVideos.length > 0 ? (
                   <span className="tabular-nums">
                     آخر مزامنة: {formatSyncClockArabic(lastSyncedAt)}
                   </span>
@@ -1969,12 +1971,12 @@ export const IslamiyatPage: React.FC = () => {
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 pt-10 text-white">
-                            <p className="text-xs font-bold line-clamp-2 leading-snug">{v.title}</p>
-                            <p className="text-[10.5px] opacity-80 truncate mt-0.5">
+                            <p className="text-xs font-semibold line-clamp-2 leading-snug">{v.title}</p>
+                            <p className="text-xs opacity-80 truncate mt-0.5">
                               {ch?.name || v.author}
                             </p>
                           </div>
-                          <span className="absolute top-2 start-2 px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-[9.5px] font-extrabold">
+                          <span className="absolute top-2 start-2 px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-xs font-semibold">
                             Shorts
                           </span>
                         </div>
@@ -2029,14 +2031,14 @@ export const IslamiyatPage: React.FC = () => {
                         <Video className="w-5 h-5 text-[var(--primary)] shrink-0" />
                       )}
                       <div className="min-w-0">
-                        <p className="text-sm font-bold truncate">{q.label}</p>
-                        <p className="text-[11px] text-[var(--ink-2)] tabular-nums">
+                        <p className="text-sm font-semibold truncate">{q.label}</p>
+                        <p className="text-xs text-[var(--ink-2)] tabular-nums">
                           {formatBytesArabic(q.sizeBytes) || 'حجم غير محدد'}
                         </p>
                       </div>
                     </div>
                     {isDl ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)] tabular-nums">
                         <Loader2 className="w-4 h-4 animate-spin" />
                         {pct}%
                       </span>

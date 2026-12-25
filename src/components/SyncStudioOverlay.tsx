@@ -259,37 +259,30 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     };
   }, [isPlaying]);
 
-  const commitSegments = useCallback((next: TimingSegment[]) => {
-    setSegments((prev) => {
-      setUndoStack((u) => [...u.slice(-29), prev]);
+  const commitSegments = useCallback(
+    (next: TimingSegment[]) => {
+      setUndoStack((u) => [...u.slice(-29), segments]);
       setRedoStack([]);
-      return next;
-    });
-  }, []);
+      setSegments(next);
+    },
+    [segments]
+  );
 
   const handleUndo = useCallback(() => {
-    setUndoStack((prevUndo) => {
-      if (prevUndo.length === 0) return prevUndo;
-      const last = prevUndo[prevUndo.length - 1];
-      setSegments((curr) => {
-        setRedoStack((r) => [...r, curr]);
-        return last;
-      });
-      return prevUndo.slice(0, -1);
-    });
-  }, []);
+    if (undoStack.length === 0) return;
+    const last = undoStack[undoStack.length - 1];
+    setUndoStack(undoStack.slice(0, -1));
+    setRedoStack((r) => [...r, segments]);
+    setSegments(last);
+  }, [undoStack, segments]);
 
   const handleRedo = useCallback(() => {
-    setRedoStack((prevRedo) => {
-      if (prevRedo.length === 0) return prevRedo;
-      const next = prevRedo[prevRedo.length - 1];
-      setSegments((curr) => {
-        setUndoStack((u) => [...u, curr]);
-        return next;
-      });
-      return prevRedo.slice(0, -1);
-    });
-  }, []);
+    if (redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    setRedoStack(redoStack.slice(0, -1));
+    setUndoStack((u) => [...u, segments]);
+    setSegments(next);
+  }, [redoStack, segments]);
 
   const handleTogglePlay = useCallback(() => {
     const audio = audioRef.current;
@@ -1306,7 +1299,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
             className="border-[var(--primary)]/45 bg-[var(--primary-tint)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
             <div className="space-y-1">
-              <p className="text-sm font-bold text-[var(--primary-deep)]">
+              <p className="text-sm font-semibold text-[var(--primary-deep)]">
                 تم رفع سورة {surahMeta.name} بنجاح! اختر طريقة المزامنة الآن أو تخطَّ هذه الخطوة.
               </p>
               <p className="text-xs text-[var(--ink-2)]">
@@ -1340,8 +1333,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           >
             <Sliders className={`w-4.5 h-4.5 mt-0.5 shrink-0 ${syncMode === 'manual' ? 'text-[var(--gold-soft)]' : 'text-[var(--primary)]'}`} />
             <span className="min-w-0">
-              <span className="block text-sm font-bold">مزامنة يدوية</span>
-              <span className={`block text-[11px] mt-0.5 ${syncMode === 'manual' ? 'text-white/85' : 'text-[var(--ink-2)]'}`}>
+              <span className="block text-sm font-semibold">مزامنة يدوية</span>
+              <span className={`block text-xs mt-0.5 ${syncMode === 'manual' ? 'text-[var(--on-primary)]/85' : 'text-[var(--ink-2)]'}`}>
                 بالضغط مع الصوت والموجة
               </span>
             </span>
@@ -1360,8 +1353,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           >
             <Sparkles className={`w-4.5 h-4.5 mt-0.5 shrink-0 ${syncMode === 'auto' ? 'text-[var(--gold-soft)]' : 'text-[var(--gold)]'}`} />
             <span className="min-w-0">
-              <span className="block text-sm font-bold">مزامنة تلقائية / أونلاين</span>
-              <span className={`block text-[11px] mt-0.5 ${syncMode === 'auto' ? 'text-white/85' : 'text-[var(--ink-2)]'}`}>
+              <span className="block text-sm font-semibold">مزامنة تلقائية / أونلاين</span>
+              <span className={`block text-xs mt-0.5 ${syncMode === 'auto' ? 'text-[var(--on-primary)]/85' : 'text-[var(--ink-2)]'}`}>
                 ذكاء اصطناعي وتتبع صوتي حي
               </span>
             </span>
@@ -1380,8 +1373,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           >
             <FileJson className={`w-4.5 h-4.5 mt-0.5 shrink-0 ${syncMode === 'json' ? 'text-[var(--gold-soft)]' : 'text-[var(--primary)]'}`} />
             <span className="min-w-0">
-              <span className="block text-sm font-bold">مزامنة بملف JSON</span>
-              <span className={`block text-[11px] mt-0.5 ${syncMode === 'json' ? 'text-white/85' : 'text-[var(--ink-2)]'}`}>
+              <span className="block text-sm font-semibold">مزامنة بملف JSON</span>
+              <span className={`block text-xs mt-0.5 ${syncMode === 'json' ? 'text-[var(--on-primary)]/85' : 'text-[var(--ink-2)]'}`}>
                 نسخ البرومبت + رفع أو لصق JSON
               </span>
             </span>
@@ -1430,7 +1423,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setPromptContext('surah')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                     promptContext === 'surah'
                       ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                       : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -1441,7 +1434,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setPromptContext('mishkah')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                     promptContext === 'mishkah'
                       ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                       : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -1454,7 +1447,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={handleCopyPrompt}
-                className="btn-3d-emerald min-h-[42px] px-4 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                className="btn-3d-emerald min-h-[42px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 {promptCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 <span>{promptCopied ? 'تم نسخ البرومبت!' : 'نسخ البرومبت'}</span>
@@ -1463,7 +1456,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
 
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="sync-json-paste" className="text-xs font-bold text-[var(--ink)]">
+                <label htmlFor="sync-json-paste" className="text-xs font-semibold text-[var(--ink)]">
                   مكان رفع أو لصق ملف JSON:
                 </label>
                 <div className="flex items-center gap-2">
@@ -1489,7 +1482,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-[var(--ink-2)]">
+                <span className="text-xs text-[var(--ink-2)]">
                   يدعم إزالة علامات ```json تلقائيًا وتحويل الثواني إلى مللي ثانية وملء أوقات الكلمات إن لم توجد.
                 </span>
                 <div className="flex items-center gap-2">
@@ -1529,7 +1522,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
         <Surface variant="elevated" padding="md" className="space-y-3">
           {livePreview && (
             <div className="p-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--gold)]/35 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-[var(--gold)]">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--gold)]">
                 <span>معاينة العرض الحي أمام المستمع (حرف بحرف)</span>
                 <span>{livePreview.label}</span>
               </div>
@@ -1581,7 +1574,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
                     key={sp}
                     type="button"
                     onClick={() => handleSetPlaybackSpeed(sp)}
-                    className={`px-2 py-0.5 rounded-sm text-[11px] font-semibold cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-sm text-xs font-semibold cursor-pointer ${
                       playbackSpeed === sp
                         ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                         : 'text-[var(--ink-2)] hover:text-[var(--ink)]'

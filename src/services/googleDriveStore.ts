@@ -6,7 +6,10 @@ import { auth, NativeGoogleAuth } from './firebase';
 export const GOOGLE_DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'] as const;
 export const GOOGLE_DRIVE_STORAGE_PREFIX = 'gdrive:';
 export const GOOGLE_DRIVE_FOLDER_NAME = 'FareedHusseinRecitations';
+export const GOOGLE_DRIVE_REELS_FOLDER_NAME = 'FareedHusseinMishkah';
 export const MAX_DRIVE_AUDIO_BYTES = 250 * 1024 * 1024; // 250 MB safety cap
+export const MAX_DRIVE_VIDEO_BYTES = 250 * 1024 * 1024; // 250 MB safety cap
+export const MAX_DRIVE_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB safety cap
 
 const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
@@ -95,6 +98,7 @@ let cachedDriveAccessToken: string | null = null;
 let cachedDriveTokenExpiresAt: number | null = null;
 let cachedDriveEmail: string | null = null;
 let cachedFolderId: string | null = null;
+const cachedFolderIdsByName = new Map<string, string>();
 let authListenerAttached = false;
 let gisLoadPromise: Promise<boolean> | null = null;
 let autoRefreshTimer: number | null = null;
@@ -213,6 +217,7 @@ function clearInMemoryDriveSession(options?: { forgetAccount?: boolean }): void 
   if (options?.forgetAccount) {
     cachedDriveEmail = null;
     cachedFolderId = null;
+    cachedFolderIdsByName.clear();
     writeStoredDriveMeta(null);
   }
   emitConnectionState();
@@ -292,6 +297,19 @@ export function buildGoogleDriveStreamUrl(fileId: string): string {
 export function buildGoogleDriveLegacyStreamUrl(fileId: string): string {
   const clean = encodeURIComponent(fileId.trim());
   return `https://drive.google.com/uc?export=download&confirm=t&id=${clean}`;
+}
+
+export function buildGoogleDriveImageUrl(fileId: string, width = 1080): string {
+  const clean = encodeURIComponent(fileId.trim());
+  const safeWidth = Math.max(200, Math.min(2048, Math.round(width)));
+  return `https://drive.google.com/thumbnail?id=${clean}&sz=w${safeWidth}`;
+}
+
+export function resolveGoogleDriveThumbnailUrl(rawUrlOrPath?: string | null, width = 1080): string {
+  if (!rawUrlOrPath || typeof rawUrlOrPath !== 'string') return '';
+  const fileId = extractGoogleDriveFileId(rawUrlOrPath);
+  if (fileId) return buildGoogleDriveImageUrl(fileId, width);
+  return rawUrlOrPath;
 }
 
 function getConfiguredMediaApiBase(): string {
@@ -444,7 +462,27 @@ export function sanitizeDriveAudioFilename(surahNumber: number, rawName: string)
   return `surah-${padded}-${stamp}.${ext}`;
 }
 
-function inferDriveMimeType(file: File | Blob, filename = ''): string {
+function inferDriveMimeType(
+  file: File | Blob,
+  filename = '',
+  kind: 'audio' | 'video' | 'image' = 'audio'
+): string {
+  if (kind === 'video') {
+    if (file.type && file.type.startsWith('video/')) return file.type;
+    const name = (filename || (file instanceof File ? file.name : '')).toLowerCase();
+    if (name.endsWith('.webm')) return 'video/webm';
+    if (name.endsWith('.mov')) return 'video/quicktime';
+    if (name.endsWith('.m4v') || name.endsWith('.mp4')) return 'video/mp4';
+    return 'video/mp4';
+  }
+  if (kind === 'image') {
+    if (file.type && file.type.startsWith('image/')) return file.type;
+    const name = (filename || (file instanceof File ? file.name : '')).toLowerCase();
+    if (name.endsWith('.png')) return 'image/png';
+    if (name.endsWith('.webp')) return 'image/webp';
+    if (name.endsWith('.avif')) return 'image/avif';
+    return 'image/jpeg';
+  }
   if (file.type && file.type.startsWith('audio/')) return file.type;
   const name = (filename || (file instanceof File ? file.name : '')).toLowerCase();
   if (name.endsWith('.m4a') || name.endsWith('.mp4')) return 'audio/mp4';
@@ -453,6 +491,19 @@ function inferDriveMimeType(file: File | Blob, filename = ''): string {
   if (name.endsWith('.wav')) return 'audio/wav';
   if (name.endsWith('.webm')) return 'audio/webm';
   return 'audio/mpeg';
+}
+
+function sanitizeDriveGenericFilename(
+  rawName: string,
+  kind: 'video' | 'image'
+): string {
+  const base = rawName.trim().split(/[/\\]/).pop() || (kind === 'video' ? 'reel.mp4' : 'cover.jpg');
+  const extMatch =
+    kind === 'video'
+      ? base.match(/\.(mp4|webm|mov|m4v)$/i)
+      : base.match(/\.(jpg|jpeg|png|webp|avif)$/i);
+  const ext = (extMatch?.[1] || (kind === 'video' ? 'mp4' : 'jpg')).toLowerCase();
+  return `mishkah-${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
 }
 
 function createAuthExpiredError(): Error {
@@ -943,26 +994,35 @@ export function disconnectGoogleDrive(): void {
   clearInMemoryDriveSession({ forgetAccount: true });
 }
 
-async function ensureRecitationsFolder(): Promise<string> {
-  if (cachedFolderId) return cachedFolderId;
+async function ensureDriveFolderByName(folderName: string): Promise<string> {
+  const cachedForName = cachedFolderIdsByName.get(folderName);
+  if (cachedForName) return cachedForName;
+  if (folderName === GOOGLE_DRIVE_FOLDER_NAME && cachedFolderId) {
+    cachedFolderIdsByName.set(folderName, cachedFolderId);
+    return cachedFolderId;
+  }
 
+  const safeName = folderName.replace(/'/g, "\\'");
   const query = encodeURIComponent(
-    `name = '${GOOGLE_DRIVE_FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
+    `name = '${safeName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
   );
   const searchRes = await driveFetch(
     `${DRIVE_API_BASE}/files?q=${query}&pageSize=1&fields=files(id,name)`
   );
   if (!searchRes.ok) {
     throw new Error(
-      `تعذّر البحث عن مجلد التلاوات على Google Drive (${searchRes.status}).`
+      `تعذّر البحث عن مجلد (${folderName}) على Google Drive (${searchRes.status}).`
     );
   }
   const data = (await searchRes.json()) as { files?: Array<{ id?: string }> };
   const existingId = data.files?.[0]?.id;
   if (existingId) {
-    cachedFolderId = existingId;
-    const meta = readStoredDriveMeta();
-    if (meta) writeStoredDriveMeta({ ...meta, folderId: existingId });
+    cachedFolderIdsByName.set(folderName, existingId);
+    if (folderName === GOOGLE_DRIVE_FOLDER_NAME) {
+      cachedFolderId = existingId;
+      const meta = readStoredDriveMeta();
+      if (meta) writeStoredDriveMeta({ ...meta, folderId: existingId });
+    }
     return existingId;
   }
 
@@ -970,21 +1030,28 @@ async function ensureRecitationsFolder(): Promise<string> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      name: GOOGLE_DRIVE_FOLDER_NAME,
+      name: folderName,
       mimeType: 'application/vnd.google-apps.folder',
     }),
   });
   if (!createRes.ok) {
-    throw new Error(`تعذّر إنشاء مجلد التلاوات على Google Drive (${createRes.status}).`);
+    throw new Error(`تعذّر إنشاء مجلد (${folderName}) على Google Drive (${createRes.status}).`);
   }
   const created = (await createRes.json()) as { id?: string };
   if (!created.id) {
-    throw new Error('تعذّر قراءة معرّف مجلد التلاوات في Google Drive.');
+    throw new Error('تعذّر قراءة معرّف المجلد في Google Drive.');
   }
-  cachedFolderId = created.id;
-  const meta = readStoredDriveMeta();
-  if (meta) writeStoredDriveMeta({ ...meta, folderId: created.id });
+  cachedFolderIdsByName.set(folderName, created.id);
+  if (folderName === GOOGLE_DRIVE_FOLDER_NAME) {
+    cachedFolderId = created.id;
+    const meta = readStoredDriveMeta();
+    if (meta) writeStoredDriveMeta({ ...meta, folderId: created.id });
+  }
   return created.id;
+}
+
+async function ensureRecitationsFolder(): Promise<string> {
+  return ensureDriveFolderByName(GOOGLE_DRIVE_FOLDER_NAME);
 }
 
 async function makeDriveFilePublicReadable(fileId: string): Promise<void> {
@@ -1039,33 +1106,55 @@ export async function listGoogleDriveRecitationFiles(): Promise<GoogleDriveFileI
 }
 
 /**
- * Fast resumable upload to the user's Google Drive with real-time byte-level % progress.
- * Sets public read-only permission so all listeners can stream without signing in.
+ * Fast resumable upload for audio, video, or image files to the user's Google Drive
+ * with real-time byte-level % progress and public read-only link permission.
  */
-export async function uploadRecitationAudioToDrive(params: {
+export async function uploadMediaFileToDrive(params: {
   file: File | Blob;
-  surahNumber: number;
+  kind: 'audio' | 'video' | 'image';
+  folderName?: string;
   filename?: string;
+  description?: string;
   onProgress?: (progress: GoogleDriveUploadProgress) => void;
   signal?: AbortSignal;
-}): Promise<GoogleDriveUploadResult> {
-  const { file, surahNumber, onProgress, signal } = params;
+}): Promise<GoogleDriveUploadResult & { url: string; thumbnailUrl?: string }> {
+  const { file, kind, onProgress, signal } = params;
   if (signal?.aborted) {
     throw new Error('تم إلغاء رفع الملف.');
   }
   if (!file || file.size <= 0) {
-    throw new Error('الملف الصوتي فارغ أو غير صالح.');
+    throw new Error('الملف المختار فارغ أو غير صالح.');
   }
-  if (file.size > MAX_DRIVE_AUDIO_BYTES) {
+  const maxBytes =
+    kind === 'image'
+      ? MAX_DRIVE_IMAGE_BYTES
+      : kind === 'video'
+        ? MAX_DRIVE_VIDEO_BYTES
+        : MAX_DRIVE_AUDIO_BYTES;
+  if (file.size > maxBytes) {
     throw new Error(
-      `حجم الملف يتجاوز الحد المسموح (${Math.round(MAX_DRIVE_AUDIO_BYTES / (1024 * 1024))} ميجابايت).`
+      `حجم الملف يتجاوز الحد المسموح (${Math.round(maxBytes / (1024 * 1024))} ميجابايت).`
     );
   }
 
-  const rawName = params.filename || (file instanceof File ? file.name : 'recitation.mp3');
-  const cleanName = sanitizeDriveAudioFilename(surahNumber, rawName);
-  const mimeType = inferDriveMimeType(file, rawName);
-  const folderId = await ensureRecitationsFolder();
+  const rawName =
+    params.filename ||
+    (file instanceof File
+      ? file.name
+      : kind === 'video'
+        ? 'reel.mp4'
+        : kind === 'image'
+          ? 'cover.jpg'
+          : 'recitation.mp3');
+  const cleanName =
+    kind === 'audio'
+      ? rawName
+      : sanitizeDriveGenericFilename(rawName, kind);
+  const mimeType = inferDriveMimeType(file, rawName, kind);
+  const targetFolder =
+    params.folderName ||
+    (kind === 'audio' ? GOOGLE_DRIVE_FOLDER_NAME : GOOGLE_DRIVE_REELS_FOLDER_NAME);
+  const folderId = await ensureDriveFolderByName(targetFolder);
 
   if (signal?.aborted) {
     throw new Error('تم إلغاء رفع الملف.');
@@ -1086,7 +1175,7 @@ export async function uploadRecitationAudioToDrive(params: {
       body: JSON.stringify({
         name: cleanName,
         parents: [folderId],
-        description: `تلاوة القارئ فريد حسين — سورة ${surahNumber}`,
+        description: params.description || 'تطبيق القارئ فريد حسين',
       }),
     }
   );
@@ -1171,24 +1260,59 @@ export async function uploadRecitationAudioToDrive(params: {
     throw new Error('لم يُرجع Google Drive معرّف الملف بعد الرفع.');
   }
 
-  // 3. Grant public read-only link permission so listeners stream directly without logging in
+  // 3. Grant public read-only link permission so listeners/viewers access directly without logging in
   try {
     await makeDriveFilePublicReadable(fileId);
   } catch (permErr) {
-    // Clean up non-public partial upload so listeners/Drive don't accumulate broken private files
     await deleteGoogleDriveFile(fileId).catch(() => {});
     throw permErr;
   }
 
   onProgress?.({ percent: 100, uploadedBytes: file.size, totalBytes: file.size });
 
+  const streamUrl = buildGoogleDriveStreamUrl(fileId);
   return {
     fileId,
     fileName: uploadedMeta.name || cleanName,
-    audioUrl: buildGoogleDriveStreamUrl(fileId),
+    url: kind === 'image' ? buildGoogleDriveImageUrl(fileId) : streamUrl,
+    audioUrl: streamUrl,
+    ...(kind === 'image' ? { thumbnailUrl: buildGoogleDriveImageUrl(fileId) } : {}),
     storagePath: makeGoogleDriveStoragePath(fileId),
     totalBytes: file.size,
     mimeType,
+  };
+}
+
+/**
+ * Fast resumable upload to the user's Google Drive with real-time byte-level % progress.
+ * Sets public read-only permission so all listeners can stream without signing in.
+ */
+export async function uploadRecitationAudioToDrive(params: {
+  file: File | Blob;
+  surahNumber: number;
+  filename?: string;
+  onProgress?: (progress: GoogleDriveUploadProgress) => void;
+  signal?: AbortSignal;
+}): Promise<GoogleDriveUploadResult> {
+  const { file, surahNumber, onProgress, signal } = params;
+  const rawName = params.filename || (file instanceof File ? file.name : 'recitation.mp3');
+  const cleanName = sanitizeDriveAudioFilename(surahNumber, rawName);
+  const res = await uploadMediaFileToDrive({
+    file,
+    kind: 'audio',
+    folderName: GOOGLE_DRIVE_FOLDER_NAME,
+    filename: cleanName,
+    description: `تلاوة القارئ فريد حسين — سورة ${surahNumber}`,
+    onProgress,
+    signal,
+  });
+  return {
+    fileId: res.fileId,
+    fileName: res.fileName,
+    audioUrl: res.audioUrl,
+    storagePath: res.storagePath,
+    totalBytes: res.totalBytes,
+    mimeType: res.mimeType,
   };
 }
 

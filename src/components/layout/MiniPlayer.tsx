@@ -131,7 +131,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
                 referrerPolicy="no-referrer"
                 className="w-12 h-12 object-contain object-bottom select-none"
               />
-              <span className="absolute -bottom-0.5 -start-0.5 min-w-[19px] h-[17px] px-1 rounded-full bg-[var(--primary-deep)] text-[var(--gold-soft)] text-[9.5px] font-bold flex items-center justify-center tabular-nums shadow-xs">
+              <span className="absolute -bottom-0.5 -start-0.5 min-w-[19px] h-[17px] px-1 rounded-full bg-[var(--primary-deep)] text-[var(--gold-soft)] text-xs font-semibold flex items-center justify-center tabular-nums shadow-xs">
                 {surahNumberLabel}
               </span>
             </span>
@@ -160,7 +160,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
                 />
               </span>
 
-              <span className="flex items-center gap-1 text-[11px] sm:text-xs text-[var(--ink-2)] truncate tabular-nums">
+              <span className="flex items-center gap-1 text-xs sm:text-xs text-[var(--ink-2)] truncate tabular-nums">
                 <span className="truncate font-medium text-[var(--primary)]/90 dark:text-[var(--gold-soft)]">
                   {reciterProfile.name || 'القارئ فريد حسين'}
                 </span>

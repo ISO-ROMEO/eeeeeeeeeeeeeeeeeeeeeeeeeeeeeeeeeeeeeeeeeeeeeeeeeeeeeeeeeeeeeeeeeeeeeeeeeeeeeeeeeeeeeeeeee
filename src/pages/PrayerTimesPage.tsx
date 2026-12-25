@@ -219,16 +219,14 @@ export const PrayerTimesPage: React.FC = () => {
   };
 
   const savePrefs = (updater: (prev: StoredPrayerPrefs) => StoredPrayerPrefs) => {
-    setPrefs((prev) => {
-      const next = updater(prev);
-      try {
-        localStorage.setItem(PRAYER_PREFS_STORAGE_KEY, JSON.stringify(next));
-        window.dispatchEvent(new Event(PRAYER_PREFS_UPDATED_EVENT));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    const next = updater(prefs);
+    setPrefs(next);
+    try {
+      localStorage.setItem(PRAYER_PREFS_STORAGE_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event(PRAYER_PREFS_UPDATED_EVENT));
+    } catch {
+      // ignore
+    }
   };
 
   useEffect(() => {
@@ -767,7 +765,7 @@ export const PrayerTimesPage: React.FC = () => {
                           {voice.name}
                         </p>
                         {fajrOnly && (
-                          <span className="px-1.5 py-0.5 rounded-sm bg-[var(--warning-tint)] text-[var(--warning)] text-[10px] font-semibold">
+                          <span className="px-1.5 py-0.5 rounded-sm bg-[var(--warning-tint)] text-[var(--warning)] text-xs font-semibold">
                             الفجر فقط
                           </span>
                         )}
@@ -804,7 +802,7 @@ export const PrayerTimesPage: React.FC = () => {
 
                   {/* 1-5 Star Rating Row */}
                   <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--line)]/60">
-                    <span className="text-[11px] text-[var(--ink-2)]">
+                    <span className="text-xs text-[var(--ink-2)]">
                       {rating > 0
                         ? `تقييمك: ${toArabicDigits(rating, settings.digitsMode)} / ٥`
                         : 'قيّم صوت المؤذن'}
@@ -1231,19 +1229,19 @@ export const QiblaPage: React.FC = () => {
         {/* Distance, Bearing & Location Telemetry Strip */}
         <div className="grid grid-cols-3 gap-2.5">
           <Surface variant="elevated" padding="sm" className="text-center space-y-0.5">
-            <span className="block text-[11px] text-[var(--ink-2)]">المسافة إلى الكعبة</span>
+            <span className="block text-xs text-[var(--ink-2)]">المسافة إلى الكعبة</span>
             <span className="block font-amiri text-base sm:text-lg font-bold text-[var(--primary)] tabular-nums">
               {formatDistanceLabel(qibla.distanceKm, digitsMode)}
             </span>
           </Surface>
           <Surface variant="elevated" padding="sm" className="text-center space-y-0.5">
-            <span className="block text-[11px] text-[var(--ink-2)]">زاوية القبلة</span>
+            <span className="block text-xs text-[var(--ink-2)]">زاوية القبلة</span>
             <span className="block font-amiri text-base sm:text-lg font-bold text-[var(--ink)] tabular-nums">
               {toArabicDigits(qibla.degrees, digitsMode)}°
             </span>
           </Surface>
           <Surface variant="elevated" padding="sm" className="text-center space-y-0.5">
-            <span className="block text-[11px] text-[var(--ink-2)]">الاتجاه</span>
+            <span className="block text-xs text-[var(--ink-2)]">الاتجاه</span>
             <span className="block font-amiri text-sm sm:text-base font-bold text-[var(--ink)] truncate">
               {qibla.directionLabel}
             </span>
@@ -1310,7 +1308,7 @@ export const QiblaPage: React.FC = () => {
                     : 'border-[var(--line-strong)] bg-[var(--surface-2)]'
                 }`}
               >
-                <span className="absolute top-2.5 text-xs font-bold text-[var(--primary)]">ش</span>
+                <span className="absolute top-2.5 text-xs font-semibold text-[var(--primary)]">ش</span>
                 <span className="absolute bottom-2.5 text-xs font-semibold text-[var(--ink-2)]">ج</span>
                 <span className="absolute end-3 text-xs font-semibold text-[var(--ink-2)]">شر</span>
                 <span className="absolute start-3 text-xs font-semibold text-[var(--ink-2)]">غ</span>

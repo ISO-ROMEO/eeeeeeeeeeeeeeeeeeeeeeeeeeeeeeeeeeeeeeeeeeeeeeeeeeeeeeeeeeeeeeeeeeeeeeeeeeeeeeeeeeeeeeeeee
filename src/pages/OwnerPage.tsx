@@ -1059,10 +1059,10 @@ export const OwnerPage: React.FC = () => {
                       <Share2 className="w-4 h-4" strokeWidth={2.3} />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-sm font-extrabold text-[var(--ink)]">
+                      <div className="text-sm font-semibold text-[var(--ink)]">
                         زر مشاركة التطبيق
                       </div>
-                      <div className="text-[11px] text-[var(--ink-2)]">
+                      <div className="text-xs text-[var(--ink-2)]">
                         يتحكم في الزر الظاهر للجميع في الرئيسية وصفحة المزيد لإرسال رابط التنزيل
                       </div>
                     </div>
@@ -1105,7 +1105,7 @@ export const OwnerPage: React.FC = () => {
                       setMakerDraft((p) => ({ ...p, shareUrl: e.target.value }))
                     }
                     placeholder={DEFAULT_APP_SHARE_URL}
-                    className="w-full min-h-[42px] px-3 rounded-lg bg-[var(--surface)] border border-[var(--line)] text-xs font-mono text-left"
+                    className="w-full min-h-[42px] px-3 rounded-lg bg-[var(--surface)] border border-[var(--line)] text-xs font-mono text-start"
                   />
                 </label>
 
@@ -1141,7 +1141,7 @@ export const OwnerPage: React.FC = () => {
                         showToast('تعذرت المشاركة، تحقق من الرابط', 'warning');
                       }
                     }}
-                    className="btn-3d-gold min-h-[40px] px-3.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-3d-gold min-h-[40px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                     <span>تجربة المشاركة الآن</span>
@@ -1157,7 +1157,7 @@ export const OwnerPage: React.FC = () => {
                         shareMessage: DEFAULT_APP_SHARE_MESSAGE,
                       }))
                     }
-                    className="btn-3d-secondary min-h-[40px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-3d-secondary min-h-[40px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>استعادة الرابط الرسمي</span>
@@ -1316,7 +1316,7 @@ export const OwnerPage: React.FC = () => {
                 <a
                   href={`${import.meta.env.BASE_URL || '/'}email-templates/verify-email.html`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="text-[var(--primary)] font-semibold underline"
                 >
                   معاينة قالب التحقق HTML
@@ -1324,7 +1324,7 @@ export const OwnerPage: React.FC = () => {
                 <a
                   href={`${import.meta.env.BASE_URL || '/'}email-templates/reset-password.html`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="text-[var(--primary)] font-semibold underline"
                 >
                   معاينة قالب كلمة المرور HTML

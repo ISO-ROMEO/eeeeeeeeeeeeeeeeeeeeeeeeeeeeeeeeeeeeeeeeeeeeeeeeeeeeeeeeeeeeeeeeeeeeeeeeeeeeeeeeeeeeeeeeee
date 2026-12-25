@@ -69,6 +69,7 @@ function main() {
   }
 
   const ffmpegOk = hasFfmpeg();
+  const skipped = [];
   if (fs.existsSync(adhanSrcDir)) {
     for (const file of fs.readdirSync(adhanSrcDir)) {
       if (!file.endsWith('.mp3')) continue;
@@ -76,51 +77,86 @@ function main() {
       const outName = file.replace(/\.mp3$/i, '_ios.caf');
       const dst = path.join(iosAppDir, outName);
       if (ffmpegOk) {
-        execFileSync(
-          'ffmpeg',
-          ['-y', '-v', 'error', '-i', src, '-t', '29', '-af', 'afade=t=out:st=26:d=3', '-ac', '1', '-ar', '22050', '-c:a', 'pcm_s16le', dst],
-          { stdio: 'inherit' }
-        );
-        copied.push(outName);
+        try {
+          execFileSync(
+            'ffmpeg',
+            ['-y', '-v', 'error', '-i', src, '-t', '29', '-af', 'afade=t=out:st=26:d=3', '-ac', '1', '-ar', '22050', '-c:a', 'pcm_s16le', dst],
+            { stdio: 'inherit' }
+          );
+          if (fs.existsSync(dst) && fs.statSync(dst).size > 0) {
+            copied.push(outName);
+          } else {
+            skipped.push(file);
+          }
+        } catch (err) {
+          console.warn(`::warning::Skipping iOS CAF conversion for ${file}: ${err?.message || err}`);
+          if (fs.existsSync(dst)) {
+            try { fs.unlinkSync(dst); } catch {}
+          }
+          skipped.push(file);
+        }
       }
     }
   }
 
   addBackgroundAudioToInfoPlist(path.join(iosAppDir, 'Info.plist'));
 
-  // Register copied audio files into Xcode Copy Bundle Resources phase
+  // Register copied audio files into Xcode Copy Bundle Resources phase (classic pbxproj only)
   const pbxPath = path.join(root, 'ios/App/App.xcodeproj/project.pbxproj');
+  let pbxMode = 'skipped';
   if (fs.existsSync(pbxPath) && copied.length > 0) {
-    let pbx = fs.readFileSync(pbxPath, 'utf8');
-    let idx = 1;
-    const buildFiles = [];
-    const fileRefs = [];
-    const groupChildren = [];
-    const resourceEntries = [];
+    const pbxOriginal = fs.readFileSync(pbxPath, 'utf8');
+    if (pbxOriginal.includes('PBXFileSystemSynchronizedRootGroup')) {
+      // Xcode 16+ / modern Capacitor template automatically bundles files placed in ios/App/App/.
+      // Manually inserting PBXBuildFile/PBXResourcesBuildPhase entries causes duplicate-resource errors.
+      pbxMode = 'synchronized-root-group';
+    } else {
+      const appGroupRe = /([A-F0-9]{24} \/\* App \*\/ = \{\s*isa = PBXGroup;[\s\S]*?children = \()/;
+      const resourcesPhaseRe = /([A-F0-9]{24} \/\* Resources \*\/ = \{\s*isa = PBXResourcesBuildPhase;[\s\S]*?files = \()/;
+      const hasBuildSection = pbxOriginal.includes('/* Begin PBXBuildFile section */');
+      const hasFileRefSection = pbxOriginal.includes('/* Begin PBXFileReference section */');
 
-    for (const file of copied) {
-      if (pbx.includes(`/* ${file} */`)) continue;
-      const hex = idx.toString(16).padStart(4, '0').toUpperCase();
-      idx++;
-      const refId = `F1A00001000000000000${hex}`;
-      const buildId = `F1B00001000000000000${hex}`;
-      const fileType = file.endsWith('.caf') ? 'audio.caf' : 'audio.mp3';
-      buildFiles.push(`\t\t${buildId} /* ${file} in Resources */ = {isa = PBXBuildFile; fileRef = ${refId} /* ${file} */; };`);
-      fileRefs.push(`\t\t${refId} /* ${file} */ = {isa = PBXFileReference; lastKnownFileType = ${fileType}; path = ${file}; sourceTree = "<group>"; };`);
-      groupChildren.push(`\t\t\t\t${refId} /* ${file} */,`);
-      resourceEntries.push(`\t\t\t\t${buildId} /* ${file} in Resources */,`);
-    }
+      if (hasBuildSection && hasFileRefSection && appGroupRe.test(pbxOriginal) && resourcesPhaseRe.test(pbxOriginal)) {
+        let pbx = pbxOriginal;
+        let idx = 1;
+        const buildFiles = [];
+        const fileRefs = [];
+        const groupChildren = [];
+        const resourceEntries = [];
 
-    if (buildFiles.length > 0) {
-      pbx = pbx.replace('/* Begin PBXBuildFile section */', `/* Begin PBXBuildFile section */\n${buildFiles.join('\n')}`);
-      pbx = pbx.replace('/* Begin PBXFileReference section */', `/* Begin PBXFileReference section */\n${fileRefs.join('\n')}`);
-      pbx = pbx.replace(/(504EC3061FED79650016851F \/\* App \*\/ = \{[\s\S]*?children = \()/, `$1\n${groupChildren.join('\n')}`);
-      pbx = pbx.replace(/(504EC3021FED79650016851F \/\* Resources \*\/ = \{[\s\S]*?files = \()/, `$1\n${resourceEntries.join('\n')}`);
-      fs.writeFileSync(pbxPath, pbx, 'utf8');
+        for (const file of copied) {
+          if (pbx.includes(`/* ${file} */`) || pbx.includes(`path = ${file};`) || pbx.includes(`path = "${file}";`)) {
+            continue;
+          }
+          const hex = idx.toString(16).padStart(4, '0').toUpperCase();
+          idx++;
+          const refId = `F1A00001000000000000${hex}`;
+          const buildId = `F1B00001000000000000${hex}`;
+          const fileType = file.endsWith('.caf') ? 'audio.caf' : 'audio.mp3';
+          buildFiles.push(`\t\t${buildId} /* ${file} in Resources */ = {isa = PBXBuildFile; fileRef = ${refId} /* ${file} */; };`);
+          fileRefs.push(`\t\t${refId} /* ${file} */ = {isa = PBXFileReference; lastKnownFileType = ${fileType}; path = ${file}; sourceTree = "<group>"; };`);
+          groupChildren.push(`\t\t\t\t${refId} /* ${file} */,`);
+          resourceEntries.push(`\t\t\t\t${buildId} /* ${file} in Resources */,`);
+        }
+
+        if (buildFiles.length > 0) {
+          pbx = pbx.replace('/* Begin PBXBuildFile section */', `/* Begin PBXBuildFile section */\n${buildFiles.join('\n')}`);
+          pbx = pbx.replace('/* Begin PBXFileReference section */', `/* Begin PBXFileReference section */\n${fileRefs.join('\n')}`);
+          pbx = pbx.replace(appGroupRe, `$1\n${groupChildren.join('\n')}`);
+          pbx = pbx.replace(resourcesPhaseRe, `$1\n${resourceEntries.join('\n')}`);
+          fs.writeFileSync(pbxPath, pbx, 'utf8');
+          pbxMode = 'classic-injected';
+        } else {
+          pbxMode = 'classic-already-present';
+        }
+      } else {
+        console.warn('::warning::Skipping manual project.pbxproj audio injection (unrecognized Xcode project structure).');
+        pbxMode = 'unrecognized-template';
+      }
     }
   }
 
-  console.log(JSON.stringify({ ok: true, ffmpegOk, iosAudioFiles: copied.length, files: copied }));
+  console.log(JSON.stringify({ ok: true, ffmpegOk, pbxMode, iosAudioFiles: copied.length, skipped: skipped.length, files: copied }));
 }
 
 main();

@@ -341,7 +341,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
             type="button"
             onClick={handleBackFromPlayer}
             aria-label="العودة"
-            className="miniplayer-ctrl-btn min-h-[42px] px-3 rounded-full inline-flex items-center gap-1 text-xs font-bold text-[var(--ink)] hover:text-[var(--primary)] cursor-pointer shrink-0"
+            className="miniplayer-ctrl-btn min-h-[42px] px-3 rounded-full inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink)] hover:text-[var(--primary)] cursor-pointer shrink-0"
           >
             <ChevronRight className="w-4.5 h-4.5" />
             <span>رجوع</span>
@@ -425,7 +425,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-24 z-[2] bg-gradient-to-t from-[var(--canvas)] via-[var(--canvas)]/75 to-transparent"
                 />
               </div>
-              <span className="relative z-10 mt-1 text-[11px] font-bold tracking-wide text-[var(--gold)] tabular-nums">
+              <span className="relative z-10 mt-1 text-xs font-semibold tracking-wide text-[var(--gold)] tabular-nums">
                 سورة رقم {toArabicDigits(selectedSurahNumber, settings.digitsMode)}
               </span>
             </div>
@@ -439,7 +439,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                 {reciterProfile.name || 'القارئ فريد حسين'}
               </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-semibold">
                 <span className="px-2.5 py-1 rounded-full bg-[var(--surface)]/85 border border-[var(--line-strong)] text-[var(--ink-2)]">
                   {currentRecitation?.rewaya || 'حفص عن عاصم'}
                 </span>
@@ -472,7 +472,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                 <p className="font-quran text-lg sm:text-xl leading-[2.05] text-[var(--ink)] line-clamp-2">
                   {activeAyahVerse.text}
                 </p>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--gold)]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--gold)]">
                   <span>
                     {activeAyah
                       ? `الآية الجارية (${toArabicDigits(activeAyahVerse.id, settings.digitsMode)})`
@@ -509,7 +509,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => navigate(`/read/${selectedSurahNumber}`)}
-                  className="text-[var(--primary)] font-bold whitespace-nowrap cursor-pointer"
+                  className="text-[var(--primary)] font-semibold whitespace-nowrap cursor-pointer"
                 >
                   فتح المصحف
                 </button>
@@ -615,7 +615,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                   window.setTimeout(() => setDragPreviewSec(null), 120);
                 }}
               />
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--ink-2)] tabular-nums">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-2)] tabular-nums">
                 <span>{formatArabicClock(displayedSec, settings.digitsMode)}</span>
                 <span className="text-[var(--gold)]">
                   {totalSec > 0 ? `متبقي ${formatArabicClock(remainingSec, settings.digitsMode)}` : ''}

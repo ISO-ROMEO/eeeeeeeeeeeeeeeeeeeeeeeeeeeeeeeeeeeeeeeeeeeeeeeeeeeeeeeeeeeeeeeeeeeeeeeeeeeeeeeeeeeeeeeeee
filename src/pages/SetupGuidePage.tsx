@@ -109,9 +109,9 @@ const CopyCard: React.FC<CopyCardProps> = ({
     <div className="azkar-card-3d rounded-2xl p-3.5 space-y-2.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-extrabold text-[var(--ink)]">{label}</div>
+          <div className="text-xs font-semibold text-[var(--ink)]">{label}</div>
           {hint && (
-            <div className="text-[11px] text-[var(--ink-2)] mt-0.5 leading-snug">
+            <div className="text-xs text-[var(--ink-2)] mt-0.5 leading-snug">
               {hint}
             </div>
           )}
@@ -122,7 +122,7 @@ const CopyCard: React.FC<CopyCardProps> = ({
               href={actionHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-3d-secondary min-h-[34px] px-2.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+              className="btn-3d-secondary min-h-[34px] px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 shrink-0"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>{actionLabel}</span>
@@ -131,7 +131,7 @@ const CopyCard: React.FC<CopyCardProps> = ({
           <button
             type="button"
             onClick={() => onCopy(id, value, label)}
-            className={`min-h-[34px] px-3 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${
+            className={`min-h-[34px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${
               isCopied ? 'btn-3d-gold' : 'btn-3d-primary'
             }`}
           >
@@ -151,7 +151,7 @@ const CopyCard: React.FC<CopyCardProps> = ({
       </div>
       <div
         dir="ltr"
-        className={`w-full rounded-xl bg-[var(--surface-2)] border border-[var(--line)] px-3 py-2 text-[11.5px] font-mono text-[var(--ink)] text-left select-all ${
+        className={`w-full rounded-xl bg-[var(--surface-2)] border border-[var(--line)] px-3 py-2 text-xs font-mono text-[var(--ink)] text-start select-all ${
           multiline
             ? 'max-h-40 overflow-y-auto whitespace-pre-wrap break-all'
             : 'truncate'
@@ -178,19 +178,19 @@ const StepCard: React.FC<StepCardProps> = ({ step, icon, title, desc, badge }) =
     </div>
     <div className="min-w-0 flex-1 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] font-extrabold text-[var(--primary)] bg-[var(--primary-tint)] px-2 py-0.5 rounded-full">
+        <span className="text-xs font-semibold text-[var(--primary)] bg-[var(--primary-tint)] px-2 py-0.5 rounded-full">
           خطوة {step}
         </span>
         {badge && (
           <span
             dir="ltr"
-            className="text-[10px] font-bold text-[#3E2C0A] bg-[#F4D98D]/60 px-2 py-0.5 rounded-full"
+            className="text-xs font-semibold text-[#3E2C0A] bg-[#F4D98D]/60 px-2 py-0.5 rounded-full"
           >
             {badge}
           </span>
         )}
       </div>
-      <div className="text-sm font-extrabold text-[var(--ink)]">{title}</div>
+      <div className="text-sm font-semibold text-[var(--ink)]">{title}</div>
       <p className="text-xs text-[var(--ink-2)] leading-relaxed">{desc}</p>
     </div>
   </div>
@@ -245,10 +245,10 @@ export const SetupGuidePage: React.FC = () => {
       <Surface variant="elevated" padding="md" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-sm font-extrabold text-[var(--ink)]">
+            <div className="text-sm font-semibold text-[var(--ink)]">
               تم ربط التطبيق بمشروعك الجديد بنجاح
             </div>
-            <div className="text-[11px] text-[var(--ink-2)]">
+            <div className="text-xs text-[var(--ink-2)]">
               المشروع <code dir="ltr">{firebaseConfig.projectId}</code> مربوط الآن، وتم نشر قواعد Firestore تلقائيًا.
             </div>
           </div>
@@ -263,7 +263,7 @@ export const SetupGuidePage: React.FC = () => {
                   showToast('تم فتح نافذة المشاركة', 'success');
                 }
               }}
-              className="btn-3d-gold min-h-[38px] px-3 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              className="btn-3d-gold min-h-[38px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>مشاركة رابط التنزيل</span>
@@ -272,7 +272,7 @@ export const SetupGuidePage: React.FC = () => {
               href={DOWNLOAD_PAGE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-3d-secondary min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+              className="btn-3d-secondary min-h-[38px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>صفحة التنزيل</span>
@@ -304,7 +304,7 @@ export const SetupGuidePage: React.FC = () => {
       {tab === 'firebase' && (
         <div className="space-y-4">
           <Surface variant="elevated" padding="md" className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
               <ShieldCheck className="w-4 h-4 text-[var(--primary)]" />
               <span>افتح كل صفحة مباشرة والصق بدون بحث</span>
             </div>
@@ -313,7 +313,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={FB_PROVIDERS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-primary min-h-[42px] px-3.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-between gap-2"
+                className="btn-3d-primary min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-between gap-2"
               >
                 <span>1) تفعيل Google و Email</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -322,7 +322,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={FB_AUTH_SETTINGS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-secondary min-h-[42px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-between gap-2"
+                className="btn-3d-secondary min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-between gap-2"
               >
                 <span>2) النطاقات المعتمدة (Domains)</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -331,7 +331,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={FB_EMAILS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-gold min-h-[42px] px-3.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-between gap-2"
+                className="btn-3d-gold min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-between gap-2"
               >
                 <span>3) قوالب رسائل الإيميل</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -340,7 +340,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={FB_STORAGE_RULES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-secondary min-h-[42px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-between gap-2"
+                className="btn-3d-secondary min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-between gap-2"
               >
                 <span>4) قواعد Storage</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -349,7 +349,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={FB_GENERAL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-secondary min-h-[42px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-between gap-2"
+                className="btn-3d-secondary min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-between gap-2"
               >
                 <span>5) إضافة Android و iOS</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -358,7 +358,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={FB_FIRESTORE_RULES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-secondary min-h-[42px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-between gap-2"
+                className="btn-3d-secondary min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-between gap-2"
               >
                 <span>6) قواعد Firestore (منشورة ✓)</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -367,7 +367,7 @@ export const SetupGuidePage: React.FC = () => {
           </Surface>
 
           <Surface variant="elevated" padding="md" className="space-y-3">
-            <div className="text-sm font-extrabold text-[var(--ink)]">
+            <div className="text-sm font-semibold text-[var(--ink)]">
               أولًا: النطاقات المعتمدة (انسخ والصق في Authorized domains)
             </div>
             <div className="space-y-2">
@@ -392,7 +392,7 @@ export const SetupGuidePage: React.FC = () => {
           </Surface>
 
           <Surface variant="elevated" padding="md" className="space-y-3">
-            <div className="text-sm font-extrabold text-[var(--ink)]">
+            <div className="text-sm font-semibold text-[var(--ink)]">
               ثانيًا: قوالب رسائل الإيميل (اضغط «نسخ» ثم «افتح للصق» → Templates)
             </div>
             <div className="space-y-2.5">
@@ -516,7 +516,7 @@ export const SetupGuidePage: React.FC = () => {
       {tab === 'token' && (
         <div className="space-y-4">
           <Surface variant="elevated" padding="md" className="space-y-3">
-            <div className="text-sm font-extrabold text-[var(--ink)]">
+            <div className="text-sm font-semibold text-[var(--ink)]">
               إنشاء التوكن (Fine-grained Personal Access Token)
             </div>
             <ol className="list-decimal list-inside text-xs text-[var(--ink-2)] leading-relaxed space-y-1.5">
@@ -531,7 +531,7 @@ export const SetupGuidePage: React.FC = () => {
                 href="https://github.com/settings/personal-access-tokens/new"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-gold min-h-[40px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5"
+                className="btn-3d-gold min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>إنشاء التوكن على GitHub</span>
@@ -541,7 +541,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={PRIVATE_SECRETS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-primary min-h-[40px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5"
+                className="btn-3d-primary min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <Rocket className="w-4 h-4" />
                 <span>فتح أسرار المستودع الخاص</span>
@@ -642,7 +642,7 @@ export const SetupGuidePage: React.FC = () => {
           </div>
 
           <Surface variant="elevated" padding="md" className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
               <Terminal className="w-4 h-4 text-[var(--primary)]" />
               <span>روابط المستودعات وأوامر الرفع الجاهزة للنسخ</span>
             </div>
@@ -687,7 +687,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={PUBLIC_PAGES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-primary min-h-[40px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5"
+                className="btn-3d-primary min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <Download className="w-4 h-4" />
                 <span>تفعيل GitHub Pages للمستودع العام</span>
@@ -697,7 +697,7 @@ export const SetupGuidePage: React.FC = () => {
                 href={PRIVATE_SECRETS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-3d-secondary min-h-[40px] px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+                className="btn-3d-secondary min-h-[40px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>فتح أسرار المستودع الخاص</span>

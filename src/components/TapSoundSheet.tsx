@@ -92,7 +92,7 @@ export const TapSoundSheet: React.FC<TapSoundSheetProps> = ({
             <div className="space-y-2.5 pt-2.5 border-t border-[var(--line)]" data-no-sheet-drag="true">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-[var(--ink-2)]">مستوى الصوت</span>
-                <span className="font-bold text-[var(--primary)] tabular-nums px-2 py-0.5 rounded-full bg-[var(--primary-tint)]">
+                <span className="font-semibold text-[var(--primary)] tabular-nums px-2 py-0.5 rounded-full bg-[var(--primary-tint)]">
                   {toArabicDigits(Math.round(activeVolume * 100), settings.digitsMode)}٪
                 </span>
               </div>
@@ -116,7 +116,7 @@ export const TapSoundSheet: React.FC<TapSoundSheetProps> = ({
                       key={preset}
                       type="button"
                       onClick={() => handleVolumeCommit(preset)}
-                      className={`min-h-[38px] rounded-lg text-xs font-bold tabular-nums cursor-pointer ${
+                      className={`min-h-[38px] rounded-lg text-xs font-semibold tabular-nums cursor-pointer ${
                         isActive ? 'btn-3d-primary' : 'btn-3d-secondary text-[var(--ink)]'
                       }`}
                     >
@@ -149,7 +149,7 @@ export const TapSoundSheet: React.FC<TapSoundSheetProps> = ({
                 >
                   <div className="min-w-0">
                     <div
-                      className={`text-sm font-bold ${
+                      className={`text-sm font-semibold ${
                         selected ? 'text-[var(--primary)]' : 'text-[var(--ink)]'
                       }`}
                     >

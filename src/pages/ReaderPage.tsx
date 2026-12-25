@@ -492,10 +492,10 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             <ChevronRight className="w-4.5 h-4.5" strokeWidth={2.4} />
           </span>
           <span className="min-w-0 flex flex-col leading-tight">
-            <span className="text-[11px] sm:text-xs font-bold truncate">
+            <span className="text-xs sm:text-xs font-semibold truncate">
               الصفحة السابقة
             </span>
-            <span className="text-[10px] font-medium text-[var(--ink-2)] tabular-nums truncate">
+            <span className="text-xs font-medium text-[var(--ink-2)] tabular-nums truncate">
               {canPrev
                 ? `ص ${toArabicDigits(prevPageNum, settings.digitsMode)}`
                 : 'بداية السورة'}
@@ -510,10 +510,10 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
           aria-label="الانتقال السريع إلى صفحة"
           className="min-h-[50px] px-3 sm:px-4 rounded-xl bg-[var(--surface-2)] hover:border-[var(--primary)] border border-[var(--line-strong)] flex flex-col items-center justify-center leading-tight cursor-pointer transition-colors shrink-0"
         >
-          <span className="text-xs sm:text-sm font-bold text-[var(--primary)] tabular-nums whitespace-nowrap">
+          <span className="text-xs sm:text-sm font-semibold text-[var(--primary)] tabular-nums whitespace-nowrap">
             ص {toArabicDigits(activePage, settings.digitsMode)} / {toArabicDigits(surahMeta.endPage, settings.digitsMode)}
           </span>
-          <span className="text-[10px] font-medium text-[var(--gold)] whitespace-nowrap">
+          <span className="text-xs font-medium text-[var(--gold)] whitespace-nowrap">
             اختر صفحة
           </span>
         </button>
@@ -533,11 +533,11 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
           }`}
         >
           <span className="min-w-0 flex flex-col leading-tight">
-            <span className="text-[11px] sm:text-xs font-bold truncate">
+            <span className="text-xs sm:text-xs font-semibold truncate">
               الصفحة التالية
             </span>
             <span
-              className={`text-[10px] font-medium tabular-nums truncate ${
+              className={`text-xs font-medium tabular-nums truncate ${
                 canNext ? 'text-[#FFF4D2]/90' : 'text-[var(--ink-2)]'
               }`}
             >
@@ -628,7 +628,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[11px] font-bold text-[var(--primary)] px-1 tabular-nums">
+              <span className="text-xs font-semibold text-[var(--primary)] px-1 tabular-nums">
                 {toArabicDigits(Math.round(settings.fontSizeScale * 100), settings.digitsMode)}%
               </span>
               <button
@@ -645,7 +645,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
               </button>
             </div>
 
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-[11px] font-semibold text-[var(--ink-2)] tabular-nums">
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink-2)] tabular-nums">
               {surahMeta.revelationType} · {toArabicDigits(surahMeta.ayahCount, settings.digitsMode)}{' '}
               آية · جزء {toArabicDigits(currentJuz, settings.digitsMode)}
             </span>
@@ -810,8 +810,8 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                   <ChevronRight className="w-4.5 h-4.5" strokeWidth={2.4} />
                 </span>
                 <span className="min-w-0 flex flex-col leading-tight">
-                  <span className="text-[11px] sm:text-xs font-bold truncate">الآية السابقة</span>
-                  <span className="text-[10px] font-medium text-[var(--ink-2)] tabular-nums truncate">
+                  <span className="text-xs sm:text-xs font-semibold truncate">الآية السابقة</span>
+                  <span className="text-xs font-medium text-[var(--ink-2)] tabular-nums truncate">
                     {focusedAyahIdx > 0
                       ? `آية ${toArabicDigits(verses[focusedAyahIdx - 1]?.id ?? focusedAyahIdx, settings.digitsMode)}`
                       : 'بداية السورة'}
@@ -819,7 +819,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                 </span>
               </button>
 
-              <span className="px-3 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-bold text-[var(--primary)] tabular-nums whitespace-nowrap">
+              <span className="px-3 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] tabular-nums whitespace-nowrap">
                 {toArabicDigits(currentSingleVerse.id, settings.digitsMode)} / {toArabicDigits(verses.length, settings.digitsMode)}
               </span>
 
@@ -837,9 +837,9 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                 }`}
               >
                 <span className="min-w-0 flex flex-col leading-tight">
-                  <span className="text-[11px] sm:text-xs font-bold truncate">الآية التالية</span>
+                  <span className="text-xs sm:text-xs font-semibold truncate">الآية التالية</span>
                   <span
-                    className={`text-[10px] font-medium tabular-nums truncate ${
+                    className={`text-xs font-medium tabular-nums truncate ${
                       focusedAyahIdx < verses.length - 1 ? 'text-[#FFF4D2]/90' : 'text-[var(--ink-2)]'
                     }`}
                   >
@@ -863,7 +863,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
         ) : (
           <div className={`rounded-2xl border-2 border-[var(--gold)]/38 overflow-hidden shadow-[0_14px_34px_-18px_rgba(6,28,22,0.28)] ${paperClass}`}>
             {/* Top Illuminated Mushaf Page Ribbon */}
-            <div className="flex items-center justify-between px-4 py-2.5 text-xs font-bold border-b border-[var(--gold)]/28 bg-gradient-to-l from-[var(--primary-tint)]/55 via-transparent to-[var(--primary-tint)]/55">
+            <div className="flex items-center justify-between px-4 py-2.5 text-xs font-semibold border-b border-[var(--gold)]/28 bg-gradient-to-l from-[var(--primary-tint)]/55 via-transparent to-[var(--primary-tint)]/55">
               <span>الجزء {toArabicDigits(currentJuz, settings.digitsMode)}</span>
               <span className="font-amiri text-sm">سورة {surahMeta.name}</span>
               <span>
@@ -960,7 +960,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
           >
             <ChevronRight className="w-4.5 h-4.5 text-[var(--primary)] shrink-0" strokeWidth={2.4} />
             <span className="min-w-0 flex flex-col leading-tight">
-              <span className="text-[10px] font-semibold text-[var(--ink-2)]">السورة السابقة</span>
+              <span className="text-xs font-semibold text-[var(--ink-2)]">السورة السابقة</span>
               <span className="font-amiri text-sm font-bold text-[var(--ink)] truncate">
                 {prevSurahMeta ? `سورة ${prevSurahMeta.name}` : 'بداية المصحف'}
               </span>
@@ -974,7 +974,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             className="miniplayer-ctrl-btn min-h-[54px] px-3 py-2 rounded-2xl flex items-center justify-end gap-2.5 text-end text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
           >
             <span className="min-w-0 flex flex-col leading-tight">
-              <span className="text-[10px] font-semibold text-[var(--ink-2)]">السورة التالية</span>
+              <span className="text-xs font-semibold text-[var(--ink-2)]">السورة التالية</span>
               <span className="font-amiri text-sm font-bold text-[var(--ink)] truncate">
                 {nextSurahMeta ? `سورة ${nextSurahMeta.name}` : 'نهاية المصحف'}
               </span>
@@ -1245,7 +1245,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                     setPagePickerOpen(false);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`min-h-[44px] rounded-xl text-sm font-bold tabular-nums cursor-pointer transition-all ${
+                  className={`min-h-[44px] rounded-xl text-sm font-semibold tabular-nums cursor-pointer transition-all ${
                     isCurrent
                       ? 'btn-3d-emerald'
                       : 'miniplayer-ctrl-btn text-[var(--ink)] hover:text-[var(--primary)]'

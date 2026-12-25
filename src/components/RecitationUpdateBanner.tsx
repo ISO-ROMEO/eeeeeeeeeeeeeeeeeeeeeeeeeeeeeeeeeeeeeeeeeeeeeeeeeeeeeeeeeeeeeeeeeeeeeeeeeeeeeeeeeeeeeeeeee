@@ -84,12 +84,12 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
       <div className="flex items-start gap-3.5">
         {/* Sculpted 3D Medallion Icon */}
         <div
-          className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center border border-[#F5DFA0]/65 shadow-[0_4px_0_#06352A,0_8px_18px_rgba(9,74,59,0.34),inset_0_1.5px_0_rgba(255,255,255,0.42)] ${
+          className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center border border-[var(--gold-soft)]/65 shadow-[var(--shadow-md)] ${
             allDone
-              ? 'bg-gradient-to-b from-[#1EA378] to-[#0E6B46] text-white'
+              ? 'bg-gradient-to-b from-[var(--success)] to-[var(--primary-deep)] text-[var(--on-primary)]'
               : hasFailure
-                ? 'bg-gradient-to-b from-[#C74343] to-[#8F2121] text-white'
-                : 'bg-gradient-to-b from-[#1A8F76] via-[#0E6653] to-[#084336] text-[#F6E2A5]'
+                ? 'bg-gradient-to-b from-[var(--danger)] to-[var(--danger)] text-[var(--on-primary)]'
+                : 'bg-gradient-to-b from-[var(--primary)] via-[var(--primary-deep)] to-[var(--primary-deep)] text-[var(--gold-soft)]'
           }`}
         >
           {allDone ? (
@@ -104,7 +104,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className={`inline-block text-[10px] font-bold tracking-wide rounded-full px-2 py-0.5 mb-1 border ${
+              <span className={`inline-block text-xs font-semibold tracking-wide rounded-full px-2 py-0.5 mb-1 border ${
                 hasFailure
                   ? 'text-[var(--danger)] bg-[var(--danger)]/10 border-[var(--danger)]/30'
                   : 'text-[var(--gold)] bg-[var(--gold)]/12 border-[var(--gold)]/30'
@@ -117,7 +117,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
                       ? 'تعذّر التحديث'
                       : 'تحديث جديد متاح'}
               </span>
-              <h3 className="text-sm font-extrabold text-[var(--ink)] leading-snug">
+              <h3 className="text-sm font-semibold text-[var(--ink)] leading-snug">
                 {allDone
                   ? 'تم تنزيل التلاوات الجديدة بنجاح'
                   : isBusy
@@ -155,7 +155,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
                   style={{ width: `${Math.max(6, progressStats.avgPct)}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-xs font-bold text-[var(--primary)] tabular-nums">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--primary)] tabular-nums">
                 <span>
                   {toArabicDigits(progressStats.completed, digitsMode)} / {countLabel}
                 </span>
@@ -169,7 +169,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
               <button
                 type="button"
                 onClick={onUpdateAll}
-                className="btn-3d-primary min-h-[42px] flex-1 px-4 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="btn-3d-primary min-h-[42px] flex-1 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" strokeWidth={2.4} />
                 <span>{hasFailure ? 'إعادة المحاولة' : 'تحديث الآن'}</span>
@@ -177,7 +177,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="btn-3d-secondary min-h-[42px] px-4 rounded-xl text-xs font-bold text-[var(--ink)] cursor-pointer"
+                className="btn-3d-secondary min-h-[42px] px-4 rounded-xl text-xs font-semibold text-[var(--ink)] cursor-pointer"
               >
                 لاحقًا
               </button>

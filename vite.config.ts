@@ -266,6 +266,17 @@ export default defineConfig(() => {
                 },
               },
             },
+            {
+              urlPattern: /\/data\/islamiyat-feed\.json(?:\?.*)?$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'sakina-islamiyat-feed-cache',
+                expiration: {
+                  maxEntries: 2,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+              },
+            },
           ],
         },
         devOptions: {

@@ -182,6 +182,33 @@
     --bottom-chrome: 94px;
     --miniplayer-height: 0px;
     --rail-width: 0px;
+    /* Scoped dark sanctuary & Mishkat/Reels semantic tokens */
+    --kaaba-black: #101216;
+    --sanctuary-bg-start: #124E3E;
+    --sanctuary-bg-mid: #0A2921;
+    --sanctuary-bg-end: #061813;
+    --sanctuary-surface: #143B31;
+    --sanctuary-surface-deep: #0D2E25;
+    --sanctuary-btn: #17463A;
+    --sanctuary-pill-bg: #0C2B23;
+    --sanctuary-shadow: #071A15;
+    --sanctuary-ink: #F8F3E6;
+    --sanctuary-ink-bright: #FFFFFF;
+    --sanctuary-ink-soft: #FDFBF4;
+    --sanctuary-ink-muted: #E9E2CE;
+    --sanctuary-ink-dim: #C7C0AE;
+    --sanctuary-ink-hint: #CFC8B6;
+    --sanctuary-gold: #E5BF69;
+    --sanctuary-gold-soft: #F3DC99;
+    --sanctuary-accent: #45B092;
+    --sanctuary-warn-bg: #92400E;
+    --sanctuary-warn-ink: #FFFBEB;
+    --sanctuary-warn-border: #FCD34D;
+    --reels-ink: #FFFFFF;
+    --reels-on-gold: #071410;
+    --reels-gold: #E5BF69;
+    --reels-gold-soft: #F3DC99;
+    --reels-gold-bright: #F5DF9F;
   }
 
   @media (min-width: 1024px) {

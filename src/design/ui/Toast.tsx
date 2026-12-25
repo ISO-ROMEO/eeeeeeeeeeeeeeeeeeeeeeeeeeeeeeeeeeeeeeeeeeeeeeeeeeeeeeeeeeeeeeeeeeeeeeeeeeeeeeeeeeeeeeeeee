@@ -78,7 +78,7 @@ export const ToastContainer: React.FC = () => {
             </div>
 
             <div className="flex-1 min-w-0">
-              <p className="text-xs sm:text-[13px] font-bold text-[var(--ink)] text-start leading-snug">
+              <p className="text-xs sm:text-[13px] font-semibold text-[var(--ink)] text-start leading-snug">
                 {toast.text}
               </p>
             </div>
@@ -90,7 +90,7 @@ export const ToastContainer: React.FC = () => {
                   toast.action?.onClick();
                   dismissToast(toast.id);
                 }}
-                className={`min-h-[34px] px-3 rounded-xl text-[11px] font-bold shrink-0 cursor-pointer select-none ${meta.actionBtnClass}`}
+                className={`min-h-[34px] px-3 rounded-xl text-xs font-semibold shrink-0 cursor-pointer select-none ${meta.actionBtnClass}`}
               >
                 {toast.action.label}
               </button>

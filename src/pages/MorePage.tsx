@@ -209,18 +209,18 @@ export const MorePage: React.FC = () => {
                   <Share2 className="w-5 h-5" strokeWidth={2.2} />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-[#1A1305] truncate">
+                  <div className="text-sm font-semibold text-[#1A1305] truncate">
                     {shareCfg.label}
                   </div>
                   <div
                     dir="ltr"
-                    className="text-[11px] font-mono text-[#3E2C0A]/90 truncate text-right"
+                    className="text-xs font-mono text-[#3E2C0A]/90 truncate text-end"
                   >
                     {shareCfg.url}
                   </div>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-[#0B4A3C]/15 text-[11px] font-extrabold text-[#1A1305] shrink-0">
+              <span className="px-2.5 py-1 rounded-lg bg-[#0B4A3C]/15 text-xs font-semibold text-[#1A1305] shrink-0">
                 إرسال الرابط
               </span>
             </button>

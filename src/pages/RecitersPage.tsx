@@ -219,13 +219,11 @@ export const RecitersPage: React.FC = () => {
   const toggleFavorite = (reciterId: number, e?: React.MouseEvent) => {
     e?.stopPropagation();
     triggerHaptic('light', settings.hapticsEnabled);
-    setFavorites((prev) => {
-      const exists = prev.includes(reciterId);
-      const next = exists ? prev.filter((x) => x !== reciterId) : [reciterId, ...prev];
-      saveFavoriteReciterIds(next);
-      showToast(exists ? 'أُزيل القارئ من المفضلة' : 'أُضيف القارئ إلى المفضلة', 'success');
-      return next;
-    });
+    const exists = favorites.includes(reciterId);
+    const next = exists ? favorites.filter((x) => x !== reciterId) : [reciterId, ...favorites];
+    setFavorites(next);
+    saveFavoriteReciterIds(next);
+    showToast(exists ? 'أُزيل القارئ من المفضلة' : 'أُضيف القارئ إلى المفضلة', 'success');
   };
 
   const openReciter = (reciter: Mp3QuranReciter, preferredMoshafId?: number) => {
@@ -690,7 +688,7 @@ export const RecitersPage: React.FC = () => {
                         className="flex items-center gap-3 min-w-0 flex-1 text-start cursor-pointer"
                       >
                         <span
-                          className={`w-10 h-10 rounded-sm flex items-center justify-center text-xs font-bold shrink-0 tabular-nums ${
+                          className={`w-10 h-10 rounded-sm flex items-center justify-center text-xs font-semibold shrink-0 tabular-nums ${
                             isCurrent
                               ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                               : 'bg-[var(--surface-2)] text-[var(--primary)]'
@@ -708,7 +706,7 @@ export const RecitersPage: React.FC = () => {
                           <span className="block font-amiri text-base font-bold text-[var(--ink)] truncate">
                             سورة {surah.name}
                           </span>
-                          <span className="block text-[11px] text-[var(--ink-2)] tabular-nums">
+                          <span className="block text-xs text-[var(--ink-2)] tabular-nums">
                             {surah.revelationType} · {toArabicDigits(surah.ayahCount, settings.digitsMode)} آية
                             {savedUrlSet.has(url) ? (
                               <span className="text-[var(--primary)] font-semibold"> · محفوظة بدون نت</span>
@@ -728,7 +726,7 @@ export const RecitersPage: React.FC = () => {
                               : `تنزيل سورة ${surah.name} داخل التطبيق`
                           }
                           title={savedUrlSet.has(url) ? 'محفوظة بدون نت — اضغط للحذف' : 'تنزيل للتشغيل بدون إنترنت'}
-                          className={`min-w-[36px] h-9 px-2 rounded-sm border flex items-center justify-center gap-1 text-[10px] font-bold cursor-pointer transition-colors ${
+                          className={`min-w-[36px] h-9 px-2 rounded-sm border flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer transition-colors ${
                             savedUrlSet.has(url)
                               ? 'bg-[var(--primary-tint)] border-[var(--primary)]/35 text-[var(--primary)] hover:bg-[var(--danger-tint)] hover:text-[var(--danger)] hover:border-[var(--danger)]/35'
                               : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)]'
@@ -831,7 +829,7 @@ export const RecitersPage: React.FC = () => {
                             <p className="text-xs font-semibold text-[var(--ink)] truncate">
                               {item.reciterName}
                             </p>
-                            <p className="text-[11px] text-[var(--ink-2)] truncate">
+                            <p className="text-xs text-[var(--ink-2)] truncate">
                               سورة {surahMeta?.name || item.surahNumber}
                             </p>
                           </div>
@@ -951,7 +949,7 @@ export const RecitersPage: React.FC = () => {
                             <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">
                               {saved.title}
                             </p>
-                            <p className="text-[11px] text-[var(--ink-2)] truncate">
+                            <p className="text-xs text-[var(--ink-2)] truncate">
                               {saved.artist}{saved.subtitle ? ` · ${saved.subtitle}` : ''}
                             </p>
                           </div>
@@ -1008,10 +1006,10 @@ export const RecitersPage: React.FC = () => {
                           {reciter.letter || reciter.name.charAt(0)}
                         </span>
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-[var(--ink)] truncate">
+                          <h3 className="text-sm font-semibold text-[var(--ink)] truncate">
                             {reciter.name}
                           </h3>
-                          <p className="text-[11px] text-[var(--ink-2)] truncate mt-0.5 tabular-nums">
+                          <p className="text-xs text-[var(--ink-2)] truncate mt-0.5 tabular-nums">
                             {reciter.moshaf.length > 1
                               ? `${toArabicDigits(reciter.moshaf.length, settings.digitsMode)} مصاحف`
                               : reciter.moshaf[0]?.name}
@@ -1057,7 +1055,7 @@ export const RecitersPage: React.FC = () => {
                 <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">
                   سورة {activeSurahMeta?.name || activeStream.surahNumber}
                 </p>
-                <p className="text-[11px] text-[var(--ink-2)] truncate">
+                <p className="text-xs text-[var(--ink-2)] truncate">
                   {activeStream.reciter.name} · {activeStream.moshaf.name}
                   {isPlayingOffline ? ' · تشغيل بدون إنترنت' : ''}
                 </p>
@@ -1115,7 +1113,7 @@ export const RecitersPage: React.FC = () => {
                     setPlaybackRate(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
                   }}
                   aria-label="سرعة التشغيل"
-                  className="btn-3d-secondary min-w-[46px] h-9 px-2 rounded-full text-[11px] font-bold text-[var(--ink)] cursor-pointer tabular-nums"
+                  className="btn-3d-secondary min-w-[46px] h-9 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer tabular-nums"
                 >
                   {toArabicDigits(playbackRate, settings.digitsMode)}×
                 </button>
@@ -1130,12 +1128,12 @@ export const RecitersPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--ink-2)] tabular-nums">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-2)] tabular-nums">
               <button
                 type="button"
                 onClick={() => jumpBy(-15)}
                 aria-label="رجوع 15 ثانية"
-                className="btn-3d-secondary h-8 px-2 rounded-full text-[10px] font-bold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
+                className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
               >
                 -{toArabicDigits(15, settings.digitsMode)}ث
               </button>
@@ -1159,7 +1157,7 @@ export const RecitersPage: React.FC = () => {
                 type="button"
                 onClick={() => jumpBy(15)}
                 aria-label="تقديم 15 ثانية"
-                className="btn-3d-secondary h-8 px-2 rounded-full text-[10px] font-bold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
+                className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
               >
                 +{toArabicDigits(15, settings.digitsMode)}ث
               </button>

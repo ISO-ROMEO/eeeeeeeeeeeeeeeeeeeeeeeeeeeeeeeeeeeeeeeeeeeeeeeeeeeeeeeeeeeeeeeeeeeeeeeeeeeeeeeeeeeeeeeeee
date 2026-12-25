@@ -45,6 +45,10 @@ import {
   toggleReelSave,
 } from '../services/communityContent';
 import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
+import {
+  getGoogleDrivePlaybackCandidates,
+  resolveGoogleDriveThumbnailUrl,
+} from '../services/googleDriveStore';
 import { triggerHaptic } from '../platform';
 import { ReelUploadSheet } from '../components/ReelUploadSheet';
 import {
@@ -309,8 +313,33 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
   const [captionExpanded, setCaptionExpanded] = useState(false);
   const [mediaError, setMediaError] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
+  const [sourceIdx, setSourceIdx] = useState(0);
   const [isPortraitVideo, setIsPortraitVideo] = useState(true);
   const [isScrubbing, setIsScrubbing] = useState(false);
+
+  const videoCandidates = useMemo(() => {
+    const raw = reel.videoStoragePath?.startsWith('gdrive:')
+      ? reel.videoStoragePath
+      : reel.videoUrl;
+    const list = getGoogleDrivePlaybackCandidates(raw);
+    if (reel.videoUrl && !list.includes(reel.videoUrl)) {
+      list.push(reel.videoUrl);
+    }
+    return list.length > 0 ? list : [reel.videoUrl];
+  }, [reel.videoStoragePath, reel.videoUrl]);
+
+  const activeVideoSrc = videoCandidates[Math.min(sourceIdx, videoCandidates.length - 1)] || reel.videoUrl;
+  const resolvedThumbUrl = useMemo(() => {
+    if (reel.thumbnailStoragePath?.startsWith('gdrive:') || reel.thumbnailUrl) {
+      return resolveGoogleDriveThumbnailUrl(reel.thumbnailStoragePath || reel.thumbnailUrl) || mishkahSanctuaryImg;
+    }
+    return mishkahSanctuaryImg;
+  }, [reel.thumbnailStoragePath, reel.thumbnailUrl]);
+
+  useEffect(() => {
+    setSourceIdx(0);
+    setMediaError(false);
+  }, [reel.id, reel.videoUrl, reel.videoStoragePath]);
 
   const clearPendingTap = useCallback(() => {
     if (tapTimerRef.current !== null) {
@@ -395,6 +424,7 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
   };
 
   const handleRetryVideo = () => {
+    setSourceIdx(0);
     setMediaError(false);
     setBuffering(true);
     setRetryToken((n) => n + 1);
@@ -442,7 +472,7 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
     >
       {/* Ambient blurred backdrop so landscape or loading clips never sit in a harsh void */}
       <img
-        src={reel.thumbnailUrl || mishkahSanctuaryImg}
+        src={resolvedThumbUrl}
         alt=""
         aria-hidden="true"
         referrerPolicy="no-referrer"
@@ -477,10 +507,10 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
           </div>
         ) : (
           <video
-            key={`${reel.id}-${retryToken}`}
+            key={`${reel.id}-${sourceIdx}-${retryToken}`}
             ref={videoRef}
-            src={reel.videoUrl}
-            poster={reel.thumbnailUrl || mishkahSanctuaryImg}
+            src={activeVideoSrc}
+            poster={resolvedThumbUrl}
             playsInline
             loop={!autoAdvance}
             muted={muted}
@@ -495,6 +525,11 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
               if (autoAdvance) onEndedAdvance();
             }}
             onError={() => {
+              if (sourceIdx < videoCandidates.length - 1) {
+                setSourceIdx((idx) => idx + 1);
+                setBuffering(true);
+                return;
+              }
               setBuffering(false);
               setMediaError(true);
             }}
@@ -797,7 +832,7 @@ const SingleReelCard: React.FC<SingleReelCardProps> = ({
           }`}
         >
           {isScrubbing && durSec > 0 && (
-            <div className="pointer-events-none absolute -top-6 start-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#04110E]/92 border border-[#E5BE62]/55 text-[#F3DC99] text-xs font-bold tabular-nums whitespace-nowrap shadow-lg">
+            <div className="pointer-events-none absolute -top-6 start-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#04110E]/92 border border-[#E5BE62]/55 text-[#F3DC99] text-xs font-semibold tabular-nums whitespace-nowrap shadow-lg">
               {formatArabicClock(curTimeSec, digitsMode)} / {formatArabicClock(durSec, digitsMode)}
             </div>
           )}
@@ -1168,34 +1203,30 @@ export const ReelsPage: React.FC = () => {
   );
 
   const handleToggleAutoAdvance = useCallback(() => {
-    setAutoAdvance((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(AUTO_ADVANCE_KEY, next ? '1' : '0');
-      } catch {
-        // ignore storage errors
-      }
-      showToast(
-        next ? 'سيتم الانتقال تلقائيًا للمقطع التالي عند النهاية.' : 'تم تفعيل تكرار المقطع الحالي.',
-        'info'
-      );
-      return next;
-    });
-  }, [showToast]);
+    const next = !autoAdvance;
+    setAutoAdvance(next);
+    try {
+      window.localStorage.setItem(AUTO_ADVANCE_KEY, next ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+    showToast(
+      next ? 'سيتم الانتقال تلقائيًا للمقطع التالي عند النهاية.' : 'تم تفعيل تكرار المقطع الحالي.',
+      'info'
+    );
+  }, [autoAdvance, showToast]);
 
   const handleCycleSpeed = useCallback(() => {
-    setPlaybackSpeed((prev) => {
-      const idx = SPEED_OPTIONS.indexOf(prev as (typeof SPEED_OPTIONS)[number]);
-      const next = SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
-      try {
-        window.localStorage.setItem(SPEED_KEY, String(next));
-      } catch {
-        // ignore storage errors
-      }
-      showToast(`سرعة العرض: ${toArabicDigits(next, settings.digitsMode)}×`, 'info');
-      return next;
-    });
-  }, [settings.digitsMode, showToast]);
+    const idx = SPEED_OPTIONS.indexOf(playbackSpeed as (typeof SPEED_OPTIONS)[number]);
+    const next = SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
+    setPlaybackSpeed(next);
+    try {
+      window.localStorage.setItem(SPEED_KEY, String(next));
+    } catch {
+      // ignore storage errors
+    }
+    showToast(`سرعة العرض: ${toArabicDigits(next, settings.digitsMode)}×`, 'info');
+  }, [playbackSpeed, settings.digitsMode, showToast]);
 
   const handleCycleCover = useCallback(() => {
     setCoverMode((prev) => (prev === 'auto' ? 'cover' : prev === 'cover' ? 'contain' : 'auto'));

@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Film, Image as ImageIcon, ShieldCheck, Upload, X } from 'lucide-react';
+import {
+  Camera,
+  Cloud,
+  CloudOff,
+  Film,
+  Image as ImageIcon,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
 import type { ReelCategory, ReelItem } from '../types';
 import { SURAHS_META } from '../data/quranData';
 import {
@@ -7,8 +16,20 @@ import {
   createReel,
   probeVideoDurationSec,
   updateReelMetadata,
-  uploadReelMediaToServer,
+  uploadReelMediaToDrive,
 } from '../services/communityContent';
+import {
+  MAX_DRIVE_IMAGE_BYTES,
+  MAX_DRIVE_VIDEO_BYTES,
+  connectGoogleDrive,
+  disconnectGoogleDrive,
+  getGoogleDriveConnectionState,
+  isGoogleDriveUrl,
+  resolveGoogleDriveThumbnailUrl,
+  runInitialSilentDriveRestoreOnce,
+  subscribeGoogleDriveConnection,
+  type GoogleDriveConnectionState,
+} from '../services/googleDriveStore';
 import { formatMediaUploadError } from '../services/mediaUpload';
 import { Button, IconButton, Segmented, Select, Sheet, Surface } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
@@ -47,8 +68,15 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
   const [thumbUrl, setThumbUrl] = useState('');
   const [thumbStoragePath, setThumbStoragePath] = useState<string | undefined>(undefined);
 
+  const [driveState, setDriveState] = useState<GoogleDriveConnectionState>(() =>
+    getGoogleDriveConnectionState()
+  );
+  const [connectingDrive, setConnectingDrive] = useState(false);
+  const [driveError, setDriveError] = useState<string | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [capturingCover, setCapturingCover] = useState(false);
+  const [uploadStage, setUploadStage] = useState<'video' | 'thumb' | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -66,6 +94,16 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
   );
 
   useEffect(() => {
+    const unsubscribe = subscribeGoogleDriveConnection((next) => {
+      setDriveState(next);
+    });
+    if (open) {
+      void runInitialSilentDriveRestoreOnce();
+    }
+    return unsubscribe;
+  }, [open]);
+
+  useEffect(() => {
     return () => {
       if (videoPreviewObjectUrl) URL.revokeObjectURL(videoPreviewObjectUrl);
     };
@@ -80,7 +118,9 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
   useEffect(() => {
     if (!open) return;
     setErrorMsg(null);
+    setDriveError(null);
     setUploadProgress(null);
+    setUploadStage(null);
     setVideoFile(null);
     setThumbFile(null);
 
@@ -111,10 +151,39 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
     }
   }, [open, editingReel]);
 
+  const handleConnectDrive = async (switchAccount = false) => {
+    setConnectingDrive(true);
+    setDriveError(null);
+    setErrorMsg(null);
+    try {
+      const next = await connectGoogleDrive({ switchAccount });
+      setDriveState(next);
+      if (next.connected) {
+        showToast(
+          `تم ربط Google Drive بنجاح${next.email ? ` (${next.email})` : ''}.`,
+          'success'
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'تعذر ربط حساب Google Drive.';
+      setDriveError(msg);
+    } finally {
+      setConnectingDrive(false);
+    }
+  };
+
+  const handleDisconnectDrive = () => {
+    disconnectGoogleDrive();
+    setDriveError(null);
+    showToast('تم فصل حساب Google Drive من هذه الجلسة.', 'info');
+  };
+
   const handlePickVideo = async (file?: File) => {
     if (!file) return;
-    if (file.size > 100 * 1024 * 1024) {
-      setErrorMsg('حجم الفيديو يتجاوز ١٠٠ ميجابايت. يرجى ضغط المقطع أو استخدام رابط مباشر.');
+    if (file.size > MAX_DRIVE_VIDEO_BYTES) {
+      setErrorMsg(
+        `حجم الفيديو يتجاوز الحد المسموح (${Math.round(MAX_DRIVE_VIDEO_BYTES / (1024 * 1024))} ميجابايت).`
+      );
       return;
     }
     setErrorMsg(null);
@@ -125,8 +194,10 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
 
   const handlePickThumb = (file?: File) => {
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMsg('حجم صورة الغلاف يتجاوز ١٠ ميجابايت.');
+    if (file.size > MAX_DRIVE_IMAGE_BYTES) {
+      setErrorMsg(
+        `حجم صورة الغلاف يتجاوز ${Math.round(MAX_DRIVE_IMAGE_BYTES / (1024 * 1024))} ميجابايت.`
+      );
       return;
     }
     setErrorMsg(null);
@@ -175,7 +246,17 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
       return;
     }
     if (!videoFile && !/^https:\/\/.+/i.test(videoUrl.trim())) {
-      setErrorMsg('اختر ملف فيديو أو أدخل رابطًا مباشرًا يبدأ بـ https://');
+      setErrorMsg('اختر ملف فيديو لرفعه إلى Google Drive أو أدخل رابطًا مباشرًا يبدأ بـ https://');
+      return;
+    }
+
+    const needsDriveUpload = Boolean(videoFile || thumbFile);
+    if (needsDriveUpload && !driveState.connected) {
+      setErrorMsg(
+        driveState.needsReconnect
+          ? `انتهت جلسة Google Drive المؤقتة للحساب (${driveState.rememberedEmail}). اضغط «تجديد الربط» أعلاه لرفع المقطع مباشرة إلى Google Drive.`
+          : 'يرجى ربط حساب Google Drive أولًا من البطاقة أعلاه لرفع الفيديو وصورة الغلاف مباشرة إلى مجلد مِشكاة.'
+      );
       return;
     }
 
@@ -187,7 +268,9 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
       let finalDuration = durationSec;
 
       if (videoFile) {
-        const uploaded = await uploadReelMediaToServer(
+        setUploadStage('video');
+        setUploadProgress(1);
+        const uploaded = await uploadReelMediaToDrive(
           videoFile,
           videoFile.name,
           'video',
@@ -205,10 +288,13 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
       let finalThumbUrl = thumbUrl.trim();
       let finalThumbPath = thumbStoragePath;
       if (thumbFile) {
-        const uploadedThumb = await uploadReelMediaToServer(
+        setUploadStage('thumb');
+        setUploadProgress(1);
+        const uploadedThumb = await uploadReelMediaToDrive(
           thumbFile,
           thumbFile.name,
-          'thumb'
+          'thumb',
+          (pct) => setUploadProgress(pct)
         );
         finalThumbUrl = uploadedThumb.url;
         finalThumbPath = uploadedThumb.storagePath;
@@ -217,7 +303,6 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
       const parsedSurah = surahNumber ? Number(surahNumber) : null;
 
       if (editingReel) {
-        // Strict metadata-only update — NEVER touches views, likes, saves, or comments!
         await updateReelMetadata({
           reelId: editingReel.id,
           title,
@@ -250,20 +335,34 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
           status,
           author: user,
         });
-        showToast('تم نشر المقطع في مِشكاة بنجاح.', 'success');
+        showToast(
+          needsDriveUpload
+            ? 'تم رفع المقطع إلى Google Drive ونشره في مِشكاة بنجاح.'
+            : 'تم نشر المقطع في مِشكاة بنجاح.',
+          'success'
+        );
         onSaved?.(newId);
       }
       onClose();
     } catch (err) {
-      setErrorMsg(formatMediaUploadError(err, 'video'));
+      const message =
+        err instanceof Error && /[\u0600-\u06FF]/.test(err.message)
+          ? err.message
+          : formatMediaUploadError(err, 'video');
+      setErrorMsg(message);
     } finally {
       setSubmitting(false);
+      setUploadStage(null);
       setUploadProgress(null);
     }
   };
 
-  const activePreviewSrc = videoPreviewObjectUrl || (/^https:\/\/.+/i.test(videoUrl.trim()) ? videoUrl.trim() : '');
-  const activeThumbSrc = thumbPreviewObjectUrl || (/^https:\/\/.+/i.test(thumbUrl.trim()) ? thumbUrl.trim() : '');
+  const activePreviewSrc =
+    videoPreviewObjectUrl || (/^https:\/\/.+/i.test(videoUrl.trim()) ? videoUrl.trim() : '');
+  const activeThumbSrc =
+    thumbPreviewObjectUrl ||
+    resolveGoogleDriveThumbnailUrl(thumbStoragePath || thumbUrl.trim());
+  const isExternalDrivePreview = !videoPreviewObjectUrl && isGoogleDriveUrl(activePreviewSrc);
 
   return (
     <Sheet
@@ -278,14 +377,98 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
           onClick={handleSubmit}
         >
           {submitting && uploadProgress !== null
-            ? `جاري رفع الفيديو (${uploadProgress}%)`
+            ? uploadStage === 'thumb'
+              ? `جاري رفع صورة الغلاف إلى Drive (${uploadProgress}%)`
+              : `جاري رفع الفيديو إلى Google Drive (${uploadProgress}%)`
             : isEditing
               ? 'حفظ التعديلات بأمان'
-              : 'نشر في مِشكاة'}
+              : videoFile || thumbFile
+                ? 'رفع إلى Google Drive والنشر'
+                : 'نشر في مِشكاة'}
         </Button>
       }
     >
       <div className="space-y-4">
+        {/* Google Drive Connection Card */}
+        <Surface variant="inset" padding="md" className="space-y-2.5 border border-[var(--line)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0">
+              {driveState.connected ? (
+                <Cloud className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
+              ) : (
+                <CloudOff className="w-4 h-4 text-[var(--ink-2)] shrink-0 mt-0.5" />
+              )}
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[var(--ink)]">
+                  {driveState.connected
+                    ? 'متصل بـ Google Drive (رفع مِشكاة مفعّل)'
+                    : driveState.needsReconnect
+                      ? 'يلزم تجديد جلسة Google Drive'
+                      : 'ربط Google Drive لرفع مقاطع مِشكاة'}
+                </div>
+                <p className="text-xs text-[var(--ink-2)] mt-0.5 leading-relaxed">
+                  {driveState.connected
+                    ? `الحساب: ${driveState.email || 'Google Account'} · تُحفظ الفيديوهات والأغلفة في مجلد FareedHusseinMishkah برابط مشاركة عام مجاني.`
+                    : driveState.needsReconnect
+                      ? `الحساب المحفوظ: ${driveState.rememberedEmail} · اضغط «تجديد الربط» لإكمال الرفع فورًا.`
+                      : 'تُرفع مقاطع مِشكاة وصور الغلاف مباشرة على مساحتك المجانية في Google Drive دون استهلاك مساحة الخادم.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {driveState.connected ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={connectingDrive}
+                    onClick={() => void handleConnectDrive(true)}
+                  >
+                    تبديل الحساب
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleDisconnectDrive}>
+                    فصل
+                  </Button>
+                </>
+              ) : driveState.needsReconnect ? (
+                <>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={connectingDrive}
+                    onClick={() => void handleConnectDrive(false)}
+                  >
+                    تجديد الربط
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={connectingDrive}
+                    onClick={() => void handleConnectDrive(true)}
+                  >
+                    تبديل
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={connectingDrive}
+                  onClick={() => void handleConnectDrive(true)}
+                >
+                  ربط Google Drive
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {driveError && (
+            <div className="text-xs font-semibold text-[var(--danger)] bg-[var(--danger-tint)] border border-[var(--danger)]/30 rounded-sm px-2.5 py-1.5">
+              {driveError}
+            </div>
+          )}
+        </Surface>
+
         {isEditing && (
           <Surface
             variant="inset"
@@ -402,11 +585,11 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
           </div>
         </div>
 
-        {/* Video Upload / URL + Live Preview */}
+        {/* Video Upload to Google Drive / URL + Live Preview */}
         <Surface variant="inset" padding="md" className="space-y-2.5">
           <div className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
             <Film className="w-4 h-4 text-[var(--primary)]" />
-            <span>ملف الفيديو العمودي (MP4 / WebM حتى ١٠٠ م.ب)</span>
+            <span>ملف الفيديو العمودي (يُرفع إلى Google Drive حتى ٢٥٠ م.ب)</span>
           </div>
 
           <input
@@ -442,7 +625,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
               icon={<Upload className="w-4 h-4" />}
               onClick={() => videoInputRef.current?.click()}
             >
-              اختيار فيديو من الجهاز
+              اختيار فيديو من الجهاز (للرفع إلى Google Drive)
             </Button>
           )}
 
@@ -450,10 +633,27 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
             type="url"
             dir="ltr"
             value={videoUrl}
-            onChange={(e) => setVideoUrl(e.target.value)}
+            onChange={(e) => {
+              setVideoUrl(e.target.value);
+              if (!e.target.value.trim()) setVideoStoragePath(undefined);
+            }}
             placeholder="أو رابط فيديو مباشر https://..."
             className="w-full min-h-[40px] px-3 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-xs"
           />
+
+          {submitting && uploadStage === 'video' && uploadProgress !== null && (
+            <div className="space-y-1">
+              <div className="w-full h-2 rounded-full bg-[var(--surface-2)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--primary)] transition-all duration-150"
+                  style={{ width: `${Math.max(2, uploadProgress)}%` }}
+                />
+              </div>
+              <p className="text-xs font-semibold text-[var(--primary)] text-center tabular-nums">
+                جاري الرفع إلى Google Drive: {uploadProgress}%
+              </p>
+            </div>
+          )}
 
           {activePreviewSrc && (
             <div className="space-y-2 pt-1">
@@ -463,7 +663,9 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
                 controls
                 playsInline
                 preload="metadata"
-                crossOrigin={videoPreviewObjectUrl ? undefined : 'anonymous'}
+                crossOrigin={
+                  videoPreviewObjectUrl || isExternalDrivePreview ? undefined : 'anonymous'
+                }
                 className="w-full max-h-56 rounded-sm bg-[var(--canvas)] border border-[var(--line)] object-contain"
               />
               {videoFile && (
@@ -482,11 +684,11 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
           )}
         </Surface>
 
-        {/* Optional Cover Thumbnail + Preview */}
+        {/* Optional Cover Thumbnail (uploaded to Google Drive) + Preview */}
         <Surface variant="inset" padding="md" className="space-y-2.5">
           <div className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
             <ImageIcon className="w-4 h-4 text-[var(--gold)]" />
-            <span>صورة الغلاف (اختياري)</span>
+            <span>صورة الغلاف (اختياري — تُرفع إلى Google Drive)</span>
           </div>
 
           <input
@@ -530,7 +732,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
             icon={<ImageIcon className="w-4 h-4" />}
             onClick={() => thumbInputRef.current?.click()}
           >
-            {activeThumbSrc ? 'تغيير صورة الغلاف' : 'رفع صورة غلاف'}
+            {activeThumbSrc ? 'تغيير صورة الغلاف' : 'اختيار صورة غلاف (للرفع إلى Drive)'}
           </Button>
         </Surface>
       </div>

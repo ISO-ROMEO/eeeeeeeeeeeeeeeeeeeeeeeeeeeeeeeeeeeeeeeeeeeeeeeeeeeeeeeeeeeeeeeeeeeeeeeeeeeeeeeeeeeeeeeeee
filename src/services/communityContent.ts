@@ -20,6 +20,12 @@ import {
   OperationType,
 } from './firebase';
 import { deleteMediaFile, uploadMediaFile } from './mediaUpload';
+import {
+  GOOGLE_DRIVE_REELS_FOLDER_NAME,
+  deleteGoogleDriveFile,
+  isGoogleDriveStoragePath,
+  uploadMediaFileToDrive,
+} from './googleDriveStore';
 import type {
   CustomDhikrItem,
   ReelCategory,
@@ -626,6 +632,30 @@ export async function uploadReelMediaToServer(
   };
 }
 
+export async function uploadReelMediaToDrive(
+  file: Blob,
+  fileName: string,
+  kind: 'video' | 'thumb',
+  onProgress?: (pct: number) => void
+): Promise<{ url: string; storagePath: string; fileId: string }> {
+  const result = await uploadMediaFileToDrive({
+    file,
+    kind: kind === 'thumb' ? 'image' : 'video',
+    folderName: GOOGLE_DRIVE_REELS_FOLDER_NAME,
+    filename: fileName,
+    description:
+      kind === 'thumb'
+        ? 'صورة غلاف مقطع مِشكاة — القارئ فريد حسين'
+        : 'مقطع فيديو مِشكاة — القارئ فريد حسين',
+    onProgress: onProgress ? (p) => onProgress(p.percent) : undefined,
+  });
+  return {
+    url: result.url,
+    storagePath: result.storagePath,
+    fileId: result.fileId,
+  };
+}
+
 export async function probeVideoDurationSec(source: File | string): Promise<number> {
   return new Promise((resolve) => {
     const video = document.createElement('video');
@@ -807,12 +837,20 @@ export async function deleteReel(reel: ReelItem, actorUid: string): Promise<void
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 
-  // Best-effort cleanup of directly uploaded server files
+  // Best-effort cleanup of uploaded files (Google Drive or server storage)
   if (reel.videoStoragePath) {
-    await deleteMediaFile(reel.videoStoragePath).catch(() => {});
+    if (isGoogleDriveStoragePath(reel.videoStoragePath)) {
+      await deleteGoogleDriveFile(reel.videoStoragePath).catch(() => {});
+    } else {
+      await deleteMediaFile(reel.videoStoragePath).catch(() => {});
+    }
   }
   if (reel.thumbnailStoragePath) {
-    await deleteMediaFile(reel.thumbnailStoragePath).catch(() => {});
+    if (isGoogleDriveStoragePath(reel.thumbnailStoragePath)) {
+      await deleteGoogleDriveFile(reel.thumbnailStoragePath).catch(() => {});
+    } else {
+      await deleteMediaFile(reel.thumbnailStoragePath).catch(() => {});
+    }
   }
 
   await appendAuditLog({

@@ -639,7 +639,7 @@ export const StudioPage: React.FC = () => {
             <CloudOff className="w-5 h-5 text-[var(--ink-2)] shrink-0 mt-0.5" />
           )}
           <div className="min-w-0">
-            <div className="text-sm font-bold text-[var(--ink)]">
+            <div className="text-sm font-semibold text-[var(--ink)]">
               {driveState.connected
                 ? 'حساب Google Drive متصل'
                 : driveState.needsReconnect
@@ -965,7 +965,7 @@ export const StudioPage: React.FC = () => {
                   className="bg-[var(--success-tint)] border-[var(--success)] space-y-3 text-center"
                 >
                   <CheckCircle2 className="w-8 h-8 text-[var(--success)] mx-auto" />
-                  <div className="text-base font-bold text-[var(--ink)]">
+                  <div className="text-base font-semibold text-[var(--ink)]">
                     تم رفع ١٠٠٪ من سورة {selectedSurahMeta.name} بنجاح
                   </div>
                   <p className="text-xs text-[var(--ink-2)]">
@@ -1001,7 +1001,7 @@ export const StudioPage: React.FC = () => {
                       <label className="text-xs font-semibold text-[var(--ink-2)]">
                         السورة المختارة
                       </label>
-                      <span className="text-xs font-bold text-[var(--primary)]">
+                      <span className="text-xs font-semibold text-[var(--primary)]">
                         {toArabicDigits(selectedSurahMeta.number, settings.digitsMode)}. سورة {selectedSurahMeta.name}
                       </span>
                     </div>
@@ -1172,7 +1172,7 @@ export const StudioPage: React.FC = () => {
                       padding="md"
                       className="border-[var(--primary)] bg-[var(--primary-tint)] space-y-2"
                     >
-                      <div className="flex items-center justify-between gap-2 text-sm font-bold text-[var(--primary)]">
+                      <div className="flex items-center justify-between gap-2 text-sm font-semibold text-[var(--primary)]">
                         <span className="flex items-center gap-2 min-w-0">
                           <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                           <span className="truncate">
@@ -1438,7 +1438,7 @@ export const StudioPage: React.FC = () => {
               padding="md"
               className="border-[var(--warning)] bg-[var(--warning-tint)] space-y-2 text-xs text-[var(--ink)] leading-relaxed"
             >
-              <div className="font-bold text-sm">تأكيد استبدال الملف على Google Drive</div>
+              <div className="font-semibold text-sm">تأكيد استبدال الملف على Google Drive</div>
               <p>
                 هل أنت متأكد من استبدال صوت <strong>{replaceTarget?.surahName}</strong>؟ سيتم رفع الملف الجديد أولًا ثم حذف الملف القديم نهائيًا من حسابك في <strong>Google Drive</strong>.
               </p>
@@ -1480,7 +1480,7 @@ export const StudioPage: React.FC = () => {
               padding="sm"
               className="border-[var(--primary)] bg-[var(--primary-tint)] space-y-1.5"
             >
-              <div className="flex items-center justify-between text-xs font-bold text-[var(--primary)] tabular-nums">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--primary)] tabular-nums">
                 <span>
                   تم رفع {toArabicDigits(replacePct, settings.digitsMode)}٪ من {replaceTarget?.surahName || 'السورة'}
                 </span>

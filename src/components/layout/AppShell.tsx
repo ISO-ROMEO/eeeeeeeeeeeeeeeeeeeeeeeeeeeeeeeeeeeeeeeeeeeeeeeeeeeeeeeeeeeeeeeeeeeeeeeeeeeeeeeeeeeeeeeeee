@@ -65,15 +65,13 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, [railCollapsed]);
 
   const handleToggleCollapse = () => {
-    setRailCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(RAIL_STORAGE_KEY, next ? '1' : '0');
-      } catch {
-        // Ignore storage write failure
-      }
-      return next;
-    });
+    const next = !railCollapsed;
+    setRailCollapsed(next);
+    try {
+      window.localStorage.setItem(RAIL_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // Ignore storage write failure
+    }
   };
 
   return (

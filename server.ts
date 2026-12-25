@@ -408,22 +408,34 @@ async function startServer() {
       }
 
       const rawType = (upstream.headers.get('content-type') || '').toLowerCase();
-      let audioMime = 'audio/mpeg';
-      if (rawType.startsWith('audio/')) {
-        if (rawType.includes('mp3')) audioMime = 'audio/mpeg';
-        else if (rawType.includes('m4a')) audioMime = 'audio/mp4';
-        else audioMime = rawType.split(';')[0].trim();
+      let mediaMime = 'application/octet-stream';
+      if (rawType.startsWith('video/')) {
+        if (rawType.includes('x-m4v')) mediaMime = 'video/mp4';
+        else mediaMime = rawType.split(';')[0].trim();
+      } else if (rawType.startsWith('image/')) {
+        mediaMime = rawType.split(';')[0].trim();
+      } else if (rawType.startsWith('audio/')) {
+        if (rawType.includes('mp3')) mediaMime = 'audio/mpeg';
+        else if (rawType.includes('m4a')) mediaMime = 'audio/mp4';
+        else mediaMime = rawType.split(';')[0].trim();
       } else {
         const disp = upstream.headers.get('content-disposition') || '';
-        if (/\.m4a|\.mp4/i.test(disp)) audioMime = 'audio/mp4';
-        else if (/\.ogg|\.opus/i.test(disp)) audioMime = 'audio/ogg';
-        else if (/\.wav/i.test(disp)) audioMime = 'audio/wav';
-        else if (/\.aac/i.test(disp)) audioMime = 'audio/aac';
-        else if (/\.webm/i.test(disp)) audioMime = 'audio/webm';
+        if (/\.mp4|\.m4v/i.test(disp)) mediaMime = 'video/mp4';
+        else if (/\.mov/i.test(disp)) mediaMime = 'video/quicktime';
+        else if (/\.m4a/i.test(disp)) mediaMime = 'audio/mp4';
+        else if (/\.ogg|\.opus/i.test(disp)) mediaMime = 'audio/ogg';
+        else if (/\.wav/i.test(disp)) mediaMime = 'audio/wav';
+        else if (/\.aac/i.test(disp)) mediaMime = 'audio/aac';
+        else if (/\.webm/i.test(disp)) mediaMime = 'video/webm';
+        else if (/\.png/i.test(disp)) mediaMime = 'image/png';
+        else if (/\.webp/i.test(disp)) mediaMime = 'image/webp';
+        else if (/\.avif/i.test(disp)) mediaMime = 'image/avif';
+        else if (/\.jpe?g/i.test(disp)) mediaMime = 'image/jpeg';
+        else mediaMime = 'audio/mpeg';
       }
 
       res.status(upstream.status === 206 ? 206 : 200);
-      res.setHeader('Content-Type', audioMime);
+      res.setHeader('Content-Type', mediaMime);
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.setHeader('X-Content-Type-Options', 'nosniff');

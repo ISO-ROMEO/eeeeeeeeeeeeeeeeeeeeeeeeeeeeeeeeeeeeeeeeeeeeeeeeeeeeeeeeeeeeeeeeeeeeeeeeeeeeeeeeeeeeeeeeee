@@ -43,7 +43,7 @@ export const Button: React.FC<ButtonProps> = ({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center font-bold whitespace-nowrap max-w-full min-w-0 overflow-hidden cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none ${
+      className={`inline-flex items-center justify-center font-semibold whitespace-nowrap max-w-full min-w-0 overflow-hidden cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none ${
         VARIANT_CLASSES[variant]
       } ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : 'shrink-0'} ${className}`}
       {...rest}
