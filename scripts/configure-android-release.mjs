@@ -543,7 +543,7 @@ public class MainActivity extends BridgeActivity {
                 String host = uri.getHost();
                 String path = uri.getPath();
                 String query = uri.getEncodedQuery();
-                if ("ayah".equals(host) && path != null && path.matches("^/\\d+/\\d+$")) {
+                if ("ayah".equals(host) && path != null && path.matches("^/\\\\d+/\\\\d+$")) {
                     route = "/ayah" + path;
                 } else if ("shared".equals(host)) {
                     route = (query != null && !query.isEmpty()) ? "/shared?" + query : "/shared";

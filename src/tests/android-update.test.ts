@@ -164,7 +164,10 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
       enableReleaseSigning: true,
     });
     expect(patched).toContain('com.google.android.gms:play-services-auth:21.3.0');
-    expect(buildMainActivityJava()).toContain('registerPlugin(NativeGoogleAuthPlugin.class);');
+    const mainJava = buildMainActivityJava();
+    expect(mainJava).toContain('registerPlugin(NativeGoogleAuthPlugin.class);');
+    expect(mainJava).toContain('path.matches("^/\\\\d+/\\\\d+$")');
+    expect(mainJava).not.toMatch(/(?<!\\)\\d/);
 
     const googlePluginPath = path.join(root, 'scripts/android-native/NativeGoogleAuthPlugin.java');
     expect(fs.existsSync(googlePluginPath)).toBe(true);

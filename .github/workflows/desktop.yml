@@ -119,11 +119,32 @@ jobs:
             codesign --verify --deep --strict "$APP_SRC" || echo "::warning::Ad-hoc codesign verify reported warnings; continuing."
             mkdir -p "$BUNDLE_DIR/dmg"
             rm -f "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
-            hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg" || {
-              echo "::warning::Retrying hdiutil DMG creation once (handles transient Resource busy errors)..."
-              sleep 8
-              hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$APP_SRC" -ov -format UDZO "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
-            }
+            STAGE_DIR="/tmp/dmg-stage-fareed"
+            TMP_RW_DMG="/tmp/FareedHusseinQuran-rw.dmg"
+            MOUNT_PT="/tmp/dmg-mnt-fareed"
+            rm -rf "$STAGE_DIR" "$TMP_RW_DMG" "$MOUNT_PT"
+            mkdir -p "$STAGE_DIR"
+            ditto "$APP_SRC" "$STAGE_DIR/$(basename "$APP_SRC")"
+            ln -s /Applications "$STAGE_DIR/Applications"
+            rm -rf src-tauri/target/aarch64-apple-darwin src-tauri/target/x86_64-apple-darwin || true
+            df -h /tmp "$PWD" || true
+            APP_MB="$(du -sm "$STAGE_DIR" | awk '{print $1}')"
+            VOL_MB=$(( APP_MB + 128 ))
+            if [ "$VOL_MB" -lt 192 ]; then VOL_MB=192; fi
+            echo "Creating macOS DMG with explicit HFS+ size ${VOL_MB}m (stage: ${APP_MB}m)..."
+            if ! hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$STAGE_DIR" -fs HFS+ -size "${VOL_MB}m" -ov -format UDRW "$TMP_RW_DMG"; then
+              echo "::warning::Direct hdiutil -srcfolder failed; retrying via explicit blank volume + ditto..."
+              BIG_MB=$(( APP_MB + 256 ))
+              rm -f "$TMP_RW_DMG"
+              mkdir -p "$MOUNT_PT"
+              hdiutil create -volname "Fareed Hussein Quran" -fs HFS+ -size "${BIG_MB}m" -ov "$TMP_RW_DMG"
+              hdiutil attach "$TMP_RW_DMG" -mountpoint "$MOUNT_PT" -nobrowse -noverify
+              ditto "$STAGE_DIR" "$MOUNT_PT"
+              sync
+              hdiutil detach "$MOUNT_PT" -force
+            fi
+            hdiutil convert "$TMP_RW_DMG" -format UDZO -imagekey zlib-level=9 -ov -o "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+            rm -rf "$STAGE_DIR" "$TMP_RW_DMG" "$MOUNT_PT"
           else
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
           fi
