@@ -104,7 +104,7 @@ public class NativeGoogleAuthPlugin extends Plugin {
             return;
         }
 
-        boolean promptSelectAccount = call.getBoolean("promptSelectAccount", true);
+        boolean promptSelectAccount = Boolean.TRUE.equals(call.getBoolean("promptSelectAccount", true));
         GoogleSignInClient client = buildClient(activity, webClientId);
 
         if (promptSelectAccount) {
@@ -147,7 +147,7 @@ public class NativeGoogleAuthPlugin extends Plugin {
         String rawScope = call.getString("scope", DEFAULT_DRIVE_SCOPE);
         String scope = !TextUtils.isEmpty(rawScope) ? rawScope.trim() : DEFAULT_DRIVE_SCOPE;
         String email = call.getString("email", "");
-        boolean interactive = call.getBoolean("interactive", true);
+        boolean interactive = Boolean.TRUE.equals(call.getBoolean("interactive", true));
 
         pendingDriveScope = scope;
 
@@ -320,5 +320,11 @@ public class NativeGoogleAuthPlugin extends Plugin {
         String webClientId = resolveWebClientId(call, activity);
         GoogleSignInClient client = buildClient(activity, webClientId);
         client.signOut().addOnCompleteListener(activity, task -> call.resolve());
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        executor.shutdownNow();
+        super.handleOnDestroy();
     }
 }

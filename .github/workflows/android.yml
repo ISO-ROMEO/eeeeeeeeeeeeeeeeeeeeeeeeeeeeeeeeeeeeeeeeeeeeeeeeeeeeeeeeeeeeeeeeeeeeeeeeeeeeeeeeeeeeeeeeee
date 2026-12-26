@@ -4,6 +4,16 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'src/tests/**'
+      - 'public/download.html'
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   android:
@@ -40,6 +50,8 @@ jobs:
             "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platforms;android-35" "build-tools;35.0.0" || true
             "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" || "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" || true
           fi
+          echo "Installed Android SDK platforms:"
+          ls -la "$SDK_ROOT/platforms" || true
       - name: Prepare Capacitor Android project (monotonic versionCode & locked appId)
         env:
           CI: 'true'
@@ -111,22 +123,40 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             node -e '
               const fs = require("node:fs");
-              let clean = (process.env.KEYSTORE_BASE64 || "").replace(/^\uFEFF/, "").replace(/[\s\r\n]+/g, "");
+              let clean = (process.env.KEYSTORE_BASE64 || "")
+                .replace(/^\uFEFF/, "")
+                .replace(/^["'\'']|["'\'']$/g, "")
+                .replace(/[\s\r\n]+/g, "")
+                .replace(/-/g, "+")
+                .replace(/_/g, "/");
+              const mod = clean.length % 4;
+              if (mod === 2) clean += "==";
+              else if (mod === 3) clean += "=";
               fs.writeFileSync("android/app/release.keystore", Buffer.from(clean, "base64"));
             '
             CLEAN_KS_PASS="$(printf '%s' "$KEYSTORE_PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
             CLEAN_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [ -z "$CLEAN_KS_PASS" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is set but ANDROID_KEYSTORE_PASSWORD is empty. Add ANDROID_KEYSTORE_PASSWORD in Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
             if ! keytool -list -keystore android/app/release.keystore -storepass "$CLEAN_KS_PASS" >/dev/null 2>&1; then
               echo "::error::ANDROID_KEYSTORE_PASSWORD does not match ANDROID_KEYSTORE_BASE64 (wrong password, extra space, or mismatched keystore). Update the secret in Settings -> Secrets and variables -> Actions."
               exit 1
             fi
-            if [ -n "$CLEAN_ALIAS" ] && ! keytool -list -keystore android/app/release.keystore -storepass "$CLEAN_KS_PASS" -alias "$CLEAN_ALIAS" >/dev/null 2>&1; then
+            if [ -z "$CLEAN_ALIAS" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is set but ANDROID_KEY_ALIAS is empty. Add ANDROID_KEY_ALIAS in Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+            if ! keytool -list -keystore android/app/release.keystore -storepass "$CLEAN_KS_PASS" -alias "$CLEAN_ALIAS" >/dev/null 2>&1; then
               echo "::error::ANDROID_KEY_ALIAS does not exist in release.keystore. Check the alias name in GitHub Secrets."
               exit 1
             fi
           fi
           node scripts/configure-android-release.mjs
-          npx capacitor-assets generate --android --assetPath resources --androidProject android
+          echo "=== android/variables.gradle ==="
+          cat android/variables.gradle || true
+          npx capacitor-assets generate --android --assetPath resources --androidProject android || echo "::warning::capacitor-assets failed on Android; continuing with default Capacitor template assets."
           npx cap sync android
           chmod +x android/gradlew
       - name: Build Signed Release APK & AAB (in-place updatable) or Debug fallback

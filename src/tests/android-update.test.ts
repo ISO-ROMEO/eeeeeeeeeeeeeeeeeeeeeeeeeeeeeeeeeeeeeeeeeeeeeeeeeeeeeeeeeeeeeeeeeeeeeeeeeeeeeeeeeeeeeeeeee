@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   computeVersionCode,
+  detectInstalledCompileSdk,
   patchAndroidManifest,
+  patchAndroidStyles,
   patchBuildGradle,
   patchVariablesGradle,
 } from '../../scripts/configure-android-release.mjs';
@@ -23,6 +25,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
 }
@@ -30,7 +33,7 @@ android {
 
 const SAMPLE_VARS = `
 ext {
-    minSdkVersion = 24
+    minSdkVersion = 26
     compileSdkVersion = 37
     targetSdkVersion = 37
 }
@@ -64,13 +67,47 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
     expect(patched).toContain('enableV1Signing true');
     expect(patched).toContain('enableV2Signing true');
     expect(patched).toContain('enableV3Signing true');
+    expect(patched).toContain('proguard-android-optimize.txt');
+    expect(patched).not.toContain('proguard-android.txt');
+
+    // Without release keystore, must NOT inject an empty debug signingConfig override
+    const debugPatched = patchBuildGradle(SAMPLE_GRADLE, {
+      versionCode: 1008,
+      versionName: '1.0.1',
+      enableReleaseSigning: false,
+    });
+    expect(debugPatched).not.toContain('signingConfigs {');
+    expect(debugPatched).toContain('proguard-android-optimize.txt');
+
+    // Idempotency: running patchers twice must not duplicate blocks
+    const patchedTwice = patchBuildGradle(patched, {
+      versionCode: 1008,
+      versionName: '1.0.1',
+      enableReleaseSigning: true,
+      storeFilePath: 'release.keystore',
+    });
+    expect(patchedTwice).toBe(patched);
   });
 
-  it('targets compileSdk 37 with minSdk 24, stable targetSdk 35, and avoids restricted/hardware-blocking flags in AndroidManifest', () => {
+  it('targets compileSdk 37 (with 36/35 fallback detection), Capacitor 9 minSdk 26, stable targetSdk 35, and avoids restricted/hardware-blocking flags in AndroidManifest', () => {
     const vars = patchVariablesGradle(SAMPLE_VARS);
-    expect(vars).toContain('minSdkVersion = 24');
+    expect(vars).toContain('minSdkVersion = 26');
     expect(vars).toContain('compileSdkVersion = 37');
     expect(vars).toContain('targetSdkVersion = 35');
+
+    const vars36 = patchVariablesGradle(SAMPLE_VARS, { compileSdk: 36, targetSdk: 35 });
+    expect(vars36).toContain('compileSdkVersion = 36');
+    expect(vars36).toContain('targetSdkVersion = 35');
+
+    expect(
+      detectInstalledCompileSdk('/sdk', (p) => String(p).endsWith('android-37'))
+    ).toBe(37);
+    expect(
+      detectInstalledCompileSdk('/sdk', (p) => String(p).endsWith('android-36'))
+    ).toBe(36);
+    expect(
+      detectInstalledCompileSdk('/sdk', (p) => String(p).endsWith('android-35'))
+    ).toBe(35);
 
     const manifest = patchAndroidManifest(SAMPLE_MANIFEST);
     expect(manifest).toContain('android:installLocation="auto"');
@@ -79,6 +116,11 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
     expect(manifest).not.toContain('android.permission.USE_EXACT_ALARM');
     expect(manifest).toContain('android.hardware.sensor.compass');
     expect(manifest).toContain('android:required="false"');
+    expect(patchAndroidManifest(manifest)).toBe(manifest);
+
+    const styles = patchAndroidStyles('', false);
+    expect(styles).toContain('#F8F5EE');
+    expect(patchAndroidStyles(styles, false)).toBe(styles);
   });
 
   it('wires configure-android-release.mjs, Android SDK 35/36/37, Node 24, and portrait icon sync into Android workflows', () => {
@@ -176,5 +218,19 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
     expect(java).toContain('.requestIdToken(webClientId)');
     expect(java).toContain('startActivityForResult(call, signInIntent, "handleGoogleSignInResult")');
     expect(java).toContain('client.signOut()');
+    expect(java).toContain('Boolean.TRUE.equals(call.getBoolean("promptSelectAccount", true))');
+    expect(java).toContain('executor.shutdownNow()');
+
+    const receiverJava = fs.readFileSync(
+      path.join(root, 'scripts/android-native/AdhanAlarmReceiver.java'),
+      'utf8'
+    );
+    expect(receiverJava.match(/try\s*\{\s*Intent stopSvc/g)?.length).toBe(2);
+
+    const deltaJava = fs.readFileSync(
+      path.join(root, 'scripts/android-native/DeltaUpdatePlugin.java'),
+      'utf8'
+    );
+    expect(deltaJava).toContain('rawSha256 != null ? rawSha256.trim().toLowerCase() : ""');
   });
 });

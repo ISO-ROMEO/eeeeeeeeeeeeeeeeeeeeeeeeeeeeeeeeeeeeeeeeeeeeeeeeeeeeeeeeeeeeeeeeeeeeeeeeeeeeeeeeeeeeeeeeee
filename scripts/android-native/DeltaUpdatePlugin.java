@@ -111,10 +111,14 @@ public class DeltaUpdatePlugin extends Plugin {
 
     @PluginMethod
     public void applyDeltaUpdate(PluginCall call) {
-        String downloadUrl = call.getString("downloadUrl", "");
-        String expectedSha256 = call.getString("sha256", "").trim().toLowerCase();
-        int targetVersionCode = call.getInt("versionCode", 0);
-        String targetVersionName = call.getString("versionName", "");
+        String rawDownloadUrl = call.getString("downloadUrl", "");
+        String downloadUrl = rawDownloadUrl != null ? rawDownloadUrl.trim() : "";
+        String rawSha256 = call.getString("sha256", "");
+        String expectedSha256 = rawSha256 != null ? rawSha256.trim().toLowerCase() : "";
+        Integer rawTargetVersionCode = call.getInt("versionCode", 0);
+        int targetVersionCode = rawTargetVersionCode != null ? rawTargetVersionCode : 0;
+        String rawTargetVersionName = call.getString("versionName", "");
+        String targetVersionName = rawTargetVersionName != null ? rawTargetVersionName : "";
 
         if (downloadUrl == null || !downloadUrl.startsWith("https://")) {
             call.reject("رابط التحديث غير صالح (يجب أن يبدأ بـ https://).");

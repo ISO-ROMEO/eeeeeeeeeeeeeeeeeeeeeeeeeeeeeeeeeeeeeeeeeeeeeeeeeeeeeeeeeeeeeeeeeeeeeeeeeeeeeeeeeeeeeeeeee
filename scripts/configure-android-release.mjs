@@ -94,7 +94,7 @@ export function patchBuildGradle(gradleContent, options) {
             def ksPass = (System.getenv("KEYSTORE_PASS") ?: "").trim()
             def ksAlias = (System.getenv("KEY_ALIAS") ?: "").trim()
             def kPass = (System.getenv("KEY_PASS") ?: "").trim() ?: ksPass
-            if (ksFile.exists() && ksPass) {
+            if (ksFile.exists() && ksPass && ksAlias) {
                 storeFile ksFile
                 storePassword ksPass
                 keyAlias ksAlias
@@ -123,10 +123,10 @@ export function patchBuildGradle(gradleContent, options) {
         next = before + after;
       }
     }
-  } else if (!/signingConfigs\s*\{[\s\S]*?\bdebug\s*\{/.test(next)) {
-    const debugBlock = `\n    signingConfigs {\n        debug {\n            enableV1Signing true\n            enableV2Signing true\n            enableV3Signing true\n        }\n    }\n`;
-    next = next.replace(/(buildTypes\s*\{)/, `${debugBlock}\n    $1`);
   }
+
+  // AGP 9 removed legacy proguard-android.txt; always use proguard-android-optimize.txt
+  next = next.replace(/proguard-android\.txt/g, 'proguard-android-optimize.txt');
 
   // Native Google Play Services account picker dependency (NativeGoogleAuthPlugin)
   if (!next.includes('play-services-auth')) {
@@ -142,14 +142,39 @@ export function patchBuildGradle(gradleContent, options) {
 }
 
 /**
- * Ensures maximum device compatibility in `android/variables.gradle`.
- * Avoids preview SDKs that break package installers on mainstream phones.
+ * Detects the highest Android SDK platform installed under `sdkRoot` (37 -> 36 -> 35).
+ * Prevents Gradle from failing with `Failed to find target with hash string 'android-37'`
+ * when `sdkmanager` could not install API 37 on a runner.
  */
-export function patchVariablesGradle(varsContent) {
+export function detectInstalledCompileSdk(sdkRoot, existsFn = fs.existsSync) {
+  if (sdkRoot) {
+    if (
+      existsFn(path.join(sdkRoot, 'platforms', 'android-37')) ||
+      existsFn(path.join(sdkRoot, 'platforms', 'android-37.0'))
+    ) {
+      return 37;
+    }
+    if (existsFn(path.join(sdkRoot, 'platforms', 'android-36'))) {
+      return 36;
+    }
+    if (existsFn(path.join(sdkRoot, 'platforms', 'android-35'))) {
+      return 35;
+    }
+  }
+  return 37;
+}
+
+/**
+ * Ensures maximum device compatibility in `android/variables.gradle`.
+ * Matches Capacitor 9's hard floor (minSdkVersion 26) and keeps a stable targetSdkVersion.
+ */
+export function patchVariablesGradle(varsContent, options = {}) {
+  const { minSdk = 26, compileSdk = 37, targetSdk = 35 } = options;
+  const safeTarget = Math.min(targetSdk, compileSdk);
   let next = varsContent;
-  next = next.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
-  next = next.replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 37');
-  next = next.replace(/targetSdkVersion\s*=\s*\d+/, 'targetSdkVersion = 35');
+  next = next.replace(/minSdkVersion\s*=\s*\d+/, `minSdkVersion = ${minSdk}`);
+  next = next.replace(/compileSdkVersion\s*=\s*\d+/, `compileSdkVersion = ${compileSdk}`);
+  next = next.replace(/targetSdkVersion\s*=\s*\d+/, `targetSdkVersion = ${safeTarget}`);
   return next;
 }
 
@@ -607,9 +632,25 @@ function main() {
   });
   fs.writeFileSync(gradlePath, updated, 'utf8');
 
+  const sdkRoot =
+    process.env.ANDROID_HOME ||
+    process.env.ANDROID_SDK_ROOT ||
+    '/usr/local/lib/android/sdk';
+  const resolvedCompileSdk = detectInstalledCompileSdk(sdkRoot);
+  const resolvedTargetSdk = Math.min(35, resolvedCompileSdk);
+  const resolvedMinSdk = 26;
+
   const varsPath = path.join(root, 'android/variables.gradle');
   if (fs.existsSync(varsPath)) {
-    fs.writeFileSync(varsPath, patchVariablesGradle(fs.readFileSync(varsPath, 'utf8')), 'utf8');
+    fs.writeFileSync(
+      varsPath,
+      patchVariablesGradle(fs.readFileSync(varsPath, 'utf8'), {
+        minSdk: resolvedMinSdk,
+        compileSdk: resolvedCompileSdk,
+        targetSdk: resolvedTargetSdk,
+      }),
+      'utf8'
+    );
   }
 
   const manifestPath = path.join(root, 'android/app/src/main/AndroidManifest.xml');
@@ -663,6 +704,9 @@ function main() {
       versionCode,
       versionName,
       universalAbi: true,
+      minSdkVersion: resolvedMinSdk,
+      compileSdkVersion: resolvedCompileSdk,
+      targetSdkVersion: resolvedTargetSdk,
       releaseSigningConfigured: enableReleaseSigning,
       nativeJavaClasses: javaCount,
       rawAdhanAudioCount: adhanAudioCount,

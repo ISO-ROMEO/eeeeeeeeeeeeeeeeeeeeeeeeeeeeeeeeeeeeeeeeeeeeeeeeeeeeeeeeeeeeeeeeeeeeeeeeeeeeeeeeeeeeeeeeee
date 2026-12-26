@@ -28,16 +28,20 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
         String action = intent.getAction();
 
         if (ACTION_STOP.equals(action)) {
-            Intent stopSvc = new Intent(context, AdhanPlaybackService.class);
-            stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
-            context.startService(stopSvc);
+            try {
+                Intent stopSvc = new Intent(context, AdhanPlaybackService.class);
+                stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
+                context.startService(stopSvc);
+            } catch (Exception ignored) {}
             return;
         }
 
         if (ACTION_SNOOZE.equals(action)) {
-            Intent stopSvc = new Intent(context, AdhanPlaybackService.class);
-            stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
-            context.startService(stopSvc);
+            try {
+                Intent stopSvc = new Intent(context, AdhanPlaybackService.class);
+                stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
+                context.startService(stopSvc);
+            } catch (Exception ignored) {}
 
             String title = intent.getStringExtra(AdhanPlaybackService.EXTRA_TITLE);
             String body = intent.getStringExtra(AdhanPlaybackService.EXTRA_BODY);
