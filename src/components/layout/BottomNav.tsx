@@ -44,17 +44,7 @@ export const PRIMARY_NAV_ROUTES = [
     to: '/more',
     label: 'المزيد',
     Icon: Menu,
-    match: (path: string) =>
-      path.startsWith('/more') ||
-      path.startsWith('/settings') ||
-      path.startsWith('/tasbeeh') ||
-      path.startsWith('/about') ||
-      path.startsWith('/studio') ||
-      path.startsWith('/owner') ||
-      path.startsWith('/reciters') ||
-      path.startsWith('/nasheeds') ||
-      path.startsWith('/islamiyat') ||
-      path.startsWith('/duas'),
+    match: (path: string) => path === '/more' || path.startsWith('/more/'),
   },
 ] as const;
 
@@ -73,8 +63,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const isReels = pathname.startsWith('/reels');
 
   const activeIndex = useMemo(() => {
-    const idx = PRIMARY_NAV_ROUTES.findIndex((r) => r.match(pathname));
-    return idx >= 0 ? idx : 0;
+    return PRIMARY_NAV_ROUTES.findIndex((r) => r.match(pathname));
   }, [pathname]);
 
   const navRef = useRef<HTMLElement | null>(null);
@@ -230,6 +219,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   }, [hoveredIndex, measureTabBounds, scrubIndex, visualActiveIndex]);
 
   useLayoutEffect(() => {
+    if (activeIndex < 0) return;
     syncToIndex(activeIndex, !measuredRef.current);
   }, [activeIndex, syncToIndex]);
 
@@ -402,7 +392,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               style={{
                 left: 0,
                 right: 'auto',
-                opacity: ready ? 1 : 0,
+                opacity: ready && visualActiveIndex >= 0 ? 1 : 0,
                 transition: 'opacity 180ms ease, box-shadow 220ms ease',
               }}
             >

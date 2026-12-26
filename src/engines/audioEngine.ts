@@ -1,3 +1,8 @@
+import {
+  startNativeMediaKeepAlive,
+  stopNativeMediaKeepAlive,
+} from '../services/nativeAdhan';
+
 export interface AudioEngineCallbacks {
   onPlayStateChange?: (isPlaying: boolean) => void;
   onDurationChange?: (durationSec: number) => void;
@@ -24,6 +29,8 @@ class AudioEngineSingleton {
   private timeListeners = new Set<(sec: number, durationSec: number) => void>();
   private callbacks: AudioEngineCallbacks = {};
   private lastEmitMs = 0;
+  private trackTitle = 'القارئ فريد حسين';
+  private trackArtist = 'تلاوة قرآنية';
 
   constructor() {
     if (typeof Audio !== 'undefined') {
@@ -33,15 +40,55 @@ class AudioEngineSingleton {
       this.audio = el;
       this.bindEvents(el);
     }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('fareed:media-command', (evt) => {
+        const detail = (evt as CustomEvent<{ command?: string }>).detail;
+        const cmd = detail?.command;
+        if (cmd === 'toggle') {
+          void this.togglePlayPause();
+        } else if (cmd === 'stop') {
+          this.pause();
+          void stopNativeMediaKeepAlive();
+        } else if (cmd === 'play') {
+          void this.play();
+        } else if (cmd === 'pause') {
+          this.pause();
+        }
+      });
+    }
+  }
+
+  setTrackMeta(meta: { title?: string; artist?: string }) {
+    if (meta.title && meta.title.trim()) this.trackTitle = meta.title.trim();
+    if (meta.artist && meta.artist.trim()) this.trackArtist = meta.artist.trim();
+    if (this.isPlaying()) {
+      void startNativeMediaKeepAlive({
+        title: this.trackTitle,
+        artist: this.trackArtist,
+        isPlaying: true,
+      });
+    }
   }
 
   private bindEvents(el: HTMLAudioElement) {
     el.addEventListener('play', () => {
       this.callbacks.onPlayStateChange?.(true);
+      void startNativeMediaKeepAlive({
+        title: this.trackTitle,
+        artist: this.trackArtist,
+        isPlaying: true,
+      });
     });
 
     el.addEventListener('pause', () => {
       this.callbacks.onPlayStateChange?.(false);
+      if (this.currentUrl && !el.ended) {
+        void startNativeMediaKeepAlive({
+          title: this.trackTitle,
+          artist: this.trackArtist,
+          isPlaying: false,
+        });
+      }
     });
 
     el.addEventListener('loadedmetadata', () => {
@@ -99,6 +146,7 @@ class AudioEngineSingleton {
 
     el.addEventListener('ended', () => {
       this.callbacks.onPlayStateChange?.(false);
+      void stopNativeMediaKeepAlive();
       this.emitTimeNow(true);
       this.callbacks.onEnded?.();
     });
@@ -194,6 +242,7 @@ class AudioEngineSingleton {
       this.audio.pause();
       this.audio.removeAttribute('src');
       this.audio.load();
+      void stopNativeMediaKeepAlive();
       this.callbacks.onPlayStateChange?.(false);
       this.emitTimeNow(true);
       return;

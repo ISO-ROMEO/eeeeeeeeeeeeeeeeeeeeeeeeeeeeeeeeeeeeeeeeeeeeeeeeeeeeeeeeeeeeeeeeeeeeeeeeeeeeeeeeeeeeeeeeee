@@ -56,7 +56,7 @@ export function formatMediaUploadError(
     return 'الرفع والتعديل والحذف متاح فقط من لوحة الإدارة (المالك أو القارئ).';
   }
   if (/413|too large|size/i.test(normalized)) {
-    return 'حجم الملف كبير جدًا (الحد الأقصى 100 ميجابايت).';
+    return 'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم Google Drive لرفع الملفات حتى ٢ جيجابايت.';
   }
   if (/network|failed to fetch|offline/i.test(normalized)) {
     return 'تعذّر الاتصال بالخادم أثناء رفع الملف. تحقق من الإنترنت وحاول مرة أخرى.';

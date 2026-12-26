@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Fetches live videos from all 21 verified official Islamic YouTube Atom RSS feeds
+ * Fetches live videos from all 35 verified official Islamic YouTube Atom RSS feeds
  * (100% free, zero API key required) and writes public/data/islamiyat-feed.json
  * so static hosts (GitHub Pages) and Android/iOS APK builds always show real videos
  * even without a local Express server.
@@ -10,16 +10,30 @@ import path from 'node:path';
 
 const VERIFIED_CHANNELS = [
   { id: 'UCGQbOgvYf1sYCm4eIRCis5A', name: 'الشيخ زين خير الله', defaultCategory: 'zain' },
+  { id: 'UC91r0dk-tkV_1S7NrE-W7aw', name: 'د. هشام عصمت', defaultCategory: 'hesham' },
   { id: 'UCWjCSGhmSGu0VLf2mPFS0Kg', name: 'الشيخ د. عثمان الخميس', defaultCategory: 'fatwa' },
   { id: 'UC_FFy2YxiElNMba-t-6VwTA', name: 'الشيخ أمجد سمير', defaultCategory: 'lessons' },
+  { id: 'UC7AbKZa30XPMInZIsViiBOQ', name: 'الشيخ أحمد السيد', defaultCategory: 'lessons' },
+  { id: 'UCch6Y4YgssEzMa4Q5zw4xjw', name: 'الشيخ سمير مصطفى', defaultCategory: 'lessons' },
+  { id: 'UCDsTgzLxgYrlj_RoDVQrheQ', name: 'م. علاء حامد', defaultCategory: 'lessons' },
+  { id: 'UCASAOTD6fMPEg8jmO4nPblQ', name: 'الشيخ سعيد الكملي', defaultCategory: 'lessons' },
+  { id: 'UCqkx1-ja55sqH0xQeSB7kzA', name: 'الشيخ عبد الرزاق البدر', defaultCategory: 'lessons' },
+  { id: 'UC2hgUdruvEzm4-sxTWrP2zg', name: 'د. عبد الرحمن ذاكر الهاشمي', defaultCategory: 'lessons' },
   { id: 'UCKUOmGXE9Ytlc2EzpGqimtw', name: 'د. عمر عبد الكافي', defaultCategory: 'lessons' },
+  { id: 'UCijSEIUA72pyzSNOf_lx5ng', name: 'الشيخ محمد متولي الشعراوي', defaultCategory: 'tafseer' },
+  { id: 'UCET_yD8OFwj8m4DptN1bMsQ', name: 'د. فاضل السامرائي (لمسات بيانية)', defaultCategory: 'tafseer' },
+  { id: 'UC7naRnmAOTwDPu738W2SljQ', name: 'د. محمد راتب النابلسي', defaultCategory: 'tafseer' },
   { id: 'UCKtLDrh3IgxwcZtxiTvOQAA', name: 'د. أيمن رشدي سويد', defaultCategory: 'tafseer' },
+  { id: 'UCKDK5qGWUJ1X1zSy-CO7mMw', name: 'الشيخ سعد العتيق', defaultCategory: 'khutab' },
   { id: 'UCfpli4VHoS12syPkPxHl7XA', name: 'الشيخ صالح المغامسي', defaultCategory: 'khutab' },
+  { id: 'UCah56qawts736uNxZA3inLQ', name: 'الشيخ أحمد عامر', defaultCategory: 'seerah' },
   { id: 'UCpPZKwayH_pWPF20Ls0hgVw', name: 'الشيخ نبيل العوضي', defaultCategory: 'seerah' },
   { id: 'UCXUvEserWrkCnt1D3jPEfFg', name: 'الشيخ بدر المشاري', defaultCategory: 'khutab' },
   { id: 'UCPuLTQ4ftEgpxfdSlN3Guhg', name: 'د. حازم شومان', defaultCategory: 'khutab' },
   { id: 'UCwttCEi9Fq1DgTd5Anil6rQ', name: 'مصطفى حسني', defaultCategory: 'lessons' },
   { id: 'UCahYlNszeMy_PHffYvgAOHg', name: 'د. إياد قنيبي', defaultCategory: 'lessons' },
+  { id: 'UCkL2vNPCvXU1niLe7KhKFXg', name: 'الشيخ مصطفى العدوي', defaultCategory: 'fatwa' },
+  { id: 'UCLrj2x8j1akKb6HdCbrk8pg', name: 'مؤسسة وعي (د. نايف نهار)', defaultCategory: 'podcast' },
   { id: 'UC2qcjzOEX3lxE73cyroWdiw', name: 'بودكاست وعي', defaultCategory: 'podcast' },
   { id: 'UC7mCgzz-LYRt-a3mCvUbccg', name: 'بودكاست بدون ورق', defaultCategory: 'podcast' },
   { id: 'UC5Tdzct1NlgjX1CsmnGuWGg', name: 'ياسر الحزيمي', defaultCategory: 'podcast' },
@@ -61,6 +75,10 @@ function classifyIslamicVideo(channelId, title, description, isShort) {
   const def = CHANNEL_DEFAULT_CATEGORY.get(channelId);
   if (def) cats.add(def);
   if (channelId === 'UCGQbOgvYf1sYCm4eIRCis5A') cats.add('zain');
+  if (channelId === 'UC91r0dk-tkV_1S7NrE-W7aw') {
+    cats.add('hesham');
+    cats.add('seerah');
+  }
   if (isShort) cats.add('shorts');
 
   const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
@@ -173,7 +191,7 @@ async function main() {
 
   const videos = Array.from(byId.values())
     .sort((a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || ''))
-    .slice(0, 320);
+    .slice(0, 600);
 
   if (videos.length === 0) {
     console.warn('No videos fetched; keeping existing snapshot untouched if present.');

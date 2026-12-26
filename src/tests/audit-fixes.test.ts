@@ -67,13 +67,14 @@ describe('Full-project audit regression safeguards', () => {
     expect(foreignOnly).toBeNull();
   });
 
-  it('routes /reciters, /nasheeds, /islamiyat, and /duas under the More navigation tab', () => {
+  it('keeps /reciters, /nasheeds, /islamiyat, and /duas separate from the More navigation tab', () => {
     const moreRoute = PRIMARY_NAV_ROUTES.find((r) => r.to === '/more');
     expect(moreRoute).toBeDefined();
-    expect(moreRoute!.match('/reciters')).toBe(true);
-    expect(moreRoute!.match('/nasheeds')).toBe(true);
-    expect(moreRoute!.match('/islamiyat')).toBe(true);
-    expect(moreRoute!.match('/duas')).toBe(true);
+    expect(moreRoute!.match('/more')).toBe(true);
+    expect(moreRoute!.match('/reciters')).toBe(false);
+    expect(moreRoute!.match('/nasheeds')).toBe(false);
+    expect(moreRoute!.match('/islamiyat')).toBe(false);
+    expect(moreRoute!.match('/duas')).toBe(false);
   });
 
   it('recovers manifest polling after transient network failure rather than disabling permanently', async () => {

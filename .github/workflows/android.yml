@@ -68,6 +68,16 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON" ] || [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             node -e '
               const fs = require("node:fs");
+              const fallbackPath = "native-config/google-services.json";
+              const useFallback = (reason) => {
+                if (fs.existsSync(fallbackPath)) {
+                  console.warn(`::warning::${reason} Falling back to bundled ${fallbackPath}.`);
+                  fs.copyFileSync(fallbackPath, "android/app/google-services.json");
+                  process.exit(0);
+                }
+                console.error(`::error::${reason} No bundled fallback found.`);
+                process.exit(1);
+              };
               const rawJsonSecret = (process.env.GOOGLE_SERVICES_JSON || "").trim();
               const rawB64Secret = (process.env.GOOGLE_SERVICES_JSON_BASE64 || "").trim();
               const rawInput = rawJsonSecret || rawB64Secret;
@@ -85,8 +95,7 @@ jobs:
                 if (mod === 2) clean += "==";
                 else if (mod === 3) clean += "=";
                 else if (mod === 1) {
-                  console.error(`::error::${mode} length (${clean.length}) mod 4 === 1 (truncated or corrupted secret). Expected 1368 chars for standard google-services.json.`);
-                  process.exit(1);
+                  useFallback(`${mode} length (${clean.length}) mod 4 === 1 (truncated or corrupted secret).`);
                 }
                 text = Buffer.from(clean, "base64").toString("utf8");
               }
@@ -95,17 +104,14 @@ jobs:
               try {
                 parsed = JSON.parse(text);
               } catch (err) {
-                const tail = text.slice(-40).replace(/AIza[0-9A-Za-z_-]+/g, "[REDACTED]");
-                console.error(`::error::Decoded android/app/google-services.json from ${mode} is invalid JSON (${err.message}). Bytes=${Buffer.byteLength(text, "utf8")}, EndsWithBrace=${text.endsWith("}")}, Tail=${JSON.stringify(tail)}. Paste the full 1026-byte JSON into GOOGLE_SERVICES_JSON or the full 1368-char Base64 into GOOGLE_SERVICES_JSON_BASE64.`);
-                process.exit(1);
+                useFallback(`Decoded android/app/google-services.json from ${mode} is invalid JSON (${err.message}).`);
               }
               const clients = Array.isArray(parsed.client) ? parsed.client : [];
               const hasApp = clients.some(
                 (c) => c?.client_info?.android_client_info?.package_name === "com.isoromeo.faridhussain.reader"
               );
               if (!hasApp) {
-                console.error("::error::google-services.json does not contain package_name com.isoromeo.faridhussain.reader.");
-                process.exit(1);
+                useFallback(`${mode} does not contain package_name com.isoromeo.faridhussain.reader.`);
               }
               const hasAndroidOAuth = clients.some(
                 (c) => Array.isArray(c?.oauth_client) && c.oauth_client.some((o) => o?.client_type === 1)

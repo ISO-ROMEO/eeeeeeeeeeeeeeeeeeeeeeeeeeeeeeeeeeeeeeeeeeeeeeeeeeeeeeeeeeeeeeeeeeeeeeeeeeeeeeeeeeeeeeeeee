@@ -284,6 +284,7 @@ export function updateMediaSession(params: {
   onPrev?: () => void;
   onNext?: () => void;
   onSeekTo?: (sec: number) => void;
+  onStop?: () => void;
 }): void {
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
   try {
@@ -300,8 +301,18 @@ export function updateMediaSession(params: {
     navigator.mediaSession.setActionHandler('pause', params.onPause);
     navigator.mediaSession.setActionHandler('previoustrack', params.onPrev ?? null);
     navigator.mediaSession.setActionHandler('nexttrack', params.onNext ?? null);
+    navigator.mediaSession.setActionHandler('stop', params.onStop ?? params.onPause);
     navigator.mediaSession.setActionHandler('seekto', (details) => {
       if (details.seekTime !== undefined) params.onSeekTo?.(details.seekTime);
+    });
+    navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+      const offset = details.seekOffset || 10;
+      params.onSeekTo?.(Math.max(0, (params.currentSec || 0) - offset));
+    });
+    navigator.mediaSession.setActionHandler('seekforward', (details) => {
+      const offset = details.seekOffset || 10;
+      const cap = params.durationSec > 0 ? params.durationSec : (params.currentSec || 0) + offset;
+      params.onSeekTo?.(Math.min(cap, (params.currentSec || 0) + offset));
     });
     if (
       typeof navigator.mediaSession.setPositionState === 'function' &&

@@ -4,12 +4,18 @@ import {
   buildGoogleDriveProxyStreamUrl,
   buildGoogleDriveStreamUrl,
   disconnectGoogleDrive,
+  DRIVE_RESUMABLE_CHUNK_BYTES,
   extractGoogleDriveFileId,
+  formatByteLimitArabic,
   getGoogleDriveConnectionState,
   getGoogleDrivePlaybackCandidates,
   GOOGLE_DRIVE_SCOPES,
   isGoogleDriveAudio,
   makeGoogleDriveStoragePath,
+  MAX_DRIVE_AUDIO_BYTES,
+  MAX_DRIVE_IMAGE_BYTES,
+  MAX_DRIVE_VIDEO_BYTES,
+  parseDriveRangeHeaderOffset,
   sanitizeDriveAudioFilename,
 } from '../services/googleDriveStore';
 import { normalizeAudioMimeType } from '../services/firestoreAudioStore';
@@ -71,5 +77,19 @@ describe('Google Drive recitation audio helpers', () => {
     expect(normalizeAudioMimeType('audio/mp3')).toBe('audio/mpeg');
     expect(normalizeAudioMimeType('audio/x-m4a')).toBe('audio/mp4');
     expect(normalizeAudioMimeType('application/octet-stream', 'surah-087.m4a')).toBe('audio/mp4');
+  });
+
+  it('enforces Drive v3 256 KiB chunk alignment, raised 2 GB/50 MB caps, and Range offset parsing', () => {
+    expect(DRIVE_RESUMABLE_CHUNK_BYTES % (256 * 1024)).toBe(0);
+    expect(DRIVE_RESUMABLE_CHUNK_BYTES).toBe(8 * 1024 * 1024);
+    expect(MAX_DRIVE_AUDIO_BYTES).toBe(2 * 1024 * 1024 * 1024);
+    expect(MAX_DRIVE_VIDEO_BYTES).toBe(2 * 1024 * 1024 * 1024);
+    expect(MAX_DRIVE_IMAGE_BYTES).toBe(50 * 1024 * 1024);
+    expect(formatByteLimitArabic(MAX_DRIVE_AUDIO_BYTES)).toBe('2 جيجابايت');
+    expect(formatByteLimitArabic(MAX_DRIVE_IMAGE_BYTES)).toBe('50 ميجابايت');
+    expect(parseDriveRangeHeaderOffset('bytes=0-8388607')).toBe(8388608);
+    expect(parseDriveRangeHeaderOffset('bytes=0-0')).toBe(1);
+    expect(parseDriveRangeHeaderOffset(null)).toBeNull();
+    expect(parseDriveRangeHeaderOffset('invalid')).toBeNull();
   });
 });

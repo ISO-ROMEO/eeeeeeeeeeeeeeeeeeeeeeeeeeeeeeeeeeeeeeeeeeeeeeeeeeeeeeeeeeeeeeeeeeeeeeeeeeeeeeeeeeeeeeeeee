@@ -1,6 +1,8 @@
+import { notifyUploadProgress } from './notificationPlanner';
+
 export const FIRESTORE_AUDIO_PREFIX = 'firestore-audio://';
 export const CHUNK_SIZE_BYTES = 520 * 1024; // 520 KB raw -> ~693 KB Base64 (< 1 MiB Firestore doc cap)
-export const MAX_AUDIO_BYTES = 45 * 1024 * 1024; // 45 MB safety cap (~89 chunks)
+export const MAX_AUDIO_BYTES = 100 * 1024 * 1024; // 100 MB safety cap (~197 chunks, well under 500-chunk rule)
 export const MAX_AUDIO_CHUNKS = 500;
 export const UPLOAD_CONCURRENCY = 4;
 export const DOWNLOAD_CONCURRENCY = 6;
@@ -362,7 +364,7 @@ export async function uploadRecitationAudioToFirestore(params: {
   }
   if (file.size > MAX_AUDIO_BYTES) {
     throw new Error(
-      `حجم الملف يتجاوز الحد المجاني المسموح (${Math.round(MAX_AUDIO_BYTES / (1024 * 1024))} ميجابايت). اضغطه بصيغة MP3 ثم أعد المحاولة.`
+      `حجم الملف يتجاوز الحد المجاني للرفع المباشر (${Math.round(MAX_AUDIO_BYTES / (1024 * 1024))} ميجابايت). اختر التخزين عبر Google Drive لرفع الملفات حتى ٢ جيجابايت.`
     );
   }
 
@@ -384,6 +386,9 @@ export async function uploadRecitationAudioToFirestore(params: {
   let uploadedBytes = 0;
   const writtenChunkIds: string[] = [];
 
+  const uploadNotifId = `fs-audio-${recitationId}-${audioVersion}`;
+  const uploadNotifLabel = params.filename ? `تلاوة ${params.filename}` : `التلاوة (${recitationId})`;
+
   onProgress?.({
     percent: 1,
     uploadedChunks: 0,
@@ -391,6 +396,7 @@ export async function uploadRecitationAudioToFirestore(params: {
     uploadedBytes: 0,
     totalBytes,
   });
+  notifyUploadProgress(uploadNotifId, uploadNotifLabel, 1, 'start');
 
   const indexedChunks = chunks.map((bytes, index) => ({ bytes, index }));
 
@@ -420,6 +426,7 @@ export async function uploadRecitationAudioToFirestore(params: {
         uploadedBytes,
         totalBytes,
       });
+      notifyUploadProgress(uploadNotifId, uploadNotifLabel, percent, 'progress');
     });
 
     // Pre-cache locally on the uploader's device so immediate playback requires 0 Firestore reads!
@@ -446,6 +453,7 @@ export async function uploadRecitationAudioToFirestore(params: {
       uploadedBytes: totalBytes,
       totalBytes,
     });
+    notifyUploadProgress(uploadNotifId, uploadNotifLabel, 100, 'done');
 
     return {
       audioUrl,
@@ -462,13 +470,23 @@ export async function uploadRecitationAudioToFirestore(params: {
     );
     const code = String((err as { code?: string })?.code || '');
     if (code === 'permission-denied') {
-      throw new Error(
-        'تم رفض صلاحية الرفع من قاعدة البيانات. تأكد من تسجيل الدخول بحساب المالك أو القارئ وتحديث قواعد Firestore.'
-      );
+      const msg =
+        'تم رفض صلاحية الرفع من قاعدة البيانات. تأكد من تسجيل الدخول بحساب المالك أو القارئ وتحديث قواعد Firestore.';
+      notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', msg);
+      throw new Error(msg);
     }
     if (code === 'resource-exhausted') {
-      throw new Error('تم استهلاك حصة القراءة/الكتابة اليومية المجانية في Firestore. حاول لاحقًا.');
+      const msg = 'تم استهلاك حصة القراءة/الكتابة اليومية المجانية في Firestore. حاول لاحقًا.';
+      notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', msg);
+      throw new Error(msg);
     }
+    notifyUploadProgress(
+      uploadNotifId,
+      uploadNotifLabel,
+      0,
+      'error',
+      err instanceof Error ? err.message : undefined
+    );
     throw err;
   }
 }

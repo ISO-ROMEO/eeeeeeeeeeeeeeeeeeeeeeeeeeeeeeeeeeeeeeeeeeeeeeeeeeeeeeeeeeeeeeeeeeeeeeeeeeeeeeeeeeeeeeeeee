@@ -82,6 +82,16 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON" ] || [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             node -e '
               const fs = require("node:fs");
+              const fallbackPath = "native-config/google-services.json";
+              const useFallback = (reason) => {
+                if (fs.existsSync(fallbackPath)) {
+                  console.warn(`::warning::${reason} Falling back to bundled ${fallbackPath}.`);
+                  fs.copyFileSync(fallbackPath, "android/app/google-services.json");
+                  process.exit(0);
+                }
+                console.error(`::error::${reason} No bundled fallback found.`);
+                process.exit(1);
+              };
               const rawJsonSecret = (process.env.GOOGLE_SERVICES_JSON || "").trim();
               const rawB64Secret = (process.env.GOOGLE_SERVICES_JSON_BASE64 || "").trim();
               const rawInput = rawJsonSecret || rawB64Secret;
@@ -98,20 +108,23 @@ jobs:
                 if (mod === 2) clean += "==";
                 else if (mod === 3) clean += "=";
                 else if (mod === 1) {
-                  console.error(`::error::${mode} length (${clean.length}) mod 4 === 1 (truncated or corrupted secret).`);
-                  process.exit(1);
+                  useFallback(`${mode} length (${clean.length}) mod 4 === 1 (truncated or corrupted secret).`);
                 }
                 text = Buffer.from(clean, "base64").toString("utf8");
               }
               text = text.replace(/^\uFEFF/, "").trim();
-              const parsed = JSON.parse(text);
+              let parsed;
+              try {
+                parsed = JSON.parse(text);
+              } catch (err) {
+                useFallback(`Decoded ${mode} is invalid JSON (${err.message}).`);
+              }
               const clients = Array.isArray(parsed.client) ? parsed.client : [];
               const hasApp = clients.some(
                 (c) => c?.client_info?.android_client_info?.package_name === "com.isoromeo.faridhussain.reader"
               );
               if (!hasApp) {
-                console.error("::error::google-services.json does not contain package_name com.isoromeo.faridhussain.reader.");
-                process.exit(1);
+                useFallback(`${mode} does not contain package_name com.isoromeo.faridhussain.reader.`);
               }
               fs.writeFileSync("android/app/google-services.json", JSON.stringify(parsed, null, 2) + "\n", "utf8");
             '
@@ -192,7 +205,7 @@ jobs:
     name: iOS Installer (IPA)
     needs: verify
     if: ${{ !inputs.skip_apple }}
-    timeout-minutes: 45
+    timeout-minutes: 30
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -302,7 +315,7 @@ jobs:
   desktop:
     name: Desktop Installer (${{ matrix.label }})
     needs: verify
-    timeout-minutes: 45
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -469,7 +482,7 @@ jobs:
       - name: Collect installers and OTA update manifest
         run: |
           mkdir -p installers-only
-          find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" -o -name "update-manifest.json" -o -name "FareedHusseinQuran-delta-web.zip" \) -exec cp {} installers-only/ \;
+          find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" -o -name "update-manifest.json" -o -name "FareedHusseinQuran-delta-web.zip" \) -exec cp -f {} installers-only/ \;
           echo "=== Verified release packages ==="
           ls -lh installers-only/
           {
@@ -490,6 +503,8 @@ jobs:
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.3.1' }}
           files: installers-only/*
+          fail_on_unmatched_files: false
+          make_latest: "true"
           generate_release_notes: true
       - name: Mirror installers & download hub to public releases repo (if configured)
         env:
@@ -569,11 +584,31 @@ jobs:
               const existing = Array.isArray(release.assets) ? release.assets : [];
               const dir = "installers-only";
               const allowed = /\.(apk|ipa|exe|dmg|appimage)$|^update-manifest\.json$|^FareedHusseinQuran-delta-web\.zip$/i;
+              const fetchWithRetry = async (url, options, label, attempts = 3) => {
+                let lastErr;
+                for (let i = 1; i <= attempts; i++) {
+                  try {
+                    const r = await fetch(url, options);
+                    if (r.ok || r.status === 404) return r;
+                    if (r.status >= 500 || r.status === 429) {
+                      console.warn(`::warning::${label} attempt ${i}/${attempts} got HTTP ${r.status}; retrying...`);
+                      await new Promise((res) => setTimeout(res, 1500 * i));
+                      continue;
+                    }
+                    return r;
+                  } catch (err) {
+                    lastErr = err;
+                    console.warn(`::warning::${label} attempt ${i}/${attempts} network error: ${err.message}`);
+                    if (i < attempts) await new Promise((res) => setTimeout(res, 1500 * i));
+                  }
+                }
+                throw lastErr || new Error(`${label} failed after ${attempts} attempts`);
+              };
               // Remove any legacy non-release assets (keeping installers + OTA update pack)
               for (const old of existing) {
                 if (!allowed.test(old.name || "")) {
-                  await fetch(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers });
-                  console.log(`Removed legacy non-release asset: ${old.name}`);
+                  const del = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers }, `Delete ${old.name}`);
+                  if (del.ok || del.status === 404) console.log(`Removed legacy non-release asset: ${old.name}`);
                 }
               }
               for (const file of fs.readdirSync(dir)) {
@@ -582,14 +617,17 @@ jobs:
                 if (!fs.statSync(full).isFile()) continue;
                 const old = existing.find((a) => a.name === file);
                 if (old) {
-                  await fetch(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers });
+                  const del = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers }, `Delete existing ${file}`);
+                  if (!del.ok && del.status !== 404) {
+                    console.warn(`::warning::Could not delete previous asset ${file} (HTTP ${del.status}); attempting upload anyway.`);
+                  }
                 }
                 const data = fs.readFileSync(full);
-                const up = await fetch(`${uploadBase}?name=${encodeURIComponent(file)}`, {
+                const up = await fetchWithRetry(`${uploadBase}?name=${encodeURIComponent(file)}`, {
                   method: "POST",
                   headers: { ...headers, "Content-Type": "application/octet-stream", "Content-Length": String(data.length) },
                   body: data
-                });
+                }, `Upload ${file}`);
                 if (!up.ok) await failWithHint(`Upload ${file} failed`, up);
                 console.log(`Mirrored ${file} (${data.length} bytes) to ${repo}@${tag}`);
               }

@@ -212,6 +212,7 @@ export function patchAndroidManifest(manifestContent) {
     'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
     'android.permission.SCHEDULE_EXACT_ALARM',
     'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+    'android.permission.REQUEST_INSTALL_PACKAGES',
   ];
   const permLines = requiredPermissions
     .filter((p) => !next.includes(`android:name="${p}"`))
@@ -256,6 +257,30 @@ export function patchAndroidManifest(manifestContent) {
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />`;
     next = next.replace('</application>', `${components}\n    </application>`);
+  }
+
+  if (!next.includes('MediaKeepAliveService') && next.includes('</application>')) {
+    const keepAliveService = `
+        <service
+            android:name=".MediaKeepAliveService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />`;
+    next = next.replace('</application>', `${keepAliveService}\n    </application>`);
+  }
+
+  if (!next.includes('androidx.core.content.FileProvider') && next.includes('</application>')) {
+    const provider = `
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="\${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>`;
+    next = next.replace('</application>', `${provider}\n    </application>`);
   }
 
   if (!next.includes('android:host="shared"') && next.includes('</activity>')) {
@@ -392,6 +417,7 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     public static final String ACTION_SILENCE_ALL_AUDIO = "com.isoromeo.faridhussain.reader.ACTION_SILENCE_ALL_AUDIO";
+    public static final String ACTION_MEDIA_COMMAND = "com.isoromeo.faridhussain.reader.ACTION_MEDIA_COMMAND";
     public static final String PREFS_POWER_SILENCE_KEY = "double_power_silence_enabled";
     private static final long DOUBLE_POWER_WINDOW_MS = 1500L;
 
@@ -405,11 +431,24 @@ public class MainActivity extends BridgeActivity {
         public void onReceive(Context context, Intent intent) {
             if (intent == null) return;
             String action = intent.getAction();
+            if (ACTION_MEDIA_COMMAND.equals(action)) {
+                String cmd = intent.getStringExtra("command");
+                if ("toggle".equals(cmd) || "stop".equals(cmd)) {
+                    dispatchMediaCommandToWebView(cmd);
+                }
+                return;
+            }
             if (ACTION_SILENCE_ALL_AUDIO.equals(action)) {
                 dispatchPowerSilenceToWebView();
                 return;
             }
             if (Intent.ACTION_SCREEN_OFF.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)) {
+                // Keep WebView JS/audio timers awake if background media playback is active
+                if (MediaKeepAliveService.isRunning && bridge != null && bridge.getWebView() != null) {
+                    try {
+                        bridge.getWebView().resumeTimers();
+                    } catch (Exception ignored) {}
+                }
                 SharedPreferences prefs = getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
                 boolean enabled = prefs.getBoolean(PREFS_POWER_SILENCE_KEY, true);
                 if (!enabled) return;
@@ -481,8 +520,35 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         applyPersistedSystemBars();
+        if (bridge != null && bridge.getWebView() != null) {
+            try {
+                bridge.getWebView().resumeTimers();
+            } catch (Exception ignored) {}
+        }
         if (lastTopDp >= 0f || lastBottomDp >= 0f) {
             pushInsetsToWebView(Math.max(0f, lastTopDp), Math.max(0f, lastBottomDp));
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Prevent Android WebView from throttling/pausing active Quran or Nasheed playback on screen lock
+        if (MediaKeepAliveService.isRunning && bridge != null && bridge.getWebView() != null) {
+            try {
+                bridge.getWebView().onResume();
+                bridge.getWebView().resumeTimers();
+            } catch (Exception ignored) {}
+        }
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (MediaKeepAliveService.isRunning && bridge != null && bridge.getWebView() != null) {
+            try {
+                bridge.getWebView().resumeTimers();
+            } catch (Exception ignored) {}
         }
     }
 
@@ -527,6 +593,7 @@ public class MainActivity extends BridgeActivity {
         try {
             IntentFilter filter = new IntentFilter();
             filter.addAction(ACTION_SILENCE_ALL_AUDIO);
+            filter.addAction(ACTION_MEDIA_COMMAND);
             filter.addAction(Intent.ACTION_SCREEN_OFF);
             filter.addAction(Intent.ACTION_SCREEN_ON);
             ContextCompat.registerReceiver(this, silenceReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
@@ -540,6 +607,11 @@ public class MainActivity extends BridgeActivity {
             stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
             startService(stopSvc);
         } catch (Exception ignored) {}
+        try {
+            Intent stopMedia = new Intent(this, MediaKeepAliveService.class);
+            stopMedia.setAction(MediaKeepAliveService.ACTION_STOP);
+            startService(stopMedia);
+        } catch (Exception ignored) {}
     }
 
     private void dispatchPowerSilenceToWebView() {
@@ -547,6 +619,15 @@ public class MainActivity extends BridgeActivity {
         WebView webView = bridge.getWebView();
         if (webView == null) return;
         String js = "window.dispatchEvent(new CustomEvent('fareed:power-silence'));";
+        webView.post(() -> webView.evaluateJavascript(js, null));
+    }
+
+    private void dispatchMediaCommandToWebView(String command) {
+        if (bridge == null) return;
+        WebView webView = bridge.getWebView();
+        if (webView == null) return;
+        String safe = "stop".equals(command) ? "stop" : "toggle";
+        String js = "window.dispatchEvent(new CustomEvent('fareed:media-command',{detail:'" + safe + "'}));";
         webView.post(() -> webView.evaluateJavascript(js, null));
     }
 
@@ -678,6 +759,21 @@ function main() {
     ? fs.readFileSync(stylesNightPath, 'utf8')
     : '';
   fs.writeFileSync(stylesNightPath, patchAndroidStyles(existingNight, true), 'utf8');
+
+  // Ensure res/xml/file_paths.xml exposes cache/updates/ for in-app FileProvider APK installation
+  const xmlDir = path.join(root, 'android/app/src/main/res/xml');
+  fs.mkdirSync(xmlDir, { recursive: true });
+  const filePathsXml = path.join(xmlDir, 'file_paths.xml');
+  const existingXml = fs.existsSync(filePathsXml) ? fs.readFileSync(filePathsXml, 'utf8') : '';
+  if (!existingXml.includes('cache-path')) {
+    const nextXml = existingXml.includes('</paths>')
+      ? existingXml.replace(
+          '</paths>',
+          '    <cache-path name="apk_updates" path="updates/" />\n    <external-path name="external_files" path="." />\n</paths>'
+        )
+      : `<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n    <cache-path name="apk_updates" path="updates/" />\n    <files-path name="app_files" path="." />\n    <external-path name="external_files" path="." />\n</paths>\n`;
+    fs.writeFileSync(filePathsXml, nextXml, 'utf8');
+  }
 
   // Copy native Java alarm/foreground service/plugin classes & updated MainActivity.java
   const javaDstDir = path.join(root, 'android/app/src/main/java/com/isoromeo/faridhussain/reader');

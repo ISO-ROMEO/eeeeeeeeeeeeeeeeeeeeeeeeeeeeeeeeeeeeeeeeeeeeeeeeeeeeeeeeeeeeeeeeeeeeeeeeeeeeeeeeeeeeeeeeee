@@ -37,11 +37,15 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
       dir="rtl"
       role="region"
       aria-label="النافذة الصغيرة لفيديو إسلاميات"
-      className={`fixed z-50 end-3 ${bottomClass} w-[min(320px,calc(100vw-1.5rem))] sm:w-[340px] rounded-2xl overflow-hidden bg-[var(--surface)] border border-[var(--line-strong)] shadow-[var(--shadow-lg)] transition-[bottom] duration-200`}
+      className={`fixed z-50 end-3 ${bottomClass} w-[min(320px,calc(100vw-1.5rem))] sm:w-[340px] rounded-2xl overflow-hidden bg-[var(--surface)] border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] shadow-[var(--shadow-lg)] transition-[bottom] duration-200`}
     >
+      <span
+        aria-hidden="true"
+        className="block h-[2px] w-full bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent"
+      />
       {/* Keep iframe mounted while collapsed via height 0 so playback continues seamlessly */}
       <div
-        className={`relative w-full bg-[var(--ink)] transition-[height,opacity] duration-200 ${
+        className={`relative w-full bg-[var(--primary-deep)] transition-[height,opacity] duration-200 ${
           collapsed ? 'h-0 opacity-0 pointer-events-none' : 'aspect-video opacity-100'
         }`}
       >
@@ -49,7 +53,7 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
           key={miniVideo.videoId}
           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
             miniVideo.videoId
-          )}?rel=0&modestbranding=1&autoplay=1`}
+          )}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&autoplay=1`}
           title={miniVideo.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen

@@ -20,7 +20,7 @@ export interface ReciterImageEditorProps {
   subtitle?: string;
 }
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MB
 
 async function compressImageToDataUrl(file: File, maxDim = 512): Promise<string> {
   return new Promise((resolve, reject) => {

@@ -28,7 +28,7 @@ import {
   saveReciterProfile,
 } from '../services/firebase';
 import { formatMediaUploadError } from '../services/mediaUpload';
-import { isFirestoreAudioUrl } from '../services/firestoreAudioStore';
+import { MAX_AUDIO_BYTES, isFirestoreAudioUrl } from '../services/firestoreAudioStore';
 import {
   connectGoogleDrive,
   deleteGoogleDriveFile,
@@ -271,6 +271,13 @@ export const StudioPage: React.FC = () => {
     setDirectAudioUrl('');
     setUploadError(null);
     setLastUploadedId(null);
+    if (storageTarget === 'firestore' && file.size > MAX_AUDIO_BYTES) {
+      setStorageTarget('gdrive');
+      showToast(
+        'حجم الملف أكبر من حد الرفع المباشر المجاني (100 م.ب)، تم التحويل تلقائيًا إلى Google Drive.',
+        'info'
+      );
+    }
     setAnalyzingFile(true);
     await probeAudioFileFast(file, ({ duration, hash }) => {
       setDurationSec(duration);
@@ -457,6 +464,13 @@ export const StudioPage: React.FC = () => {
     setReplaceFile(file);
     setReplaceUrl('');
     setReplaceError(null);
+    if (replaceStorageTarget === 'firestore' && file.size > MAX_AUDIO_BYTES) {
+      setReplaceStorageTarget('gdrive');
+      showToast(
+        'حجم الملف أكبر من حد الرفع المباشر المجاني (100 م.ب)، تم التحويل تلقائيًا إلى Google Drive.',
+        'info'
+      );
+    }
     setAnalyzingReplace(true);
     await probeAudioFileFast(file, ({ duration, hash }) => {
       setReplaceDurationSec(duration);

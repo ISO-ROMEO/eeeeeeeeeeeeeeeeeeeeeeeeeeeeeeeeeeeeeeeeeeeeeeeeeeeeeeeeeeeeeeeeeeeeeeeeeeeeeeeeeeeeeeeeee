@@ -1347,20 +1347,20 @@ export const ReelsPage: React.FC = () => {
     <div className="fixed inset-0 lg:start-[var(--rail-width)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-10 flex flex-col bg-[#05100D] pb-[calc(var(--bottom-chrome)+var(--safe-bottom))] lg:pb-0">
       {/* Top Floating Bar (auto-hides during distraction-free Khushoo mode) */}
       <header
-        className={`absolute top-0 inset-x-0 z-20 pt-[max(0.75rem,var(--safe-top))] px-3.5 pb-2 space-y-2 pointer-events-none transition-opacity duration-200 ${
+        className={`absolute top-0 inset-x-0 z-20 pt-[max(0.75rem,var(--safe-top))] px-3.5 pb-3 space-y-2 pointer-events-none bg-gradient-to-b from-[#04120E]/88 via-[#04120E]/55 to-transparent transition-opacity duration-200 ${
           khushooMode ? 'opacity-0' : 'opacity-100'
         }`}
       >
         <div className="flex items-center justify-between gap-2 pointer-events-auto">
           <div className="flex items-center gap-2.5 text-white min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E5A4A]/85 to-[#06241D]/90 border border-[#E5BE62]/50 shadow-md flex items-center justify-center shrink-0 text-[#F3DC99]">
+            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E5A4A]/92 to-[#06241D]/95 border border-[#E5BE62]/60 shadow-[0_6px_18px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(243,220,153,0.28)] flex items-center justify-center shrink-0 text-[#F3DC99]">
               <RubElHizbCrest className="w-6 h-6" />
             </span>
             <div className="min-w-0">
-              <h1 className="font-amiri text-[22px] font-semibold leading-none text-[#F3DC99] truncate drop-shadow">
+              <h1 className="font-amiri text-[23px] font-semibold leading-none text-[#F3DC99] truncate drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
                 مِشكاة
               </h1>
-              <p className="text-xs text-white/75 leading-tight mt-0.5 truncate">
+              <p className="text-xs text-white/80 leading-tight mt-0.5 truncate">
                 رواق التلاوات المرئية والتأملات
               </p>
             </div>
@@ -1368,7 +1368,7 @@ export const ReelsPage: React.FC = () => {
 
           <div className="flex items-center gap-2 shrink-0">
             {visibleReels.length > 0 && (
-              <div className="hidden sm:flex items-center gap-1 rounded-xl bg-[#04120E]/70 backdrop-blur-md border border-[#E5BE62]/25 p-1">
+              <div className="hidden sm:flex items-center gap-1 rounded-xl bg-[#04120E]/75 backdrop-blur-md border border-[#E5BE62]/30 p-1">
                 {([
                   { id: 'newest', label: 'الأحدث' },
                   { id: 'views', label: 'الأكثر مشاهدة' },
@@ -1378,9 +1378,9 @@ export const ReelsPage: React.FC = () => {
                     key={s.id}
                     type="button"
                     onClick={() => setSortMode(s.id)}
-                    className={`min-h-[30px] px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[30px] px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                       sortMode === s.id
-                        ? 'bg-gradient-to-l from-[#177E67] to-[#0B4F3F] text-[#F3DC99] border border-[#E5BE62]/35'
+                        ? 'bg-gradient-to-l from-[#177E67] to-[#0B4F3F] text-[#F3DC99] border border-[#E5BE62]/40 shadow-[0_2px_8px_rgba(0,0,0,0.35)]'
                         : 'text-white/75 hover:text-white'
                     }`}
                   >
@@ -1407,7 +1407,7 @@ export const ReelsPage: React.FC = () => {
         </div>
 
         {/* Underline gilded category filter ribbon */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[#E5BE62]/20 pb-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[#E5BE62]/22 pb-0.5">
           {filters.map((f) => {
             const active = filter === f.id;
             return (
@@ -1415,10 +1415,10 @@ export const ReelsPage: React.FC = () => {
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className={`shrink-0 min-h-[36px] px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+                className={`relative shrink-0 min-h-[36px] px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'text-[#F3DC99] border-[#E5BE62]'
-                    : 'text-white/72 border-transparent hover:text-white'
+                    ? 'text-[#F5DFA0] border-[#E5BE62] drop-shadow-[0_0_10px_rgba(229,190,98,0.45)]'
+                    : 'text-white/75 border-transparent hover:text-white'
                 }`}
               >
                 {f.label}

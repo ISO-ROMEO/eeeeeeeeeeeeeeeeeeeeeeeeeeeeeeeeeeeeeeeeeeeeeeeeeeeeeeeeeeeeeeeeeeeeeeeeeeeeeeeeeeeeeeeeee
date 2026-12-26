@@ -7,8 +7,9 @@ export interface NativeAlarmPayload {
   body: string;
   resName: string;
   route: string;
-  kind: 'adhan' | 'azkar';
+  kind: 'adhan' | 'pre_adhan' | 'azkar';
   prayerKey?: string;
+  skipKey?: string;
 }
 
 export interface NativeAlarmPermissions {
@@ -50,6 +51,9 @@ interface NativeAdhanPluginInterface {
     isDark: boolean;
   }): Promise<void>;
   setDoublePowerSilenceEnabled(options: { enabled: boolean }): Promise<{ ok: boolean; enabled: boolean }>;
+  startMediaKeepAlive(options: { title: string; artist: string; isPlaying: boolean }): Promise<{ ok: boolean }>;
+  stopMediaKeepAlive(): Promise<void>;
+  skipPrayerOccurrence(options: { skipKey: string }): Promise<{ ok: boolean }>;
 }
 
 const NativeAdhan = registerPlugin<NativeAdhanPluginInterface>('NativeAdhan');
@@ -173,6 +177,37 @@ export async function setNativeDoublePowerSilenceEnabled(enabled: boolean): Prom
   if (!isAndroidNative()) return;
   try {
     await NativeAdhan.setDoublePowerSilenceEnabled({ enabled });
+  } catch {
+    // ignore on older native builds without plugin
+  }
+}
+
+export async function startNativeMediaKeepAlive(params: {
+  title: string;
+  artist: string;
+  isPlaying: boolean;
+}): Promise<void> {
+  if (!isAndroidNative()) return;
+  try {
+    await NativeAdhan.startMediaKeepAlive(params);
+  } catch {
+    // ignore on older native builds without plugin
+  }
+}
+
+export async function stopNativeMediaKeepAlive(): Promise<void> {
+  if (!isAndroidNative()) return;
+  try {
+    await NativeAdhan.stopMediaKeepAlive();
+  } catch {
+    // ignore on older native builds without plugin
+  }
+}
+
+export async function skipNativePrayerOccurrence(skipKey: string): Promise<void> {
+  if (!isAndroidNative() || !skipKey) return;
+  try {
+    await NativeAdhan.skipPrayerOccurrence({ skipKey });
   } catch {
     // ignore on older native builds without plugin
   }

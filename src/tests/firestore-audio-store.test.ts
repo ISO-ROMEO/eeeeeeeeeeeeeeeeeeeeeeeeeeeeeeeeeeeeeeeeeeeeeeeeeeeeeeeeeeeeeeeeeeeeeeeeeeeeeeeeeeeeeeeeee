@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHUNK_SIZE_BYTES,
+  MAX_AUDIO_BYTES,
   MAX_AUDIO_CHUNKS,
   base64ToBytes,
   bytesToBase64,
@@ -44,6 +45,8 @@ describe('Firestore Chunked Audio Store (WhatsApp-style direct upload)', () => {
     expect(b64.length).toBeLessThan(850_000);
     expect(CHUNK_SIZE_BYTES).toBeLessThan(600_000);
     expect(MAX_AUDIO_CHUNKS).toBe(500);
+    expect(MAX_AUDIO_BYTES).toBe(100 * 1024 * 1024);
+    expect(Math.ceil(MAX_AUDIO_BYTES / CHUNK_SIZE_BYTES)).toBeLessThan(MAX_AUDIO_CHUNKS);
   });
 
   it('slices and round-trips binary data across chunk and Base64 boundaries without loss', () => {

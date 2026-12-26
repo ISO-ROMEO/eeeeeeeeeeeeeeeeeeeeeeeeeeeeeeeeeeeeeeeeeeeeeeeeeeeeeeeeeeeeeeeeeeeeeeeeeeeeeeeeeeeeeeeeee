@@ -82,13 +82,14 @@ public class NativeAdhanPlugin extends Plugin {
                     String route = obj.optString("route", "/prayer");
                     String kind = obj.optString("kind", "adhan");
                     String prayerKey = obj.optString("prayerKey", "");
+                    String skipKey = obj.optString("skipKey", AdhanAlarmReceiver.buildOccurrenceKey(atMs, prayerKey));
                     if ("azkar".equals(kind)) continue;
                     if (!"fajr".equals(prayerKey) && resName.contains("fajr")) {
                         resName = "adhan_minshawi";
                     }
 
                     boolean okExact = AdhanAlarmReceiver.scheduleSingleAlarm(
-                        context, id, atMs, title, body, resName, route, kind, prayerKey
+                        context, id, atMs, title, body, resName, route, kind, prayerKey, skipKey
                     );
                     if (!okExact) exactAllowed = false;
                     saved.put(obj);
@@ -480,6 +481,49 @@ public class NativeAdhanPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("ok", true);
         ret.put("enabled", enabled);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void startMediaKeepAlive(PluginCall call) {
+        String title = call.getString("title", "تلاوة القرآن الكريم");
+        String artist = call.getString("artist", "القارئ فريد حسين");
+        boolean isPlaying = !Boolean.FALSE.equals(call.getBoolean("isPlaying", true));
+        try {
+            Intent svc = new Intent(getContext(), MediaKeepAliveService.class);
+            svc.setAction(MediaKeepAliveService.ACTION_START);
+            svc.putExtra(MediaKeepAliveService.EXTRA_TITLE, title);
+            svc.putExtra(MediaKeepAliveService.EXTRA_ARTIST, artist);
+            svc.putExtra(MediaKeepAliveService.EXTRA_IS_PLAYING, isPlaying);
+            ContextCompat.startForegroundService(getContext(), svc);
+            JSObject ret = new JSObject();
+            ret.put("ok", true);
+            call.resolve(ret);
+        } catch (Exception ignored) {
+            JSObject ret = new JSObject();
+            ret.put("ok", false);
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void stopMediaKeepAlive(PluginCall call) {
+        try {
+            Intent svc = new Intent(getContext(), MediaKeepAliveService.class);
+            svc.setAction(MediaKeepAliveService.ACTION_STOP);
+            getContext().startService(svc);
+        } catch (Exception ignored) {}
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void skipPrayerOccurrence(PluginCall call) {
+        String skipKey = call.getString("skipKey", "");
+        if (skipKey != null && !skipKey.isEmpty()) {
+            AdhanAlarmReceiver.markPrayerOccurrenceSkipped(getContext(), skipKey);
+        }
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
         call.resolve(ret);
     }
 }

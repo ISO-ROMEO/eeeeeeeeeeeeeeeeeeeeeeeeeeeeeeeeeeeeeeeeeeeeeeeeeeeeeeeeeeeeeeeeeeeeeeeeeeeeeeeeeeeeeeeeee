@@ -21,7 +21,7 @@ import { getSurahMeta, SURAHS_META } from '../data/quranData';
 import { getResolvedPrayerTimesFromPrefs } from '../services/prayerTimes';
 import { PRAYER_PREFS_UPDATED_EVENT } from '../services/permissions';
 import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
-import { getEffectiveShareConfig, shareAppDownloadLink } from '../utils/shareApp';
+import { getEffectiveShareConfig } from '../utils/shareApp';
 import {
   Button,
   ListGroup,
@@ -55,7 +55,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const makerConfig = usePlayerStore((s) => s.makerConfig);
   const selectedSurahNumber = usePlayerStore((s) => s.selectedSurahNumber);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const showToast = useUiStore((s) => s.showToast);
+  const openShareSheet = useUiStore((s) => s.openShareSheet);
   const shareCfg = useMemo(() => getEffectiveShareConfig(makerConfig), [makerConfig]);
 
   const settings = useUserDataStore((s) => s.settings);
@@ -160,36 +160,34 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="max-w-5xl w-full min-w-0 mx-auto px-4 sm:px-6 pt-safe-page pb-10 space-y-6">
       {/* Clean Editorial Header */}
-      <header className="flex items-center justify-between gap-4 min-w-0">
+      <header className="flex items-center justify-between gap-2 sm:gap-4 min-w-0">
         <div className="min-w-0">
           <p className="text-xs font-medium text-[var(--primary)]">{getArabicGreeting()}</p>
-          <h1 className="font-amiri text-2xl sm:text-4xl font-bold text-[var(--ink)] leading-tight truncate mt-0.5">
+          <h1 className="font-amiri text-[22px] sm:text-4xl font-semibold text-[var(--ink)] leading-tight whitespace-nowrap truncate mt-0.5">
             {reciterProfile.name || 'القارئ فريد حسين'}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {shareCfg.enabled && (
             <button
               type="button"
               aria-label={shareCfg.label}
               title={shareCfg.label}
-              onClick={async () => {
-                const outcome = await shareAppDownloadLink(makerConfig);
-                if (outcome === 'copied') {
-                  showToast('تم نسخ رسالة ورابط التطبيق للمشاركة — جزاك الله خيرًا', 'success');
-                } else if (outcome === 'shared') {
-                  showToast('تم فتح نافذة المشاركة', 'success');
-                } else if (outcome === 'failed') {
-                  showToast('تعذرت مشاركة الرابط الآن', 'warning');
-                }
-              }}
-              className="share-jewel-btn shrink-0 min-h-[48px] px-3 sm:px-3.5 py-1.5 rounded-2xl inline-flex items-center gap-2 cursor-pointer"
+              onClick={() =>
+                openShareSheet({
+                  title: 'تطبيق القارئ فريد حسين',
+                  message: shareCfg.message,
+                  url: shareCfg.url,
+                  subtitle: 'شارك التطبيق عبر واتساب وتيليجرام وباقي تطبيقاتك',
+                })
+              }
+              className="share-jewel-btn shrink-0 min-h-[44px] sm:min-h-[48px] px-2.5 sm:px-3.5 py-1.5 rounded-2xl inline-flex items-center gap-2 cursor-pointer"
             >
-              <span className="w-7 h-7 rounded-lg bg-[#0B4639] text-[#F7E4A6] inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
-                <Share2 className="w-3.5 h-3.5" strokeWidth={2.3} />
+              <span className="w-7 h-7 rounded-lg bg-[var(--primary-deep)] text-[var(--gold-soft)] inline-flex items-center justify-center shrink-0">
+                <Share2 className="w-3.5 h-3.5" strokeWidth={2.2} />
               </span>
-              <span className="hidden sm:inline text-xs font-semibold text-[#1A1204] whitespace-nowrap">
+              <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
                 {shareCfg.label}
               </span>
             </button>
@@ -198,9 +196,9 @@ export const HomePage: React.FC<HomePageProps> = ({
           <Link
             to="/prayer/qibla"
             aria-label="اتجاه القبلة ومواقيت الصلاة"
-            className="qibla-header-btn shrink-0 min-h-[48px] px-3 py-1.5 rounded-2xl inline-flex items-center gap-2.5 text-start cursor-pointer"
+            className="qibla-header-btn shrink-0 min-h-[44px] sm:min-h-[48px] px-2.5 sm:px-3 py-1.5 rounded-2xl inline-flex items-center gap-2 text-start cursor-pointer"
           >
-            <span className="qibla-jewel-medallion w-9 h-9 flex items-center justify-center shrink-0">
+            <span className="qibla-jewel-medallion w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center shrink-0">
               <svg
                 viewBox="0 0 24 24"
                 className="qibla-jewel-svg w-5 h-5"
@@ -293,10 +291,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               </svg>
             </span>
             <span className="flex flex-col leading-tight min-w-0">
-              <span className="text-xs font-semibold text-[var(--ink)] whitespace-nowrap">
+              <span className="text-xs font-semibold text-[var(--ink)] whitespace-nowrap sm:hidden">
+                القبلة
+              </span>
+              <span className="hidden sm:inline text-xs font-semibold text-[var(--ink)] whitespace-nowrap">
                 اتجاه القبلة
               </span>
-              <span className="text-xs font-medium text-[var(--gold)] whitespace-nowrap">
+              <span className="hidden sm:inline text-xs font-medium text-[var(--gold)] whitespace-nowrap">
                 البوصلة الحية
               </span>
             </span>
@@ -356,11 +357,17 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         <div className="relative grid grid-cols-1 md:grid-cols-12 items-stretch">
           {/* Frameless Cutout Portrait seamlessly dissolving into the card surface */}
-          <div className="relative md:col-span-5 flex items-end justify-center px-6 pt-7 pb-0 overflow-hidden bg-gradient-to-b md:bg-gradient-to-l from-[var(--primary)]/6 via-transparent to-transparent">
-            {/* Soft luminous sanctuary ambient glow (no geometric box or frame lines) */}
+          <div className="relative md:col-span-5 flex items-end justify-center px-4 pt-6 pb-0 overflow-hidden bg-gradient-to-b md:bg-gradient-to-l from-[var(--primary)]/8 via-transparent to-transparent">
+            {/* Soft luminous sanctuary ambient glow */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-6 w-56 h-56 rounded-full bg-gradient-to-tr from-[var(--primary)]/18 via-[var(--gold)]/16 to-transparent blur-3xl"
+              className="pointer-events-none absolute top-4 w-64 h-64 rounded-full bg-gradient-to-tr from-[var(--primary)]/20 via-[var(--gold)]/18 to-transparent blur-3xl"
+            />
+
+            {/* Delicate arched gold hairline silhouette framing the portrait artistically */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 w-56 sm:w-64 md:w-72 h-[82%] rounded-t-full border-t border-x border-[var(--gold)]/28 bg-gradient-to-b from-[var(--gold)]/8 via-transparent to-transparent"
             />
 
             <img
@@ -372,14 +379,14 @@ export const HomePage: React.FC<HomePageProps> = ({
               onError={() => {
                 if (isCustomRemoteAvatar) setHeroAvatarFailed(true);
               }}
-              className={`relative z-[1] block w-60 sm:w-64 md:w-72 h-auto max-h-[300px] sm:max-h-[325px] md:max-h-[345px] object-contain object-bottom pb-0 select-none ${
+              className={`relative z-[1] block w-64 sm:w-72 md:w-[320px] h-auto max-h-[340px] sm:max-h-[370px] md:max-h-[405px] object-contain object-bottom pb-0 select-none drop-shadow-[0_14px_26px_rgba(0,0,0,0.18)] ${
                 isCustomRemoteAvatar ? 'portrait-dissolve-bottom' : ''
               }`}
             />
             {/* Smooth surface-color melt so the bottom merges invisibly into the card color */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-[2] bg-gradient-to-t from-[var(--surface)] via-[var(--surface)]/75 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-24 z-[2] bg-gradient-to-t from-[var(--surface)] via-[var(--surface)]/72 to-transparent"
             />
           </div>
 

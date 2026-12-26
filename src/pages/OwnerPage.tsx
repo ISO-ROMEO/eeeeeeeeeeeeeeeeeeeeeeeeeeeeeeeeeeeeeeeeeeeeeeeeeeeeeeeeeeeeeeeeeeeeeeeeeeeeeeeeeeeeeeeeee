@@ -12,7 +12,6 @@ import {
   Play,
   Plus,
   RefreshCw,
-  Rocket,
   RotateCcw,
   Search,
   Share2,
@@ -72,7 +71,6 @@ import { SplashScreen } from '../components/SplashScreen';
 import { ReciterImageEditor } from '../components/ReciterImageEditor';
 import { OwnerAdhanManager } from '../components/OwnerAdhanManager';
 import { ContentStudioManager } from '../components/ContentStudioManager';
-import { AppUpdatePublisherCard } from '../components/AppUpdatePublisherCard';
 import { LegalAdminEditor } from '../components/LegalAdminEditor';
 import {
   Button,
@@ -335,7 +333,7 @@ export const OwnerPage: React.FC = () => {
 
   const describeRoleError = (code: string): string => {
     if (code === 'permission-denied') {
-      return 'قواعد Firestore المنشورة حاليًا على مشروعك في Firebase لا تسمح بعد بالكتابة في roles/{uid} أو لا تتعرّف على حساب المالك بدون حقل role. انسخ القواعد المحدّثة من زر «دليل النشر وFirebase» وانشرها في Firebase Console ← Firestore Database ← Rules.';
+      return 'قواعد قاعدة البيانات المنشورة حاليًا لا تسمح بعد بالكتابة في roles/{uid}. تأكد من تحديث قواعد الحماية ونشرها من وحدة التحكم ثم أعد المحاولة.';
     }
     if (code === 'unauthenticated') {
       return 'انتهت جلسة تسجيل الدخول. سجّل الخروج ثم ادخل بحساب المالك مرة أخرى.';
@@ -575,16 +573,6 @@ export const OwnerPage: React.FC = () => {
       <ScreenHeader
         title="الديوان (لوحة المالك)"
         backTo="/more"
-        action={
-          <Button
-            size="sm"
-            variant="gold"
-            icon={<Rocket className="w-3.5 h-3.5" />}
-            onClick={() => navigate('/setup')}
-          >
-            دليل النشر وFirebase
-          </Button>
-        }
       />
 
       <div className="max-w-5xl w-full min-w-0 mx-auto px-4 py-4 space-y-5 overflow-x-clip">
@@ -1248,8 +1236,6 @@ export const OwnerPage: React.FC = () => {
                   حفظ صورة القارئ واسمه
                 </Button>
               </Surface>
-
-              {user?.uid && <AppUpdatePublisherCard actorUid={user.uid} />}
             </div>
           </div>
         )}

@@ -4,6 +4,7 @@ import type { DigitsMode } from '../types';
 export type IslamiyatYTCategory =
   | 'all'
   | 'zain'
+  | 'hesham'
   | 'khutab'
   | 'tafseer'
   | 'seerah'
@@ -63,6 +64,7 @@ export interface YouTubeFeedResponse {
 export const ISLAMIYAT_YT_CATEGORY_META: Array<{ id: IslamiyatYTCategory; label: string }> = [
   { id: 'all', label: 'الكل' },
   { id: 'zain', label: 'الشيخ زين خير الله' },
+  { id: 'hesham', label: 'د. هشام عصمت' },
   { id: 'khutab', label: 'خطب الجمعة' },
   { id: 'tafseer', label: 'تفسير القرآن' },
   { id: 'seerah', label: 'السيرة النبوية' },
@@ -74,8 +76,8 @@ export const ISLAMIYAT_YT_CATEGORY_META: Array<{ id: IslamiyatYTCategory; label:
 ];
 
 /**
- * 21 verified official Islamic YouTube channels tested live via Atom RSS (HTTP 200).
- * Starts with Sheikh Zain Khairallah (Libya) as requested.
+ * 35 verified official Islamic YouTube channels tested live via Atom RSS (HTTP 200).
+ * Starts with Sheikh Zain Khairallah (Libya) and Dr. Hesham Esmat (Egypt).
  */
 export const VERIFIED_YOUTUBE_CHANNELS: YouTubeScholarChannel[] = [
   {
@@ -88,6 +90,18 @@ export const VERIFIED_YOUTUBE_CHANNELS: YouTubeScholarChannel[] = [
     letter: 'ز',
     avatarBg: 'from-[#0E5A4A] to-[#062C24]',
     keywords: ['زين خير الله', 'زين نور الدين', 'الأوجلي', 'ليبيا', 'مقارنة أديان', 'شبهات', 'مناظرة'],
+    verified: true,
+  },
+  {
+    id: 'UC91r0dk-tkV_1S7NrE-W7aw',
+    name: 'د. هشام عصمت',
+    handle: '@DrHeshamEsmat',
+    origin: 'مصر',
+    specialty: 'سلسلة السيرة النبوية «الحبيب كأنك تراه» وخواطر وقصص الصحابة',
+    defaultCategory: 'hesham',
+    letter: 'ه',
+    avatarBg: 'from-[#7A5910] to-[#3B2A05]',
+    keywords: ['هشام عصمت', 'دكتور هشام عصمت', 'الحبيب كأنك تراه', 'السيرة النبوية', 'قصص الصحابة', 'خواطر إيمانية'],
     verified: true,
   },
   {
@@ -112,6 +126,162 @@ export const VERIFIED_YOUTUBE_CHANNELS: YouTubeScholarChannel[] = [
     letter: 'أ',
     avatarBg: 'from-[#166534] to-[#0A301A]',
     keywords: ['أمجد سمير', 'تزكية', 'رقائق', 'شباب', 'مصر'],
+    verified: true,
+  },
+  {
+    id: 'UC7AbKZa30XPMInZIsViiBOQ',
+    name: 'الشيخ أحمد السيد',
+    handle: '@alsayyed_ah',
+    origin: 'السعودية',
+    specialty: 'السيرة النبوية وتدبر السور والبناء المنهجي',
+    defaultCategory: 'lessons',
+    letter: 'أ',
+    avatarBg: 'from-[#0F5132] to-[#062417]',
+    keywords: ['أحمد السيد', 'البناء المنهجي', 'السيرة النبوية', 'السنة النبوية', 'منهاج النبوة'],
+    verified: true,
+  },
+  {
+    id: 'UCch6Y4YgssEzMa4Q5zw4xjw',
+    name: 'الشيخ سمير مصطفى',
+    handle: '@samirmoustafa',
+    origin: 'مصر',
+    specialty: 'خطب ودروس تربوية وسيرة وتزكية',
+    defaultCategory: 'lessons',
+    letter: 'س',
+    avatarBg: 'from-[#115E59] to-[#06312E]',
+    keywords: ['سمير مصطفى', 'خطب', 'تربية', 'تزكية', 'مصر'],
+    verified: true,
+  },
+  {
+    id: 'UCDsTgzLxgYrlj_RoDVQrheQ',
+    name: 'م. علاء حامد',
+    handle: '@AlaaHamed',
+    origin: 'مصر',
+    specialty: 'فقه الأسرة وسلاسل إيمانية ودروس معاصرة',
+    defaultCategory: 'lessons',
+    letter: 'ع',
+    avatarBg: 'from-[#1E3A5F] to-[#0D1B2E]',
+    keywords: ['علاء حامد', 'فقه الأسرة', 'زواج', 'تزكية', 'مصر'],
+    verified: true,
+  },
+  {
+    id: 'UCASAOTD6fMPEg8jmO4nPblQ',
+    name: 'الشيخ سعيد الكملي',
+    handle: '@elkamali',
+    origin: 'المغرب',
+    specialty: 'الفقه المالكي والأدب والرقائق ومجالس العلم',
+    defaultCategory: 'lessons',
+    letter: 'س',
+    avatarBg: 'from-[#14532D] to-[#072714]',
+    keywords: ['سعيد الكملي', 'الموطأ', 'فقه', 'مواعظ', 'المغرب'],
+    verified: true,
+  },
+  {
+    id: 'UCqkx1-ja55sqH0xQeSB7kzA',
+    name: 'الشيخ عبد الرزاق البدر',
+    handle: '@dorosalbadr',
+    origin: 'السعودية',
+    specialty: 'العقيدة والأذكار والأدب وشرح المتون العلمية',
+    defaultCategory: 'lessons',
+    letter: 'ع',
+    avatarBg: 'from-[#065F46] to-[#022C22]',
+    keywords: ['عبد الرزاق البدر', 'عقيدة', 'أذكار', 'المسجد النبوي', 'السعودية'],
+    verified: true,
+  },
+  {
+    id: 'UC2hgUdruvEzm4-sxTWrP2zg',
+    name: 'د. عبد الرحمن ذاكر الهاشمي',
+    handle: '@MakanyWorld',
+    origin: 'الأردن',
+    specialty: 'فقه النفس والعلاج النفسي الإيماني والتربية',
+    defaultCategory: 'lessons',
+    letter: 'ع',
+    avatarBg: 'from-[#0F4C5C] to-[#07262E]',
+    keywords: ['عبد الرحمن ذاكر الهاشمي', 'فقه النفس', 'مكاني', 'نفس', 'تربية'],
+    verified: true,
+  },
+  {
+    id: 'UCijSEIUA72pyzSNOf_lx5ng',
+    name: 'الشيخ محمد متولي الشعراوي',
+    handle: '@alsharawiofficial',
+    origin: 'مصر',
+    specialty: 'خواطر وتفسير القرآن الكريم وإيمانيات خالدة',
+    defaultCategory: 'tafseer',
+    letter: 'ش',
+    avatarBg: 'from-[#8A6412] to-[#4A3508]',
+    keywords: ['الشعراوي', 'محمد متولي الشعراوي', 'خواطر الشعراوي', 'تفسير القرآن', 'مصر'],
+    verified: true,
+  },
+  {
+    id: 'UCET_yD8OFwj8m4DptN1bMsQ',
+    name: 'د. فاضل السامرائي (لمسات بيانية)',
+    handle: '@LamasatBayania',
+    origin: 'العراق',
+    specialty: 'البيان القرآني والتعبير البلاغي وإعجاز القرآن',
+    defaultCategory: 'tafseer',
+    letter: 'ف',
+    avatarBg: 'from-[#0D5A52] to-[#052B27]',
+    keywords: ['فاضل السامرائي', 'لمسات بيانية', 'بلاغة القرآن', 'تفسير', 'العراق'],
+    verified: true,
+  },
+  {
+    id: 'UC7naRnmAOTwDPu738W2SljQ',
+    name: 'د. محمد راتب النابلسي',
+    handle: '@nabulsiencyclopedia',
+    origin: 'سوريا',
+    specialty: 'موسوعة النابلسي في التفسير والتربية وأسماء الله الحسنى',
+    defaultCategory: 'tafseer',
+    letter: 'ن',
+    avatarBg: 'from-[#1B4332] to-[#0B2219]',
+    keywords: ['محمد راتب النابلسي', 'موسوعة النابلسي', 'أسماء الله الحسنى', 'تفسير', 'تربية'],
+    verified: true,
+  },
+  {
+    id: 'UCKDK5qGWUJ1X1zSy-CO7mMw',
+    name: 'الشيخ سعد العتيق',
+    handle: '@القناةالرسميةللشيخسعدالعتيق',
+    origin: 'السعودية',
+    specialty: 'خطب ودروس أسرية ومواعظ مؤثرة',
+    defaultCategory: 'khutab',
+    letter: 'س',
+    avatarBg: 'from-[#9A6B19] to-[#4E350A]',
+    keywords: ['سعد العتيق', 'خطب', 'البيت السعيد', 'مواعظ', 'السعودية'],
+    verified: true,
+  },
+  {
+    id: 'UCah56qawts736uNxZA3inLQ',
+    name: 'الشيخ أحمد عامر',
+    handle: '@ahmedamercaller',
+    origin: 'مصر',
+    specialty: 'السيرة النبوية وقصص القرآن ومجالس التزكية',
+    defaultCategory: 'seerah',
+    letter: 'أ',
+    avatarBg: 'from-[#1D4E45] to-[#0B2420]',
+    keywords: ['أحمد عامر', 'السيرة النبوية', 'مجالس القرآن', 'بودكاست', 'مصر'],
+    verified: true,
+  },
+  {
+    id: 'UCkL2vNPCvXU1niLe7KhKFXg',
+    name: 'الشيخ مصطفى العدوي',
+    handle: '@mostafaaladwy',
+    origin: 'مصر',
+    specialty: 'دروس الحديث والتفسير والفقه والفتاوى الشرعية',
+    defaultCategory: 'fatwa',
+    letter: 'م',
+    avatarBg: 'from-[#334155] to-[#111827]',
+    keywords: ['مصطفى العدوي', 'فتاوى', 'حديث', 'فقه', 'تفسير', 'مصر'],
+    verified: true,
+  },
+  {
+    id: 'UCLrj2x8j1akKb6HdCbrk8pg',
+    name: 'مؤسسة وعي (د. نايف نهار)',
+    handle: '@مؤسسة-وعي',
+    origin: 'قطر',
+    specialty: 'محاضرات الفكر الإسلامي والوعي القرآني والأسري',
+    defaultCategory: 'podcast',
+    letter: 'و',
+    avatarBg: 'from-[#6B4F10] to-[#362707]',
+    keywords: ['نايف نهار', 'مؤسسة وعي', 'وعي قرآني', 'فكر إسلامي', 'محاضرات'],
     verified: true,
   },
   {
@@ -375,9 +545,10 @@ function writeJson(key: string, value: unknown): void {
 export function loadSubscribedChannelIds(): string[] {
   const raw = readJson<string[] | null>(STORAGE_KEYS.subscriptions, null);
   if (!raw || !Array.isArray(raw)) {
-    // Sensible initial subscriptions featuring Sheikh Zain Khairallah and major scholars
+    // Sensible initial subscriptions featuring Sheikh Zain Khairallah, Dr. Hesham Esmat, and major scholars
     return [
       'UCGQbOgvYf1sYCm4eIRCis5A',
+      'UC91r0dk-tkV_1S7NrE-W7aw',
       'UCWjCSGhmSGu0VLf2mPFS0Kg',
       'UC_FFy2YxiElNMba-t-6VwTA',
       'UC2qcjzOEX3lxE73cyroWdiw',
@@ -431,7 +602,7 @@ function saveCachedFeed(data: YouTubeFeedResponse): void {
     savedAt: Date.now(),
     data: {
       ...data,
-      videos: data.videos.slice(0, 320),
+      videos: data.videos.slice(0, 600),
     },
   });
 }
@@ -463,6 +634,10 @@ function classifyClientVideo(
   const ch = VERIFIED_CHANNEL_BY_ID.get(channelId);
   if (ch?.defaultCategory) cats.add(ch.defaultCategory);
   if (channelId === 'UCGQbOgvYf1sYCm4eIRCis5A') cats.add('zain');
+  if (channelId === 'UC91r0dk-tkV_1S7NrE-W7aw') {
+    cats.add('hesham');
+    cats.add('seerah');
+  }
   if (isShort) cats.add('shorts');
   const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
   if (/خطبة|خطب\s+الجمعة|الجمعة|منبر|khutbah/i.test(text)) cats.add('khutab');
@@ -646,6 +821,7 @@ export async function fetchYouTubeIslamiyatFeed(options?: {
     new Set([
       ...(options?.channelIds || []),
       'UCGQbOgvYf1sYCm4eIRCis5A',
+      'UC91r0dk-tkV_1S7NrE-W7aw',
       ...loadSubscribedChannelIds(),
       'UC_FFy2YxiElNMba-t-6VwTA',
       'UCKtLDrh3IgxwcZtxiTvOQAA',
@@ -667,7 +843,7 @@ export async function fetchYouTubeIslamiyatFeed(options?: {
       const merged = Array.from(mergedMap.values())
         .filter(isIslamicVideoSafe)
         .sort((a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || ''))
-        .slice(0, 320);
+        .slice(0, 600);
       const payload: YouTubeFeedResponse = {
         videos: merged,
         syncedAt: new Date().toISOString(),
@@ -710,7 +886,7 @@ export async function fetchYouTubeIslamiyatFeed(options?: {
 }
 
 const ISLAMIC_DISCOVERY_SAFE_HINT_RE =
-  /قر[آا]ن|تلاو|خطب|تفسير|سير[ةه]|حديث|فتو|شيخ|إسلام|اسلام|صلا[ةه]|ذكر|دعاء|فقه|عقيد[ةه]|رقائق|صحاب|رمضان|زكا|صوم|حج|الله|النبي|محمد|زين\s*خير|زين\s*نور|الشعراوي|العثيمين|ابن\s*باز|النابلسي|المغامسي|العريفي|بديع|حسان|يعقوب|الشنقيطي|الكملي|عبد\s*الباسط|المنشاوي|الحصري|العفاسي|موعظ|درس\s+علمي|توب[ةه]|آخرة|الجنة|إيمان|ايمان|بودكاست/;
+  /قر[آا]ن|تلاو|خطب|تفسير|سير[ةه]|حديث|فتو|شيخ|إسلام|اسلام|صلا[ةه]|ذكر|دعاء|فقه|عقيد[ةه]|رقائق|صحاب|رمضان|زكا|صوم|حج|الله|النبي|محمد|زين\s*خير|زين\s*نور|هشام\s*عصمت|أحمد\s*السيد|احمد\s*السيد|علاء\s*حامد|سمير\s*مصطفى|سعد\s*العتيق|عبد\s*الرحمن\s*ذاكر|فقه\s*النفس|السامرائي|لمسات\s*بيانية|مصطفى\s*العدوي|أحمد\s*عامر|احمد\s*عامر|عبد\s*الرزاق\s*البدر|نايف\s*نهار|الشعراوي|العثيمين|ابن\s*باز|النابلسي|المغامسي|العريفي|بديع|حسان|يعقوب|الشنقيطي|الكملي|عبد\s*الباسط|المنشاوي|الحصري|العفاسي|موعظ|درس\s+علمي|توب[ةه]|آخرة|الجنة|إيمان|ايمان|بودكاست/;
 
 export function isDiscoveredIslamicVideoSafe(
   video: Pick<YouTubeVideoItem, 'videoId' | 'title' | 'author' | 'description'>
@@ -724,7 +900,7 @@ export function isDiscoveredIslamicVideoSafe(
 
 export async function searchYouTubeIslamiyatRemote(query: string): Promise<YouTubeVideoItem[]> {
   const q = query.trim();
-  if (q.length < 2) return [];
+  if (q.length < 2 || !canQuerySameOriginIslamiyatApi()) return [];
   const base = getIslamiyatApiBase();
   try {
     const resp = await fetch(`${base}/api/islamiyat/search?q=${encodeURIComponent(q)}`, {
@@ -742,6 +918,7 @@ export async function searchYouTubeIslamiyatRemote(query: string): Promise<YouTu
 }
 
 export async function discoverMoreIslamicVideos(round: number): Promise<YouTubeVideoItem[]> {
+  if (!canQuerySameOriginIslamiyatApi()) return [];
   const base = getIslamiyatApiBase();
   const safeRound = Math.max(0, Math.floor(Number(round) || 0));
   try {

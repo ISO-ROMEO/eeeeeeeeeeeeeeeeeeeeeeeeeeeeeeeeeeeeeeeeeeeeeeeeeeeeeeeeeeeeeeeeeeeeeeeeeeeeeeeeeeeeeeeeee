@@ -2,14 +2,38 @@ import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'firebas
 import firebaseConfig from '../../firebase-applet-config.json';
 import { isNativePlatform } from '../platform';
 import { auth, NativeGoogleAuth } from './firebase';
+import { notifyUploadProgress } from './notificationPlanner';
 
 export const GOOGLE_DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'] as const;
 export const GOOGLE_DRIVE_STORAGE_PREFIX = 'gdrive:';
 export const GOOGLE_DRIVE_FOLDER_NAME = 'FareedHusseinRecitations';
 export const GOOGLE_DRIVE_REELS_FOLDER_NAME = 'FareedHusseinMishkah';
-export const MAX_DRIVE_AUDIO_BYTES = 250 * 1024 * 1024; // 250 MB safety cap
-export const MAX_DRIVE_VIDEO_BYTES = 250 * 1024 * 1024; // 250 MB safety cap
-export const MAX_DRIVE_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB safety cap
+export const MAX_DRIVE_AUDIO_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB safety cap (chunked resumable)
+export const MAX_DRIVE_VIDEO_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB safety cap (chunked resumable)
+export const MAX_DRIVE_IMAGE_BYTES = 50 * 1024 * 1024; // 50 MB safety cap
+export const DRIVE_RESUMABLE_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MB (multiple of 256 KiB per Drive v3 spec)
+const MAX_CHUNK_RETRIES = 3;
+
+export function formatByteLimitArabic(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) {
+    const gb = bytes / (1024 * 1024 * 1024);
+    return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} جيجابايت`;
+  }
+  return `${Math.round(bytes / (1024 * 1024))} ميجابايت`;
+}
+
+/**
+ * Parses a Google Drive resumable upload `Range` header (e.g. `bytes=0-8388607`)
+ * and returns the next byte offset to upload, or null if absent/invalid.
+ */
+export function parseDriveRangeHeaderOffset(rangeHeader: string | null | undefined): number | null {
+  if (!rangeHeader || typeof rangeHeader !== 'string') return null;
+  const match = rangeHeader.match(/bytes\s*=\s*\d+\s*-\s*(\d+)/i);
+  if (!match?.[1]) return null;
+  const endByte = Number(match[1]);
+  if (!Number.isFinite(endByte) || endByte < 0) return null;
+  return endByte + 1;
+}
 
 const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
@@ -190,11 +214,30 @@ function setInMemoryDriveSession(params: {
   cachedDriveTokenExpiresAt = Date.now() + ttlSec * 1000;
 
   const existingMeta = readStoredDriveMeta();
+  const previousEmail = (cachedDriveEmail || existingMeta?.email || '').trim().toLowerCase();
   const resolvedEmail = (params.email || existingMeta?.email || '').trim() || null;
+  const switchedAccount = Boolean(
+    previousEmail && resolvedEmail && previousEmail !== resolvedEmail.toLowerCase()
+  );
+
+  // Clear cached Drive folder IDs whenever the connected Gmail account changes
+  // so uploads never send Account A's folderId while authenticated as Account B.
+  if (switchedAccount) {
+    cachedFolderId = null;
+    cachedFolderIdsByName.clear();
+  }
+
   cachedDriveEmail = resolvedEmail;
   if (params.folderId !== undefined) {
     cachedFolderId = params.folderId;
-  } else if (!cachedFolderId && existingMeta?.email === resolvedEmail && existingMeta?.folderId) {
+  } else if (
+    !switchedAccount &&
+    !cachedFolderId &&
+    existingMeta?.email &&
+    resolvedEmail &&
+    existingMeta.email.toLowerCase() === resolvedEmail.toLowerCase() &&
+    existingMeta.folderId
+  ) {
     cachedFolderId = existingMeta.folderId;
   }
 
@@ -711,7 +754,12 @@ async function connectViaGisTokenClient(options: {
             finishReject(new Error('تم إلغاء منح صلاحية Google Drive.'));
             return;
           }
-          if (resp.error === 'origin_mismatch' || resp.error === 'invalid_client') {
+          if (
+            resp.error === 'origin_mismatch' ||
+            resp.error === 'invalid_origin' ||
+            resp.error === 'redirect_uri_mismatch' ||
+            resp.error === 'invalid_client'
+          ) {
             finishReject(
               Object.assign(new Error(resp.error_description || resp.error), {
                 code: 'GIS_FALLBACK_REQUIRED',
@@ -1054,6 +1102,42 @@ async function ensureRecitationsFolder(): Promise<string> {
   return ensureDriveFolderByName(GOOGLE_DRIVE_FOLDER_NAME);
 }
 
+function invalidateDriveFolderCache(folderName: string): void {
+  cachedFolderIdsByName.delete(folderName);
+  if (folderName === GOOGLE_DRIVE_FOLDER_NAME) {
+    cachedFolderId = null;
+    const meta = readStoredDriveMeta();
+    if (meta?.folderId) {
+      writeStoredDriveMeta({ ...meta, folderId: null });
+    }
+  }
+}
+
+function describeDriveApiError(status: number, responseText: string, fallback: string): string {
+  const txt = responseText || '';
+  if (status === 403) {
+    if (/storageQuotaExceeded|quotaExceeded/i.test(txt)) {
+      return 'مساحة حسابك في Google Drive ممتلئة. وفّر مساحة ثم أعد المحاولة.';
+    }
+    if (/rateLimitExceeded|userRateLimitExceeded/i.test(txt)) {
+      return 'تم تجاوز معدل الطلبات المؤقت على Google Drive. انتظر قليلًا ثم أعد المحاولة.';
+    }
+    if (/insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientFilePermissions/i.test(txt)) {
+      return 'صلاحية Google Drive غير كافية. اضغط «تغيير الحساب / تجديد الربط» ووافق على صلاحية الملفات.';
+    }
+    if (/domainPolicy|cannotShareOutsideDomain|sharingNotAllowed/i.test(txt)) {
+      return 'سياسة مؤسستك في Google Workspace تمنع المشاركة العامة للروابط. استخدم حساب Gmail شخصي أو «رفع مباشر مجاني».';
+    }
+  }
+  if (status === 404) {
+    return 'المجلد أو الملف غير موجود في حساب Google Drive الحالي. أعد المحاولة ليتم إنشاؤه تلقائيًا.';
+  }
+  if (status === 400) {
+    return `${fallback} — تأكد من سلامة الملف واسم المجلد (400).`;
+  }
+  return `${fallback} (${status}).`;
+}
+
 async function makeDriveFilePublicReadable(fileId: string): Promise<void> {
   const res = await driveFetch(`${DRIVE_API_BASE}/files/${encodeURIComponent(fileId)}/permissions`, {
     method: 'POST',
@@ -1066,22 +1150,36 @@ async function makeDriveFilePublicReadable(fileId: string): Promise<void> {
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
     throw new Error(
-      `تم رفع الملف لكن تعذّر تفعيل رابط الاستماع العام للمستخدمين (${res.status}). ${txt ? 'تحقق من إعدادات مشاركة Google Drive.' : ''}`
+      describeDriveApiError(
+        res.status,
+        txt,
+        'تم رفع الملف لكن تعذّر تفعيل رابط الاستماع العام للمستخدمين'
+      )
     );
   }
 }
 
 /**
  * Lists real audio files stored inside the app's Google Drive folder (drive.file scope).
+ * Auto-recovers once if a cached folder ID was deleted/trashed or belonged to another account.
  */
 export async function listGoogleDriveRecitationFiles(): Promise<GoogleDriveFileItem[]> {
-  const folderId = await ensureRecitationsFolder();
-  const query = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
-  const res = await driveFetch(
+  let folderId = await ensureRecitationsFolder();
+  let query = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+  let res = await driveFetch(
     `${DRIVE_API_BASE}/files?q=${query}&orderBy=modifiedTime desc&pageSize=100&fields=files(id,name,size,mimeType,modifiedTime,webViewLink)`
   );
+  if (res.status === 404) {
+    invalidateDriveFolderCache(GOOGLE_DRIVE_FOLDER_NAME);
+    folderId = await ensureRecitationsFolder();
+    query = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+    res = await driveFetch(
+      `${DRIVE_API_BASE}/files?q=${query}&orderBy=modifiedTime desc&pageSize=100&fields=files(id,name,size,mimeType,modifiedTime,webViewLink)`
+    );
+  }
   if (!res.ok) {
-    throw new Error(`تعذّر قراءة قائمة ملفات Google Drive (${res.status}).`);
+    const txt = await res.text().catch(() => '');
+    throw new Error(describeDriveApiError(res.status, txt, 'تعذّر قراءة قائمة ملفات Google Drive'));
   }
   const data = (await res.json()) as {
     files?: Array<{
@@ -1132,9 +1230,7 @@ export async function uploadMediaFileToDrive(params: {
         ? MAX_DRIVE_VIDEO_BYTES
         : MAX_DRIVE_AUDIO_BYTES;
   if (file.size > maxBytes) {
-    throw new Error(
-      `حجم الملف يتجاوز الحد المسموح (${Math.round(maxBytes / (1024 * 1024))} ميجابايت).`
-    );
+    throw new Error(`حجم الملف يتجاوز الحد المسموح (${formatByteLimitArabic(maxBytes)}).`);
   }
 
   const rawName =
@@ -1147,25 +1243,14 @@ export async function uploadMediaFileToDrive(params: {
           ? 'cover.jpg'
           : 'recitation.mp3');
   const cleanName =
-    kind === 'audio'
-      ? rawName
-      : sanitizeDriveGenericFilename(rawName, kind);
+    kind === 'audio' ? rawName : sanitizeDriveGenericFilename(rawName, kind);
   const mimeType = inferDriveMimeType(file, rawName, kind);
   const targetFolder =
     params.folderName ||
     (kind === 'audio' ? GOOGLE_DRIVE_FOLDER_NAME : GOOGLE_DRIVE_REELS_FOLDER_NAME);
-  const folderId = await ensureDriveFolderByName(targetFolder);
 
-  if (signal?.aborted) {
-    throw new Error('تم إلغاء رفع الملف.');
-  }
-
-  onProgress?.({ percent: 1, uploadedBytes: 0, totalBytes: file.size });
-
-  // 1. Initiate Google Drive v3 resumable upload session
-  const initRes = await driveFetch(
-    `${DRIVE_UPLOAD_BASE}/files?uploadType=resumable&fields=id,name,size,mimeType`,
-    {
+  const openResumableSession = async (folderId: string): Promise<Response> =>
+    driveFetch(`${DRIVE_UPLOAD_BASE}/files?uploadType=resumable&fields=id,name,size,mimeType`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json; charset=UTF-8',
@@ -1177,83 +1262,189 @@ export async function uploadMediaFileToDrive(params: {
         parents: [folderId],
         description: params.description || 'تطبيق القارئ فريد حسين',
       }),
-    }
-  );
+    });
+
+  let folderId = await ensureDriveFolderByName(targetFolder);
+  if (signal?.aborted) {
+    throw new Error('تم إلغاء رفع الملف.');
+  }
+
+  const uploadNotifId = `drive-${kind}-${Date.now().toString(36)}`;
+  const uploadNotifLabel =
+    kind === 'audio' ? `تلاوة ${cleanName}` : kind === 'video' ? `مقطع ${cleanName}` : cleanName;
+
+  onProgress?.({ percent: 1, uploadedBytes: 0, totalBytes: file.size });
+  notifyUploadProgress(uploadNotifId, uploadNotifLabel, 1, 'start');
+
+  // 1. Initiate Google Drive v3 resumable upload session (auto-recover once if folder was deleted/foreign)
+  let initRes = await openResumableSession(folderId);
+  if (initRes.status === 404) {
+    invalidateDriveFolderCache(targetFolder);
+    folderId = await ensureDriveFolderByName(targetFolder);
+    initRes = await openResumableSession(folderId);
+  }
   if (!initRes.ok) {
-    throw new Error(`تعذّر بدء الرفع إلى Google Drive (${initRes.status}).`);
+    const txt = await initRes.text().catch(() => '');
+    const msg = describeDriveApiError(initRes.status, txt, 'تعذّر بدء الرفع إلى Google Drive');
+    notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', msg);
+    throw new Error(msg);
   }
 
   const uploadUrl = initRes.headers.get('Location');
   if (!uploadUrl) {
-    throw new Error('لم يُرجع Google Drive رابط جلسة الرفع. تأكد من صلاحية الاتصال.');
+    const msg = 'لم يُرجع Google Drive رابط جلسة الرفع. تأكد من صلاحية الاتصال.';
+    notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', msg);
+    throw new Error(msg);
   }
 
-  // 2. Upload file bytes via XMLHttpRequest to report smooth real-time % progress
-  const uploadedMeta = await new Promise<{ id?: string; name?: string; size?: string }>(
-    (resolve, reject) => {
+  // 2. Upload file bytes in 8 MB resumable chunks via XMLHttpRequest with HTTP 308 resume & retries
+  const sendChunk = (
+    chunkBlob: Blob,
+    start: number,
+    endExclusive: number,
+    totalSize: number
+  ): Promise<{
+    done: boolean;
+    nextOffset: number;
+    meta?: { id?: string; name?: string; size?: string };
+    retryable?: boolean;
+    error?: Error;
+  }> =>
+    new Promise((resolve) => {
       const xhr = new XMLHttpRequest();
       xhr.open('PUT', uploadUrl, true);
       xhr.setRequestHeader('Content-Type', mimeType);
+      xhr.setRequestHeader('Content-Range', `bytes ${start}-${endExclusive - 1}/${totalSize}`);
 
       const onAbort = () => xhr.abort();
       const cleanup = () => {
-        if (signal) {
-          signal.removeEventListener('abort', onAbort);
-        }
+        if (signal) signal.removeEventListener('abort', onAbort);
       };
 
       if (signal) {
         if (signal.aborted) {
-          reject(new Error('تم إلغاء رفع الملف.'));
+          resolve({ done: false, nextOffset: start, error: new Error('تم إلغاء رفع الملف.') });
           return;
         }
         signal.addEventListener('abort', onAbort, { once: true });
       }
 
       xhr.upload.onprogress = (evt) => {
-        if (evt.lengthComputable && evt.total > 0) {
-          const pct = Math.min(96, Math.max(1, Math.round((evt.loaded / evt.total) * 96)));
+        if (evt.lengthComputable && totalSize > 0) {
+          const uploaded = Math.min(totalSize, start + evt.loaded);
+          const pct = Math.min(96, Math.max(1, Math.round((uploaded / totalSize) * 96)));
           onProgress?.({
             percent: pct,
-            uploadedBytes: evt.loaded,
-            totalBytes: evt.total,
+            uploadedBytes: uploaded,
+            totalBytes: totalSize,
           });
+          notifyUploadProgress(uploadNotifId, uploadNotifLabel, pct, 'progress');
         }
       };
 
       xhr.onerror = () => {
         cleanup();
-        reject(new Error('تعذّر الاتصال بـ Google Drive أثناء رفع الملف. تحقق من الإنترنت ثم حاول مجددًا.'));
+        resolve({
+          done: false,
+          nextOffset: start,
+          retryable: true,
+          error: new Error('تعذّر الاتصال بـ Google Drive أثناء رفع الملف. تحقق من الإنترنت ثم حاول مجددًا.'),
+        });
       };
       xhr.onabort = () => {
         cleanup();
-        reject(new Error('تم إلغاء رفع الملف إلى Google Drive.'));
+        resolve({
+          done: false,
+          nextOffset: start,
+          error: new Error('تم إلغاء رفع الملف إلى Google Drive.'),
+        });
       };
       xhr.onload = () => {
         cleanup();
         if (xhr.status === 401) {
           clearInMemoryDriveSession({ forgetAccount: false });
-          reject(createAuthExpiredError());
+          resolve({ done: false, nextOffset: start, error: createAuthExpiredError() });
+          return;
+        }
+        if (xhr.status === 308) {
+          const rangeOffset = parseDriveRangeHeaderOffset(xhr.getResponseHeader('Range'));
+          resolve({
+            done: false,
+            nextOffset: rangeOffset !== null ? rangeOffset : endExclusive,
+          });
           return;
         }
         if (xhr.status >= 200 && xhr.status < 300) {
           try {
-            resolve(JSON.parse(xhr.responseText || '{}') as { id?: string; name?: string; size?: string });
+            const meta = JSON.parse(xhr.responseText || '{}') as {
+              id?: string;
+              name?: string;
+              size?: string;
+            };
+            resolve({ done: true, nextOffset: totalSize, meta });
           } catch {
-            reject(new Error('تم الرفع لكن تعذّر قراءة رد Google Drive.'));
+            resolve({
+              done: false,
+              nextOffset: start,
+              error: new Error('تم الرفع لكن تعذّر قراءة رد Google Drive.'),
+            });
           }
           return;
         }
-        if (xhr.status === 403 && /storageQuotaExceeded/i.test(xhr.responseText || '')) {
-          reject(new Error('مساحة حسابك في Google Drive ممتلئة. وفّر مساحة ثم أعد المحاولة.'));
+        if (xhr.status >= 500 || xhr.status === 429) {
+          resolve({
+            done: false,
+            nextOffset: start,
+            retryable: true,
+            error: new Error(
+              describeDriveApiError(xhr.status, xhr.responseText || '', 'فشل رفع الملف إلى Google Drive')
+            ),
+          });
           return;
         }
-        reject(new Error(`فشل رفع الملف إلى Google Drive (${xhr.status}).`));
+        resolve({
+          done: false,
+          nextOffset: start,
+          error: new Error(
+            describeDriveApiError(xhr.status, xhr.responseText || '', 'فشل رفع الملف إلى Google Drive')
+          ),
+        });
       };
 
-      xhr.send(file);
+      xhr.send(chunkBlob);
+    });
+
+  let uploadedMeta: { id?: string; name?: string; size?: string } = {};
+  let offset = 0;
+  let retries = 0;
+  const totalSize = file.size;
+
+  while (offset < totalSize) {
+    if (signal?.aborted) {
+      throw new Error('تم إلغاء رفع الملف.');
     }
-  );
+    const endExclusive = Math.min(totalSize, offset + DRIVE_RESUMABLE_CHUNK_BYTES);
+    const chunkBlob = file.slice(offset, endExclusive);
+    const chunkResult = await sendChunk(chunkBlob, offset, endExclusive, totalSize);
+
+    if (chunkResult.done) {
+      uploadedMeta = chunkResult.meta || {};
+      break;
+    }
+    if (chunkResult.error) {
+      if (chunkResult.retryable && retries < MAX_CHUNK_RETRIES && !signal?.aborted) {
+        retries += 1;
+        await new Promise((r) => setTimeout(r, retries * 1200));
+        continue;
+      }
+      notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', chunkResult.error.message);
+      throw chunkResult.error;
+    }
+    retries = 0;
+    offset = chunkResult.nextOffset > offset ? chunkResult.nextOffset : endExclusive;
+    const pct = Math.min(96, Math.max(1, Math.round((offset / totalSize) * 96)));
+    onProgress?.({ percent: pct, uploadedBytes: offset, totalBytes: totalSize });
+  }
 
   const fileId = uploadedMeta.id?.trim();
   if (!fileId) {
@@ -1265,10 +1456,27 @@ export async function uploadMediaFileToDrive(params: {
     await makeDriveFilePublicReadable(fileId);
   } catch (permErr) {
     await deleteGoogleDriveFile(fileId).catch(() => {});
+    notifyUploadProgress(
+      uploadNotifId,
+      uploadNotifLabel,
+      0,
+      'error',
+      permErr instanceof Error ? permErr.message : undefined
+    );
     throw permErr;
   }
 
+  try {
+    if (signal?.aborted) {
+      throw new Error('تم إلغاء رفع الملف.');
+    }
+  } catch (abortErr) {
+    notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', (abortErr as Error).message);
+    throw abortErr;
+  }
+
   onProgress?.({ percent: 100, uploadedBytes: file.size, totalBytes: file.size });
+  notifyUploadProgress(uploadNotifId, uploadNotifLabel, 100, 'done');
 
   const streamUrl = buildGoogleDriveStreamUrl(fileId);
   return {

@@ -21,6 +21,88 @@ export function getEffectiveShareConfig(makerConfig: AppMakerConfig) {
   };
 }
 
+export interface DirectShareLink {
+  id: 'whatsapp' | 'telegram' | 'facebook' | 'x' | 'email' | 'sms';
+  label: string;
+  href: string;
+  hint: string;
+}
+
+export function buildDirectShareLinks(payload: {
+  title: string;
+  message: string;
+  url: string;
+}): DirectShareLink[] {
+  const safeUrl = resolveSafeShareUrl(payload.url);
+  const title = (payload.title || 'تطبيق القارئ فريد حسين').trim();
+  const message = (payload.message || DEFAULT_APP_SHARE_MESSAGE).trim();
+  const combined = `${message}\n${safeUrl}`;
+  const encCombined = encodeURIComponent(combined);
+  const encUrl = encodeURIComponent(safeUrl);
+  const encText = encodeURIComponent(message);
+  const encTitle = encodeURIComponent(title);
+
+  return [
+    {
+      id: 'whatsapp',
+      label: 'واتساب',
+      hint: 'إرسال لمحادثة أو مجموعة',
+      href: `https://wa.me/?text=${encCombined}`,
+    },
+    {
+      id: 'telegram',
+      label: 'تيليجرام',
+      hint: 'مشاركة عبر قناة أو جهة اتصال',
+      href: `https://t.me/share/url?url=${encUrl}&text=${encText}`,
+    },
+    {
+      id: 'facebook',
+      label: 'فيسبوك',
+      hint: 'نشر على صفحتك أو مجموعة',
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${encText}`,
+    },
+    {
+      id: 'x',
+      label: 'إكس (X)',
+      hint: 'تغريدة سريعة مع الرابط',
+      href: `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`,
+    },
+    {
+      id: 'email',
+      label: 'البريد',
+      hint: 'إرسال رسالة بريد إلكتروني',
+      href: `mailto:?subject=${encTitle}&body=${encCombined}`,
+    },
+    {
+      id: 'sms',
+      label: 'رسالة نصية',
+      hint: 'مشاركة عبر الرسائل (SMS)',
+      href: `sms:?body=${encCombined}`,
+    },
+  ];
+}
+
+export async function copyTextSafely(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 /**
  * Shares the official app download link configured by the Owner.
  * Uses native Web Share sheet when available, otherwise copies cleanly to clipboard.
@@ -47,22 +129,5 @@ export async function shareAppDownloadLink(
     }
   }
 
-  try {
-    await navigator.clipboard.writeText(fullText);
-    return 'copied';
-  } catch {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = fullText;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      return 'copied';
-    } catch {
-      return 'failed';
-    }
-  }
+  return (await copyTextSafely(fullText)) ? 'copied' : 'failed';
 }

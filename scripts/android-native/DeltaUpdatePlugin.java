@@ -1,11 +1,18 @@
 package com.isoromeo.faridhussain.reader;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
+
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -28,10 +35,10 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
 /**
- * In-place lightweight web-bundle delta updater.
- * Downloads only the small UI/content zip (~3-4 MB) instead of the full 38 MB APK,
- * verifies SHA-256, extracts safely (Zip-Slip protected), preserves APK bundled
- * audio/ files locally without re-downloading them, and swaps the WebView base path.
+ * In-place updater supporting:
+ * 1) Lightweight delta web-bundle updates (~3-4 MB) with SHA-256 verification and true auto-restart.
+ * 2) Full APK download with progress, REQUEST_INSTALL_PACKAGES permission check/prompt,
+ *    and direct FileProvider installation intent inside the app.
  */
 @CapacitorPlugin(name = "DeltaUpdate")
 public class DeltaUpdatePlugin extends Plugin {
@@ -40,7 +47,7 @@ public class DeltaUpdatePlugin extends Plugin {
     public static final String KEY_OTA_VERSION_NAME = "ota_version_name";
     public static final String OTA_DIR_NAME = "ota_web_bundle";
 
-    private static final int MAX_REDIRECTS = 5;
+    private static final int MAX_REDIRECTS = 6;
 
     public static long getInstalledNativeVersionCode(Context context) {
         try {
@@ -64,7 +71,6 @@ public class DeltaUpdatePlugin extends Plugin {
         if (otaCode <= 0 || !indexFile.exists() || !indexFile.isFile()) {
             return null;
         }
-        // If user installed a newer full APK, clear stale OTA bundle so APK assets win
         if (nativeCode >= otaCode) {
             deleteRecursive(otaDir);
             prefs.edit().clear().apply();
@@ -99,6 +105,49 @@ public class DeltaUpdatePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void canRequestInstallPackages(PluginCall call) {
+        boolean allowed = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                allowed = getContext().getPackageManager().canRequestPackageInstalls();
+            } catch (Exception ignored) {
+                allowed = false;
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("allowed", allowed);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openInstallPermissionSettings(PluginCall call) {
+        boolean opened = false;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(intent);
+                opened = true;
+            } else {
+                opened = true;
+            }
+        } catch (Exception ignored) {
+            try {
+                Intent fallback = new Intent(Settings.ACTION_SECURITY_SETTINGS);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(fallback);
+                opened = true;
+            } catch (Exception ignored2) {
+                opened = false;
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("opened", opened);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
     public void clearDeltaUpdate(PluginCall call) {
         Context context = getContext();
         File otaDir = new File(context.getFilesDir(), OTA_DIR_NAME);
@@ -107,6 +156,139 @@ public class DeltaUpdatePlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("cleared", true);
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void restartApp(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
+        call.resolve(ret);
+        scheduleCleanAppRestart(getContext());
+    }
+
+    private void scheduleCleanAppRestart(Context context) {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try {
+                Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+                if (launch == null) {
+                    launch = new Intent(context, MainActivity.class);
+                }
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                PendingIntent pi = PendingIntent.getActivity(
+                    context,
+                    9944,
+                    launch,
+                    PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                );
+                AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                if (am != null) {
+                    am.set(AlarmManager.RTC, System.currentTimeMillis() + 350L, pi);
+                }
+                if (getActivity() != null) {
+                    Intent restart = Intent.makeRestartActivityTask(launch.getComponent());
+                    context.startActivity(restart);
+                }
+            } catch (Exception ignored) {
+                try {
+                    if (bridge != null && bridge.getWebView() != null) {
+                        bridge.getWebView().reload();
+                        return;
+                    }
+                } catch (Exception ignored2) {}
+            }
+            Runtime.getRuntime().exit(0);
+        }, 450L);
+    }
+
+    @PluginMethod
+    public void downloadAndInstallApk(PluginCall call) {
+        String rawUrl = call.getString("downloadUrl", "");
+        String downloadUrl = rawUrl != null ? rawUrl.trim() : "";
+        String rawSha = call.getString("sha256", "");
+        String expectedSha = rawSha != null ? rawSha.trim().toLowerCase() : "";
+
+        if (!downloadUrl.startsWith("https://")) {
+            call.reject("رابط التحديث غير صالح.");
+            return;
+        }
+
+        Context context = getContext();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            boolean allowed = false;
+            try {
+                allowed = context.getPackageManager().canRequestPackageInstalls();
+            } catch (Exception ignored) {}
+            if (!allowed) {
+                JSObject ret = new JSObject();
+                ret.put("ok", false);
+                ret.put("needsPermission", true);
+                ret.put("message", "يرجى السماح للتطبيق بتثبيت التحديثات من الإعدادات ثم المحاولة مرة أخرى.");
+                call.resolve(ret);
+                return;
+            }
+        }
+
+        String rawVersionName = call.getString("versionName", "latest");
+        String safeVersion = (rawVersionName != null ? rawVersionName : "latest")
+            .trim()
+            .replaceAll("^[vV]", "")
+            .replaceAll("[^0-9A-Za-z._-]", "");
+        if (safeVersion.isEmpty()) safeVersion = "latest";
+        final String targetApkFileName = "FareedHusseinQuran-v" + safeVersion + ".apk";
+
+        new Thread(() -> {
+            File updatesDir = new File(context.getCacheDir(), "updates");
+            if (!updatesDir.exists()) updatesDir.mkdirs();
+            File[] stale = updatesDir.listFiles();
+            if (stale != null) {
+                for (File f : stale) {
+                    if (f.getName().endsWith(".apk")) f.delete();
+                }
+            }
+            File apkFile = new File(updatesDir, targetApkFileName);
+
+            try {
+                if (apkFile.exists()) apkFile.delete();
+                emitProgress(1, "downloading", "جاري الاتصال بخادم التحديثات...");
+                downloadFileFollowingRedirects(downloadUrl, apkFile, 92, "جاري تنزيل التحديث");
+
+                if (!expectedSha.isEmpty()) {
+                    emitProgress(95, "verifying", "جاري التحقق من سلامة ملف التثبيت...");
+                    String actualSha = computeSha256(apkFile);
+                    if (!actualSha.equalsIgnoreCase(expectedSha)) {
+                        throw new IOException("SHA-256 mismatch for APK package.");
+                    }
+                }
+
+                emitProgress(100, "done", "اكتمل التنزيل — جاري فتح مثبّت التحديث...");
+
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    try {
+                        Uri apkUri = FileProvider.getUriForFile(
+                            context,
+                            context.getPackageName() + ".fileprovider",
+                            apkFile
+                        );
+                        Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                        installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                        installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        context.startActivity(installIntent);
+
+                        JSObject ret = new JSObject();
+                        ret.put("ok", true);
+                        ret.put("message", "تم تجهيز التحديث — اضغط «تثبيت» لإكمال الترقية.");
+                        call.resolve(ret);
+                    } catch (Exception ex) {
+                        call.reject("تعذر فتح مثبّت النظام: " + (ex.getMessage() != null ? ex.getMessage() : "خطأ غير متوقع"));
+                    }
+                });
+            } catch (Exception e) {
+                if (apkFile.exists()) apkFile.delete();
+                new Handler(Looper.getMainLooper()).post(() ->
+                    call.reject("تعذر تنزيل التحديث: " + (e.getMessage() != null ? e.getMessage() : "خطأ في الشبكة"))
+                );
+            }
+        }).start();
     }
 
     @PluginMethod
@@ -120,7 +302,7 @@ public class DeltaUpdatePlugin extends Plugin {
         String rawTargetVersionName = call.getString("versionName", "");
         String targetVersionName = rawTargetVersionName != null ? rawTargetVersionName : "";
 
-        if (downloadUrl == null || !downloadUrl.startsWith("https://")) {
+        if (!downloadUrl.startsWith("https://")) {
             call.reject("رابط التحديث غير صالح (يجب أن يبدأ بـ https://).");
             return;
         }
@@ -138,7 +320,7 @@ public class DeltaUpdatePlugin extends Plugin {
 
             try {
                 emitProgress(1, "downloading", "جاري الاتصال بخادم التحديثات...");
-                downloadFileFollowingRedirects(downloadUrl, zipFile);
+                downloadFileFollowingRedirects(downloadUrl, zipFile, 80, "جاري تنزيل ملفات التحديث");
 
                 if (!expectedSha256.isEmpty()) {
                     emitProgress(82, "verifying", "جاري التحقق من سلامة حزمة التحديث...");
@@ -160,14 +342,12 @@ public class DeltaUpdatePlugin extends Plugin {
                     throw new IOException("Delta bundle missing index.html.");
                 }
 
-                // Copy bundled audio/ from APK assets locally (0 internet bytes!) so offline audio keeps working
                 emitProgress(94, "audio", "جاري ربط الملفات الصوتية المحلية...");
                 File audioOut = new File(stagingDir, "audio");
                 if (!audioOut.exists()) {
                     copyBundledAudioFromApk(context, stagingDir);
                 }
 
-                // Atomic-style swap with rollback backup
                 deleteRecursive(backupDir);
                 if (liveDir.exists()) {
                     liveDir.renameTo(backupDir);
@@ -185,22 +365,15 @@ public class DeltaUpdatePlugin extends Plugin {
                     .putString(KEY_OTA_VERSION_NAME, targetVersionName)
                     .apply();
 
-                emitProgress(100, "done", "تم التحديث بنجاح — جاري إعادة التحميل...");
+                emitProgress(100, "done", "تم التحديث بنجاح — جاري إعادة تشغيل التطبيق...");
 
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    try {
-                        if (bridge != null) {
-                            bridge.setServerBasePath(liveDir.getAbsolutePath());
-                            if (bridge.getWebView() != null) {
-                                bridge.getWebView().reload();
-                            }
-                        }
-                    } catch (Exception ignored) {}
                     JSObject ret = new JSObject();
                     ret.put("ok", true);
                     ret.put("versionCode", targetVersionCode);
                     ret.put("versionName", targetVersionName);
                     call.resolve(ret);
+                    scheduleCleanAppRestart(context);
                 });
             } catch (Exception e) {
                 zipFile.delete();
@@ -220,7 +393,12 @@ public class DeltaUpdatePlugin extends Plugin {
         notifyListeners("deltaProgress", data);
     }
 
-    private void downloadFileFollowingRedirects(String initialUrl, File dest) throws IOException {
+    private void downloadFileFollowingRedirects(
+        String initialUrl,
+        File dest,
+        int maxPct,
+        String prefixLabel
+    ) throws IOException {
         String currentUrl = initialUrl;
         HttpURLConnection conn = null;
         for (int i = 0; i < MAX_REDIRECTS; i++) {
@@ -228,8 +406,8 @@ public class DeltaUpdatePlugin extends Plugin {
             conn = (HttpURLConnection) url.openConnection();
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(15_000);
-            conn.setReadTimeout(30_000);
-            conn.setRequestProperty("User-Agent", "FareedHusseinQuran-DeltaUpdater/1.0");
+            conn.setReadTimeout(45_000);
+            conn.setRequestProperty("User-Agent", "FareedHusseinQuran-Updater/1.3");
             int code = conn.getResponseCode();
             if (code == HttpURLConnection.HTTP_MOVED_PERM
                 || code == HttpURLConnection.HTTP_MOVED_TEMP
@@ -256,16 +434,16 @@ public class DeltaUpdatePlugin extends Plugin {
         int lastPct = 1;
         try (InputStream in = new BufferedInputStream(conn.getInputStream());
              FileOutputStream out = new FileOutputStream(dest)) {
-            byte[] buf = new byte[16 * 1024];
+            byte[] buf = new byte[32 * 1024];
             int n;
             while ((n = in.read(buf)) != -1) {
                 out.write(buf, 0, n);
                 readTotal += n;
                 if (total > 0) {
-                    int pct = Math.min(80, Math.max(2, (int) ((readTotal * 80L) / total)));
+                    int pct = Math.min(maxPct, Math.max(2, (int) ((readTotal * (long) maxPct) / total)));
                     if (pct > lastPct) {
                         lastPct = pct;
-                        emitProgress(pct, "downloading", "جاري تنزيل ملفات التحديث (" + pct + "%)...");
+                        emitProgress(pct, "downloading", prefixLabel + " (" + pct + "%)...");
                     }
                 }
             }
@@ -342,7 +520,7 @@ public class DeltaUpdatePlugin extends Plugin {
                 }
             }
         } catch (Exception ignored) {
-            // Non-fatal: remote/bundled fallback remains available
+            // Non-fatal
         }
     }
 

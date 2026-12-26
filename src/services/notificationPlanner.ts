@@ -17,13 +17,56 @@ import {
   cancelNativeAlarms,
   isAndroidNative,
   scheduleNativeAlarms,
+  skipNativePrayerOccurrence,
   stopNativeAdhan,
   type NativeAlarmPayload,
 } from './nativeAdhan';
 
 const INBOX_STORAGE_KEY = 'fareed_notif_inbox_v3';
+const SKIPPED_PRAYERS_STORAGE_KEY = 'fareed_skipped_prayers_v1';
 const ANDROID_CHANNEL_ID = 'sakina_prayer_v1';
+const PRE_ADHAN_CHANNEL_ID = 'sakina_pre_adhan_v1';
 export const ADHAN_ACTION_TYPE_ID = 'ADHAN_ALERT';
+export const PRE_ADHAN_ACTION_TYPE_ID = 'PRE_ADHAN_ALERT';
+export const PRE_ADHAN_LEAD_MS = 10 * 60_000;
+
+/** Matches native AdhanAlarmReceiver.buildOccurrenceKey (`YYYY-M-D_prayerKey`). */
+export function buildSkipPrayerKey(dateOrMs: Date | number, prayerKey: string): string {
+  if (!prayerKey) return '';
+  const d = dateOrMs instanceof Date ? dateOrMs : new Date(dateOrMs);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}_${prayerKey}`;
+}
+
+export function isPrayerSkipped(skipKey: string): boolean {
+  if (!skipKey || typeof localStorage === 'undefined') return false;
+  try {
+    const raw = localStorage.getItem(SKIPPED_PRAYERS_STORAGE_KEY);
+    if (!raw) return false;
+    const list = JSON.parse(raw) as unknown;
+    return Array.isArray(list) && list.includes(skipKey);
+  } catch {
+    return false;
+  }
+}
+
+export function markPrayerSkipped(skipKey: string): void {
+  if (!skipKey) return;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(SKIPPED_PRAYERS_STORAGE_KEY);
+      const existing = raw ? (JSON.parse(raw) as unknown) : [];
+      const list = Array.isArray(existing) ? existing.filter((k) => typeof k === 'string') : [];
+      if (!list.includes(skipKey)) {
+        list.push(skipKey);
+      }
+      localStorage.setItem(SKIPPED_PRAYERS_STORAGE_KEY, JSON.stringify(list.slice(-40)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+  void skipNativePrayerOccurrence(skipKey);
+}
 
 export interface NotificationInboxItem {
   id: string;
@@ -46,6 +89,8 @@ export interface AdhanNotificationCallbacks {
   onPlayPrayer?: (prayerLabel: string, prayerKey?: string) => void;
   onStopAdhan?: () => void;
   onSnoozeAdhan?: (prayerLabel: string, minutes: number) => void;
+  onSkipPrayer?: (prayerLabel: string, prayerKey?: string, skipKey?: string) => void;
+  onRemindPreAdhan10m?: (prayerLabel: string, prayerKey?: string, skipKey?: string) => void;
   onOpenPrayer?: () => void;
 }
 
@@ -142,6 +187,20 @@ export async function registerAdhanNotificationActions(): Promise<void> {
             },
           ],
         },
+        {
+          id: PRE_ADHAN_ACTION_TYPE_ID,
+          actions: [
+            {
+              id: 'skip_prayer',
+              title: 'تخطي أذان هذه الصلاة',
+              destructive: true,
+            },
+            {
+              id: 'remind_10m',
+              title: 'تذكير بعد ١٠ دقائق',
+            },
+          ],
+        },
       ],
     });
     actionsRegistered = true;
@@ -168,8 +227,24 @@ export function attachAdhanNotificationActionListener(
       type?: string;
       prayerKey?: string;
       label?: string;
+      skipKey?: string;
     };
     const label = extra.label || event.notification?.title || 'حان وقت الأذان';
+    if (event.actionId === 'skip_prayer') {
+      const skipKey = extra.skipKey || (extra.prayerKey ? buildSkipPrayerKey(Date.now(), extra.prayerKey) : '');
+      if (skipKey) markPrayerSkipped(skipKey);
+      callbacks.onSkipPrayer?.(label, extra.prayerKey, skipKey);
+      return;
+    }
+    if (event.actionId === 'remind_10m') {
+      const skipKey = extra.skipKey || (extra.prayerKey ? buildSkipPrayerKey(Date.now(), extra.prayerKey) : '');
+      if (callbacks.onRemindPreAdhan10m) {
+        callbacks.onRemindPreAdhan10m(label, extra.prayerKey, skipKey);
+      } else {
+        void schedulePreAdhanReminder10m(label, extra.prayerKey || 'dhuhr', skipKey);
+      }
+      return;
+    }
     if (event.actionId === 'stop_adhan') {
       void stopNativeAdhan();
       callbacks.onStopAdhan?.();
@@ -181,6 +256,10 @@ export function attachAdhanNotificationActionListener(
       return;
     }
     if (event.actionId === 'open_prayer') {
+      callbacks.onOpenPrayer?.();
+      return;
+    }
+    if (extra.type === 'pre_adhan') {
       callbacks.onOpenPrayer?.();
       return;
     }
@@ -200,8 +279,10 @@ export function attachAdhanNotificationActionListener(
       type?: string;
       prayerKey?: string;
       label?: string;
+      skipKey?: string;
     };
     if (extra.type === 'adhan') {
+      if (extra.skipKey && isPrayerSkipped(extra.skipKey)) return;
       callbacks.onPlayPrayer?.(extra.label || notif.title || 'حان وقت الأذان', extra.prayerKey);
     }
   })
@@ -307,6 +388,71 @@ export async function scheduleSnoozedAdhanNotification(
     ok: true,
     message: `تم تأجيل تنبيه ${prayerLabel} لمدة ${safeMinutes} دقائق.`,
   };
+}
+
+let webPreAdhanTimerId: number | null = null;
+
+export async function schedulePreAdhanReminder10m(
+  prayerLabel: string,
+  prayerKey: string,
+  skipKey: string,
+  onWebFire?: () => void
+): Promise<{ ok: boolean; message: string }> {
+  const fireAtMs = Date.now() + PRE_ADHAN_LEAD_MS;
+  const fireAt = new Date(fireAtMs);
+  const title = `تذكير: ${prayerLabel}`;
+  const body = 'هل ترغب في تخطي أذان هذه الصلاة أم إبقاؤه مفعّلًا؟';
+
+  if (isAndroidNative()) {
+    const res = await scheduleNativeAlarms([
+      {
+        id: 9100 + Math.floor(Math.random() * 350),
+        atMs: fireAtMs,
+        title,
+        body,
+        resName: '',
+        route: '/prayer',
+        kind: 'pre_adhan',
+        prayerKey,
+        skipKey,
+      },
+    ]);
+    if (res.ok) {
+      return { ok: true, message: `سيصلك تنبيه ${prayerLabel} مجددًا بعد ١٠ دقائق.` };
+    }
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await registerAdhanNotificationActions();
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: 9100 + Math.floor(Math.random() * 350),
+            title,
+            body,
+            channelId: PRE_ADHAN_CHANNEL_ID,
+            actionTypeId: PRE_ADHAN_ACTION_TYPE_ID,
+            extra: { type: 'pre_adhan', prayerKey, label: prayerLabel, skipKey },
+            schedule: { at: fireAt, allowWhileIdle: true },
+          },
+        ],
+      });
+      return { ok: true, message: `سيصلك تنبيه ${prayerLabel} مجددًا بعد ١٠ دقائق.` };
+    } catch {
+      return { ok: false, message: 'تعذّر جدولة إعادة التذكير.' };
+    }
+  }
+
+  if (webPreAdhanTimerId !== null) {
+    window.clearTimeout(webPreAdhanTimerId);
+    webPreAdhanTimerId = null;
+  }
+  webPreAdhanTimerId = window.setTimeout(() => {
+    webPreAdhanTimerId = null;
+    onWebFire?.();
+  }, PRE_ADHAN_LEAD_MS);
+  return { ok: true, message: `سيصلك تنبيه ${prayerLabel} مجددًا بعد ١٠ دقائق.` };
 }
 
 export async function triggerWebAdhanNotification(
@@ -563,6 +709,7 @@ export async function planRollingNotifications(options: {
           prayerKeys.forEach((key, slotIdx) => {
             if (!options.enabledPrayers[key]) return;
             const ts = pt.timestamps[key];
+            const skipKey = buildSkipPrayerKey(ts, key);
             if (ts > now + 5_000) {
               const voiceForPrayer = resolveAdhanVoiceForPrayer(
                 DEFAULT_ADHAN_VOICES,
@@ -574,6 +721,23 @@ export async function planRollingNotifications(options: {
                 key === 'fajr' && options.adhanResName
                   ? options.adhanResName
                   : resolveLocalAdhanResNameForPrayer(voiceForPrayer, key);
+
+              // 10-minute pre-Adhan alert with "Skip this prayer" & "Remind in 10m" actions
+              const preTs = ts - PRE_ADHAN_LEAD_MS;
+              if (preTs > now + 5_000) {
+                alarms.push({
+                  id: 3000 + dayOffset * 10 + slotIdx,
+                  atMs: preTs,
+                  title: `باقي ١٠ دقائق على ${PRAYER_LABELS[key]}`,
+                  body: `${city.name} · يمكنك تخطي أذان هذه الصلاة أو إعادة التذكير`,
+                  resName: '',
+                  route: '/prayer',
+                  kind: 'pre_adhan',
+                  prayerKey: key,
+                  skipKey,
+                });
+              }
+
               alarms.push({
                 id: 2000 + dayOffset * 10 + slotIdx,
                 atMs: ts,
@@ -583,6 +747,7 @@ export async function planRollingNotifications(options: {
                 route: '/prayer',
                 kind: 'adhan',
                 prayerKey: key,
+                skipKey,
               });
             }
           });
@@ -658,6 +823,7 @@ export async function planRollingNotifications(options: {
         prayerKeys.forEach((key, slotIdx) => {
           if (!options.enabledPrayers[key]) return;
           const ts = pt.timestamps[key];
+          const skipKey = buildSkipPrayerKey(ts, key);
           if (ts > now + 5_000) {
             const voiceForPrayer = resolveAdhanVoiceForPrayer(
               DEFAULT_ADHAN_VOICES,
@@ -669,6 +835,18 @@ export async function planRollingNotifications(options: {
               key === 'fajr' && options.adhanResName
                 ? options.adhanResName
                 : resolveLocalAdhanResNameForPrayer(voiceForPrayer, key);
+            const preTs = ts - PRE_ADHAN_LEAD_MS;
+            if (preTs > now + 5_000) {
+              notifications.push({
+                id: 1500 + dayOffset * 10 + slotIdx,
+                title: `باقي ١٠ دقائق على ${PRAYER_LABELS[key]}`,
+                body: `${city.name} · يمكنك تخطي أذان هذه الصلاة أو إعادة التذكير`,
+                channelId: PRE_ADHAN_CHANNEL_ID,
+                actionTypeId: PRE_ADHAN_ACTION_TYPE_ID,
+                extra: { type: 'pre_adhan', prayerKey: key, label: PRAYER_LABELS[key], skipKey },
+                schedule: { at: new Date(preTs), allowWhileIdle: true },
+              });
+            }
             notifications.push({
               id: 1000 + dayOffset * 10 + slotIdx,
               title: `حان وقت ${PRAYER_LABELS[key]}`,
@@ -676,7 +854,7 @@ export async function planRollingNotifications(options: {
               channelId: ANDROID_CHANNEL_ID,
               sound: isIos ? `${resForPrayer}_ios.caf` : undefined,
               actionTypeId: ADHAN_ACTION_TYPE_ID,
-              extra: { type: 'adhan', prayerKey: key, label: PRAYER_LABELS[key] },
+              extra: { type: 'adhan', prayerKey: key, label: PRAYER_LABELS[key], skipKey },
               schedule: { at: new Date(ts), allowWhileIdle: true },
             });
           }

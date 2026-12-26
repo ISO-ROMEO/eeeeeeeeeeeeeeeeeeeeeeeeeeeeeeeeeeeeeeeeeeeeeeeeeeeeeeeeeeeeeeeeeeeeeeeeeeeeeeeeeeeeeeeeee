@@ -469,66 +469,126 @@ async function startServer() {
    * Direct server media upload (replaces Firebase Storage completely).
    * Restricted to verified Owner / Reader accounts matching firestore.rules.
    */
-  app.post(
-    '/api/media/upload',
-    express.raw({ type: '*/*', limit: '100mb' }),
-    async (req, res) => {
-      const auth = await verifyAdminCaller(req);
-      if (!auth.ok) {
-        return res.status(auth.status).json({ error: auth.message });
-      }
+  const MAX_SERVER_UPLOAD_BYTES = 500 * 1024 * 1024; // 500 MB streamed directly to disk (zero RAM buffer)
 
-      const categoryRaw = String(req.query.category || '').trim();
-      if (!isValidCategory(categoryRaw)) {
-        return res.status(400).json({ error: 'تصنيف الملف غير صالح.' });
-      }
+  app.post('/api/media/upload', async (req, res) => {
+    const auth = await verifyAdminCaller(req);
+    if (!auth.ok) {
+      return res.status(auth.status).json({ error: auth.message });
+    }
 
-      const originalName = String(req.query.filename || req.headers['x-file-name'] || '').trim();
-      const sanitized = sanitizeFileName(originalName, categoryRaw);
-      if (!sanitized) {
-        return res.status(400).json({
-          error: 'صيغة الملف غير مدعومة لهذا القسم.',
+    const categoryRaw = String(req.query.category || '').trim();
+    if (!isValidCategory(categoryRaw)) {
+      return res.status(400).json({ error: 'تصنيف الملف غير صالح.' });
+    }
+
+    const originalName = String(req.query.filename || req.headers['x-file-name'] || '').trim();
+    const sanitized = sanitizeFileName(originalName, categoryRaw);
+    if (!sanitized) {
+      return res.status(400).json({
+        error: 'صيغة الملف غير مدعومة لهذا القسم.',
+      });
+    }
+
+    const declaredLength = Number(req.headers['content-length'] || 0);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_SERVER_UPLOAD_BYTES) {
+      return res.status(413).json({
+        error:
+          'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم Google Drive لرفع الملفات حتى ٢ جيجابايت.',
+      });
+    }
+
+    const categoryDir = path.resolve(UPLOADS_ROOT, categoryRaw);
+    const targetPath = path.resolve(categoryDir, sanitized.safeName);
+    if (!targetPath.startsWith(categoryDir + path.sep)) {
+      return res.status(400).json({ error: 'مسار الملف غير آمن.' });
+    }
+
+    const tmpPath = `${targetPath}.tmp`;
+    try {
+      await fsp.mkdir(categoryDir, { recursive: true });
+      const hash = crypto.createHash('sha256');
+      let totalBytes = 0;
+      let tooLarge = false;
+
+      await new Promise<void>((resolve, reject) => {
+        const ws = fs.createWriteStream(tmpPath);
+        let settled = false;
+        const fail = (err: Error) => {
+          if (settled) return;
+          settled = true;
+          ws.destroy();
+          reject(err);
+        };
+
+        req.on('data', (chunk: Buffer) => {
+          totalBytes += chunk.length;
+          if (totalBytes > MAX_SERVER_UPLOAD_BYTES) {
+            tooLarge = true;
+            req.unpipe(ws);
+            fail(new Error('FILE_TOO_LARGE'));
+            req.resume();
+            return;
+          }
+          hash.update(chunk);
+        });
+        req.on('aborted', () => fail(new Error('UPLOAD_ABORTED')));
+        req.on('error', fail);
+        ws.on('error', fail);
+        ws.on('finish', () => {
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
+        });
+
+        req.pipe(ws);
+      });
+
+      if (tooLarge) {
+        await fsp.unlink(tmpPath).catch(() => {});
+        return res.status(413).json({
+          error:
+            'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم Google Drive لرفع الملفات حتى ٢ جيجابايت.',
         });
       }
 
-      const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-      if (buffer.length === 0) {
+      if (totalBytes === 0) {
+        await fsp.unlink(tmpPath).catch(() => {});
         return res.status(400).json({ error: 'الملف فارغ، يرجى اختيار ملف صالح.' });
       }
 
-      const categoryDir = path.resolve(UPLOADS_ROOT, categoryRaw);
-      const targetPath = path.resolve(categoryDir, sanitized.safeName);
-      if (!targetPath.startsWith(categoryDir + path.sep)) {
-        return res.status(400).json({ error: 'مسار الملف غير آمن.' });
+      await fsp.rename(tmpPath, targetPath);
+      if (categoryRaw === 'recitations') {
+        invalidateRecitationsVersionCache();
       }
 
-      const tmpPath = `${targetPath}.tmp`;
-      try {
-        await fsp.mkdir(categoryDir, { recursive: true });
-        await fsp.writeFile(tmpPath, buffer);
-        await fsp.rename(tmpPath, targetPath);
-        if (categoryRaw === 'recitations') {
-          invalidateRecitationsVersionCache();
-        }
+      const sha256 = hash.digest('hex');
+      const mime = EXT_TO_MIME[sanitized.ext] || ALLOWED_CATEGORIES[categoryRaw].mimeFallback;
 
-        const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
-        const mime = EXT_TO_MIME[sanitized.ext] || ALLOWED_CATEGORIES[categoryRaw].mimeFallback;
-
-        return res.status(201).json({
-          url: `/uploads/${categoryRaw}/${encodeURIComponent(sanitized.safeName)}`,
-          path: `uploads/${categoryRaw}/${sanitized.safeName}`,
-          filename: sanitized.safeName,
-          size: buffer.length,
-          contentType: mime,
-          sha256,
+      return res.status(201).json({
+        url: `/uploads/${categoryRaw}/${encodeURIComponent(sanitized.safeName)}`,
+        path: `uploads/${categoryRaw}/${sanitized.safeName}`,
+        filename: sanitized.safeName,
+        size: totalBytes,
+        contentType: mime,
+        sha256,
+      });
+    } catch (err) {
+      await fsp.unlink(tmpPath).catch(() => {});
+      if (err instanceof Error && err.message === 'FILE_TOO_LARGE') {
+        return res.status(413).json({
+          error:
+            'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم Google Drive لرفع الملفات حتى ٢ جيجابايت.',
         });
-      } catch (err) {
-        await fsp.unlink(tmpPath).catch(() => {});
-        console.error('Direct upload write error:', err);
-        return res.status(500).json({ error: 'تعذر حفظ الملف على الخادم.' });
       }
+      if (err instanceof Error && err.message === 'UPLOAD_ABORTED') {
+        return res.status(499).json({ error: 'تم إلغاء رفع الملف قبل اكتماله.' });
+      }
+      console.error('Direct upload write error:', err);
+      return res.status(500).json({ error: 'تعذر حفظ الملف على الخادم.' });
     }
-  );
+  });
 
   /**
    * Direct media delete endpoint (Owner / Reader only).
@@ -927,16 +987,30 @@ async function startServer() {
   // =========================================================================
   const VERIFIED_ISLAMIYAT_CHANNELS = [
     { id: 'UCGQbOgvYf1sYCm4eIRCis5A', name: 'الشيخ زين خير الله', defaultCategory: 'zain' },
+    { id: 'UC91r0dk-tkV_1S7NrE-W7aw', name: 'د. هشام عصمت', defaultCategory: 'hesham' },
     { id: 'UCWjCSGhmSGu0VLf2mPFS0Kg', name: 'الشيخ د. عثمان الخميس', defaultCategory: 'fatwa' },
     { id: 'UC_FFy2YxiElNMba-t-6VwTA', name: 'الشيخ أمجد سمير', defaultCategory: 'lessons' },
+    { id: 'UC7AbKZa30XPMInZIsViiBOQ', name: 'الشيخ أحمد السيد', defaultCategory: 'lessons' },
+    { id: 'UCch6Y4YgssEzMa4Q5zw4xjw', name: 'الشيخ سمير مصطفى', defaultCategory: 'lessons' },
+    { id: 'UCDsTgzLxgYrlj_RoDVQrheQ', name: 'م. علاء حامد', defaultCategory: 'lessons' },
+    { id: 'UCASAOTD6fMPEg8jmO4nPblQ', name: 'الشيخ سعيد الكملي', defaultCategory: 'lessons' },
+    { id: 'UCqkx1-ja55sqH0xQeSB7kzA', name: 'الشيخ عبد الرزاق البدر', defaultCategory: 'lessons' },
+    { id: 'UC2hgUdruvEzm4-sxTWrP2zg', name: 'د. عبد الرحمن ذاكر الهاشمي', defaultCategory: 'lessons' },
     { id: 'UCKUOmGXE9Ytlc2EzpGqimtw', name: 'د. عمر عبد الكافي', defaultCategory: 'lessons' },
+    { id: 'UCijSEIUA72pyzSNOf_lx5ng', name: 'الشيخ محمد متولي الشعراوي', defaultCategory: 'tafseer' },
+    { id: 'UCET_yD8OFwj8m4DptN1bMsQ', name: 'د. فاضل السامرائي (لمسات بيانية)', defaultCategory: 'tafseer' },
+    { id: 'UC7naRnmAOTwDPu738W2SljQ', name: 'د. محمد راتب النابلسي', defaultCategory: 'tafseer' },
     { id: 'UCKtLDrh3IgxwcZtxiTvOQAA', name: 'د. أيمن رشدي سويد', defaultCategory: 'tafseer' },
+    { id: 'UCKDK5qGWUJ1X1zSy-CO7mMw', name: 'الشيخ سعد العتيق', defaultCategory: 'khutab' },
     { id: 'UCfpli4VHoS12syPkPxHl7XA', name: 'الشيخ صالح المغامسي', defaultCategory: 'khutab' },
+    { id: 'UCah56qawts736uNxZA3inLQ', name: 'الشيخ أحمد عامر', defaultCategory: 'seerah' },
     { id: 'UCpPZKwayH_pWPF20Ls0hgVw', name: 'الشيخ نبيل العوضي', defaultCategory: 'seerah' },
     { id: 'UCXUvEserWrkCnt1D3jPEfFg', name: 'الشيخ بدر المشاري', defaultCategory: 'khutab' },
     { id: 'UCPuLTQ4ftEgpxfdSlN3Guhg', name: 'د. حازم شومان', defaultCategory: 'khutab' },
     { id: 'UCwttCEi9Fq1DgTd5Anil6rQ', name: 'مصطفى حسني', defaultCategory: 'lessons' },
     { id: 'UCahYlNszeMy_PHffYvgAOHg', name: 'د. إياد قنيبي', defaultCategory: 'lessons' },
+    { id: 'UCkL2vNPCvXU1niLe7KhKFXg', name: 'الشيخ مصطفى العدوي', defaultCategory: 'fatwa' },
+    { id: 'UCLrj2x8j1akKb6HdCbrk8pg', name: 'مؤسسة وعي (د. نايف نهار)', defaultCategory: 'podcast' },
     { id: 'UC2qcjzOEX3lxE73cyroWdiw', name: 'بودكاست وعي', defaultCategory: 'podcast' },
     { id: 'UC7mCgzz-LYRt-a3mCvUbccg', name: 'بودكاست بدون ورق', defaultCategory: 'podcast' },
     { id: 'UC5Tdzct1NlgjX1CsmnGuWGg', name: 'ياسر الحزيمي', defaultCategory: 'podcast' },
@@ -1004,6 +1078,10 @@ async function startServer() {
     const def = CHANNEL_DEFAULT_CATEGORY.get(channelId);
     if (def) cats.add(def);
     if (channelId === 'UCGQbOgvYf1sYCm4eIRCis5A') cats.add('zain');
+    if (channelId === 'UC91r0dk-tkV_1S7NrE-W7aw') {
+      cats.add('hesham');
+      cats.add('seerah');
+    }
     if (isShort) cats.add('shorts');
 
     const text = `${title} ${description.slice(0, 300)}`.toLowerCase();
@@ -1272,7 +1350,7 @@ async function startServer() {
           .split(',')
           .map((s) => s.trim())
           .filter((id) => /^UC[A-Za-z0-9_-]{22}$/.test(id) && ISLAMIYAT_CHANNEL_ALLOWLIST.has(id))
-          .slice(0, 30)
+          .slice(0, 50)
       : undefined;
 
     const payload = await syncAllVerifiedChannels(force, subsetIds);
@@ -1853,6 +1931,383 @@ async function startServer() {
       itunes,
       searchedAt: new Date().toISOString(),
     });
+  });
+
+  // ---------- App Update Proxy (eliminates CORS & guarantees versioned filenames) ----------
+  const APP_RELEASES_REPO =
+    process.env.PUBLIC_RELEASES_REPO && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(process.env.PUBLIC_RELEASES_REPO.trim())
+      ? process.env.PUBLIC_RELEASES_REPO.trim()
+      : 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
+
+  const ALLOWED_RELEASE_HOSTS = new Set([
+    'github.com',
+    'api.github.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+  ]);
+
+  type UpdatePlatformKey = 'android' | 'ios' | 'windows' | 'macos' | 'linux' | 'delta';
+
+  const PLATFORM_ASSET_SPEC: Record<
+    UpdatePlatformKey,
+    { canonical: string; ext: string; prefix: string; contentType: string }
+  > = {
+    android: {
+      canonical: 'FareedHusseinQuran.apk',
+      ext: '.apk',
+      prefix: 'FareedHusseinQuran-v',
+      contentType: 'application/vnd.android.package-archive',
+    },
+    ios: {
+      canonical: 'FareedHusseinQuran.ipa',
+      ext: '.ipa',
+      prefix: 'FareedHusseinQuran-v',
+      contentType: 'application/octet-stream',
+    },
+    windows: {
+      canonical: 'FareedHusseinQuran-Setup.exe',
+      ext: '.exe',
+      prefix: 'FareedHusseinQuran-Setup-v',
+      contentType: 'application/vnd.microsoft.portable-executable',
+    },
+    macos: {
+      canonical: 'FareedHusseinQuran.dmg',
+      ext: '.dmg',
+      prefix: 'FareedHusseinQuran-v',
+      contentType: 'application/x-apple-diskimage',
+    },
+    linux: {
+      canonical: 'FareedHusseinQuran.AppImage',
+      ext: '.AppImage',
+      prefix: 'FareedHusseinQuran-v',
+      contentType: 'application/octet-stream',
+    },
+    delta: {
+      canonical: 'FareedHusseinQuran-delta-web.zip',
+      ext: '.zip',
+      prefix: 'FareedHusseinQuran-delta-web-v',
+      contentType: 'application/zip',
+    },
+  };
+
+  function sanitizeVersionToken(raw: unknown): string {
+    const cleaned = String(raw || '')
+      .trim()
+      .replace(/^v/i, '')
+      .replace(/[^0-9A-Za-z._-]/g, '');
+    return cleaned.slice(0, 32) || '1.3.1';
+  }
+
+  function versionToCodeFallback(versionName: string): number {
+    const parts = versionName.split('.').map((p) => Number.parseInt(p, 10));
+    if (parts.length >= 3 && parts.every((n) => Number.isFinite(n) && n >= 0)) {
+      return parts[0] * 1000 + parts[1] * 100 + parts[2];
+    }
+    if (parts.length === 2 && parts.every((n) => Number.isFinite(n) && n >= 0)) {
+      return parts[0] * 1000 + parts[1] * 100;
+    }
+    return 1301;
+  }
+
+  function buildVersionedAssetFilename(platform: UpdatePlatformKey, versionName: string): string {
+    const spec = PLATFORM_ASSET_SPEC[platform];
+    const safeVer = sanitizeVersionToken(versionName);
+    return `${spec.prefix}${safeVer}${spec.ext}`;
+  }
+
+  function isAllowedReleaseHttpsUrl(raw: unknown): raw is string {
+    if (typeof raw !== 'string') return false;
+    try {
+      const parsed = new URL(raw);
+      return parsed.protocol === 'https:' && ALLOWED_RELEASE_HOSTS.has(parsed.hostname.toLowerCase());
+    } catch {
+      return false;
+    }
+  }
+
+  function readLocalAppVersion(): string {
+    try {
+      const pkgRaw = fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8');
+      const pkg = JSON.parse(pkgRaw) as { version?: string };
+      return sanitizeVersionToken(pkg.version || '1.3.1');
+    } catch {
+      return '1.3.1';
+    }
+  }
+
+  interface CachedLatestUpdate {
+    fetchedAt: number;
+    payload: {
+      ok: boolean;
+      source: 'release-api' | 'local-manifest' | 'fallback';
+      versionName: string;
+      versionCode: number;
+      minNativeVersionCode: number;
+      publishedAt: string | null;
+      releaseNotes: string;
+      assets: Record<
+        UpdatePlatformKey,
+        {
+          available: boolean;
+          filename: string;
+          canonicalName: string;
+          sizeBytes: number;
+          sha256: string;
+          upstreamUrl: string;
+          downloadUrl: string;
+        }
+      >;
+    };
+  }
+
+  let appUpdateCache: CachedLatestUpdate | null = null;
+  const APP_UPDATE_CACHE_MS = 5 * 60 * 1000;
+
+  async function resolveLatestAppUpdate(forceRefresh = false): Promise<CachedLatestUpdate['payload']> {
+    if (!forceRefresh && appUpdateCache && Date.now() - appUpdateCache.fetchedAt < APP_UPDATE_CACHE_MS) {
+      return appUpdateCache.payload;
+    }
+
+    const baseDl = `https://github.com/${APP_RELEASES_REPO}/releases/latest/download`;
+    let versionName = readLocalAppVersion();
+    let versionCode = versionToCodeFallback(versionName);
+    let minNativeVersionCode = versionCode;
+    let publishedAt: string | null = null;
+    let releaseNotes = '';
+    let source: CachedLatestUpdate['payload']['source'] = 'fallback';
+    let deltaSha256 = '';
+
+    const assetMap = {} as CachedLatestUpdate['payload']['assets'];
+    (Object.keys(PLATFORM_ASSET_SPEC) as UpdatePlatformKey[]).forEach((key) => {
+      const spec = PLATFORM_ASSET_SPEC[key];
+      assetMap[key] = {
+        available: true,
+        filename: buildVersionedAssetFilename(key, versionName),
+        canonicalName: spec.canonical,
+        sizeBytes: 0,
+        sha256: '',
+        upstreamUrl: `${baseDl}/${spec.canonical}`,
+        downloadUrl: `/api/app-update/download/${key}`,
+      };
+    });
+
+    // 1. Try local manifest if present (built during CI/deploy)
+    for (const candidate of [
+      path.join(process.cwd(), 'dist', 'update-manifest.json'),
+      path.join(process.cwd(), 'public', 'update-manifest.json'),
+    ]) {
+      try {
+        if (!fs.existsSync(candidate)) continue;
+        const m = JSON.parse(fs.readFileSync(candidate, 'utf8')) as {
+          versionName?: string;
+          versionCode?: number;
+          minNativeVersionCode?: number;
+          builtAt?: string;
+          updateStrategy?: {
+            deltaUiOnly?: { estimatedBytes?: number; sha256?: string };
+            fullNativeApk?: { sizeBytes?: number };
+          };
+        };
+        if (m.versionName) versionName = sanitizeVersionToken(m.versionName);
+        if (typeof m.versionCode === 'number' && Number.isFinite(m.versionCode)) {
+          versionCode = Math.round(m.versionCode);
+        }
+        if (typeof m.minNativeVersionCode === 'number' && Number.isFinite(m.minNativeVersionCode)) {
+          minNativeVersionCode = Math.round(m.minNativeVersionCode);
+        }
+        if (m.builtAt) publishedAt = String(m.builtAt);
+        if (m.updateStrategy?.deltaUiOnly?.estimatedBytes) {
+          assetMap.delta.sizeBytes = Math.round(m.updateStrategy.deltaUiOnly.estimatedBytes);
+        }
+        if (m.updateStrategy?.deltaUiOnly?.sha256) {
+          deltaSha256 = String(m.updateStrategy.deltaUiOnly.sha256);
+          assetMap.delta.sha256 = deltaSha256;
+        }
+        if (m.updateStrategy?.fullNativeApk?.sizeBytes) {
+          assetMap.android.sizeBytes = Math.round(m.updateStrategy.fullNativeApk.sizeBytes);
+        }
+        source = 'local-manifest';
+        break;
+      } catch {
+        // ignore invalid local manifest
+      }
+    }
+
+    // 2. Fetch live release metadata from the official releases API server-side
+    try {
+      const apiRes = await fetch(`https://api.github.com/repos/${APP_RELEASES_REPO}/releases/latest`, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'FareedHusseinQuran-UpdateProxy/1.3',
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (apiRes.ok) {
+        const rel = (await apiRes.json()) as {
+          tag_name?: string;
+          published_at?: string;
+          body?: string;
+          assets?: Array<{ name?: string; size?: number; browser_download_url?: string }>;
+        };
+        if (rel.tag_name) {
+          versionName = sanitizeVersionToken(rel.tag_name);
+          versionCode = Math.max(versionCode, versionToCodeFallback(versionName));
+        }
+        if (rel.published_at) publishedAt = String(rel.published_at);
+        if (rel.body) releaseNotes = String(rel.body).trim().slice(0, 1200);
+        if (Array.isArray(rel.assets)) {
+          for (const asset of rel.assets) {
+            const lower = String(asset.name || '').toLowerCase();
+            let key: UpdatePlatformKey | null = null;
+            if (lower.endsWith('.apk')) key = 'android';
+            else if (lower.endsWith('.ipa')) key = 'ios';
+            else if (lower.endsWith('.exe')) key = 'windows';
+            else if (lower.endsWith('.dmg')) key = 'macos';
+            else if (lower.endsWith('.appimage')) key = 'linux';
+            else if (lower.includes('delta-web') && lower.endsWith('.zip')) key = 'delta';
+            if (key && isAllowedReleaseHttpsUrl(asset.browser_download_url)) {
+              assetMap[key].upstreamUrl = asset.browser_download_url;
+              assetMap[key].available = true;
+              if (typeof asset.size === 'number' && asset.size > 0) {
+                assetMap[key].sizeBytes = Math.round(asset.size);
+              }
+            }
+          }
+        }
+        source = 'release-api';
+      }
+    } catch {
+      // Keep local manifest / canonical fallback without failing caller
+    }
+
+    // 3. Always try fetching remote update-manifest.json for exact versionCode & sha256
+    try {
+      const mRes = await fetch(`${baseDl}/update-manifest.json`, {
+        headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/1.3' },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (mRes.ok) {
+        const m = (await mRes.json()) as {
+          versionName?: string;
+          versionCode?: number;
+          minNativeVersionCode?: number;
+          builtAt?: string;
+          updateStrategy?: {
+            deltaUiOnly?: { estimatedBytes?: number; sha256?: string };
+            fullNativeApk?: { sizeBytes?: number };
+          };
+        };
+        if (m.versionName) versionName = sanitizeVersionToken(m.versionName);
+        if (typeof m.versionCode === 'number' && Number.isFinite(m.versionCode)) {
+          versionCode = Math.max(versionCode, Math.round(m.versionCode));
+        }
+        if (typeof m.minNativeVersionCode === 'number' && Number.isFinite(m.minNativeVersionCode)) {
+          minNativeVersionCode = Math.round(m.minNativeVersionCode);
+        }
+        if (m.builtAt && !publishedAt) publishedAt = String(m.builtAt);
+        if (m.updateStrategy?.deltaUiOnly?.estimatedBytes) {
+          assetMap.delta.sizeBytes = Math.round(m.updateStrategy.deltaUiOnly.estimatedBytes);
+        }
+        if (m.updateStrategy?.deltaUiOnly?.sha256) {
+          assetMap.delta.sha256 = String(m.updateStrategy.deltaUiOnly.sha256);
+        }
+        if (m.updateStrategy?.fullNativeApk?.sizeBytes && assetMap.android.sizeBytes === 0) {
+          assetMap.android.sizeBytes = Math.round(m.updateStrategy.fullNativeApk.sizeBytes);
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
+
+    // Ensure every filename includes the resolved version string
+    (Object.keys(PLATFORM_ASSET_SPEC) as UpdatePlatformKey[]).forEach((key) => {
+      assetMap[key].filename = buildVersionedAssetFilename(key, versionName);
+    });
+
+    const payload: CachedLatestUpdate['payload'] = {
+      ok: true,
+      source,
+      versionName,
+      versionCode,
+      minNativeVersionCode,
+      publishedAt,
+      releaseNotes,
+      assets: assetMap,
+    };
+
+    appUpdateCache = { fetchedAt: Date.now(), payload };
+    return payload;
+  }
+
+  app.get('/api/app-update/latest', async (req: Request, res: Response) => {
+    try {
+      const force = req.query.refresh === '1';
+      const data = await resolveLatestAppUpdate(force);
+      res.setHeader('Cache-Control', 'public, max-age=120');
+      return res.json(data);
+    } catch {
+      return res.status(502).json({
+        ok: false,
+        error: 'تعذر جلب معلومات التحديث الآن.',
+      });
+    }
+  });
+
+  app.get('/api/app-update/download/:platform', async (req: Request, res: Response) => {
+    const rawPlat = String(req.params.platform || '').trim().toLowerCase();
+    if (!(rawPlat in PLATFORM_ASSET_SPEC)) {
+      return res.status(400).json({ error: 'منصة التنزيل غير مدعومة.' });
+    }
+    const platform = rawPlat as UpdatePlatformKey;
+    const spec = PLATFORM_ASSET_SPEC[platform];
+
+    try {
+      const latest = await resolveLatestAppUpdate(false);
+      const asset = latest.assets[platform];
+      const upstreamUrl = isAllowedReleaseHttpsUrl(asset?.upstreamUrl)
+        ? asset.upstreamUrl
+        : `https://github.com/${APP_RELEASES_REPO}/releases/latest/download/${spec.canonical}`;
+      const filename = buildVersionedAssetFilename(platform, latest.versionName);
+
+      // Try streaming with versioned Content-Disposition filename so browsers never rename to duplicates
+      const upstream = await fetch(upstreamUrl, {
+        headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/1.3' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(25000),
+      });
+
+      if (!upstream.ok || !upstream.body) {
+        return res.redirect(302, upstreamUrl);
+      }
+
+      const safeContentType = spec.contentType;
+      res.setHeader('Content-Type', safeContentType);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-store');
+      const contentLen = upstream.headers.get('content-length');
+      if (contentLen && /^\d+$/.test(contentLen)) {
+        res.setHeader('Content-Length', contentLen);
+      }
+
+      const reader = upstream.body.getReader();
+      req.on('close', () => {
+        reader.cancel().catch(() => {});
+      });
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) res.write(Buffer.from(value));
+      }
+      return res.end();
+    } catch {
+      const fallbackUrl = `https://github.com/${APP_RELEASES_REPO}/releases/latest/download/${spec.canonical}`;
+      if (!res.headersSent) {
+        return res.redirect(302, fallbackUrl);
+      }
+      return res.end();
+    }
   });
 
   // Explicit JSON 404 for unknown API or media paths (prevents returning HTML SPA fallback)

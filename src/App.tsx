@@ -55,11 +55,16 @@ import { Capacitor } from '@capacitor/core';
 import { registerNativeBackListener, updateMediaSession } from './platform';
 import {
   PRAYER_LABELS,
+  PRE_ADHAN_LEAD_MS,
   attachAdhanNotificationActionListener,
+  buildSkipPrayerKey,
   getNotificationPermissionState,
+  isPrayerSkipped,
+  markPrayerSkipped,
   notifySystemEvent,
   planRollingNotifications,
   pushInboxNotification,
+  schedulePreAdhanReminder10m,
   scheduleSnoozedAdhanNotification,
   triggerWebAdhanNotification,
 } from './services/notificationPlanner';
@@ -72,6 +77,7 @@ import {
   checkForLightweightUpdate,
   markAppUpdateNotified,
   shouldNotifyForAppUpdate,
+  type UpdateEvaluation,
 } from './services/appUpdateChecker';
 import {
   getPrayerTimes,
@@ -95,8 +101,10 @@ import { SleepOverlay } from './components/SleepOverlay';
 import { AuthSheet } from './components/AuthSheet';
 import { LogoutSheet } from './components/LogoutSheet';
 import { LegalSheet } from './components/LegalSheet';
+import { AppShareSheet } from './components/AppShareSheet';
 import { NotificationPromptSheet } from './components/NotificationPromptSheet';
 import { RecitationUpdateBanner } from './components/RecitationUpdateBanner';
+import { AppUpdateModal } from './components/AppUpdateModal';
 
 const HomePage = React.lazy(() =>
   import('./pages/HomePage').then((m) => ({ default: m.HomePage }))
@@ -246,6 +254,7 @@ function AppContent() {
     return true;
   });
   const [notifPromptOpen, setNotifPromptOpen] = useState(false);
+  const [appUpdateModal, setAppUpdateModal] = useState<UpdateEvaluation | null>(null);
   const notifCheckedRef = useRef(false);
   const appUpdateCheckedRef = useRef(false);
   const [isRepeatVisit] = useState<boolean>(() => {
@@ -366,7 +375,7 @@ function AppContent() {
     return () => window.clearTimeout(timer);
   }, [showSplash, updateSettings]);
 
-  // One-time startup check against Firebase appConfig/appUpdate (with manifest fallback)
+  // Startup check forcing update notifications on all older versions with in-app install modal
   useEffect(() => {
     if (showSplash || isOffline || appUpdateCheckedRef.current) return;
     appUpdateCheckedRef.current = true;
@@ -376,38 +385,34 @@ function AppContent() {
         const res = await checkForLightweightUpdate();
         const ev = res.evaluation;
         if (!res.ok || !ev || ev.status === 'up_to_date') return;
-        if (!shouldNotifyForAppUpdate(ev.latestVersionCode)) return;
 
-        markAppUpdateNotified(ev.latestVersionCode);
-        const body = ev.releaseNotes
-          ? `${ev.message} — ${ev.releaseNotes}`
-          : ev.message;
+        // Always surface mandatory updates immediately; notify all older versions too.
+        const shouldNotify = Boolean(ev.mandatory) || shouldNotifyForAppUpdate(ev.latestVersionCode);
+        if (shouldNotify) {
+          markAppUpdateNotified(ev.latestVersionCode);
+          const body = ev.releaseNotes
+            ? `${ev.message} — ${ev.releaseNotes}`
+            : ev.message;
 
-        const openUpdateTarget = () => {
-          if (ev.status === 'full_apk_required') {
-            window.location.href = `${import.meta.env.BASE_URL || '/'}download.html`;
-          } else {
-            navigate('/settings');
-          }
-        };
-
-        void notifySystemEvent('يتوفر تحديث جديد للتطبيق', body, {
-          tag: `fareed-app-update-${ev.latestVersionCode}`,
-          silent: false,
-          addToInbox: true,
-          onClick: openUpdateTarget,
-        });
-        showToast(ev.message, 'info', 7500, {
-          label: ev.status === 'full_apk_required' ? 'صفحة التنزيل' : 'عرض التحديث',
-          onClick: openUpdateTarget,
-        });
+          void notifySystemEvent(
+            ev.mandatory ? 'تحديث إلزامي متوفر للتطبيق' : 'يتوفر تحديث جديد للتطبيق',
+            body,
+            {
+              tag: `fareed-app-update-${ev.latestVersionCode}`,
+              silent: false,
+              addToInbox: true,
+              onClick: () => setAppUpdateModal(ev),
+            }
+          );
+          setAppUpdateModal(ev);
+        }
       } catch {
         // Silent background check failure
       }
-    }, 2400);
+    }, 1800);
 
     return () => window.clearTimeout(timer);
-  }, [isOffline, navigate, showSplash, showToast]);
+  }, [isOffline, showSplash]);
 
   // Firebase subscriptions
   const syncedUidRef = useRef<string | null>(null);
@@ -490,6 +495,29 @@ function AppContent() {
           const prayerKey = label.includes('الفجر') ? 'fajr' : 'dhuhr';
           const active = resolveAdhanVoiceForPrayer(adhanVoices, selectedAdhanVoiceId, prayerKey, prefs.prayerVoiceIds);
           void adhanEngine.playAdhan(active, { label: `تذكير: ${label}` });
+        }).then((res) => {
+          showToast(res.message, res.ok ? 'success' : 'warning');
+        });
+      },
+      onSkipPrayer: (label) => {
+        showToast(`تم تخطي ${label} لهذه المرة فقط.`, 'info', 4500);
+      },
+      onRemindPreAdhan10m: (label, prayerKey, skipKey) => {
+        const key = prayerKey || 'dhuhr';
+        const effectiveSkipKey = skipKey || buildSkipPrayerKey(Date.now(), key);
+        void schedulePreAdhanReminder10m(label, key, effectiveSkipKey, () => {
+          void notifySystemEvent(
+            `تذكير: ${label}`,
+            'هل ترغب في تخطي أذان هذه الصلاة أم إبقاؤه مفعّلًا؟',
+            { tag: `fareed-pre-adhan-${effectiveSkipKey}`, addToInbox: true }
+          );
+          showToast(`تذكير: ${label}`, 'info', 9000, {
+            label: 'تخطي الأذان',
+            onClick: () => {
+              markPrayerSkipped(effectiveSkipKey);
+              showToast(`تم تخطي ${label} لهذه المرة.`, 'info');
+            },
+          });
         }).then((res) => {
           showToast(res.message, res.ok ? 'success' : 'warning');
         });
@@ -603,10 +631,45 @@ function AppContent() {
           for (const key of prayerKeys) {
             if (!prefs.enabledPrayers[key]) continue;
             const fireTs = pt.timestamps[key];
+            const skipKey = buildSkipPrayerKey(fireTs, key);
+            const untilMs = fireTs - now.getTime();
+            const preDedupeKey = `pre_${skipKey}`;
+
+            // Foreground 10-minute pre-Adhan warning with Skip or Remind-in-10m action
+            if (
+              untilMs > 9 * 60_000 &&
+              untilMs <= PRE_ADHAN_LEAD_MS &&
+              !isPrayerSkipped(skipKey) &&
+              !triggeredPrayersRef.current.has(preDedupeKey)
+            ) {
+              triggeredPrayersRef.current.add(preDedupeKey);
+              const preTitle = `باقي ١٠ دقائق على ${PRAYER_LABELS[key]}`;
+              void notifySystemEvent(
+                preTitle,
+                `${city.name} · يمكنك تخطي أذان هذه الصلاة أو إعادة التذكير بعد ١٠ دقائق`,
+                {
+                  tag: `fareed-pre-adhan-${skipKey}`,
+                  silent: false,
+                  addToInbox: true,
+                  onClick: () => navigate('/prayer'),
+                }
+              );
+              showToast(preTitle, 'info', 10000, {
+                label: 'تخطي الأذان',
+                onClick: () => {
+                  markPrayerSkipped(skipKey);
+                  showToast(`تم تخطي ${PRAYER_LABELS[key]} لهذه المرة فقط.`, 'info');
+                },
+              });
+            }
+
             const diffMs = now.getTime() - fireTs;
             const dedupeKey = `${dateKey}_${key}`;
             if (diffMs >= 0 && diffMs < 60_000 && !triggeredPrayersRef.current.has(dedupeKey)) {
               triggeredPrayersRef.current.add(dedupeKey);
+              if (isPrayerSkipped(skipKey)) {
+                return;
+              }
               const label = `حان وقت ${PRAYER_LABELS[key]}`;
               const { adhanVoices: liveVoices, selectedAdhanVoiceId: liveId } = usePlayerStore.getState();
               const activeVoice = resolveAdhanVoiceForPrayer(liveVoices, liveId, key, prefs.prayerVoiceIds);
@@ -1285,8 +1348,13 @@ function AppContent() {
       reciterProfile.avatarUrl && /^(https?:\/\/|data:image\/)/i.test(reciterProfile.avatarUrl)
         ? reciterProfile.avatarUrl
         : `${import.meta.env.BASE_URL || '/'}app-icon-512.png`;
+    const trackTitle = `سورة ${meta?.name || currentRecitation.surahName}`;
+    audioEngine.setTrackMeta({
+      title: trackTitle,
+      artist: reciterProfile.name,
+    });
     updateMediaSession({
-      title: `سورة ${meta?.name || currentRecitation.surahName}`,
+      title: trackTitle,
       artist: reciterProfile.name,
       album: `القارئ فريد حسين — ${currentRecitation.rewaya}`,
       artworkUrl: liveArtwork,
@@ -1296,6 +1364,7 @@ function AppContent() {
       playbackRate: settings.playbackRate,
       onPlay: () => audioEngine.play(),
       onPause: () => audioEngine.pause(),
+      onStop: () => audioEngine.pause(),
       onPrev: handlePrevSurah,
       onNext: handleNextSurah,
       onSeekTo: handleSeekSec,
@@ -1494,12 +1563,19 @@ function AppContent() {
         onClose={() => setLegalDoc(null)}
       />
 
+      <AppShareSheet />
+
       <RecitationUpdateBanner
         pendingRecitations={showSplash ? [] : pendingRecitationUpdates}
         tasks={downloadTasks}
         updating={isBatchUpdating}
         onUpdateAll={handleApplyRecitationUpdates}
         onDismiss={handleDismissRecitationUpdates}
+      />
+
+      <AppUpdateModal
+        evaluation={showSplash ? null : appUpdateModal}
+        onDismiss={() => setAppUpdateModal(null)}
       />
 
       {syncModalRec && (

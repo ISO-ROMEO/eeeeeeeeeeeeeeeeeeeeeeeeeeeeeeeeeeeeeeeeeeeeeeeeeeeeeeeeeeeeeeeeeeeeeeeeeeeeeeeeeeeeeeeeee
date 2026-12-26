@@ -37,7 +37,8 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { shareUniversalItem } from '../utils/universalShare';
+import { buildUniversalShareUrl } from '../utils/universalShare';
+import { SakinaVideoPlayer } from '../components/SakinaVideoPlayer';
 import {
   ISLAMIYAT_CATEGORY_LABELS,
   SCHOLARS_CATALOG,
@@ -211,9 +212,9 @@ const VideoThumbnail: React.FC<ThumbnailProps> = ({
       ) : null}
 
       {isShort ? (
-        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-xs font-semibold leading-none inline-flex items-center gap-0.5">
+        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_48%,transparent)] text-[var(--gold-soft)] text-xs font-semibold leading-none inline-flex items-center gap-0.5">
           <Flame className="w-2.5 h-2.5" />
-          Shorts
+          مقطع قصير
         </span>
       ) : isNew ? (
         <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-white text-xs font-semibold leading-none">
@@ -257,6 +258,7 @@ const ScholarAvatar: React.FC<ScholarAvatarProps> = ({ channel, name, size = 'md
 
 export const IslamiyatPage: React.FC = () => {
   const showToast = useUiStore((s) => s.showToast);
+  const openShareSheet = useUiStore((s) => s.openShareSheet);
   const setMiniVideo = useUiStore((s) => s.setMiniVideo);
   const clearMiniVideo = useUiStore((s) => s.clearMiniVideo);
   const pendingExpandMiniVideo = useUiStore((s) => s.pendingExpandMiniVideo);
@@ -531,21 +533,22 @@ export const IslamiyatPage: React.FC = () => {
   );
 
   const shareVideo = useCallback(
-    async (video: YouTubeVideoItem, e?: React.MouseEvent) => {
+    (video: YouTubeVideoItem, e?: React.MouseEvent) => {
       e?.stopPropagation();
-      const res = await shareUniversalItem({
+      const url = buildUniversalShareUrl({
         type: 'video',
         videoId: video.videoId,
         title: video.title,
         author: video.author,
       });
-      if (res === 'copied') {
-        showToast('تم نسخ رابط المقطع داخل التطبيق للمشاركة', 'success');
-      } else if (res === 'failed') {
-        showToast('تعذّر نسخ رابط المقطع حاليًا', 'warning');
-      }
+      openShareSheet({
+        title: video.title,
+        message: `شاهد «${video.title}» للشيخ ${video.author} داخل منصة إسلاميات في تطبيق القارئ فريد حسين`,
+        url,
+        subtitle: 'مشاركة الحلقة عبر تطبيقاتك',
+      });
     },
-    [showToast]
+    [openShareSheet]
   );
 
   const openYouTubeWatch = useCallback(
@@ -1157,10 +1160,10 @@ export const IslamiyatPage: React.FC = () => {
               }}
               className="flex items-center gap-2 cursor-pointer"
             >
-              <span className="w-8 h-6 rounded-lg bg-[#DC2626] text-white flex items-center justify-center shadow-sm">
+              <span className="w-8 h-6 rounded-lg bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-[var(--gold-soft)] flex items-center justify-center shadow-sm">
                 <Play className="w-3.5 h-3.5 fill-current ms-0.5" />
               </span>
-              <span className="font-amiri text-xl font-bold text-[var(--ink)] hidden sm:inline">
+              <span className="font-amiri text-xl font-semibold text-[var(--ink)] hidden sm:inline">
                 إسلاميات
               </span>
             </button>
@@ -1290,10 +1293,10 @@ export const IslamiyatPage: React.FC = () => {
           <aside className="relative w-72 max-w-[85vw] bg-[var(--surface)] border-e border-[var(--line)] h-full shadow-2xl flex flex-col">
             <div className="h-14 px-4 border-b border-[var(--line)] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-7 h-5 rounded-md bg-[#DC2626] text-white flex items-center justify-center">
+                <span className="w-7 h-5 rounded-md bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-[var(--gold-soft)] flex items-center justify-center">
                   <Play className="w-3 h-3 fill-current ms-0.5" />
                 </span>
-                <span className="font-amiri text-lg font-bold">إسلاميات</span>
+                <span className="font-amiri text-lg font-semibold">إسلاميات</span>
               </div>
               <button
                 type="button"
@@ -1360,20 +1363,37 @@ export const IslamiyatPage: React.FC = () => {
                   العودة إلى قائمة الفيديوهات
                 </button>
 
-                {/* Embedded Privacy-Enhanced YouTube Player */}
-                <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-xl border border-[var(--line)]">
-                  <iframe
-                    key={activeYTWatch.videoId}
-                    src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
-                      activeYTWatch.videoId
-                    )}?rel=0&modestbranding=1&autoplay=1`}
-                    title={activeYTWatch.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    className="w-full h-full border-0"
-                  />
-                </div>
+                {/* Custom Sakina Theater Player (hides raw external YouTube chrome) */}
+                <SakinaVideoPlayer
+                  videoId={activeYTWatch.videoId}
+                  title={activeYTWatch.title}
+                  author={activeYTWatch.author}
+                  thumbnailUrl={activeYTWatch.thumbnailUrl}
+                  watchUrl={buildUniversalShareUrl({
+                    type: 'video',
+                    videoId: activeYTWatch.videoId,
+                    title: activeYTWatch.title,
+                    author: activeYTWatch.author,
+                  })}
+                  onMinimize={() => {
+                    setMiniVideo({
+                      videoId: activeYTWatch.videoId,
+                      title: activeYTWatch.title,
+                      author: activeYTWatch.author,
+                      channelId: activeYTWatch.channelId,
+                      thumbnailUrl: activeYTWatch.thumbnailUrl,
+                      watchUrl: activeYTWatch.watchUrl,
+                      publishedAt: activeYTWatch.publishedAt,
+                      description: activeYTWatch.description,
+                      views: activeYTWatch.views,
+                      isShort: activeYTWatch.isShort,
+                      category: activeYTWatch.category,
+                      categories: activeYTWatch.categories,
+                      updatedAt: activeYTWatch.updatedAt,
+                    });
+                    setActiveYTWatch(null);
+                  }}
+                />
 
                 {/* Title */}
                 <h1 className="text-lg sm:text-xl font-semibold text-[var(--ink)] leading-snug">
@@ -1475,7 +1495,7 @@ export const IslamiyatPage: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={(e) => void shareVideo(activeYTWatch, e)}
+                      onClick={(e) => shareVideo(activeYTWatch, e)}
                       className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Share2 className="w-3.5 h-3.5" />
@@ -1936,8 +1956,8 @@ export const IslamiyatPage: React.FC = () => {
                     <h1 className="text-xl font-semibold text-[var(--ink)] flex items-center gap-2">
                       {activeTab === 'shorts' ? (
                         <>
-                          <Flame className="w-5 h-5 text-[#E11D48]" />
-                          مقاطع قصيرة Shorts
+                          <Flame className="w-5 h-5 text-[var(--gold)]" />
+                          مقاطع قصيرة مختارة
                         </>
                       ) : activeTab === 'subscriptions' ? (
                         <>
@@ -2094,8 +2114,8 @@ export const IslamiyatPage: React.FC = () => {
                               {ch?.name || v.author}
                             </p>
                           </div>
-                          <span className="absolute top-2 start-2 px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-xs font-semibold">
-                            Shorts
+                          <span className="absolute top-2 start-2 px-1.5 py-0.5 rounded bg-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_48%,transparent)] text-[var(--gold-soft)] text-xs font-semibold">
+                            مقطع قصير
                           </span>
                         </div>
                       </button>

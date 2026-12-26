@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   Award,
   Bell,
+  ChevronLeft,
+  Clock,
   Compass,
   Crown,
   Download,
@@ -13,7 +15,6 @@ import {
   Mail,
   Mic,
   Music2,
-  Rocket,
   Settings,
   Share2,
   Shield,
@@ -36,7 +37,7 @@ import {
   resendCurrentUserVerification,
 } from '../services/firebase';
 import { toArabicDigits } from '../utils/arabicNumbers';
-import { getEffectiveShareConfig, shareAppDownloadLink } from '../utils/shareApp';
+import { getEffectiveShareConfig } from '../utils/shareApp';
 import { MakerSignature } from '../brand';
 import { PWAInstallRow } from '../components/PWAInstallButton';
 import {
@@ -61,6 +62,7 @@ export const MorePage: React.FC = () => {
   const setAuthSheetOpen = useUiStore((s) => s.setAuthSheetOpen);
   const setLogoutModalOpen = useUiStore((s) => s.setLogoutModalOpen);
   const setLegalDoc = useUiStore((s) => s.setLegalDoc);
+  const openShareSheet = useUiStore((s) => s.openShareSheet);
   const showToast = useUiStore((s) => s.showToast);
 
   const [cachedMb, setCachedMb] = useState<string | null>(null);
@@ -106,6 +108,8 @@ export const MorePage: React.FC = () => {
       ? 'القارئ'
       : 'مستمع كريم';
 
+  const shareCfg = getEffectiveShareConfig(makerConfig);
+
   const visibleChannels = makerConfig.channels
     .filter((ch) => ch.visible)
     .sort((a, b) => a.order - b.order);
@@ -114,6 +118,60 @@ export const MorePage: React.FC = () => {
     setInboxItems(loadNotificationInbox());
     setInboxOpen(true);
   };
+
+  const featuredDestinations = [
+    {
+      to: '/reels',
+      title: 'مِشكاة',
+      subtitle: 'مقاطع وتأملات خاشعة',
+      Icon: Film,
+      accent: 'gold' as const,
+    },
+    {
+      to: '/islamiyat',
+      title: 'إسلاميات',
+      subtitle: 'خطب ودروس في مسرح سكينة',
+      Icon: Tv,
+      accent: 'primary' as const,
+    },
+    {
+      to: '/nasheeds',
+      title: 'الأناشيد',
+      subtitle: 'ابتهالات وإصدارات إسلامية',
+      Icon: Music2,
+      accent: 'gold' as const,
+    },
+    {
+      to: '/reciters',
+      title: 'القُرّاء',
+      subtitle: 'بث مباشر وتنزيل السور',
+      Icon: Headphones,
+      accent: 'primary' as const,
+    },
+  ];
+
+  const worshipShortcuts = [
+    {
+      to: '/prayer',
+      label: 'المواقيت',
+      Icon: Clock,
+    },
+    {
+      to: '/azkar',
+      label: 'الأذكار',
+      Icon: Compass,
+    },
+    {
+      to: '/duas',
+      label: 'الأدعية',
+      Icon: HeartHandshake,
+    },
+    {
+      to: '/tasbeeh',
+      label: 'المسبحة',
+      Icon: Sparkles,
+    },
+  ];
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -133,96 +191,81 @@ export const MorePage: React.FC = () => {
         }
       />
 
-      <div className="max-w-3xl w-full mx-auto px-4 py-4 space-y-5">
-        {/* Account Card */}
-        <Surface variant="elevated" padding="md" className="flex items-center justify-between gap-3">
-          {user ? (
-            <>
-              <div className="flex items-center gap-3 min-w-0">
-                {user.photoURL && !avatarLoadError ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName || 'صورة الحساب'}
-                    onError={() => setAvatarLoadError(true)}
-                    referrerPolicy="no-referrer"
-                    className="w-11 h-11 rounded-full object-cover border border-[var(--line)] shrink-0"
-                  />
-                ) : (
-                  <div className="w-11 h-11 rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-semibold flex items-center justify-center shrink-0">
-                    {(user.displayName || user.email || 'م').charAt(0)}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[var(--ink)] truncate">
-                    {user.displayName || 'مستخدم مسجّل'}
-                  </div>
-                  <div className="text-xs text-[var(--ink-2)] truncate">
-                    {roleLabel}
-                    {user.email ? ` · ${user.email}` : ''}
-                  </div>
-                </div>
-              </div>
-              <Button variant="secondary" size="sm" onClick={() => setLogoutModalOpen(true)}>
-                إدارة الحساب
-              </Button>
-            </>
-          ) : (
-            <>
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--primary)] flex items-center justify-center shrink-0">
-                  <UserIcon className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[var(--ink)]">حساب المستمع</div>
-                  <div className="text-xs text-[var(--ink-2)]">
-                    سجّل الدخول لمزامنة العلامات والسجل بين أجهزتك
-                  </div>
-                </div>
-              </div>
-              <Button variant="primary" size="sm" onClick={() => setAuthSheetOpen(true)}>
-                تسجيل الدخول
-              </Button>
-            </>
-          )}
-        </Surface>
+      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 pb-10 space-y-6">
+        {/* Hero Account Sanctuary Banner */}
+        <section className="relative overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--gold)_34%,transparent)] bg-gradient-to-br from-[var(--sanctuary-bg-start)] via-[var(--sanctuary-surface)] to-[var(--sanctuary-bg-end)] text-[var(--sanctuary-ink)] p-5 sm:p-6 shadow-xl">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -start-12 w-56 h-56 rounded-full bg-[color-mix(in_srgb,var(--gold)_24%,transparent)] blur-3xl"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold-soft)] to-transparent opacity-80"
+          />
 
-        {(() => {
-          const shareCfg = getEffectiveShareConfig(makerConfig);
-          if (!shareCfg.enabled) return null;
-          return (
-            <button
-              type="button"
-              onClick={async () => {
-                const outcome = await shareAppDownloadLink(makerConfig);
-                if (outcome === 'copied') {
-                  showToast('تم نسخ رسالة ورابط التطبيق للمشاركة — جزاك الله خيرًا', 'success');
-                } else if (outcome === 'shared') {
-                  showToast('تم فتح نافذة المشاركة', 'success');
-                } else if (outcome === 'failed') {
-                  showToast('تعذرت مشاركة الرابط الآن', 'warning');
-                }
-              }}
-              className="share-jewel-btn w-full rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 text-start cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-[#0B4639] text-[#F6E2A5] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
-                  <Share2 className="w-5 h-5" strokeWidth={2.2} />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#1A1204] truncate">
-                    {shareCfg.label}
-                  </div>
-                  <div className="text-xs font-medium text-[#3B2A08]/90 truncate">
-                    شارك رابط التطبيق مع من تحب ليكون لك أجر التلاوة
-                  </div>
+          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {user && user.photoURL && !avatarLoadError ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || 'صورة الحساب'}
+                  onError={() => setAvatarLoadError(true)}
+                  referrerPolicy="no-referrer"
+                  className="w-14 h-14 rounded-2xl object-cover border border-[color-mix(in_srgb,var(--gold-soft)_55%,transparent)] shrink-0"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-2xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] border border-[color-mix(in_srgb,var(--gold-soft)_45%,transparent)] text-[var(--gold-soft)] font-amiri text-2xl font-semibold flex items-center justify-center shrink-0">
+                  {user ? (user.displayName || user.email || 'م').charAt(0) : <UserIcon className="w-6 h-6" />}
                 </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs text-[var(--gold-soft)] font-medium">
+                  {user ? roleLabel : 'بوابة التطبيق والخدمات'}
+                </p>
+                <h2 className="font-amiri text-2xl font-semibold text-[var(--sanctuary-ink-bright)] leading-tight truncate">
+                  {user ? user.displayName || 'مستخدم مسجّل' : 'حساب المستمع'}
+                </h2>
+                <p className="text-xs text-[var(--sanctuary-ink-muted)] truncate mt-0.5">
+                  {user
+                    ? user.email || 'مزامنة العلامات والسجل مفعّلة'
+                    : 'سجّل الدخول لحفظ علاماتك وسجل التلاوة بين أجهزتك'}
+                </p>
               </div>
-              <span className="px-3 py-1.5 rounded-xl bg-[#0B4639] text-[#F7E4A6] text-xs font-semibold shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
-                مشاركة الآن
-              </span>
-            </button>
-          );
-        })()}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => setLogoutModalOpen(true)}
+                  className="min-h-[42px] px-4 rounded-xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  إدارة الحساب
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthSheetOpen(true)}
+                  className="min-h-[42px] px-4 rounded-xl bg-[var(--gold-soft)] text-[var(--sanctuary-bg-end)] text-xs font-semibold cursor-pointer hover:opacity-95 transition-opacity whitespace-nowrap"
+                >
+                  تسجيل الدخول
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Quiet metadata strip */}
+          <div className="relative mt-4 pt-3.5 border-t border-[color-mix(in_srgb,var(--sanctuary-ink)_16%,transparent)] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--sanctuary-ink-muted)] tabular-nums">
+            <span>
+              التلاوات المحفوظة: {toArabicDigits(downloadedCount, settings.digitsMode)}
+              {cachedMb ? ` (${toArabicDigits(cachedMb, settings.digitsMode)} م.ب)` : ''}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              التنبيهات غير المقروءة: {toArabicDigits(unreadCount, settings.digitsMode)}
+            </span>
+          </div>
+        </section>
 
         {showVerifyBanner && (
           <Surface
@@ -231,7 +274,7 @@ export const MorePage: React.FC = () => {
             className="bg-[var(--danger-tint)] border-[var(--danger)] text-[var(--danger)] text-xs font-semibold leading-relaxed space-y-2"
           >
             <p>
-              بريدك الإلكتروني غير موثّق بعد. افتح رابط التفعيل المرسل إلى بريدك (تحقق من الرسائل غير المرغوب فيها Spam) لتفعيل صلاحيات المالك والمزامنة السحابية.
+              بريدك الإلكتروني غير موثّق بعد. افتح رابط التفعيل المرسل إلى بريدك لتفعيل صلاحيات المالك والمزامنة السحابية.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -282,56 +325,126 @@ export const MorePage: React.FC = () => {
           </Surface>
         )}
 
-        {/* Primary Islamic & App Tools */}
-        <ListGroup title="الأقسام والأدوات">
-          <ListRow
-            title="مواقيت الصلاة والقبلة"
-            subtitle="المواقيت اليومية والتقويم الشهري واتجاه القبلة"
-            leading={<Compass className="w-5 h-5 text-[var(--primary)]" />}
-            onClick={() => navigate('/prayer')}
-          />
-          <ListRow
-            title="القُرّاء (بث مباشر وتنزيل)"
-            subtitle="جميع قراء القرآن الكريم مع إمكانية التنزيل داخل التطبيق"
-            leading={<Headphones className="w-5 h-5 text-[var(--primary)]" />}
-            onClick={() => navigate('/reciters')}
-          />
-          <ListRow
-            title="الأناشيد الإسلامية والابتهالات"
-            subtitle="بحث حيّ عبر يوتيوب والأرشيف وiTunes مع أحدث الإصدارات والتنزيل بدون نت"
-            leading={<Music2 className="w-5 h-5 text-[var(--gold)]" />}
-            onClick={() => navigate('/nasheeds')}
-          />
-          <ListRow
-            title="إسلاميات (خطب وحلقات فيديو)"
-            subtitle="أكثر من ٢٬٤٠٠ حلقة ومحاضرة للعلماء مع اختيار الدقة والتنزيل"
-            leading={<Tv className="w-5 h-5 text-[var(--primary)]" />}
-            onClick={() => navigate('/islamiyat')}
-          />
-          <ListRow
-            title="الأدعية المأثورة"
-            subtitle="أدعية قرآنية وأدعية الأنبياء وجوامع الدعاء النبوي"
-            leading={<HeartHandshake className="w-5 h-5 text-[var(--gold)]" />}
-            onClick={() => navigate('/duas')}
-          />
-          <ListRow
-            title="حصن المسلم والأذكار"
-            subtitle="أذكار الصباح والمساء والأدعية اليومية"
-            leading={<Compass className="w-5 h-5 text-[var(--primary)]" />}
-            onClick={() => navigate('/azkar')}
-          />
-          <ListRow
-            title="المسبحة الإلكترونية"
-            subtitle="عدّاد التسبيح والأهداف المخصصة وأصوات السبحة"
-            leading={<Sparkles className="w-5 h-5 text-[var(--primary)]" />}
-            onClick={() => navigate('/tasbeeh')}
-          />
-          <ListRow
-            title="مِشكاة (مقاطع القارئ)"
-            subtitle="مقاطع عمودية خاشعة وأدعية وخواطر وتفاعل مباشر"
-            leading={<Film className="w-5 h-5 text-[var(--gold)]" />}
-            onClick={() => navigate('/reels')}
-          />
+        {/* Featured 2x2 Visual Bento Hub */}
+        <section aria-label="المكتبة المرئية والصوتية" className="space-y-3">
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="w-2 h-2 rotate-45 bg-[var(--gold)] shrink-0" />
+            <h2 className="font-amiri text-xl font-semibold text-[var(--ink)]">
+              المكتبة والمنصات
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            {featuredDestinations.map(({ to, title, subtitle, Icon, accent }) => {
+              const isGold = accent === 'gold';
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`group relative overflow-hidden min-h-[132px] p-4 sm:p-5 rounded-3xl border flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5 ${
+                    isGold
+                      ? 'bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[color-mix(in_srgb,var(--gold)_10%,transparent)] border-[color-mix(in_srgb,var(--gold)_32%,transparent)] hover:border-[color-mix(in_srgb,var(--gold)_70%,transparent)]'
+                      : 'bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[color-mix(in_srgb,var(--primary)_10%,transparent)] border-[color-mix(in_srgb,var(--primary)_26%,transparent)] hover:border-[color-mix(in_srgb,var(--primary)_62%,transparent)]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-0 inset-x-5 h-px bg-gradient-to-l from-transparent to-transparent ${
+                      isGold ? 'via-[var(--gold)]' : 'via-[var(--primary)]'
+                    } opacity-65`}
+                  />
+
+                  <div className="flex items-start justify-between gap-2">
+                    <span
+                      className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                        isGold
+                          ? 'bg-[color-mix(in_srgb,var(--gold)_18%,transparent)] border-[color-mix(in_srgb,var(--gold)_36%,transparent)] text-[var(--gold)]'
+                          : 'bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <span className="w-8 h-8 rounded-full bg-[var(--surface-2)] text-[var(--ink-2)] group-hover:text-[var(--primary)] flex items-center justify-center shrink-0">
+                      <ChevronLeft className="w-4 h-4" />
+                    </span>
+                  </div>
+
+                  <div className="min-w-0">
+                    <h3 className="font-amiri text-xl font-semibold text-[var(--ink)] leading-snug truncate">
+                      {title}
+                    </h3>
+                    <p className="text-xs text-[var(--ink-2)] leading-relaxed truncate mt-0.5">
+                      {subtitle}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Compact Worship Quick Grid */}
+        <section aria-label="العبادة اليومية" className="space-y-3">
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="w-2 h-2 rotate-45 bg-[var(--primary)] shrink-0" />
+            <h2 className="font-amiri text-xl font-semibold text-[var(--ink)]">
+              زاد اليوم والعبادة
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            {worshipShortcuts.map(({ to, label, Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="group min-h-[78px] p-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[color-mix(in_srgb,var(--gold)_48%,transparent)] flex flex-col items-center justify-center gap-2 text-center transition-colors"
+              >
+                <span className="w-9 h-9 rounded-xl bg-[var(--surface-2)] text-[var(--primary)] group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)] flex items-center justify-center transition-colors">
+                  <Icon className="w-4 h-4" />
+                </span>
+                <span className="text-xs font-semibold text-[var(--ink)] whitespace-nowrap">
+                  {label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Branded Share Jewel Card */}
+        {shareCfg.enabled && (
+          <button
+            type="button"
+            onClick={() =>
+              openShareSheet({
+                title: 'تطبيق القارئ فريد حسين',
+                message: shareCfg.message,
+                url: shareCfg.url,
+                subtitle: 'شارك رابط التطبيق مع من تحب ليكون لك أجر التلاوة',
+              })
+            }
+            className="w-full rounded-3xl border border-[color-mix(in_srgb,var(--gold)_46%,transparent)] bg-gradient-to-l from-[color-mix(in_srgb,var(--gold)_18%,var(--surface))] via-[var(--surface)] to-[color-mix(in_srgb,var(--primary)_10%,var(--surface))] p-4 sm:p-5 flex items-center justify-between gap-3 text-start cursor-pointer hover:border-[var(--gold)] transition-colors"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="w-12 h-12 rounded-2xl bg-[var(--primary-deep)] text-[var(--gold-soft)] border border-[color-mix(in_srgb,var(--gold)_48%,transparent)] flex items-center justify-center shrink-0">
+                <Share2 className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-amiri text-xl font-semibold text-[var(--ink)] leading-snug truncate">
+                  {shareCfg.label}
+                </p>
+                <p className="text-xs text-[var(--ink-2)] truncate mt-0.5">
+                  افتح نافذة المشاركة لإرساله عبر واتساب وتيليجرام وباقي تطبيقاتك
+                </p>
+              </div>
+            </div>
+            <span className="min-h-[38px] px-3.5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold inline-flex items-center shrink-0 whitespace-nowrap">
+              مشاركة
+            </span>
+          </button>
+        )}
+
+        {/* Preferences & Downloads */}
+        <ListGroup title="التطبيق والتفضيلات">
           <ListRow
             title="التلاوات المحفوظة دون اتصال"
             subtitle={
@@ -347,19 +460,19 @@ export const MorePage: React.FC = () => {
           <ListRow
             title="عن القارئ فريد حسين"
             subtitle="السيرة الذاتية والقنوات الرسمية"
-            leading={<Award className="w-5 h-5 text-[var(--primary)]" />}
+            leading={<Award className="w-5 h-5 text-[var(--gold)]" />}
             onClick={() => navigate('/about')}
           />
           <ListRow
-            title="الإعدادات والمظهر والمزامنة"
-            subtitle="سمات سكينة، الخط، الإشعارات، ومعايرة البلوتوث"
+            title="الإعدادات والمظهر والتحديثات"
+            subtitle="سمات سكينة، الخط، الإشعارات، وفحص التحديثات"
             leading={<Settings className="w-5 h-5 text-[var(--primary)]" />}
             onClick={() => navigate('/settings')}
           />
           <PWAInstallRow />
         </ListGroup>
 
-        {/* Conditional Reader / Owner Dashboards */}
+        {/* Authorized Dashboards */}
         {(isReader || isOwner) && (
           <ListGroup title="لوحات الإدارة المخوّلة">
             {isReader && (
@@ -371,27 +484,27 @@ export const MorePage: React.FC = () => {
               />
             )}
             {isOwner && (
-              <>
-                <ListRow
-                  title="الديوان (لوحة المالك)"
-                  subtitle="توقيع الصانع، القنوات، الصلاحيات، وسجل التدقيق"
-                  leading={<Crown className="w-5 h-5 text-[var(--gold)]" />}
-                  onClick={() => navigate('/owner')}
-                />
-                <ListRow
-                  title="مركز النشر والتحديثات وFirebase"
-                  subtitle="رحلة Push، عمل التوكن، ونسخ كل إعدادات Firebase بضغطة زر"
-                  leading={<Rocket className="w-5 h-5 text-[var(--primary)]" />}
-                  onClick={() => navigate('/setup')}
-                />
-              </>
+              <ListRow
+                title="الديوان (لوحة المالك)"
+                subtitle="توقيع الصانع، القنوات، الصلاحيات، وسجل التدقيق"
+                leading={<Crown className="w-5 h-5 text-[var(--gold)]" />}
+                onClick={() => navigate('/owner')}
+              />
             )}
           </ListGroup>
         )}
 
-        {/* Maker Signature & Channels */}
-        <Surface variant="default" padding="md" className="text-center space-y-3">
-          <MakerSignature size="md" label={makerConfig.makerTitle || 'بقلم إسلام رمضان'} />
+        {/* Elevated Maker Signature & Channels */}
+        <Surface
+          variant="default"
+          padding="lg"
+          className="relative overflow-hidden rounded-3xl text-center space-y-3 border-[color-mix(in_srgb,var(--gold)_32%,transparent)]"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent opacity-80"
+          />
+          <MakerSignature size="lg" label={makerConfig.makerTitle || 'بقلم إسلام رمضان'} />
           <p className="text-xs text-[var(--ink-2)]">
             {makerConfig.introCreditSubtext || 'تطبيق تلاوات القارئ فريد حسين'}
           </p>
@@ -412,7 +525,7 @@ export const MorePage: React.FC = () => {
                     href={href}
                     target={isEmail ? undefined : '_blank'}
                     rel={isEmail ? undefined : 'noopener noreferrer'}
-                    className="min-h-[38px] px-3 py-1.5 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] hover:border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5 transition-colors"
                   >
                     {isEmail ? <Mail className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
                     <span>{ch.label}</span>

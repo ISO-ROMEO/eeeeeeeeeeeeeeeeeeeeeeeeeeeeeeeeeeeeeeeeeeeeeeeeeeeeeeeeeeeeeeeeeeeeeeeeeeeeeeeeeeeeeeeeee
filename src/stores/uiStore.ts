@@ -32,6 +32,13 @@ export interface MiniVideoItem {
   updatedAt?: string;
 }
 
+export interface ShareSheetPayload {
+  title: string;
+  message: string;
+  url: string;
+  subtitle?: string;
+}
+
 interface UiStoreState {
   toasts: ToastMessage[];
   authSheetOpen: boolean;
@@ -42,6 +49,7 @@ interface UiStoreState {
   sleepOverlayOpen: boolean;
   miniVideo: MiniVideoItem | null;
   pendingExpandMiniVideo: MiniVideoItem | null;
+  shareSheetPayload: ShareSheetPayload | null;
   showToast: (text: string, tone?: ToastTone, durationMs?: number, action?: ToastAction) => void;
   dismissToast: (id: string) => void;
   setAuthSheetOpen: (open: boolean) => void;
@@ -54,6 +62,8 @@ interface UiStoreState {
   clearMiniVideo: () => void;
   requestExpandMiniVideo: () => void;
   clearPendingExpandMiniVideo: () => void;
+  openShareSheet: (payload: ShareSheetPayload) => void;
+  closeShareSheet: () => void;
 }
 
 export const useUiStore = create<UiStoreState>((set, get) => ({
@@ -66,6 +76,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   sleepOverlayOpen: false,
   miniVideo: null,
   pendingExpandMiniVideo: null,
+  shareSheetPayload: null,
 
   showToast: (text, tone = 'info', durationMs = 3800, action) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -93,4 +104,6 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
       s.miniVideo ? { pendingExpandMiniVideo: s.miniVideo, miniVideo: null } : {}
     ),
   clearPendingExpandMiniVideo: () => set({ pendingExpandMiniVideo: null }),
+  openShareSheet: (shareSheetPayload) => set({ shareSheetPayload }),
+  closeShareSheet: () => set({ shareSheetPayload: null }),
 }));

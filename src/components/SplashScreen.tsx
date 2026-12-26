@@ -254,7 +254,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
       ? reciterProfile.avatarUrl
       : reciterPortraitCutout;
-  const isCustomAvatar = portraitSrc !== reciterPortraitCutout;
 
   const activeStageIndex = stage === 'dedication' ? 0 : stage === 'maker' ? 1 : 2;
   const totalChapters = dedicationEnabled ? 3 : 2;
@@ -349,10 +348,41 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             e.stopPropagation();
             handleExit();
           }}
-          className="min-h-[42px] px-5 rounded-xl bg-[var(--sanctuary-bar)]/70 hover:bg-[var(--primary-deep)]/90 backdrop-blur-md border border-[var(--reels-gold)]/45 text-[var(--reels-gold-soft)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-all shadow-lg"
+          aria-label={isPreview ? 'إغلاق المعاينة' : 'تخطي شاشة البداية'}
+          className="group relative min-h-[44px] ps-2.5 pe-4 rounded-full bg-[var(--sanctuary-bar)]/78 hover:bg-[var(--primary-deep)]/92 backdrop-blur-md border border-[var(--reels-gold)]/55 text-[var(--reels-gold-soft)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-all shadow-[0_10px_28px_rgba(0,0,0,0.45)] hover:border-[var(--reels-gold-bright)]/80"
         >
-          <span>{isPreview ? 'إغلاق المعاينة' : 'تخطي'}</span>
-          <ArrowLeft className="w-3.5 h-3.5 opacity-90" />
+          {/* Live SVG circular progress ring syncing with intro duration */}
+          <span className="relative w-7 h-7 flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 32 32" className="w-7 h-7 -rotate-90">
+              <circle
+                cx="16"
+                cy="16"
+                r="13"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                opacity="0.24"
+              />
+              <circle
+                cx="16"
+                cy="16"
+                r="13"
+                fill="none"
+                stroke="var(--reels-gold-bright)"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeDasharray="81.68"
+                strokeDashoffset={progressStarted ? '0' : '81.68'}
+                style={{
+                  transitionProperty: 'stroke-dashoffset',
+                  transitionDuration: `${totalDurationMs}ms`,
+                  transitionTimingFunction: 'linear',
+                }}
+              />
+            </svg>
+            <ArrowLeft className="w-3.5 h-3.5 absolute text-[var(--reels-gold-bright)] transition-transform group-hover:-translate-x-0.5" />
+          </span>
+          <span className="tracking-wide">{isPreview ? 'إغلاق المعاينة' : 'تخطي'}</span>
         </button>
       </header>
 
@@ -391,20 +421,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             صدقةٌ جارية
           </p>
 
-          <div className="relative flex items-end justify-center -mb-5">
+          <div className="relative flex items-end justify-center -mb-4">
             <img
               src={portraitSrc}
               alt={reciterName}
               loading="eager"
               decoding="async"
               referrerPolicy="no-referrer"
-              className={`w-36 sm:w-44 h-auto max-h-48 object-contain object-bottom drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)] ${
-                isCustomAvatar ? 'portrait-dissolve-bottom' : ''
-              }`}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[var(--sanctuary-bar)]/90 via-[var(--sanctuary-bar)]/45 to-transparent"
+              className="w-36 sm:w-44 h-auto max-h-48 object-contain object-bottom drop-shadow-[0_12px_28px_rgba(0,0,0,0.75)] [mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)]"
             />
           </div>
 
@@ -498,13 +522,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               loading="eager"
               decoding="async"
               referrerPolicy="no-referrer"
-              className={`relative w-56 sm:w-64 h-auto max-h-72 object-contain object-bottom drop-shadow-[0_16px_42px_rgba(0,0,0,0.9)] ${
-                isCustomAvatar ? 'portrait-dissolve-bottom' : ''
-              }`}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[var(--sanctuary-bar)] via-[var(--sanctuary-bar)]/75 to-transparent"
+              className="relative w-56 sm:w-64 h-auto max-h-72 object-contain object-bottom drop-shadow-[0_16px_42px_rgba(0,0,0,0.85)] [mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)]"
             />
           </div>
 
@@ -541,13 +559,17 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {/* Bottom Cinema Timeline Footer */}
       <footer className="relative z-20 w-full max-w-md mx-auto px-6 flex flex-col items-center gap-3 pb-[max(1.25rem,calc(var(--safe-bottom)+0.75rem))]">
         <div
-          className={`flex flex-col items-center gap-0.5 transition-opacity duration-500 ${
+          className={`flex flex-col items-center gap-1 transition-opacity duration-500 ${
             stage === 'reciter' ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <span className="font-signature text-base text-[var(--reels-gold-soft)]">
-            {makerTitle}
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="h-px w-7 bg-gradient-to-l from-[var(--reels-gold)]/70 to-transparent" aria-hidden="true" />
+            <span className="font-signature text-lg sm:text-xl text-[var(--reels-gold-bright)] drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+              {makerTitle}
+            </span>
+            <span className="h-px w-7 bg-gradient-to-r from-[var(--reels-gold)]/70 to-transparent" aria-hidden="true" />
+          </div>
           <p className="text-xs text-[var(--sanctuary-ink-dim)]">
             {makerConfig.copyrightText}
           </p>

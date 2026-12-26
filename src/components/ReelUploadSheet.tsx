@@ -23,6 +23,7 @@ import {
   MAX_DRIVE_VIDEO_BYTES,
   connectGoogleDrive,
   disconnectGoogleDrive,
+  formatByteLimitArabic,
   getGoogleDriveConnectionState,
   isGoogleDriveUrl,
   resolveGoogleDriveThumbnailUrl,
@@ -181,9 +182,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
   const handlePickVideo = async (file?: File) => {
     if (!file) return;
     if (file.size > MAX_DRIVE_VIDEO_BYTES) {
-      setErrorMsg(
-        `حجم الفيديو يتجاوز الحد المسموح (${Math.round(MAX_DRIVE_VIDEO_BYTES / (1024 * 1024))} ميجابايت).`
-      );
+      setErrorMsg(`حجم الفيديو يتجاوز الحد المسموح (${formatByteLimitArabic(MAX_DRIVE_VIDEO_BYTES)}).`);
       return;
     }
     setErrorMsg(null);
@@ -196,7 +195,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
     if (!file) return;
     if (file.size > MAX_DRIVE_IMAGE_BYTES) {
       setErrorMsg(
-        `حجم صورة الغلاف يتجاوز ${Math.round(MAX_DRIVE_IMAGE_BYTES / (1024 * 1024))} ميجابايت.`
+        `حجم صورة الغلاف يتجاوز الحد المسموح (${formatByteLimitArabic(MAX_DRIVE_IMAGE_BYTES)}).`
       );
       return;
     }
@@ -589,7 +588,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
         <Surface variant="inset" padding="md" className="space-y-2.5">
           <div className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
             <Film className="w-4 h-4 text-[var(--primary)]" />
-            <span>ملف الفيديو العمودي (يُرفع إلى Google Drive حتى ٢٥٠ م.ب)</span>
+            <span>ملف الفيديو العمودي (يُرفع إلى Google Drive حتى ٢ ج.ب)</span>
           </div>
 
           <input

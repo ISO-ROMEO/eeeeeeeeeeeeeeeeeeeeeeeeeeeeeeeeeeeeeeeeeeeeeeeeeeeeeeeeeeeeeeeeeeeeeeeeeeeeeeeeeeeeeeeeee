@@ -41,8 +41,11 @@ import { SyncCalibrationSheet } from '../components/SyncCalibrationSheet';
 import { requestAndSaveCurrentLocation } from '../services/permissions';
 import {
   checkForLightweightUpdate,
+  downloadAndInstallFullApk,
   formatMegabytes,
   installLightweightDeltaUpdate,
+  isDeltaUpdaterSupported,
+  openInstallPermissionSettings,
   type DeltaProgressEvent,
   type UpdateEvaluation,
 } from '../services/appUpdateChecker';
@@ -168,9 +171,21 @@ export const SettingsPage: React.FC = () => {
     if (!updateEval) return;
     setInstallingUpdate(true);
     try {
-      const res = await installLightweightDeltaUpdate(updateEval, (evt) => {
-        setUpdateProgress(evt);
-      });
+      const res =
+        updateEval.status === 'full_apk_required' && isDeltaUpdaterSupported()
+          ? await downloadAndInstallFullApk(updateEval, (evt) => {
+              setUpdateProgress(evt);
+            })
+          : await installLightweightDeltaUpdate(updateEval, (evt) => {
+              setUpdateProgress(evt);
+            });
+      if ('needsPermission' in res && res.needsPermission) {
+        showToast(res.message, 'warning', 6500, {
+          label: 'فتح الإذن',
+          onClick: () => void openInstallPermissionSettings(),
+        });
+        return;
+      }
       showToast(res.message, res.ok ? 'success' : 'warning');
     } finally {
       setInstallingUpdate(false);
@@ -501,7 +516,7 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-            التطبيق مرتبط تلقائيًا بـ Firebase للتحقق من التحديثات الجديدة وإرسال إشعار فوري عند صدور أي نسخة حتى لو لم تضغط زر التحقق. عند توفر تحسينات، يتم تنزيل الملفات المتغيرة فقط واستبدالها في مكانها.
+            يتحقق التطبيق تلقائيًا من التحديثات الجديدة ويرسل لك إشعارًا فوريًا عند صدور أي نسخة أحدث، مع إمكانية التنزيل والتثبيت وإعادة التشغيل التلقائي مباشرة من داخل التطبيق.
           </p>
 
           {updateEval && (
@@ -538,14 +553,25 @@ export const SettingsPage: React.FC = () => {
                 </Button>
               )}
               {updateEval.status === 'full_apk_required' && (
-                <a
-                  href={updateEval.fullApkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[var(--primary)] font-semibold underline"
-                >
-                  تنزيل الحزمة الكاملة (مطلوب لمرة واحدة)
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isDeltaUpdaterSupported() ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={installingUpdate}
+                      onClick={handleApplyDeltaUpdate}
+                    >
+                      تنزيل وتثبيت التحديث مباشرة
+                    </Button>
+                  ) : (
+                    <a
+                      href={`${import.meta.env.BASE_URL || '/'}download.html`}
+                      className="inline-flex items-center gap-1.5 text-[var(--primary)] font-semibold underline"
+                    >
+                      فتح صفحة التنزيل المباشر
+                    </a>
+                  )}
+                </div>
               )}
             </div>
           )}
