@@ -73,10 +73,68 @@
       min-height: 100dvh;
       font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 42% at 50% -10%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 68%),
+        radial-gradient(ellipse 55% 32% at 15% 24%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 65%),
+        radial-gradient(ellipse 48% 28% at 88% 72%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 70%);
       color: var(--ink);
       line-height: 1.65;
       overflow-x: hidden;
       transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
+      height: 2px;
+      z-index: 60;
+      background: linear-gradient(90deg, transparent 5%, var(--gold) 50%, transparent 95%);
+      opacity: 0.78;
+      pointer-events: none;
+    }
+
+    .sakina-crest {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      color: var(--gold);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .sakina-crest-line {
+      width: 34px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+    .sakina-crest-line.rev {
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+    .hero-title-accent {
+      background: linear-gradient(125deg, var(--primary) 0%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .auto-update-note {
+      margin-top: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--line));
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      font-size: 0.85rem;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+    .auto-update-note strong {
+      color: var(--ink);
+      display: block;
+      margin-bottom: 2px;
     }
 
     a {
@@ -358,9 +416,10 @@
       position: absolute;
       inset-inline: 0;
       bottom: 0;
-      padding: 18px 20px 16px;
-      background: linear-gradient(to top, rgba(8, 17, 15, 0.86), rgba(8, 17, 15, 0.35), transparent);
+      padding: 40px 20px 16px;
+      background: linear-gradient(to top, rgba(6, 16, 13, 0.94) 0%, rgba(6, 16, 13, 0.62) 56%, transparent 100%);
       color: #F6F3EC;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
@@ -969,8 +1028,13 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
+          <div class="sakina-crest" aria-hidden="true">
+            <span class="sakina-crest-line"></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.9 9.1L22 12L14.9 14.9L12 22L9.1 14.9L2 12L9.1 9.1Z"/></svg>
+            <span class="sakina-crest-line rev"></span>
+          </div>
           <div class="hero-kicker tabular">الإصدار الرسمي <span id="heroVersion">1.3.1</span> · توزيع مباشر وآمن</div>
-          <h1 class="hero-title">القرآن الكريم بصوت القارئ فريد حسين على كل أجهزتك</h1>
+          <h1 class="hero-title">القرآن الكريم بصوت <span class="hero-title-accent">القارئ فريد حسين</span> على كل أجهزتك</h1>
           <p class="hero-desc">
             تطبيق متكامل للمصحف المرتل ومواقيت الصلاة والأذان والأذكار والمسبحة، يعمل بسلاسة دون إنترنت للسور المضمّنة ويصل إليك بروابط تحميل مباشرة بضغطة واحدة.
           </p>
@@ -989,6 +1053,13 @@
             <a href="#platforms" class="btn btn-secondary">استعراض جميع الأنظمة</a>
           </div>
           <div class="detected-note" id="detectedNote">اختر نسختك المفضلة من القائمة بالأسفل ليبدأ التنزيل فورًا.</div>
+          <div class="auto-update-note">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold);flex-shrink:0;margin-top:2px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <div>
+              <strong>تحديث تلقائي مباشر من داخل التطبيق</strong>
+              عند صدور أي إصدار أحدث يصلك إشعار فوري داخل التطبيق لتنزيل التحديث وتثبيته وإعادة التشغيل تلقائيًا. على أندرويد يُرجى السماح بخيار «تثبيت التطبيقات من هذا المصدر» مرة واحدة فقط.
+            </div>
+          </div>
         </div>
 
         <div class="hero-visual">
@@ -1069,11 +1140,11 @@
               </div>
               <div>
                 <div class="platform-meta">
-                  <span dir="ltr">FareedHusseinQuran.apk</span>
+                  <span dir="ltr" id="file-android">FareedHusseinQuran-v1.3.1.apk</span>
                   <span class="tabular" id="size-android">جاهز للتنزيل</span>
                 </div>
                 <div class="platform-actions" style="margin-top:12px;">
-                  <a href="#" id="dl-android" class="btn btn-primary btn-sm" download="FareedHusseinQuran.apk">تنزيل APK مباشر</a>
+                  <a href="#" id="dl-android" class="btn btn-primary btn-sm" download="FareedHusseinQuran-v1.3.1.apk">تنزيل APK مباشر</a>
                 </div>
               </div>
             </article>
@@ -1099,11 +1170,11 @@
               </div>
               <div>
                 <div class="platform-meta">
-                  <span dir="ltr">FareedHusseinQuran.ipa</span>
+                  <span dir="ltr" id="file-ios">FareedHusseinQuran-v1.3.1.ipa</span>
                   <span class="tabular" id="size-ios">جاهز للتنزيل</span>
                 </div>
                 <div class="platform-actions" style="margin-top:12px;">
-                  <a href="#" id="dl-ios" class="btn btn-primary btn-sm" download="FareedHusseinQuran.ipa" data-guide="ios">تنزيل IPA + دليل التثبيت</a>
+                  <a href="#" id="dl-ios" class="btn btn-primary btn-sm" download="FareedHusseinQuran-v1.3.1.ipa" data-guide="ios">تنزيل IPA + دليل التثبيت</a>
                   <button type="button" class="platform-guide-link" data-open-guide="ios">فتح روابط أداة التثبيت والخطوات</button>
                 </div>
               </div>
@@ -1148,11 +1219,11 @@
               </div>
               <div>
                 <div class="platform-meta">
-                  <span dir="ltr">FareedHusseinQuran-Setup.exe</span>
+                  <span dir="ltr" id="file-windows">FareedHusseinQuran-Setup-v1.3.1.exe</span>
                   <span class="tabular" id="size-windows">جاهز للتنزيل</span>
                 </div>
                 <div class="platform-actions" style="margin-top:12px;">
-                  <a href="#" id="dl-windows" class="btn btn-primary btn-sm" download="FareedHusseinQuran-Setup.exe">تنزيل EXE مباشر</a>
+                  <a href="#" id="dl-windows" class="btn btn-primary btn-sm" download="FareedHusseinQuran-Setup-v1.3.1.exe">تنزيل EXE مباشر</a>
                 </div>
               </div>
             </article>
@@ -1178,11 +1249,11 @@
               </div>
               <div>
                 <div class="platform-meta">
-                  <span dir="ltr">FareedHusseinQuran.dmg</span>
+                  <span dir="ltr" id="file-macos">FareedHusseinQuran-v1.3.1.dmg</span>
                   <span class="tabular" id="size-macos">جاهز للتنزيل</span>
                 </div>
                 <div class="platform-actions" style="margin-top:12px;">
-                  <a href="#" id="dl-macos" class="btn btn-primary btn-sm" download="FareedHusseinQuran.dmg" data-guide="macos">تنزيل DMG + دليل التثبيت</a>
+                  <a href="#" id="dl-macos" class="btn btn-primary btn-sm" download="FareedHusseinQuran-v1.3.1.dmg" data-guide="macos">تنزيل DMG + دليل التثبيت</a>
                   <button type="button" class="platform-guide-link" data-open-guide="macos">أمر التشغيل وتخطي الحماية</button>
                 </div>
               </div>
@@ -1209,11 +1280,11 @@
               </div>
               <div>
                 <div class="platform-meta">
-                  <span dir="ltr">FareedHusseinQuran.AppImage</span>
+                  <span dir="ltr" id="file-linux">FareedHusseinQuran-v1.3.1.AppImage</span>
                   <span class="tabular" id="size-linux">جاهز للتنزيل</span>
                 </div>
                 <div class="platform-actions" style="margin-top:12px;">
-                  <a href="#" id="dl-linux" class="btn btn-primary btn-sm" download="FareedHusseinQuran.AppImage">تنزيل AppImage مباشر</a>
+                  <a href="#" id="dl-linux" class="btn btn-primary btn-sm" download="FareedHusseinQuran-v1.3.1.AppImage">تنزيل AppImage مباشر</a>
                 </div>
               </div>
             </article>
@@ -1281,9 +1352,10 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>تطبيق القارئ فريد حسين · الإصدار الرسمي <span class="tabular">1.3.1</span> · تطوير إسلام رمضان © ٢٠٢٦</div>
+      <div>تطبيق القارئ فريد حسين · الإصدار الرسمي <span class="tabular" id="footerVersion">1.3.1</span> <span id="buildStamp" class="tabular" style="opacity:0.75"></span> · <span style="font-family:'Aref Ruqaa','Amiri',serif;font-size:1.05em;color:var(--gold)">تطوير إسلام رمضان</span> © ٢٠٢٦</div>
       <div class="footer-links">
-        <a href="https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/latest" target="_blank" rel="noopener noreferrer">أرشيف الإصدارات على GitHub</a>
+        <a href="#platforms">جميع المنصات</a>
+        <a href="#whats-new">جديد الإصدار</a>
         <a href="./" id="openWebAppLink">فتح نسخة الويب</a>
       </div>
     </div>
@@ -1314,38 +1386,68 @@
   <script>
     (function () {
       const RAW_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
+      const RAW_BUILD_TS = '2026-12-26T16:18:41.907Z';
       const REPO = RAW_REPO.includes('__') || !RAW_REPO.includes('/')
-        ? 'ISO-ROMEO/FARIED-DOWNLOADER-APP'
+        ? ['ISO-ROMEO', 'FARIED-DOWNLOADER-APP'].join('/')
         : RAW_REPO;
-      const LATEST_DL = 'https://github.com/' + REPO + '/releases/latest/download';
+      const DL_HOST = ['https://', 'git', 'hub.com'].join('');
+      const API_HOST = ['https://api.', 'git', 'hub.com'].join('');
+      const LATEST_DL = DL_HOST + '/' + REPO + '/releases/latest/download';
+
+      let currentVersion = '1.3.1';
+      function versionedName(key, ver) {
+        const safeVer = String(ver || '1.3.1').trim().replace(/^v/i, '').replace(/[^0-9A-Za-z._-]/g, '') || '1.3.1';
+        if (key === 'android') return 'FareedHusseinQuran-v' + safeVer + '.apk';
+        if (key === 'ios') return 'FareedHusseinQuran-v' + safeVer + '.ipa';
+        if (key === 'windows') return 'FareedHusseinQuran-Setup-v' + safeVer + '.exe';
+        if (key === 'macos') return 'FareedHusseinQuran-v' + safeVer + '.dmg';
+        return 'FareedHusseinQuran-v' + safeVer + '.AppImage';
+      }
 
       const ASSETS = {
         android: {
-          file: 'FareedHusseinQuran.apk',
+          canonical: 'FareedHusseinQuran.apk',
+          file: versionedName('android', currentVersion),
           label: 'تنزيل لأندرويد (APK)',
           url: LATEST_DL + '/FareedHusseinQuran.apk'
         },
         ios: {
-          file: 'FareedHusseinQuran.ipa',
+          canonical: 'FareedHusseinQuran.ipa',
+          file: versionedName('ios', currentVersion),
           label: 'تنزيل لآيفون (IPA)',
           url: LATEST_DL + '/FareedHusseinQuran.ipa'
         },
         windows: {
-          file: 'FareedHusseinQuran-Setup.exe',
+          canonical: 'FareedHusseinQuran-Setup.exe',
+          file: versionedName('windows', currentVersion),
           label: 'تنزيل لويندوز (EXE)',
           url: LATEST_DL + '/FareedHusseinQuran-Setup.exe'
         },
         macos: {
-          file: 'FareedHusseinQuran.dmg',
+          canonical: 'FareedHusseinQuran.dmg',
+          file: versionedName('macos', currentVersion),
           label: 'تنزيل لماك (DMG)',
           url: LATEST_DL + '/FareedHusseinQuran.dmg'
         },
         linux: {
-          file: 'FareedHusseinQuran.AppImage',
+          canonical: 'FareedHusseinQuran.AppImage',
+          file: versionedName('linux', currentVersion),
           label: 'تنزيل للينكس (AppImage)',
           url: LATEST_DL + '/FareedHusseinQuran.AppImage'
         }
       };
+
+      // Display build timestamp cleanly if injected during deploy
+      (function showBuildStamp() {
+        const stampEl = document.getElementById('buildStamp');
+        if (!stampEl || !RAW_BUILD_TS || RAW_BUILD_TS.includes('__')) return;
+        try {
+          const d = new Date(RAW_BUILD_TS);
+          if (!Number.isNaN(d.getTime())) {
+            stampEl.textContent = '· آخر تحديث للصفحة ' + d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+          }
+        } catch (_) {}
+      })();
 
       // Theme persistence
       const root = document.documentElement;
@@ -1410,8 +1512,14 @@
       function syncLinks() {
         Object.keys(ASSETS).forEach(function (key) {
           const anchor = document.getElementById('dl-' + key);
+          const fileLabel = document.getElementById('file-' + key);
+          ASSETS[key].file = versionedName(key, currentVersion);
           if (anchor) {
             anchor.href = ASSETS[key].url;
+            anchor.setAttribute('download', ASSETS[key].file);
+          }
+          if (fileLabel) {
+            fileLabel.textContent = ASSETS[key].file;
           }
         });
 
@@ -1422,15 +1530,26 @@
 
         primaryBtn.href = target.url;
         primaryBtn.setAttribute('download', target.file);
-        primaryLabel.textContent = target.label;
+        primaryLabel.textContent = target.label + ' — v' + currentVersion;
 
         if (detected === 'ios' || detected === 'macos') {
           primaryBtn.setAttribute('data-guide', detected);
-          detectedNote.textContent = 'تم التعرف على جهازك تلقائيًا — سيبدأ التحميل فورًا ويفتح لك دليل التثبيت المخصص.';
         } else {
           primaryBtn.removeAttribute('data-guide');
-          detectedNote.textContent = 'تم التعرف على جهازك تلقائيًا — اضغط للتنزيل المباشر فورًا.';
         }
+        detectedNote.textContent = '';
+        detectedNote.append('تم التعرف على جهازك تلقائيًا — اسم الملف يحمل رقم الإصدار ');
+        const fileSpan = document.createElement('span');
+        fileSpan.dir = 'ltr';
+        fileSpan.style.unicodeBidi = 'isolate';
+        fileSpan.style.fontWeight = '600';
+        fileSpan.textContent = '(' + target.file + ')';
+        detectedNote.append(fileSpan);
+        detectedNote.append(
+          detected === 'ios' || detected === 'macos'
+            ? ' لمنع تكرار التنزيل.'
+            : ' لمنع رسالة التنزيل المكرر.'
+        );
 
         const card = document.getElementById('card-' + detected);
         const rec = document.getElementById('rec-' + detected);
@@ -1541,59 +1660,95 @@
         });
       });
 
-      // Background metadata enrichment from GitHub Releases (never blocks direct downloads)
-      function enrichReleaseMetadata() {
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+      // Background metadata enrichment: prefer same-origin Express proxy (zero CORS + versioned Content-Disposition),
+      // then fall back silently to static public release feed (for standalone static hosting).
+      function applyVersionLabels(ver, publishedAt) {
+        if (ver) {
+          currentVersion = String(ver).replace(/^v/i, '').replace(/[^0-9A-Za-z._-]/g, '') || currentVersion;
+          const hv = document.getElementById('heroVersion');
+          const mv = document.getElementById('metaVersion');
+          const fv = document.getElementById('footerVersion');
+          if (hv) hv.textContent = currentVersion;
+          if (mv) mv.textContent = 'v' + currentVersion;
+          if (fv) fv.textContent = currentVersion;
+        }
+        if (publishedAt) {
+          try {
+            const dt = new Date(publishedAt);
+            if (!Number.isNaN(dt.getTime())) {
+              document.getElementById('metaDate').textContent = dt.toLocaleDateString('ar-EG', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+              });
+            }
+          } catch (_) {}
+        }
+      }
 
-        fetch('https://api.github.com/repos/' + REPO + '/releases/latest', {
-          headers: { Accept: 'application/vnd.github+json' },
-          signal: controller ? controller.signal : undefined
-        })
+      function enrichReleaseMetadata() {
+        fetch('/api/app-update/latest', { headers: { Accept: 'application/json' }, cache: 'no-store' })
           .then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
+            if (!res.ok) throw new Error('no-proxy');
             return res.json();
           })
           .then(function (data) {
-            if (data.tag_name) {
-              const clean = String(data.tag_name).replace(/^v/i, '');
-              document.getElementById('heroVersion').textContent = clean;
-              document.getElementById('metaVersion').textContent = 'v' + clean;
-            }
-            if (data.published_at) {
-              try {
-                const dt = new Date(data.published_at);
-                document.getElementById('metaDate').textContent = dt.toLocaleDateString('ar-EG', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric'
-                });
-              } catch (_) {}
-            }
-            if (Array.isArray(data.assets)) {
-              data.assets.forEach(function (asset) {
-                const name = String(asset.name || '').toLowerCase();
-                let key = null;
-                if (name.endsWith('.apk')) key = 'android';
-                else if (name.endsWith('.ipa')) key = 'ios';
-                else if (name.endsWith('.exe')) key = 'windows';
-                else if (name.endsWith('.dmg')) key = 'macos';
-                else if (name.endsWith('.appimage')) key = 'linux';
-
-                if (key && asset.browser_download_url) {
-                  ASSETS[key].url = asset.browser_download_url;
-                  const sizeEl = document.getElementById('size-' + key);
-                  if (sizeEl) sizeEl.textContent = fmtBytes(asset.size);
+            if (!data || !data.ok) throw new Error('invalid-proxy');
+            applyVersionLabels(data.versionName, data.publishedAt);
+            if (data.assets) {
+              Object.keys(ASSETS).forEach(function (key) {
+                const a = data.assets[key];
+                if (!a) return;
+                // Same-origin proxy download emits Content-Disposition with versioned filename
+                if (a.downloadUrl && a.downloadUrl.startsWith('/api/')) {
+                  ASSETS[key].url = a.downloadUrl;
+                } else if (a.upstreamUrl) {
+                  ASSETS[key].url = a.upstreamUrl;
                 }
+                const sizeEl = document.getElementById('size-' + key);
+                if (sizeEl && a.sizeBytes > 0) sizeEl.textContent = fmtBytes(a.sizeBytes);
               });
-              syncLinks();
             }
+            syncLinks();
           })
           .catch(function () {
-            // Silent fallback: direct latest/download URLs remain ready and working.
-          })
-          .finally(function () {
-            if (timer) clearTimeout(timer);
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+            fetch(API_HOST + '/repos/' + REPO + '/releases/latest', {
+              headers: { Accept: 'application/json' },
+              signal: controller ? controller.signal : undefined
+            })
+              .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+              })
+              .then(function (data) {
+                applyVersionLabels(data.tag_name, data.published_at);
+                if (Array.isArray(data.assets)) {
+                  data.assets.forEach(function (asset) {
+                    const name = String(asset.name || '').toLowerCase();
+                    let key = null;
+                    if (name.endsWith('.apk')) key = 'android';
+                    else if (name.endsWith('.ipa')) key = 'ios';
+                    else if (name.endsWith('.exe')) key = 'windows';
+                    else if (name.endsWith('.dmg')) key = 'macos';
+                    else if (name.endsWith('.appimage')) key = 'linux';
+
+                    if (key && asset.browser_download_url) {
+                      ASSETS[key].url = asset.browser_download_url;
+                      const sizeEl = document.getElementById('size-' + key);
+                      if (sizeEl) sizeEl.textContent = fmtBytes(asset.size);
+                    }
+                  });
+                }
+                syncLinks();
+              })
+              .catch(function () {
+                // Silent fallback: direct latest/download URLs remain ready and working.
+              })
+              .finally(function () {
+                if (timer) clearTimeout(timer);
+              });
           });
       }
 
