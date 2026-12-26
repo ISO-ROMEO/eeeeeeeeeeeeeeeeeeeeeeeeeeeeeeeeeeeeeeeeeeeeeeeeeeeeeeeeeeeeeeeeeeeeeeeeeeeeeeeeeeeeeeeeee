@@ -16,8 +16,8 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: Install dependencies
@@ -46,7 +46,7 @@ jobs:
           if [ -f dist-portable/download.html ]; then
             sed -i "s|__RELEASES_REPO__|${RELEASES_REPO}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist-portable/download.html
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-dist
           path: dist-portable
