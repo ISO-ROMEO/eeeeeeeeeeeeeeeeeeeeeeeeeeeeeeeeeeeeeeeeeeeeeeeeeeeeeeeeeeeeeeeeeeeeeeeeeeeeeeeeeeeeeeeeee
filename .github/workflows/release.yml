@@ -27,8 +27,8 @@ jobs:
     name: Verify Quran Data, Tests & Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - run: |
@@ -41,11 +41,11 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -195,7 +195,7 @@ jobs:
           fi
           node scripts/build-update-pack.mjs --out release-files || true
           ls -lh release-files/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-android
           path: release-files/*
@@ -208,8 +208,8 @@ jobs:
     timeout-minutes: 30
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: Select newest installed Xcode & clear stale DerivedData
@@ -306,7 +306,7 @@ jobs:
           fi
           (cd build && zip -ry ../../../release-files/FareedHusseinQuran.ipa Payload)
           ls -lh ../../release-files/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-ios
           path: release-files/FareedHusseinQuran.ipa
@@ -328,8 +328,8 @@ jobs:
         run: |
           git config --system core.longpaths true
           try { Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -Type DWord -Force } catch { Write-Warning $_ }
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - if: matrix.platform == 'ubuntu-latest'
@@ -455,7 +455,7 @@ jobs:
             cp "$SRC" release-files/FareedHusseinQuran.AppImage
           fi
           ls -lh release-files/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.label }}
           path: release-files/*
@@ -467,7 +467,7 @@ jobs:
     if: ${{ always() && needs.verify.result == 'success' && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.desktop.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             public/download.html
@@ -475,7 +475,7 @@ jobs:
             public/assets/images/download-hero.jpg
             public/assets/images/download-mobile.jpg
             public/assets/images/download-desktop.jpg
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: all-release-files
           merge-multiple: true
