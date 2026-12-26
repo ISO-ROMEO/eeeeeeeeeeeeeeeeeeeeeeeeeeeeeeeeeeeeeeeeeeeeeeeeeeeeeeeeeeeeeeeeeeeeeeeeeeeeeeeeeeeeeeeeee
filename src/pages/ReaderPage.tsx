@@ -478,7 +478,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
 
     return (
       <div
-        className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 p-2 rounded-2xl bg-[var(--surface)]/95 border border-[var(--gold)]/38 shadow-[0_8px_22px_-12px_rgba(6,28,22,0.22)] ${
+        className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 p-2 rounded-lg bg-[var(--surface)]/95 border border-[var(--gold)]/38 shadow-[0_8px_22px_-12px_rgba(6,28,22,0.22)] ${
           position === 'bottom' ? 'mt-1' : ''
         }`}
       >
@@ -492,7 +492,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             setActivePage(prevPageNum);
             if (position === 'bottom') window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="miniplayer-ctrl-btn min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-xl flex items-center justify-start gap-2 text-start text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
+          className="miniplayer-ctrl-btn min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-md flex items-center justify-start gap-2 text-start text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
         >
           <span className="w-7 h-7 rounded-lg bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
             <ChevronRight className="w-4.5 h-4.5" strokeWidth={2.4} />
@@ -514,7 +514,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
           type="button"
           onClick={() => setPagePickerOpen(true)}
           aria-label="الانتقال السريع إلى صفحة"
-          className="min-h-[50px] px-3 sm:px-4 rounded-xl bg-[var(--surface-2)] hover:border-[var(--primary)] border border-[var(--line-strong)] flex flex-col items-center justify-center leading-tight cursor-pointer transition-colors shrink-0"
+          className="min-h-[50px] px-3 sm:px-4 rounded-md bg-[var(--surface-2)] hover:border-[var(--primary)] border border-[var(--line-strong)] flex flex-col items-center justify-center leading-tight cursor-pointer transition-colors shrink-0"
         >
           <span className="text-xs sm:text-sm font-semibold text-[var(--primary)] tabular-nums whitespace-nowrap">
             ص {toArabicDigits(activePage, settings.digitsMode)} / {toArabicDigits(surahMeta.endPage, settings.digitsMode)}
@@ -534,7 +534,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             setActivePage(nextPageNum);
             if (position === 'bottom') window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-xl flex items-center justify-end gap-2 text-end disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0 ${
+          className={`min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-md flex items-center justify-end gap-2 text-end disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0 ${
             canNext ? 'btn-3d-emerald' : 'miniplayer-ctrl-btn text-[var(--ink-2)]'
           }`}
         >
@@ -608,7 +608,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
 
       <div className="max-w-3xl w-full mx-auto px-3 sm:px-4 py-4 space-y-4">
         {/* Enhanced Reading Mode Switcher & Quick Controls Card */}
-        <div className="p-2.5 rounded-2xl bg-[var(--surface)]/92 border border-[var(--line-strong)] shadow-[0_6px_18px_-12px_rgba(6,28,22,0.18)] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="p-2.5 rounded-lg bg-[var(--surface)]/92 border border-[var(--line-strong)] shadow-[0_6px_18px_-12px_rgba(6,28,22,0.18)] flex flex-wrap items-center justify-between gap-2.5">
           <Segmented
             value={mode}
             onChange={(next) => updateSettings({ readingMode: next })}
@@ -621,7 +621,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
           />
 
           <div className="flex items-center gap-2 ms-auto">
-            <div className="flex items-center gap-1 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] p-0.5">
+            <div className="flex items-center gap-1 rounded-md bg-[var(--surface-2)] border border-[var(--line)] p-0.5">
               <button
                 type="button"
                 aria-label="تصغير الخط"
@@ -651,7 +651,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
               </button>
             </div>
 
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink-2)] tabular-nums">
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink-2)] tabular-nums">
               {surahMeta.revelationType} · {toArabicDigits(surahMeta.ayahCount, settings.digitsMode)}{' '}
               آية · جزء {toArabicDigits(currentJuz, settings.digitsMode)}
             </span>
@@ -803,7 +803,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 p-2 rounded-2xl bg-[var(--surface)]/95 border border-[var(--gold)]/38 shadow-[0_8px_22px_-12px_rgba(6,28,22,0.22)]">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 p-2 rounded-lg bg-[var(--surface)]/95 border border-[var(--gold)]/38 shadow-[0_8px_22px_-12px_rgba(6,28,22,0.22)]">
               <button
                 type="button"
                 disabled={focusedAyahIdx <= 0}
@@ -811,7 +811,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                   triggerHaptic('light', settings.hapticsEnabled);
                   setFocusedAyahIdx((i) => Math.max(0, i - 1));
                 }}
-                className="miniplayer-ctrl-btn min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-xl flex items-center justify-start gap-2 text-start text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
+                className="miniplayer-ctrl-btn min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-md flex items-center justify-start gap-2 text-start text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
               >
                 <span className="w-7 h-7 rounded-lg bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
                   <ChevronRight className="w-4.5 h-4.5" strokeWidth={2.4} />
@@ -826,7 +826,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                 </span>
               </button>
 
-              <span className="px-3 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] tabular-nums whitespace-nowrap">
+              <span className="px-3 py-1.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] tabular-nums whitespace-nowrap">
                 {toArabicDigits(currentSingleVerse.id, settings.digitsMode)} / {toArabicDigits(verses.length, settings.digitsMode)}
               </span>
 
@@ -837,7 +837,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                   triggerHaptic('light', settings.hapticsEnabled);
                   setFocusedAyahIdx((i) => Math.min(verses.length - 1, i + 1));
                 }}
-                className={`min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-xl flex items-center justify-end gap-2 text-end disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0 ${
+                className={`min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-md flex items-center justify-end gap-2 text-end disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0 ${
                   focusedAyahIdx < verses.length - 1
                     ? 'btn-3d-emerald'
                     : 'miniplayer-ctrl-btn text-[var(--ink-2)]'
@@ -868,7 +868,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             </div>
           </div>
         ) : (
-          <div className={`rounded-2xl border-2 border-[var(--gold)]/38 overflow-hidden shadow-[0_14px_34px_-18px_rgba(6,28,22,0.28)] ${paperClass}`}>
+          <div className={`rounded-lg border-2 border-[var(--gold)]/38 overflow-hidden shadow-[0_14px_34px_-18px_rgba(6,28,22,0.28)] ${paperClass}`}>
             {/* Top Illuminated Mushaf Page Ribbon */}
             <div className="flex items-center justify-between px-4 py-2.5 text-xs font-semibold border-b border-[var(--gold)]/28 bg-gradient-to-l from-[var(--primary-tint)]/55 via-transparent to-[var(--primary-tint)]/55">
               <span>الجزء {toArabicDigits(currentJuz, settings.digitsMode)}</span>
@@ -967,7 +967,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             type="button"
             disabled={!prevSurahMeta}
             onClick={() => prevSurahMeta && navigate(`/read/${prevSurahMeta.number}`)}
-            className="miniplayer-ctrl-btn min-h-[54px] px-3 py-2 rounded-2xl flex items-center justify-start gap-2.5 text-start text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
+            className="miniplayer-ctrl-btn min-h-[54px] px-3 py-2 rounded-lg flex items-center justify-start gap-2.5 text-start text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
           >
             <ChevronRight className="w-4.5 h-4.5 text-[var(--primary)] shrink-0" strokeWidth={2.4} />
             <span className="min-w-0 flex flex-col leading-tight">
@@ -982,7 +982,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             type="button"
             disabled={!nextSurahMeta}
             onClick={() => nextSurahMeta && navigate(`/read/${nextSurahMeta.number}`)}
-            className="miniplayer-ctrl-btn min-h-[54px] px-3 py-2 rounded-2xl flex items-center justify-end gap-2.5 text-end text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
+            className="miniplayer-ctrl-btn min-h-[54px] px-3 py-2 rounded-lg flex items-center justify-end gap-2.5 text-end text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
           >
             <span className="min-w-0 flex flex-col leading-tight">
               <span className="text-xs font-semibold text-[var(--ink-2)]">السورة التالية</span>
@@ -1260,7 +1260,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                     setPagePickerOpen(false);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`min-h-[44px] rounded-xl text-sm font-semibold tabular-nums cursor-pointer transition-all ${
+                  className={`min-h-[44px] rounded-md text-sm font-semibold tabular-nums cursor-pointer transition-all ${
                     isCurrent
                       ? 'btn-3d-emerald'
                       : 'miniplayer-ctrl-btn text-[var(--ink)] hover:text-[var(--primary)]'

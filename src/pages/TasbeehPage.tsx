@@ -272,7 +272,7 @@ export const TasbeehPage: React.FC = () => {
       openPhraseForm();
       showToast(editingId ? 'تم تحديث الذكر في السحابة.' : 'تمت إضافة الذكر للمسبحة.', 'success');
     } catch {
-      showToast('تعذر حفظ الذكر؛ تأكد من نشر قواعد Firestore.', 'danger');
+      showToast('تعذر حفظ الذكر؛ تأكد من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setSavingPhrase(false);
     }
@@ -371,7 +371,7 @@ export const TasbeehPage: React.FC = () => {
                     }
                     triggerHaptic('light', settings.hapticsEnabled);
                   }}
-                  className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer ${
+                  className={`min-h-[40px] px-3.5 rounded-md text-xs font-semibold cursor-pointer ${
                     active ? 'btn-3d-primary' : 'btn-3d-secondary'
                   }`}
                 >
@@ -401,7 +401,7 @@ export const TasbeehPage: React.FC = () => {
 
         {/* Main Interactive Tap Canvas */}
         <div
-          className="azkar-card-3d rounded-3xl p-5 sm:p-6 flex-1 min-h-[330px] flex flex-col items-center justify-center gap-5 cursor-pointer select-none relative overflow-hidden"
+          className="azkar-card-3d rounded-lg p-5 sm:p-6 flex-1 min-h-[330px] flex flex-col items-center justify-center gap-5 cursor-pointer select-none relative overflow-hidden"
           onClick={handleTap}
           role="button"
           tabIndex={0}
@@ -550,7 +550,7 @@ export const TasbeehPage: React.FC = () => {
                   key={cat.id}
                   type="button"
                   onClick={() => setPhraseCategoryFilter(cat.id)}
-                  className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[36px] px-3 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                     active ? 'btn-3d-primary' : 'btn-3d-secondary'
                   }`}
                 >

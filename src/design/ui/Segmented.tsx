@@ -25,7 +25,7 @@ export function Segmented<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       data-no-sheet-drag="true"
-      className={`inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] shadow-inner overflow-x-auto overscroll-x-contain touch-pan-x no-scrollbar max-w-full ${
+      className={`inline-flex items-center gap-1.5 p-1.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] shadow-inner overflow-x-auto overscroll-x-contain touch-pan-x no-scrollbar max-w-full ${
         fullWidth ? 'w-full' : ''
       } ${className}`}
     >

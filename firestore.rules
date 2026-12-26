@@ -23,7 +23,7 @@ service cloud.firestore {
     }
 
     function isBootstrapReader() {
-      return isSignedIn() && ('email' in request.auth.token && request.auth.token.email is string && request.auth.token.email.lower() == 'fareedhosiensinger@gmail.com');
+      return isSignedIn() && ('email_verified' in request.auth.token && request.auth.token.email_verified == true) && ('email' in request.auth.token && request.auth.token.email is string && request.auth.token.email.lower() == 'fareedhosiensinger@gmail.com');
     }
 
     function isOwner() {
@@ -31,7 +31,7 @@ service cloud.firestore {
     }
 
     function isReader() {
-      return isSignedIn() && (roleFromDoc() == 'reader' || (!hasRoleDoc() && (request.auth.token.get('role', null) == 'reader' || isBootstrapReader())));
+      return isSignedIn() && isVerifiedIfEmailProvider() && (roleFromDoc() == 'reader' || (!hasRoleDoc() && (request.auth.token.get('role', null) == 'reader' || isBootstrapReader())));
     }
 
     function isOwnerOrReader() {
@@ -272,13 +272,13 @@ service cloud.firestore {
         || (isSignedIn() && isReelCounterDelta('likeCount', -1) && exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)) && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)))
         || (isSignedIn() && isReelCounterDelta('saveCount', 1) && !exists(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)) && existsAfter(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)))
         || (isSignedIn() && isReelCounterDelta('saveCount', -1) && exists(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)) && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)))
-        || (isSignedIn() && (isReelCounterDelta('commentCount', 1) || isReelCounterDelta('commentCount', -1)))
+        || (isSignedIn() && isVerifiedIfEmailProvider() && (isReelCounterDelta('commentCount', 1) || isReelCounterDelta('commentCount', -1)))
       );
       allow delete: if isOwnerOrReader() && isValidId(reelId);
 
       match /comments/{commentId} {
         allow read: if true;
-        allow create: if isSignedIn()
+        allow create: if isSignedIn() && isVerifiedIfEmailProvider()
           && isValidId(reelId)
           && isValidId(commentId)
           && exists(/databases/$(database)/documents/reels/$(reelId))

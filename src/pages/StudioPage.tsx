@@ -2,12 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   AlertCircle,
-  Bell,
   CheckCircle2,
   Cloud,
   CloudOff,
   Edit3,
-  ExternalLink,
   FileAudio,
   FolderOpen,
   Loader2,
@@ -52,8 +50,12 @@ import {
 } from '../services/studioActions';
 import { computeBlobSha256 } from '../utils/quranSync';
 import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
-import { ReciterImageEditor } from '../components/ReciterImageEditor';
 import { ContentStudioManager } from '../components/ContentStudioManager';
+import {
+  StudioCloudFilesSheet,
+  StudioNotifyTab,
+  StudioProfileTab,
+} from '../features/studio';
 import {
   Button,
   EmptyState,
@@ -274,7 +276,7 @@ export const StudioPage: React.FC = () => {
     if (storageTarget === 'firestore' && file.size > MAX_AUDIO_BYTES) {
       setStorageTarget('gdrive');
       showToast(
-        'حجم الملف أكبر من حد الرفع المباشر المجاني (100 م.ب)، تم التحويل تلقائيًا إلى Google Drive.',
+        'حجم الملف أكبر من حد الرفع المباشر المجاني (100 م.ب)، تم التحويل تلقائيًا إلى المساحة السحابية.',
         'info'
       );
     }
@@ -325,9 +327,9 @@ export const StudioPage: React.FC = () => {
       const next = await connectGoogleDrive({ switchAccount });
       setDriveState(next);
       setStorageTarget('gdrive');
-      showToast('تم ربط حسابك في Google Drive بنجاح.', 'success');
+      showToast('تم ربط حساب المساحة السحابية بنجاح.', 'success');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'تعذّر ربط Google Drive حاليًا.';
+      const msg = err instanceof Error ? err.message : 'تعذّر ربط المساحة السحابية حاليًا.';
       setDriveError(msg);
       showToast(msg, 'danger');
     } finally {
@@ -341,7 +343,7 @@ export const StudioPage: React.FC = () => {
     setDriveFilesOpen(false);
     setDriveFilesError(null);
     setStorageTarget('firestore');
-    showToast('تم فصل جلسة Google Drive مؤقتًا.', 'info');
+    showToast('تم فصل جلسة المساحة السحابية مؤقتًا.', 'info');
   };
 
   const handleLoadDriveFiles = async () => {
@@ -352,7 +354,7 @@ export const StudioPage: React.FC = () => {
       const items = await listGoogleDriveRecitationFiles();
       setDriveFiles(items);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'تعذّر قراءة ملفات Google Drive.';
+      const msg = err instanceof Error ? err.message : 'تعذّر قراءة ملفات المساحة السحابية.';
       setDriveFilesError(msg);
     } finally {
       setDriveFilesLoading(false);
@@ -365,11 +367,11 @@ export const StudioPage: React.FC = () => {
     try {
       await deleteGoogleDriveFile(driveDeleteTarget.id);
       setDriveFiles((prev) => prev.filter((item) => item.id !== driveDeleteTarget.id));
-      showToast(`تم حذف «${driveDeleteTarget.name}» من Google Drive.`, 'success');
+      showToast(`تم حذف «${driveDeleteTarget.name}» من المساحة السحابية.`, 'success');
       setDriveDeleteTarget(null);
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'تعذّر حذف الملف من Google Drive.',
+        err instanceof Error ? err.message : 'تعذّر حذف الملف من المساحة السحابية.',
         'danger'
       );
     } finally {
@@ -379,7 +381,7 @@ export const StudioPage: React.FC = () => {
 
   const handlePublishUpload = async () => {
     if (selectedFile && storageTarget === 'gdrive' && !driveState.connected) {
-      setUploadError('يرجى ربط حساب Google Drive أولًا، أو التبديل إلى «رفع مباشر مجاني».');
+      setUploadError('يرجى ربط المساحة السحابية أولًا، أو التبديل إلى «رفع مباشر مجاني».');
       return;
     }
     setUploading(true);
@@ -407,7 +409,7 @@ export const StudioPage: React.FC = () => {
       setLastUploadedId(id);
       showToast(
         storageTarget === 'gdrive' && selectedFile
-          ? `تم رفع سورة ${getSurahMeta(selectedSurah).name} إلى Google Drive — يمكنك ضبط المزامنة الآن أو تخطيها والعودة لاحقًا.`
+          ? `تم رفع سورة ${getSurahMeta(selectedSurah).name} إلى المساحة السحابية — يمكنك ضبط المزامنة الآن أو تخطيها والعودة لاحقًا.`
           : `تم رفع سورة ${getSurahMeta(selectedSurah).name} — يمكنك ضبط المزامنة الآن أو تخطيها والعودة لاحقًا.`,
         'success'
       );
@@ -467,7 +469,7 @@ export const StudioPage: React.FC = () => {
     if (replaceStorageTarget === 'firestore' && file.size > MAX_AUDIO_BYTES) {
       setReplaceStorageTarget('gdrive');
       showToast(
-        'حجم الملف أكبر من حد الرفع المباشر المجاني (100 م.ب)، تم التحويل تلقائيًا إلى Google Drive.',
+        'حجم الملف أكبر من حد الرفع المباشر المجاني (100 م.ب)، تم التحويل تلقائيًا إلى المساحة السحابية.',
         'info'
       );
     }
@@ -487,7 +489,7 @@ export const StudioPage: React.FC = () => {
     const isOldDrive = isGoogleDriveAudio(replaceTarget.storagePath || replaceTarget.audioUrl);
     const usesDrive = Boolean(replaceFile && replaceStorageTarget === 'gdrive') || isOldDrive;
     if (usesDrive && !driveState.connected) {
-      setReplaceError('يرجى ربط حساب Google Drive أولًا لاستبدال الملف أو حذفه من حسابك.');
+      setReplaceError('يرجى ربط المساحة السحابية أولًا لاستبدال الملف أو حذفه.');
       return;
     }
     if (usesDrive && !replaceConfirmOpen) {
@@ -544,7 +546,7 @@ export const StudioPage: React.FC = () => {
       });
       showToast(
         skipDriveDelete
-          ? `تم حذف سجل ${deleteTarget.surahName} من التطبيق مع إبقاء الملف في Google Drive.`
+          ? `تم حذف سجل ${deleteTarget.surahName} من التطبيق مع إبقاء الملف في المساحة السحابية.`
           : `تم حذف ${deleteTarget.surahName} بأمان.`,
         'info'
       );
@@ -583,7 +585,7 @@ export const StudioPage: React.FC = () => {
       showToast('تم حفظ صورة وسيرة القارئ وبؤرة التلاشي في السحابة بنجاح.', 'success');
     } catch {
       showToast(
-        'تم الحفظ محليًا على هذا الجهاز، لكن السحابة رفضت التحديث حتى تُنشر قواعد Firestore.',
+        'تم الحفظ محليًا على هذا الجهاز، لكن السحابة رفضت التحديث — راجع إعدادات الحماية وصلاحية الحساب.',
         'warning'
       );
     } finally {
@@ -655,17 +657,17 @@ export const StudioPage: React.FC = () => {
           <div className="min-w-0">
             <div className="text-sm font-semibold text-[var(--ink)]">
               {driveState.connected
-                ? 'حساب Google Drive متصل'
+                ? 'المساحة السحابية متصلة'
                 : driveState.needsReconnect
-                  ? 'حساب Google Drive محفوظ (يلزم تجديد الجلسة)'
-                  : 'ربط Google Drive لتخزين التلاوات'}
+                  ? 'حساب التخزين محفوظ (يلزم تجديد الجلسة)'
+                  : 'ربط المساحة السحابية لتخزين التلاوات'}
             </div>
             <div className="text-xs text-[var(--ink-2)] mt-0.5 leading-relaxed">
               {driveState.connected
-                ? `متصل بالحساب: ${driveState.email || 'Google Account'} · رفع واستبدال وحذف مباشر على مساحتك المجانية.`
+                ? `متصل بالحساب: ${driveState.email || 'الحساب المرتبط'} · رفع واستبدال وحذف مباشر على مساحتك السحابية.`
                 : driveState.needsReconnect
                   ? `الحساب المرتبط: ${driveState.rememberedEmail} · لحماية الأمان يُحفظ الحساب دون تخزين مفتاح الدخول بعد تحديث الصفحة. اضغط «تجديد الربط» لإكمال الاتصال فورًا.`
-                  : 'اربط أي حساب Google Drive (حتى لو كان مختلفًا عن بريد التطبيق) لرفع واستبدال وحذف التلاوات مباشرة دون مغادرة التطبيق.'}
+                  : 'اربط حسابًا سحابيًا (حتى لو كان مختلفًا عن بريد التطبيق) لرفع واستبدال وحذف التلاوات مباشرة دون مغادرة التطبيق.'}
             </div>
           </div>
         </div>
@@ -678,7 +680,7 @@ export const StudioPage: React.FC = () => {
                 icon={<FolderOpen className="w-4 h-4" />}
                 onClick={handleLoadDriveFiles}
               >
-                ملفات Drive
+                الملفات السحابية
               </Button>
               <Button
                 variant="ghost"
@@ -706,7 +708,7 @@ export const StudioPage: React.FC = () => {
               </Button>
             </>
           ) : (
-            renderGoogleSignInButton('ربط Google Drive', true)
+            renderGoogleSignInButton('ربط المساحة السحابية', true)
           )}
         </div>
       </div>
@@ -823,7 +825,7 @@ export const StudioPage: React.FC = () => {
               <EmptyState
                 icon={<Upload className="w-6 h-6" />}
                 title="لا توجد تلاوات مرفوعة بعد"
-                description="ابدأ برفع أول تلاوة مباشرة على Google Drive أو عبر الرفع المباشر المجاني."
+                description="ابدأ برفع أول تلاوة مباشرة على المساحة السحابية أو عبر الرفع المباشر المجاني."
                 actionLabel="بدء رفع تلاوة"
                 onAction={() => setTab('upload')}
               />
@@ -836,7 +838,7 @@ export const StudioPage: React.FC = () => {
                   const sourceLabel = rec.isBundled
                     ? 'مضمّنة بالتطبيق'
                     : isGoogleDriveAudio(rec.storagePath || rec.audioUrl)
-                      ? 'Google Drive'
+                      ? 'المساحة السحابية'
                       : isFirestoreAudioUrl(rec.audioUrl)
                         ? 'رفع مباشر مجاني'
                         : 'رابط مباشر';
@@ -928,7 +930,7 @@ export const StudioPage: React.FC = () => {
                     رفع وإرسال سورة مباشرة
                   </h2>
                   <p className="text-xs text-[var(--ink-2)] mt-0.5">
-                    اختر التخزين على حسابك في Google Drive (الأسرع والأكبر سعة) أو الرفع المباشر المجاني. التزامن يُضبط يدويًا فقط لاحقًا عند رغبتك.
+                    اختر التخزين على المساحة السحابية (الأسرع والأكبر سعة) أو الرفع المباشر المجاني. التزامن يُضبط يدويًا فقط لاحقًا عند رغبتك.
                   </p>
                 </div>
                 {(selectedFile || directAudioUrl || lastUploadedId) && !uploading && (
@@ -950,13 +952,13 @@ export const StudioPage: React.FC = () => {
                   value={storageTarget}
                   onChange={setStorageTarget}
                   options={[
-                    { value: 'gdrive', label: 'Google Drive' },
+                    { value: 'gdrive', label: 'المساحة السحابية' },
                     { value: 'firestore', label: 'رفع مباشر مجاني' },
                   ]}
                 />
                 {storageTarget === 'gdrive' && !driveState.connected && (
                   <p className="text-xs text-[var(--warning)] font-semibold">
-                    اربط حساب Google Drive من البطاقة بالأعلى قبل الضغط على الرفع، أو بدّل إلى «رفع مباشر مجاني».
+                    اربط المساحة السحابية من البطاقة بالأعلى قبل الضغط على الرفع، أو بدّل إلى «رفع مباشر مجاني».
                   </p>
                 )}
               </div>
@@ -1208,7 +1210,7 @@ export const StudioPage: React.FC = () => {
                           <span>
                             {uploadDetail.totalChunks
                               ? `الجزء ${toArabicDigits(uploadDetail.uploadedChunks || 0, settings.digitsMode)} من ${toArabicDigits(uploadDetail.totalChunks, settings.digitsMode)}`
-                              : 'رفع مباشر إلى Google Drive'}
+                              : 'رفع مباشر إلى المساحة السحابية'}
                           </span>
                           <span>
                             {formatFileMb(uploadDetail.uploadedBytes)} / {formatFileMb(uploadDetail.totalBytes)}
@@ -1238,129 +1240,43 @@ export const StudioPage: React.FC = () => {
         )}
 
         {tab === 'profile' && (
-          <Surface variant="elevated" padding="lg">
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <h2 className="font-amiri text-lg font-bold text-[var(--primary)]">
-                سيرة القارئ وبؤرة الصورة والروابط الرسمية
-              </h2>
-
-              <ReciterImageEditor
-                avatarUrl={profileAvatarUrl}
-                altName={profileName}
-                focalX={focalX}
-                focalY={focalY}
-                onAvatarChange={setProfileAvatarUrl}
-                onFocalXChange={setFocalX}
-                onFocalYChange={setFocalY}
-              />
-
-              <div>
-                <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                  اسم القارئ
-                </label>
-                <input
-                  type="text"
-                  value={profileName}
-                  onChange={(e) => setProfileName(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                  النبذة التعريفية
-                </label>
-                <textarea
-                  rows={3}
-                  value={profileBio}
-                  onChange={(e) => setProfileBio(e.target.value)}
-                  className="w-full p-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" dir="ltr">
-                <input
-                  type="url"
-                  value={youtube}
-                  onChange={(e) => setYoutube(e.target.value)}
-                  placeholder="YouTube URL"
-                  className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
-                />
-                <input
-                  type="url"
-                  value={telegram}
-                  onChange={(e) => setTelegram(e.target.value)}
-                  placeholder="Telegram URL"
-                  className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
-                />
-                <input
-                  type="url"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder="WhatsApp URL"
-                  className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
-                />
-                <input
-                  type="url"
-                  value={instagram}
-                  onChange={(e) => setInstagram(e.target.value)}
-                  placeholder="Instagram URL"
-                  className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
-                />
-                <input
-                  type="url"
-                  value={facebook}
-                  onChange={(e) => setFacebook(e.target.value)}
-                  placeholder="Facebook URL"
-                  className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
-                />
-                <input
-                  type="url"
-                  value={xLink}
-                  onChange={(e) => setXLink(e.target.value)}
-                  placeholder="X URL"
-                  className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
-                />
-              </div>
-
-              <Button type="submit" variant="primary" loading={savingProfile} fullWidth>
-                حفظ ملف القارئ
-              </Button>
-            </form>
-          </Surface>
+          <StudioProfileTab
+            profileName={profileName}
+            profileBio={profileBio}
+            profileAvatarUrl={profileAvatarUrl}
+            focalX={focalX}
+            focalY={focalY}
+            youtube={youtube}
+            telegram={telegram}
+            whatsapp={whatsapp}
+            instagram={instagram}
+            facebook={facebook}
+            xLink={xLink}
+            saving={savingProfile}
+            onNameChange={setProfileName}
+            onBioChange={setProfileBio}
+            onAvatarChange={setProfileAvatarUrl}
+            onFocalXChange={setFocalX}
+            onFocalYChange={setFocalY}
+            onYoutubeChange={setYoutube}
+            onTelegramChange={setTelegram}
+            onWhatsappChange={setWhatsapp}
+            onInstagramChange={setInstagram}
+            onFacebookChange={setFacebook}
+            onXLinkChange={setXLink}
+            onSubmit={handleSaveProfile}
+          />
         )}
 
         {tab === 'notify' && (
-          <Surface variant="elevated" padding="lg">
-            <form onSubmit={handleSendNotification} className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Bell className="w-5 h-5 text-[var(--gold)]" />
-                <h2 className="font-amiri text-lg font-bold text-[var(--primary)]">
-                  بث إشعار للمتابعين
-                </h2>
-              </div>
-
-              <input
-                type="text"
-                value={notifTitle}
-                onChange={(e) => setNotifTitle(e.target.value)}
-                placeholder="عنوان الإشعار (مثال: إضافة تلاوة سورة مريم)"
-                className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
-                required
-              />
-              <textarea
-                rows={3}
-                value={notifMessage}
-                onChange={(e) => setNotifMessage(e.target.value)}
-                placeholder="نص الرسالة المختصرة..."
-                className="w-full p-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
-                required
-              />
-              <Button type="submit" variant="primary" loading={sendingNotif} fullWidth>
-                إرسال الإشعار
-              </Button>
-            </form>
-          </Surface>
+          <StudioNotifyTab
+            title={notifTitle}
+            message={notifMessage}
+            sending={sendingNotif}
+            onTitleChange={setNotifTitle}
+            onMessageChange={setNotifMessage}
+            onSubmit={handleSendNotification}
+          />
         )}
       </div>
 
@@ -1427,7 +1343,7 @@ export const StudioPage: React.FC = () => {
                 إلغاء
               </Button>
               <Button variant="danger" loading={replacing} onClick={handleConfirmReplace}>
-                تأكيد الاستبدال على Drive
+                تأكيد الاستبدال السحابي
               </Button>
             </div>
           ) : (
@@ -1452,9 +1368,9 @@ export const StudioPage: React.FC = () => {
               padding="md"
               className="border-[var(--warning)] bg-[var(--warning-tint)] space-y-2 text-xs text-[var(--ink)] leading-relaxed"
             >
-              <div className="font-semibold text-sm">تأكيد استبدال الملف على Google Drive</div>
+              <div className="font-semibold text-sm">تأكيد استبدال الملف على المساحة السحابية</div>
               <p>
-                هل أنت متأكد من استبدال صوت <strong>{replaceTarget?.surahName}</strong>؟ سيتم رفع الملف الجديد أولًا ثم حذف الملف القديم نهائيًا من حسابك في <strong>Google Drive</strong>.
+                هل أنت متأكد من استبدال صوت <strong>{replaceTarget?.surahName}</strong>؟ سيتم رفع الملف الجديد أولًا ثم حذف الملف القديم نهائيًا من <strong>المساحة السحابية</strong>.
               </p>
             </Surface>
           ) : (
@@ -1474,7 +1390,7 @@ export const StudioPage: React.FC = () => {
                 value={replaceStorageTarget}
                 onChange={setReplaceStorageTarget}
                 options={[
-                  { value: 'gdrive', label: 'Google Drive' },
+                  { value: 'gdrive', label: 'المساحة السحابية' },
                   { value: 'firestore', label: 'رفع مباشر مجاني' },
                 ]}
               />
@@ -1482,7 +1398,7 @@ export const StudioPage: React.FC = () => {
                 isGoogleDriveAudio(replaceTarget?.storagePath || replaceTarget?.audioUrl)) &&
                 !driveState.connected && (
                   <div className="pt-1 flex justify-center">
-                    {renderGoogleSignInButton('ربط Google Drive للاستبدال')}
+                    {renderGoogleSignInButton('ربط المساحة السحابية للاستبدال')}
                   </div>
                 )}
             </div>
@@ -1596,7 +1512,7 @@ export const StudioPage: React.FC = () => {
               return (
                 <div className="space-y-2">
                   <div className="flex justify-center">
-                    {renderGoogleSignInButton('ربط Google Drive للحذف الكامل')}
+                    {renderGoogleSignInButton('ربط المساحة السحابية للحذف الكامل')}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
@@ -1634,7 +1550,7 @@ export const StudioPage: React.FC = () => {
           {isGoogleDriveAudio(deleteTarget?.storagePath || deleteTarget?.audioUrl) ? (
             <>
               هل أنت متأكد من حذف تلاوة <strong>{deleteTarget?.surahName}</strong> نهائيًا من{' '}
-              <strong>Google Drive</strong> ومن قاعدة البيانات؟ لا يمكن التراجع عن هذا الإجراء.
+              <strong>المساحة السحابية</strong> ومن قاعدة البيانات؟ لا يمكن التراجع عن هذا الإجراء.
             </>
           ) : (
             <>
@@ -1644,119 +1560,22 @@ export const StudioPage: React.FC = () => {
         </p>
       </Sheet>
 
-      {/* Google Drive Live Files Browser Sheet */}
-      <Sheet
+      <StudioCloudFilesSheet
         open={driveFilesOpen}
         onClose={() => setDriveFilesOpen(false)}
-        title="ملفات التلاوات على Google Drive"
-        footer={
-          <Button variant="secondary" fullWidth onClick={handleLoadDriveFiles} loading={driveFilesLoading}>
-            تحديث القائمة
-          </Button>
-        }
-      >
-        <div className="space-y-3">
-          {driveFilesLoading ? (
-            <div className="space-y-2 py-2">
-              {[0, 1, 2].map((idx) => (
-                <div
-                  key={idx}
-                  className="h-14 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] animate-pulse"
-                />
-              ))}
-            </div>
-          ) : driveFilesError ? (
-            <Surface
-              variant="inset"
-              padding="md"
-              className="border-[var(--danger)] bg-[var(--danger-tint)] space-y-2.5 text-center"
-            >
-              <p className="text-xs font-semibold text-[var(--danger)]">{driveFilesError}</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {!driveState.connected
-                  ? renderGoogleSignInButton('إعادة ربط Google Drive')
-                  : (
-                    <Button variant="secondary" size="sm" onClick={handleLoadDriveFiles}>
-                      إعادة المحاولة
-                    </Button>
-                  )}
-              </div>
-            </Surface>
-          ) : driveFiles.length === 0 ? (
-            <EmptyState
-              icon={<FolderOpen className="w-6 h-6" />}
-              title="المجلد فارغ حاليًا"
-              description="لم يتم رفع أي ملفات صوتية بعد إلى مجلد التطبيق على Google Drive."
-            />
-          ) : (
-            <div className="space-y-2">
-              {driveFiles.map((file) => (
-                <Surface
-                  key={file.id}
-                  variant="inset"
-                  padding="sm"
-                  className="flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0 flex-1 text-start">
-                    <div className="text-xs font-semibold text-[var(--ink)] truncate" dir="ltr">
-                      {file.name}
-                    </div>
-                    <div className="text-xs text-[var(--ink-2)] tabular-nums mt-0.5">
-                      {formatFileMb(file.size)}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {file.webViewLink && (
-                      <a
-                        href={file.webViewLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 rounded-sm hover:bg-[var(--surface)] text-[var(--primary)]"
-                        aria-label="فتح في Google Drive"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    )}
-                    <IconButton
-                      label={`حذف ${file.name} من Google Drive`}
-                      variant="ghost"
-                      className="text-[var(--danger)]"
-                      onClick={() => setDriveDeleteTarget(file)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </IconButton>
-                  </div>
-                </Surface>
-              ))}
-            </div>
-          )}
-        </div>
-      </Sheet>
-
-      {/* Confirm Direct Google Drive File Delete */}
-      <Sheet
-        open={Boolean(driveDeleteTarget)}
-        onClose={() => !deletingDriveFile && setDriveDeleteTarget(null)}
-        title="تأكيد حذف ملف من Google Drive"
-        footer={
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" onClick={() => setDriveDeleteTarget(null)}>
-              إلغاء
-            </Button>
-            <Button
-              variant="danger"
-              loading={deletingDriveFile}
-              onClick={handleConfirmDeleteDriveFile}
-            >
-              حذف نهائي
-            </Button>
-          </div>
-        }
-      >
-        <p className="text-sm text-[var(--ink)] leading-relaxed">
-          هل أنت متأكد من حذف الملف <strong dir="ltr">{driveDeleteTarget?.name}</strong> نهائيًا من حسابك في <strong>Google Drive</strong>؟ لا يمكن التراجع عن هذا الإجراء.
-        </p>
-      </Sheet>
+        loading={driveFilesLoading}
+        error={driveFilesError}
+        connected={driveState.connected}
+        files={driveFiles}
+        deleteTarget={driveDeleteTarget}
+        deleting={deletingDriveFile}
+        formatFileMb={formatFileMb}
+        onReload={handleLoadDriveFiles}
+        onRequestDelete={setDriveDeleteTarget}
+        onCancelDelete={() => setDriveDeleteTarget(null)}
+        onConfirmDelete={handleConfirmDeleteDriveFile}
+        renderConnectButton={(label) => renderGoogleSignInButton(label)}
+      />
     </div>
   );
 };

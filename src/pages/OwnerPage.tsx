@@ -5,18 +5,12 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
-  Copy,
   Eye,
   EyeOff,
-  Loader2,
   Play,
   Plus,
-  RefreshCw,
   RotateCcw,
-  Search,
   Share2,
-  ShieldAlert,
-  Sliders,
   Trash2,
 } from 'lucide-react';
 import firestoreRulesText from '../../firestore.rules?raw';
@@ -73,6 +67,12 @@ import { ReciterImageEditor } from '../components/ReciterImageEditor';
 import { OwnerAdhanManager } from '../components/OwnerAdhanManager';
 import { ContentStudioManager } from '../components/ContentStudioManager';
 import { LegalAdminEditor } from '../components/LegalAdminEditor';
+import {
+  OwnerAuditTab,
+  OwnerOrphansTab,
+  OwnerRecitationsTab,
+  OwnerUsersTab,
+} from '../features/owner';
 import {
   Button,
   EmptyState,
@@ -203,7 +203,7 @@ export const OwnerPage: React.FC = () => {
       .catch((err) => {
         const code = (err as { code?: string })?.code || 'unknown';
         setUsersError(
-          `تعذر جلب قائمة المستخدمين (${code}). تحقق من نشر أحدث firestore.rules في Firebase Console.`
+          `تعذر جلب قائمة المستخدمين (${code}). تحقق من إعدادات الحماية وصلاحية حساب المالك.`
         );
       })
       .finally(() => setLoadingUsers(false));
@@ -263,7 +263,7 @@ export const OwnerPage: React.FC = () => {
           <EmptyState
             icon={<AlertCircle className="w-7 h-7 text-[var(--danger)]" />}
             title="لوحة «الديوان» حصرية لمالك المشروع"
-            description="هذه اللوحة محمية بصلاحيات المالك المعرفة في الخادم عبر roles/{uid} وCustom Claims."
+            description="هذه اللوحة مخصّصة لحساب مالك المشروع فقط."
             actionLabel="العودة للمزيد"
             onAction={() => navigate('/more')}
           />
@@ -324,7 +324,7 @@ export const OwnerPage: React.FC = () => {
       showToast('تم حفظ الإهداء وأزمنة الافتتاحية وبطاقة الصانع في السحابة بنجاح.', 'success');
     } catch {
       showToast(
-        'تم الحفظ محليًا على جهازك، لكن السحابة رفضت الكتابة — انشر firestore.rules أو أضف roles/{uid} = owner في Firebase Console.',
+        'تم الحفظ محليًا على جهازك، لكن السحابة رفضت الكتابة — راجع إعدادات الحماية وصلاحية حساب المالك.',
         'warning'
       );
     } finally {
@@ -334,28 +334,28 @@ export const OwnerPage: React.FC = () => {
 
   const describeRoleError = (code: string): string => {
     if (code === 'permission-denied') {
-      return 'قواعد قاعدة البيانات المنشورة حاليًا لا تسمح بعد بالكتابة في roles/{uid}. تأكد من تحديث قواعد الحماية ونشرها من وحدة التحكم ثم أعد المحاولة.';
+      return 'إعدادات الحماية الحالية لا تسمح بتعديل الصلاحيات. تأكد من تحديث إعدادات الحماية ونشرها ثم أعد المحاولة.';
     }
     if (code === 'unauthenticated') {
       return 'انتهت جلسة تسجيل الدخول. سجّل الخروج ثم ادخل بحساب المالك مرة أخرى.';
     }
     if (code === 'unavailable') {
-      return 'تعذر الاتصال بخوادم Firebase حاليًا. تحقق من الإنترنت ثم أعد المحاولة.';
+      return 'تعذر الاتصال بخوادم السحابة حاليًا. تحقق من الإنترنت ثم أعد المحاولة.';
     }
     if (code === 'failed-precondition') {
-      return 'إعداد قاعدة البيانات غير مكتمل أو يرفض الطلب بسبب حالة غير متوافقة في Firestore.';
+      return 'إعداد قاعدة البيانات غير مكتمل أو يرفض الطلب حاليًا.';
     }
-    return 'السحابة رفضت حفظ تعديل الصلاحية. انسخ قواعد firestore.rules المحدّثة وانشرها ثم أعد المحاولة.';
+    return 'السحابة رفضت حفظ تعديل الصلاحية. انسخ إعدادات الحماية المحدّثة ونفّذها ثم أعد المحاولة.';
   };
 
   const handleCopyFirestoreRules = async () => {
     try {
       await navigator.clipboard.writeText(firestoreRulesText);
       setCopiedRules(true);
-      showToast('تم نسخ قواعد firestore.rules المحدّثة للحافظة.', 'success');
+      showToast('تم نسخ إعدادات الحماية المحدّثة للحافظة.', 'success');
       window.setTimeout(() => setCopiedRules(false), 2600);
     } catch {
-      showToast('تعذر النسخ التلقائي — افتح ملف firestore.rules وانسخه يدويًا.', 'warning');
+      showToast('تعذر النسخ التلقائي — يرجى المحاولة يدويًا.', 'warning');
     }
   };
 
@@ -473,7 +473,7 @@ export const OwnerPage: React.FC = () => {
       showToast('تم حفظ صورة القارئ وتحديث الأيقونة الحية بنجاح.', 'success');
     } catch {
       showToast(
-        'تم الحفظ محليًا على جهازك، لكن السحابة رفضت الكتابة — انشر firestore.rules في Firebase Console.',
+        'تم الحفظ محليًا على جهازك، لكن السحابة رفضت الكتابة — راجع إعدادات الحماية وصلاحية حساب المالك.',
         'warning'
       );
     } finally {
@@ -689,7 +689,7 @@ export const OwnerPage: React.FC = () => {
                         onClick={() =>
                           setMakerDraft((p) => ({ ...p, readingFontFamily: opt.id }))
                         }
-                        className={`p-2.5 rounded-xl border text-start transition-colors cursor-pointer space-y-1 ${
+                        className={`p-2.5 rounded-md border text-start transition-colors cursor-pointer space-y-1 ${
                           active
                             ? 'bg-[var(--primary-tint)] border-[var(--primary)] shadow-xs'
                             : 'bg-[var(--surface)] border-[var(--line)] hover:border-[var(--line-strong)]'
@@ -712,7 +712,7 @@ export const OwnerPage: React.FC = () => {
                   })}
                 </div>
 
-                <div className="rounded-xl border border-[color-mix(in_srgb,var(--gold)_32%,var(--line))] bg-[var(--surface)] px-4 py-3 text-center">
+                <div className="rounded-md border border-[color-mix(in_srgb,var(--gold)_32%,var(--line))] bg-[var(--surface)] px-4 py-3 text-center">
                   <p
                     className="text-xl text-[var(--ink)] leading-[2.2]"
                     style={{
@@ -1110,7 +1110,7 @@ export const OwnerPage: React.FC = () => {
               <Surface variant="inset" padding="md" className="space-y-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#F4D98D] to-[#B78926] text-[#1A1305] flex items-center justify-center shrink-0 shadow-[0_3px_0_#7F5C13,inset_0_1px_0_rgba(255,255,255,0.6)]">
+                    <span className="w-9 h-9 rounded-md bg-gradient-to-b from-[#F4D98D] to-[#B78926] text-[#1A1305] flex items-center justify-center shrink-0 shadow-[0_3px_0_#7F5C13,inset_0_1px_0_rgba(255,255,255,0.6)]">
                       <Share2 className="w-4 h-4" strokeWidth={2.3} />
                     </span>
                     <div className="min-w-0">
@@ -1196,7 +1196,7 @@ export const OwnerPage: React.FC = () => {
                         showToast('تعذرت المشاركة، تحقق من الرابط', 'warning');
                       }
                     }}
-                    className="btn-3d-gold min-h-[40px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-3d-gold min-h-[40px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                     <span>تجربة المشاركة الآن</span>
@@ -1212,7 +1212,7 @@ export const OwnerPage: React.FC = () => {
                         shareMessage: DEFAULT_APP_SHARE_MESSAGE,
                       }))
                     }
-                    className="btn-3d-secondary min-h-[40px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-3d-secondary min-h-[40px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>استعادة الرابط الرسمي</span>
@@ -1304,387 +1304,68 @@ export const OwnerPage: React.FC = () => {
         )}
 
         {tab === 'users' && (
-          <div className="space-y-4">
-            <Surface variant="inset" padding="md" className="space-y-3 text-xs text-[var(--ink-2)] leading-relaxed">
-              <p>
-                يمكنك ترقية أي مستخدم مسجّل إلى صلاحية <strong>القارئ</strong> (الاستوديو) أو إعادته إلى <strong>مستمع</strong> مباشرة هنا عبر مستندات{' '}
-                <span dir="ltr">roles/&#123;uid&#125;</span>. لحفظ التعديلات في السحابة، يجب نشر أحدث نسخة من{' '}
-                <span dir="ltr">firestore.rules</span> في Firebase Console.
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={copiedRules ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  onClick={handleCopyFirestoreRules}
-                >
-                  {copiedRules ? 'تم نسخ القواعد' : 'نسخ قواعد firestore.rules'}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<Copy className="w-3.5 h-3.5" />}
-                  onClick={async () => {
-                    const text = 'فريق دعم تطبيق القارئ فريد حسين';
-                    try {
-                      await navigator.clipboard.writeText(text);
-                      showToast('تم نسخ اسم المرسل: فريق دعم تطبيق القارئ فريد حسين', 'success');
-                    } catch {
-                      showToast(text, 'info');
-                    }
-                  }}
-                >
-                  نسخ اسم المرسل
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<Copy className="w-3.5 h-3.5" />}
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(verifyEmailTemplateHtml);
-                      showToast('تم نسخ كود HTML لقالب التحقق جاهزًا للصق.', 'success');
-                    } catch {
-                      showToast('تعذر النسخ التلقائي — افتح public/email-templates/verify-email.html', 'warning');
-                    }
-                  }}
-                >
-                  نسخ HTML التحقق
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<Copy className="w-3.5 h-3.5" />}
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(resetPasswordTemplateHtml);
-                      showToast('تم نسخ كود HTML لقالب كلمة المرور جاهزًا للصق في Firebase.', 'success');
-                    } catch {
-                      showToast('تعذر النسخ التلقائي — افتح public/email-templates/reset-password.html', 'warning');
-                    }
-                  }}
-                >
-                  نسخ HTML كلمة المرور
-                </Button>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-                <a
-                  href={`${import.meta.env.BASE_URL || '/'}email-templates/verify-email.html`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[var(--primary)] font-semibold underline"
-                >
-                  معاينة قالب التحقق HTML
-                </a>
-                <a
-                  href={`${import.meta.env.BASE_URL || '/'}email-templates/reset-password.html`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[var(--primary)] font-semibold underline"
-                >
-                  معاينة قالب كلمة المرور HTML
-                </a>
-              </div>
-            </Surface>
-
-            {user.emailVerified === false && (
-              <Surface
-                variant="default"
-                padding="sm"
-                className="bg-[var(--danger-tint)] border-[var(--danger)] text-[var(--danger)] text-xs font-semibold leading-relaxed space-y-2"
-              >
-                <p>
-                  بريدك الإلكتروني غير موثّق حاليًا في جلسة الدخول. قواعد الأمان تشترط توثيق البريد (أو الدخول عبر Google) للسماح بالكتابة في السحابة.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    loading={sendingVerify}
-                    onClick={handleResendVerifyEmail}
-                  >
-                    إعادة إرسال رابط التوثيق
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    loading={refreshingVerify}
-                    onClick={handleRefreshVerifyStatus}
-                  >
-                    تحديث حالة التوثيق
-                  </Button>
-                </div>
-              </Surface>
-            )}
-
-            {roleActionError && (
-              <Surface
-                variant="default"
-                padding="md"
-                className="bg-[var(--danger-tint)] border-[var(--danger)] text-[var(--danger)] text-xs space-y-2 leading-relaxed"
-              >
-                <p className="font-semibold">
-                  تعذر حفظ الصلاحية في السحابة — رمز الخطأ: <span dir="ltr">{roleActionError.code}</span>
-                </p>
-                <p className="text-[var(--ink)]">{roleActionError.detail}</p>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={copiedRules ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  onClick={handleCopyFirestoreRules}
-                >
-                  {copiedRules ? 'تم النسخ للحافظة' : 'نسخ القواعد للنشر في Firebase Console'}
-                </Button>
-              </Surface>
-            )}
-
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="relative flex-1 min-w-0">
-                <input
-                  type="text"
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="ابحث بالاسم أو البريد الإلكتروني..."
-                  className="w-full min-w-0 min-h-[44px] ps-10 pe-4 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-sm"
-                />
-                <Search className="w-4 h-4 text-[var(--gold)] absolute start-3.5 top-1/2 -translate-y-1/2" />
-              </div>
-              <IconButton
-                label="تحديث القائمة"
-                variant="surface"
-                disabled={loadingUsers}
-                onClick={loadUsers}
-              >
-                <RefreshCw className={`w-4 h-4 ${loadingUsers ? 'animate-spin' : ''}`} />
-              </IconButton>
-            </div>
-
-            {usersError && (
-              <Surface
-                variant="default"
-                padding="sm"
-                className="bg-[var(--danger-tint)] border-[var(--danger)] text-[var(--danger)] text-xs font-semibold"
-              >
-                {usersError}
-              </Surface>
-            )}
-
-            {loadingUsers ? (
-              <div className="py-10 flex items-center justify-center gap-2 text-xs text-[var(--ink-2)]">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جاري تحميل المستخدمين...</span>
-              </div>
-            ) : filteredUsers.length === 0 ? (
-              <EmptyState title="لا يوجد مستخدمون مطابقون لبحثك" />
-            ) : (
-              <ListGroup title={`المستخدمون (${toArabicDigits(filteredUsers.length, settings.digitsMode)})`}>
-                {filteredUsers.map((u) => {
-                  const isBootstrapReader =
-                    (u.email || '').trim().toLowerCase() === BOOTSTRAP_READER_EMAIL;
-                  const explicitRole = roleDocsMap[u.uid];
-                  const effectiveRole =
-                    explicitRole || (isBootstrapReader ? 'reader' : u.role || 'listener');
-                  const friendlyName = deriveDisplayName(u.displayName, u.email);
-                  const isSelf = u.uid === user.uid;
-                  const isBusy = updatingRoleUid === u.uid;
-                  const subtitleText = isBootstrapReader
-                    ? explicitRole === 'listener'
-                      ? `${u.email || u.uid} · قارئ مُعطّل بواسطة المالك`
-                      : `${u.email || u.uid} · قارئ افتراضي (قابل للتعديل)`
-                    : u.email || u.uid;
-                  return (
-                    <ListRow
-                      key={u.uid}
-                      title={friendlyName}
-                      subtitle={subtitleText}
-                      trailing={
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-xs font-semibold px-2.5 py-1 rounded-sm bg-[var(--primary-tint)] text-[var(--primary)]">
-                            {effectiveRole === 'owner'
-                              ? 'مالك'
-                              : effectiveRole === 'reader'
-                                ? 'قارئ'
-                                : 'مستمع'}
-                          </span>
-                          {effectiveRole !== 'owner' && !isSelf && (
-                            <>
-                              <Button
-                                size="sm"
-                                variant={effectiveRole === 'reader' ? 'ghost' : 'secondary'}
-                                loading={isBusy}
-                                onClick={() =>
-                                  handleToggleUserReaderRole(
-                                    u,
-                                    effectiveRole === 'reader' ? 'listener' : 'reader'
-                                  )
-                                }
-                              >
-                                {effectiveRole === 'reader' ? 'إرجاع لمستمع' : 'ترقية لقارئ'}
-                              </Button>
-                              <IconButton
-                                label={`حذف ${friendlyName}`}
-                                variant="ghost"
-                                onClick={() => setDeleteUserTarget(u)}
-                                className="text-[var(--danger)]"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </IconButton>
-                            </>
-                          )}
-                        </div>
-                      }
-                    />
-                  );
-                })}
-              </ListGroup>
-            )}
-          </div>
+          <OwnerUsersTab
+            currentUser={user}
+            users={filteredUsers}
+            roleDocsMap={roleDocsMap}
+            userSearch={userSearch}
+            onUserSearchChange={setUserSearch}
+            loadingUsers={loadingUsers}
+            usersError={usersError}
+            copiedRules={copiedRules}
+            sendingVerify={sendingVerify}
+            refreshingVerify={refreshingVerify}
+            updatingRoleUid={updatingRoleUid}
+            roleActionError={roleActionError}
+            digitsMode={settings.digitsMode}
+            onCopyRules={handleCopyFirestoreRules}
+            onCopyText={async (text, successMsg, fallbackToast) => {
+              try {
+                await navigator.clipboard.writeText(text);
+                showToast(successMsg, 'success');
+              } catch {
+                showToast(fallbackToast || text, fallbackToast ? 'warning' : 'info');
+              }
+            }}
+            onResendVerify={handleResendVerifyEmail}
+            onRefreshVerify={handleRefreshVerifyStatus}
+            onLoadUsers={loadUsers}
+            onToggleRole={handleToggleUserReaderRole}
+            onRequestDeleteUser={setDeleteUserTarget}
+            verifyEmailTemplateHtml={verifyEmailTemplateHtml}
+            resetPasswordTemplateHtml={resetPasswordTemplateHtml}
+          />
         )}
 
         {tab === 'recitations' && (
-          <div className="space-y-4">
-            <Segmented
-              ariaLabel="تصفية التلاوات"
-              value={recFilter}
-              onChange={setRecFilter}
-              options={[
-                { value: 'all', label: 'الكل' },
-                { value: 'published', label: 'منشورة' },
-                { value: 'needs_review', label: 'مراجعة' },
-                { value: 'draft', label: 'مسودة' },
-              ]}
-            />
-
-            {filteredRecitations.length === 0 ? (
-              <EmptyState title="لا توجد تلاوات في هذا التصنيف" />
-            ) : (
-              <ListGroup title={`التلاوات (${toArabicDigits(filteredRecitations.length, settings.digitsMode)})`}>
-                {filteredRecitations.map((r) => (
-                  <ListRow
-                    key={r.id}
-                    title={r.surahName}
-                    subtitle={`${toArabicDigits(r.duration, settings.digitsMode)} ث · ${toArabicDigits(
-                      r.listenCount || 0,
-                      settings.digitsMode
-                    )} استماع`}
-                    trailing={
-                      <div className="flex items-center gap-1.5">
-                        <Select
-                          size="sm"
-                          label={`حالة ${r.surahName}`}
-                          ariaLabel={`حالة ${r.surahName}`}
-                          value={r.status || 'published'}
-                          onChange={(val) =>
-                            handleUpdateRecStatus(
-                              r,
-                              val as 'published' | 'needs_review' | 'draft'
-                            )
-                          }
-                          options={[
-                            { value: 'published', label: 'منشورة' },
-                            { value: 'needs_review', label: 'مراجعة' },
-                            { value: 'draft', label: 'مسودة' },
-                          ]}
-                          className="w-24"
-                        />
-                        <IconButton
-                          label="التزامن"
-                          variant="surface"
-                          onClick={() => navigate(`/studio/sync/${r.id}`)}
-                        >
-                          <Sliders className="w-4 h-4 text-[var(--primary)]" />
-                        </IconButton>
-                        <IconButton
-                          label="حذف آمن"
-                          variant="ghost"
-                          onClick={() => setDeleteTarget(r)}
-                          className="text-[var(--danger)]"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </IconButton>
-                      </div>
-                    }
-                  />
-                ))}
-              </ListGroup>
-            )}
-          </div>
+          <OwnerRecitationsTab
+            recFilter={recFilter}
+            onRecFilterChange={setRecFilter}
+            recitations={filteredRecitations}
+            digitsMode={settings.digitsMode}
+            onUpdateStatus={handleUpdateRecStatus}
+            onOpenSync={(id) => navigate(`/studio/sync/${id}`)}
+            onRequestDelete={setDeleteTarget}
+          />
         )}
 
         {tab === 'orphans' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-[var(--ink-2)]">
-                مسارات التخزين التي حُذفت أو استُبدلت لإزالتها لاحقًا من Firebase Storage بأمان.
-              </p>
-              <IconButton label="تحديث اليتامى" variant="surface" onClick={loadOrphans}>
-                <RefreshCw className={`w-4 h-4 ${loadingOrphans ? 'animate-spin' : ''}`} />
-              </IconButton>
-            </div>
-
-            {orphans.length === 0 ? (
-              <EmptyState title="طابور الملفات اليتيمة فارغ" />
-            ) : (
-              <ListGroup title="الملفات المدرجة للتنظيف">
-                {orphans.map((o) => (
-                  <ListRow
-                    key={o.id}
-                    title={o.storagePath}
-                    subtitle={`سورة ${toArabicDigits(o.surahNumber, settings.digitsMode)} · ${
-                      o.reason === 'replaced' ? 'استبدال' : 'حذف'
-                    }`}
-                    trailing={
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleDismissOrphan(o)}
-                      >
-                        تمت المعالجة
-                      </Button>
-                    }
-                  />
-                ))}
-              </ListGroup>
-            )}
-          </div>
+          <OwnerOrphansTab
+            orphans={orphans}
+            loading={loadingOrphans}
+            digitsMode={settings.digitsMode}
+            onRefresh={loadOrphans}
+            onDismiss={handleDismissOrphan}
+          />
         )}
 
         {tab === 'audit' && (
-          <div className="space-y-4">
-            <Surface variant="inset" padding="md" className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-              <span className="flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-[var(--gold)]" />
-                <span>سجل الإجراءات الإدارية والرقابية</span>
-              </span>
-              <span className="text-[var(--primary)]">
-                إجمالي الاستماع: {toArabicDigits(totalListens, settings.digitsMode)}
-              </span>
-            </Surface>
-
-            {loadingLogs ? (
-              <div className="py-10 flex items-center justify-center gap-2 text-xs text-[var(--ink-2)]">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جاري جلب السجل...</span>
-              </div>
-            ) : auditLogs.length === 0 ? (
-              <EmptyState title="لا توجد عمليات مسجلة في السجل حتى الآن" />
-            ) : (
-              <ListGroup title="أحدث العمليات">
-                {auditLogs.map((log) => (
-                  <ListRow
-                    key={log.id}
-                    title={log.summary}
-                    subtitle={`${log.action} · ${log.target}`}
-                    trailing={
-                      <span className="text-xs text-[var(--ink-2)]">
-                        {new Date(log.timestamp).toLocaleDateString('ar-EG')}
-                      </span>
-                    }
-                  />
-                ))}
-              </ListGroup>
-            )}
-          </div>
+          <OwnerAuditTab
+            logs={auditLogs}
+            loading={loadingLogs}
+            totalListens={totalListens}
+            digitsMode={settings.digitsMode}
+          />
         )}
       </div>
 
@@ -1728,7 +1409,7 @@ export const OwnerPage: React.FC = () => {
             هل أنت متأكد من إزالة <strong>{deleteUserTarget ? deriveDisplayName(deleteUserTarget.displayName, deleteUserTarget.email) : ''}</strong> ({deleteUserTarget?.email || deleteUserTarget?.uid}) من قائمة المستخدمين وإلغاء صلاحياته في السحابة؟
           </p>
           <p className="text-xs text-[var(--ink-2)]">
-            ملاحظة: لحذف بيانات الدخول نهائيًا من المصادقة (Firebase Auth)، يمكنك أيضًا حذف الحساب من <span dir="ltr">Firebase Console ← Authentication ← Users</span>.
+            ملاحظة: لحذف بيانات الدخول نهائيًا من نظام المصادقة، يمكنك أيضًا إزالة الحساب من لوحة إدارة الحسابات.
           </p>
         </div>
       </Sheet>

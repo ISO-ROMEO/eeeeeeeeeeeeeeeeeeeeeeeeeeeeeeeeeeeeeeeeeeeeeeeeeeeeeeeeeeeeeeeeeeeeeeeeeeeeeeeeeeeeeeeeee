@@ -139,7 +139,18 @@ describe('Full-project audit regression safeguards', () => {
     expect(amr!.fileFilter).toBeTruthy();
     expect(getArchiveThumbnailUrl('LmsatEpisodes')).toBe('https://archive.org/services/img/LmsatEpisodes');
 
-    const islamiyatPageSrc = fs.readFileSync(path.join(root, 'src/pages/IslamiyatPage.tsx'), 'utf8');
+    const islamiyatFeatureDir = path.join(root, 'src/features/islamiyat');
+    const islamiyatFeatureSrc = fs.existsSync(islamiyatFeatureDir)
+      ? fs
+          .readdirSync(islamiyatFeatureDir)
+          .filter((f) => f.endsWith('.tsx') || f.endsWith('.ts'))
+          .map((f) => fs.readFileSync(path.join(islamiyatFeatureDir, f), 'utf8'))
+          .join('\n')
+      : '';
+    const islamiyatPageSrc =
+      fs.readFileSync(path.join(root, 'src/pages/IslamiyatPage.tsx'), 'utf8') +
+      '\n' +
+      islamiyatFeatureSrc;
     expect(islamiyatPageSrc).toContain('triedFallbackIdsRef');
     expect(islamiyatPageSrc).toContain('مقترح لك');
     expect(islamiyatPageSrc).toContain('onError={() => setImgFailed(true)}');

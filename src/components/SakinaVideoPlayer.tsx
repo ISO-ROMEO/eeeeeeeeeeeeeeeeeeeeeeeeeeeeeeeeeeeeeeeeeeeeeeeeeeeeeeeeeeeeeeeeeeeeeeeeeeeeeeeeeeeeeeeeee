@@ -227,16 +227,14 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
     const mountNode = playerMountRef.current;
     if (!mountNode || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
 
-    // Detect silent YouTube bot-verification wall / blocked playback stall after 8s
+    let playbackStarted = false;
+    let postReadyGuard: number | null = null;
+
+    // Detect silent embedded bot-verification wall / blocked playback stall
     const stallGuard = window.setTimeout(() => {
-      if (!cancelled) {
-        setBuffering((stillBuffering) => {
-          if (stillBuffering && !playerRef.current) {
-            setEmbedBlocked(true);
-            return false;
-          }
-          return stillBuffering;
-        });
+      if (!cancelled && !playbackStarted) {
+        setEmbedBlocked(true);
+        setBuffering(false);
       }
     }, 8000);
 
@@ -282,10 +280,22 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
               } catch {
                 // ignore autoplay block
               }
+              if (postReadyGuard !== null) window.clearTimeout(postReadyGuard);
+              postReadyGuard = window.setTimeout(() => {
+                if (!cancelled && !playbackStarted) {
+                  setEmbedBlocked(true);
+                  setBuffering(false);
+                }
+              }, 7000);
             },
             onStateChange: (ev) => {
               if (cancelled) return;
               if (ev.data === 1) {
+                playbackStarted = true;
+                if (postReadyGuard !== null) {
+                  window.clearTimeout(postReadyGuard);
+                  postReadyGuard = null;
+                }
                 setPlaying(true);
                 setStartedOnce(true);
                 setBuffering(false);
@@ -302,6 +312,10 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
             onError: () => {
               if (cancelled) return;
               window.clearTimeout(stallGuard);
+              if (postReadyGuard !== null) {
+                window.clearTimeout(postReadyGuard);
+                postReadyGuard = null;
+              }
               setEmbedBlocked(true);
               setBuffering(false);
             },
@@ -316,6 +330,10 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
     return () => {
       cancelled = true;
       window.clearTimeout(stallGuard);
+      if (postReadyGuard !== null) {
+        window.clearTimeout(postReadyGuard);
+        postReadyGuard = null;
+      }
       clearHideTimer();
       try {
         playerRef.current?.destroy();
@@ -448,7 +466,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
       data-testid="sakina-video-theater"
       onMouseMove={() => revealControls(true)}
       onTouchStart={() => revealControls(true)}
-      className="relative w-full aspect-video rounded-3xl overflow-hidden border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-[var(--sanctuary-bar)] shadow-2xl select-none group"
+      className="relative w-full aspect-video rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-[var(--sanctuary-bar)] shadow-2xl select-none group"
     >
       {/* Top ornamental gold hairline */}
       <span
@@ -472,7 +490,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
             className="absolute inset-0 bg-gradient-to-t from-[var(--sanctuary-bar)] via-[color-mix(in_srgb,var(--sanctuary-bg-mid)_88%,transparent)] to-[color-mix(in_srgb,var(--sanctuary-bar)_86%,transparent)]"
           />
           <div className="relative z-10 max-w-sm space-y-3">
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-[color-mix(in_srgb,var(--gold)_20%,transparent)] border border-[color-mix(in_srgb,var(--gold-soft)_55%,transparent)] text-[var(--gold-soft)] flex items-center justify-center">
+            <div className="mx-auto w-12 h-12 rounded-lg bg-[color-mix(in_srgb,var(--gold)_20%,transparent)] border border-[color-mix(in_srgb,var(--gold-soft)_55%,transparent)] text-[var(--gold-soft)] flex items-center justify-center">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div className="space-y-1">
@@ -487,7 +505,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => setAuthSheetOpen(true)}
-                className="min-h-[42px] px-5 rounded-xl bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-lg hover:opacity-95 transition-opacity"
+                className="min-h-[42px] px-5 rounded-md bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-lg hover:opacity-95 transition-opacity"
               >
                 <LogIn className="w-4 h-4" />
                 <span>تسجيل الدخول في التطبيق</span>
@@ -496,7 +514,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 href={watchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3.5 rounded-xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] transition-colors"
+                className="min-h-[42px] px-3.5 rounded-md bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>مشاهدة خارجية</span>
@@ -530,7 +548,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => setRetryToken((t) => t + 1)}
-                className="min-h-[40px] px-4 rounded-xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_16%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_28%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-md bg-[color-mix(in_srgb,var(--sanctuary-ink)_16%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_28%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>إعادة المحاولة</span>
@@ -539,7 +557,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 href={watchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[40px] px-4 rounded-xl bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-bold inline-flex items-center gap-1.5 shadow-lg"
+                className="min-h-[40px] px-4 rounded-md bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-semibold inline-flex items-center gap-1.5 shadow-lg"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>فتح خارجيًا</span>
@@ -547,7 +565,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={handleToggleAppSubscribe}
-                className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`min-h-[40px] px-3.5 rounded-md border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                   isSub
                     ? 'bg-[color-mix(in_srgb,var(--gold)_24%,transparent)] border-[var(--gold-soft)] text-[var(--gold-soft)]'
                     : 'bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] border-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)]'
@@ -592,7 +610,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 <span className="w-2 h-2 rotate-45 bg-[var(--gold-soft)] shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[var(--sanctuary-ink-bright)] truncate">{title}</p>
-                  <p className="text-[11px] text-[var(--gold-soft)] truncate">
+                  <p className="text-xs text-[var(--gold-soft)] truncate">
                     {author} · اشتراك داخل التطبيق
                   </p>
                 </div>
@@ -603,7 +621,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                   type="button"
                   onClick={handleToggleAppSubscribe}
                   aria-label={isSub ? 'إلغاء الاشتراك المحلي' : 'متابعة داخل التطبيق'}
-                  className={`h-8 px-2.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                  className={`h-8 px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
                     isSub
                       ? 'bg-[color-mix(in_srgb,var(--gold)_28%,transparent)] border-[var(--gold-soft)] text-[var(--gold-soft)]'
                       : 'bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] text-[var(--sanctuary-ink)]'

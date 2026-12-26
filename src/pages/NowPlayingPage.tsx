@@ -43,7 +43,7 @@ import {
   Surface,
   Switch,
 } from '../design/ui';
-import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
+import { ReciterPortrait } from '../components/ReciterPortrait';
 import { CameraZoomArcDial } from '../components/CameraZoomArcDial';
 import { SyncCalibrationSheet } from '../components/SyncCalibrationSheet';
 import { ShareCardModal, type ShareVerseInput } from '../components/ShareCardModal';
@@ -402,27 +402,12 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                 }`}
               />
               <div className="relative flex items-end justify-center w-60 sm:w-72 -mb-5">
-                <img
-                  src={
-                    reciterProfile.avatarUrl &&
-                    /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
-                      ? reciterProfile.avatarUrl
-                      : reciterPortraitCutout
-                  }
-                  alt={reciterProfile.name || 'القارئ فريد حسين'}
-                  loading="eager"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className={`relative z-[1] w-60 sm:w-72 h-auto max-h-64 sm:max-h-72 object-contain object-bottom select-none ${
-                    reciterProfile.avatarUrl &&
-                    /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
-                      ? 'portrait-dissolve-bottom'
-                      : ''
-                  }`}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 z-[2] bg-gradient-to-t from-[var(--canvas)] via-[var(--canvas)]/75 to-transparent"
+                <ReciterPortrait
+                  avatarUrl={reciterProfile.avatarUrl}
+                  name={reciterProfile.name || 'القارئ فريد حسين'}
+                  imgClassName="w-60 sm:w-72 h-auto max-h-64 sm:max-h-72 object-contain object-bottom select-none"
+                  scrimClassName="from-[var(--canvas)] via-[var(--canvas)]/75 to-transparent"
+                  scrimHeightClassName="h-24"
                 />
               </div>
               <span className="relative z-10 mt-1 text-xs font-semibold tracking-wide text-[var(--gold)] tabular-nums">
@@ -467,7 +452,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                   triggerHaptic('light', settings.hapticsEnabled);
                   setActiveTab('follow');
                 }}
-                className="w-full max-w-lg px-4 py-3 rounded-2xl bg-[var(--surface)]/82 hover:bg-[var(--surface)] border border-[var(--gold)]/38 shadow-sm transition-all cursor-pointer text-center space-y-1"
+                className="w-full max-w-lg px-4 py-3 rounded-lg bg-[var(--surface)]/82 hover:bg-[var(--surface)] border border-[var(--gold)]/38 shadow-sm transition-all cursor-pointer text-center space-y-1"
               >
                 <p className="font-quran text-lg sm:text-xl leading-[2.05] text-[var(--ink)] line-clamp-2">
                   {activeAyahVerse.text}
@@ -496,7 +481,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
             </div>
 
             {!currentRecitation?.audioUrl && (
-              <p className="text-xs text-[var(--ink-2)] bg-[var(--surface-2)] px-4 py-2 rounded-xl border border-[var(--line)]">
+              <p className="text-xs text-[var(--ink-2)] bg-[var(--surface-2)] px-4 py-2 rounded-md border border-[var(--line)]">
                 لا يوجد تسجيل صوتي منشور لهذه السورة بعد — يمكنك قراءة النص الكريم كاملًا في المصحف.
               </p>
             )}
@@ -504,7 +489,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
         ) : (
           <div className="flex-1 flex flex-col gap-3 min-h-[280px]">
             {!hasTiming && currentRecitation?.audioUrl && (
-              <div className="px-3.5 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs text-[var(--ink-2)] flex items-center justify-between gap-2">
+              <div className="px-3.5 py-2 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs text-[var(--ink-2)] flex items-center justify-between gap-2">
                 <span>هذه التلاوة لا تحتوي على توقيت آيات مفعّل بعد.</span>
                 <button
                   type="button"
@@ -519,7 +504,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
             <Surface
               variant="elevated"
               padding="md"
-              className="flex-1 max-h-[54dvh] overflow-y-auto sheet-scroll-area border-[var(--gold)]/35 rounded-2xl"
+              className="flex-1 max-h-[54dvh] overflow-y-auto sheet-scroll-area border-[var(--gold)]/35 rounded-lg"
             >
               {loadingVerses ? (
                 <p className="text-center py-10 text-sm text-[var(--ink-2)]">
@@ -578,7 +563,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
         )}
 
         {/* Elevated 3D Transport Deck */}
-        <div className="nowplaying-deck-3d rounded-[28px] px-4 sm:px-6 pt-4 pb-[max(1.25rem,var(--nav-pad-bottom))] space-y-3.5">
+        <div className="nowplaying-deck-3d rounded-lg px-4 sm:px-6 pt-4 pb-[max(1.25rem,var(--nav-pad-bottom))] space-y-3.5">
           {showArcScrubber && totalSec > 0 ? (
             <div className="py-1">
               <CameraZoomArcDial

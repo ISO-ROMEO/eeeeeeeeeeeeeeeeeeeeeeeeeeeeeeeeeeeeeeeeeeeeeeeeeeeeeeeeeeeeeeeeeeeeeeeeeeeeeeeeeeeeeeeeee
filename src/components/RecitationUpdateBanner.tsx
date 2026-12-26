@@ -70,7 +70,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
 
   return (
     <div
-      className="fixed inset-x-3 sm:inset-x-auto sm:start-4 sm:w-[390px] bottom-[calc(5.2rem+var(--safe-bottom))] z-40 rounded-3xl overflow-hidden toast-3d-card border-2 border-[var(--gold)]/45 p-4 transition-all"
+      className="fixed inset-x-3 sm:inset-x-auto sm:start-4 sm:w-[390px] bottom-[calc(5.2rem+var(--safe-bottom))] z-40 rounded-lg overflow-hidden toast-3d-card border-2 border-[var(--gold)]/45 p-4 transition-all"
       role="region"
       aria-live="polite"
       aria-label="تحديثات تلاوات جديدة"
@@ -84,7 +84,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
       <div className="flex items-start gap-3.5">
         {/* Sculpted 3D Medallion Icon */}
         <div
-          className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center border border-[var(--gold-soft)]/65 shadow-[var(--shadow-md)] ${
+          className={`w-12 h-12 shrink-0 rounded-lg flex items-center justify-center border border-[var(--gold-soft)]/65 shadow-[var(--shadow-md)] ${
             allDone
               ? 'bg-gradient-to-b from-[var(--success)] to-[var(--primary-deep)] text-[var(--on-primary)]'
               : hasFailure
@@ -169,7 +169,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
               <button
                 type="button"
                 onClick={onUpdateAll}
-                className="btn-3d-primary min-h-[42px] flex-1 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="btn-3d-primary min-h-[42px] flex-1 px-4 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" strokeWidth={2.4} />
                 <span>{hasFailure ? 'إعادة المحاولة' : 'تحديث الآن'}</span>
@@ -177,7 +177,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="btn-3d-secondary min-h-[42px] px-4 rounded-xl text-xs font-semibold text-[var(--ink)] cursor-pointer"
+                className="btn-3d-secondary min-h-[42px] px-4 rounded-md text-xs font-semibold text-[var(--ink)] cursor-pointer"
               >
                 لاحقًا
               </button>

@@ -328,7 +328,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         aria-label="التنقل الرئيسي"
         data-reels={isReels ? 'true' : undefined}
         data-scrubbing={isScrubbing ? 'true' : undefined}
-        className={`pointer-events-auto relative mx-auto w-full max-w-[460px] sm:max-w-[700px] h-[66px] sm:h-[64px] rounded-[24px] sm:rounded-[28px] select-none transition-colors duration-300 ${
+        className={`pointer-events-auto relative mx-auto w-full max-w-[460px] sm:max-w-[700px] h-[66px] sm:h-[64px] rounded-lg sm:rounded-lg select-none transition-colors duration-300 ${
           isReels ? 'nav-sanctuary-dock-reels' : 'nav-sanctuary-dock'
         }`}
       >
@@ -374,7 +374,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           <div dir="ltr" aria-hidden="true" className="pointer-events-none absolute inset-y-[5px] sm:inset-y-[6px] inset-x-0">
             <div
               ref={sheenRef}
-              className={`absolute top-0 bottom-0 rounded-[19px] sm:rounded-[22px] transition-opacity duration-200 ${
+              className={`absolute top-0 bottom-0 rounded-lg sm:rounded-lg transition-opacity duration-200 ${
                 isReels ? 'bg-[var(--reels-ink)]/[0.07]' : 'bg-[var(--primary-tint)]/65'
               }`}
               style={{
@@ -386,7 +386,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
             <div
               ref={lensRef}
-              className={`absolute top-0 bottom-0 rounded-[19px] sm:rounded-[22px] will-change-transform origin-center ${
+              className={`absolute top-0 bottom-0 rounded-lg sm:rounded-lg will-change-transform origin-center ${
                 isReels ? 'nav-sanctuary-lens-reels' : 'nav-sanctuary-lens'
               } ${isScrubbing ? 'nav-sanctuary-lens-lifting' : ''}`}
               style={{
@@ -439,7 +439,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   }}
                   aria-current={idx === activeIndex ? 'page' : undefined}
                   aria-label={label}
-                  className={`group relative min-w-0 min-h-[48px] h-full flex flex-col sm:flex-row items-center justify-center gap-[3px] sm:gap-2 px-0.5 sm:px-2 rounded-[19px] sm:rounded-[22px] transition-transform duration-150 active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
+                  className={`group relative min-w-0 min-h-[48px] h-full flex flex-col sm:flex-row items-center justify-center gap-[3px] sm:gap-2 px-0.5 sm:px-2 rounded-lg sm:rounded-lg transition-transform duration-150 active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
                     isReels
                       ? 'focus-visible:outline-[var(--reels-gold-soft)]'
                       : 'focus-visible:outline-[var(--primary)]'

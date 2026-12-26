@@ -117,7 +117,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       showToast(
-        msg || 'تعذّر الحفظ في السحابة. تأكد من نشر firestore.rules وصلاحية حساب المالك.',
+        msg || 'تعذّر الحفظ في السحابة. تأكد من إعدادات الحماية وصلاحية حساب المالك.',
         'danger'
       );
     } finally {
@@ -185,7 +185,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
                   onClick={() =>
                     setDraft((p) => ({ ...p, fontFamily: font.id as LegalFontId }))
                   }
-                  className={`p-3.5 rounded-xl border text-start transition-all cursor-pointer space-y-1.5 ${
+                  className={`p-3.5 rounded-md border text-start transition-all cursor-pointer space-y-1.5 ${
                     selected
                       ? 'bg-[var(--primary)]/10 border-[var(--primary)] shadow-sm'
                       : 'bg-[var(--surface-2)]/55 border-[var(--line)] hover:border-[var(--line-strong)]'
@@ -233,7 +233,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--surface-2)]/60 border border-[var(--line)] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-md bg-[var(--surface-2)]/60 border border-[var(--line)] px-4 py-3">
             <div className="space-y-0.5">
               <p className="text-xs font-semibold text-[var(--ink)]">
                 الإطار الزخرفي للمخطوطة
@@ -355,7 +355,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
             value={currentBody}
             onChange={(e) => updateCurrentField('body', e.target.value)}
             disabled={loading}
-            className="w-full p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] leading-relaxed resize-y focus:outline-none focus:border-[var(--primary)]"
+            className="w-full p-4 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] leading-relaxed resize-y focus:outline-none focus:border-[var(--primary)]"
             style={{
               fontFamily: activeFont.cssFamily,
               fontSize: `${Math.round(16 * Math.min(1.2, draft.fontSizeScale ?? 1.05))}px`,

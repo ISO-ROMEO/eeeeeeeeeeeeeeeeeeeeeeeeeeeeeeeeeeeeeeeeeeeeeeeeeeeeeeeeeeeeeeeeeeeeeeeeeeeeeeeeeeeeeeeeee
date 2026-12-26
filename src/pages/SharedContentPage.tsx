@@ -195,7 +195,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <a
             href={APP_DOWNLOAD_PATH}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold hover:opacity-95 transition-opacity"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold hover:opacity-95 transition-opacity"
           >
             <Download className="w-4 h-4" />
             <span>تحميل التطبيق</span>
@@ -203,7 +203,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
           <button
             type="button"
             onClick={() => openInInstalledApp(canonicalItem)}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>فتح في التطبيق</span>
@@ -217,7 +217,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
       <button
         type="button"
         onClick={() => void handleShare()}
-        className="share-jewel-btn w-full min-h-[48px] px-4 rounded-2xl inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
+        className="share-jewel-btn w-full min-h-[48px] px-4 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
       >
         <Share2 className="w-4 h-4" strokeWidth={2.2} />
         <span>مشاركة الرابط</span>
@@ -248,7 +248,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
             <div className="text-center">
               <a
                 href={APP_DOWNLOAD_PATH}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-sm font-semibold"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-sm font-semibold"
               >
                 <Download className="w-4 h-4" />
                 <span>تحميل التطبيق</span>
@@ -271,7 +271,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
             <Surface
               variant="elevated"
               padding="none"
-              className="overflow-hidden rounded-3xl border border-[var(--gold)]/40 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.25)]"
+              className="overflow-hidden rounded-lg border border-[var(--gold)]/40 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.25)]"
             >
               {item.videoId ? (
                 <div className="relative aspect-video w-full bg-[var(--kaaba-black)]">
@@ -329,7 +329,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--primary)] transition-colors"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--primary)] transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>{item.videoId ? 'فتح خارجيًا' : 'فتح المصدر'}</span>
@@ -344,7 +344,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
             <Surface
               variant="elevated"
               padding="none"
-              className="overflow-hidden rounded-3xl border border-[var(--gold)]/42 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.25)]"
+              className="overflow-hidden rounded-lg border border-[var(--gold)]/42 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.25)]"
             >
               {item.videoId ? (
                 <div className="relative aspect-video w-full bg-[var(--kaaba-black)]">
@@ -360,7 +360,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
 
               <div className="p-6 sm:p-8 space-y-5 text-center">
                 {!item.videoId && (
-                  <div className="w-16 h-16 mx-auto rounded-2xl bg-[var(--primary-tint)] border border-[var(--gold)]/40 text-[var(--primary)] flex items-center justify-center">
+                  <div className="w-16 h-16 mx-auto rounded-lg bg-[var(--primary-tint)] border border-[var(--gold)]/40 text-[var(--primary)] flex items-center justify-center">
                     <Music2 className="w-8 h-8" />
                   </div>
                 )}
@@ -412,7 +412,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--primary)] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--primary)] transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>{item.videoId ? 'فتح خارجيًا' : 'فتح الملف الصوتي'}</span>
@@ -433,11 +433,11 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
               <Surface
                 variant="elevated"
                 padding="none"
-                className="relative overflow-hidden rounded-3xl border border-[var(--gold)]/45 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.28)]"
+                className="relative overflow-hidden rounded-lg border border-[var(--gold)]/45 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.28)]"
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[8px] rounded-[20px] border border-[var(--gold)]/24"
+                  className="pointer-events-none absolute inset-[8px] rounded-lg border border-[var(--gold)]/24"
                 />
                 <div className="relative z-10 px-6 py-12 text-center space-y-5">
                   <span className="font-quran text-lg text-[var(--primary)]">
@@ -510,11 +510,11 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
               <Surface
                 variant="elevated"
                 padding="none"
-                className="relative overflow-hidden rounded-3xl border border-[var(--gold)]/45 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.28)]"
+                className="relative overflow-hidden rounded-lg border border-[var(--gold)]/45 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.28)]"
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[8px] rounded-[20px] border border-[var(--gold)]/24"
+                  className="pointer-events-none absolute inset-[8px] rounded-lg border border-[var(--gold)]/24"
                 />
                 <div className="relative z-10 px-6 py-10 sm:px-10 sm:py-12 text-center space-y-5">
                   <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[var(--primary-tint)] border border-[var(--gold)]/36 text-xs font-semibold text-[var(--primary)]">
@@ -573,7 +573,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
                       wrapWithBrackets: false,
                     })
                   }
-                  className="share-jewel-btn w-full min-h-[48px] px-4 rounded-2xl inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
+                  className="share-jewel-btn w-full min-h-[48px] px-4 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
                 >
                   <Share2 className="w-4 h-4" strokeWidth={2.2} />
                   <span>تصميم كصورة ومشاركتها</span>
@@ -614,9 +614,9 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
             <Surface
               variant="elevated"
               padding="lg"
-              className="rounded-3xl border border-[var(--gold)]/40 text-center space-y-4"
+              className="rounded-lg border border-[var(--gold)]/40 text-center space-y-4"
             >
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--primary-tint)] border border-[var(--gold)]/35 text-[var(--primary)] flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto rounded-lg bg-[var(--primary-tint)] border border-[var(--gold)]/35 text-[var(--primary)] flex items-center justify-center">
                 <Globe2 className="w-7 h-7" />
               </div>
               <div className="space-y-1.5">
@@ -637,7 +637,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-sm font-semibold hover:opacity-95 transition-opacity"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-sm font-semibold hover:opacity-95 transition-opacity"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>فتح الرابط</span>

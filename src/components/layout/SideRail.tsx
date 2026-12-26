@@ -257,7 +257,7 @@ export const SideRail: React.FC<SideRailProps> = ({
   const linkClass = (active: boolean) =>
     `group relative z-10 w-full min-h-[44px] ${
       collapsed ? 'px-0 justify-center' : 'px-3.5 justify-start gap-3'
-    } py-2 rounded-[14px] flex items-center text-start transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
+    } py-2 rounded-md flex items-center text-start transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
       isReels ? 'focus-visible:outline-[var(--reels-gold-soft)]' : 'focus-visible:outline-[var(--primary)]'
     } ${
       active
@@ -274,7 +274,7 @@ export const SideRail: React.FC<SideRailProps> = ({
       aria-label="شريط التنقل المكتبي"
       data-reels={isReels ? 'true' : undefined}
       data-collapsed={collapsed ? 'true' : undefined}
-      className={`hidden lg:flex fixed top-3 bottom-3 start-3 z-30 flex-col justify-between rounded-[24px] py-4 select-none overflow-hidden transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`hidden lg:flex fixed top-3 bottom-3 start-3 z-30 flex-col justify-between rounded-lg py-4 select-none overflow-hidden transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         collapsed ? 'w-[74px] px-2' : 'w-[256px] px-3.5'
       } ${isReels ? 'nav-sanctuary-rail-reels' : 'nav-sanctuary-rail'}`}
     >
@@ -303,7 +303,7 @@ export const SideRail: React.FC<SideRailProps> = ({
         >
           <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? 'justify-center' : ''}`}>
             <span
-              className={`relative w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 font-amiri text-xl font-bold border shadow-[var(--shadow-sm)] ${
+              className={`relative w-10 h-10 rounded-md flex items-center justify-center shrink-0 font-amiri text-xl font-bold border shadow-[var(--shadow-sm)] ${
                 isReels
                   ? 'bg-[var(--reels-gold)]/15 border-[var(--reels-gold)]/55 text-[var(--reels-gold-bright)]'
                   : 'bg-[var(--primary-tint)] border-[var(--line-strong)] text-[var(--primary)]'
@@ -364,7 +364,7 @@ export const SideRail: React.FC<SideRailProps> = ({
               }}
               aria-label={collapsed ? 'توسيع شريط التنقل' : 'طي شريط التنقل'}
               title={collapsed ? 'توسيع شريط التنقل' : 'طي شريط التنقل'}
-              className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+              className={`w-8 h-8 rounded-sm flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                 isReels
                   ? 'text-[var(--reels-ink)]/65 hover:text-[var(--reels-ink)] hover:bg-[var(--reels-ink)]/10'
                   : 'text-[var(--ink-2)] hover:text-[var(--primary)] hover:bg-[var(--primary-tint)]'
@@ -383,7 +383,7 @@ export const SideRail: React.FC<SideRailProps> = ({
           <div
             ref={indicatorRef}
             aria-hidden="true"
-            className={`pointer-events-none absolute top-0 inset-x-0 rounded-[14px] will-change-transform ${
+            className={`pointer-events-none absolute top-0 inset-x-0 rounded-md will-change-transform ${
               isReels ? 'nav-sanctuary-lens-reels' : 'nav-sanctuary-lens'
             }`}
             style={{
@@ -568,7 +568,7 @@ export const SideRail: React.FC<SideRailProps> = ({
               onClick={onTogglePlayPause}
               aria-label={isPlaying ? 'إيقاف التلاوة مؤقتًا' : 'استئناف التلاوة'}
               title={surahMeta ? `سورة ${surahMeta.name}` : currentRecitation.surahName}
-              className={`w-full h-11 rounded-[14px] flex items-center justify-center border transition-all cursor-pointer active:scale-95 ${
+              className={`w-full h-11 rounded-md flex items-center justify-center border transition-all cursor-pointer active:scale-95 ${
                 isReels
                   ? 'bg-[var(--reels-gold)]/18 border-[var(--reels-gold)]/40 text-[var(--reels-gold-bright)]'
                   : 'bg-[var(--primary-tint)] border-[var(--line-strong)] text-[var(--primary)]'
@@ -578,7 +578,7 @@ export const SideRail: React.FC<SideRailProps> = ({
             </button>
           ) : (
             <div
-              className={`flex items-center gap-2.5 p-2 rounded-[14px] border ${
+              className={`flex items-center gap-2.5 p-2 rounded-md border ${
                 isReels
                   ? 'bg-[var(--reels-ink)]/[0.06] border-[var(--reels-ink)]/12 text-[var(--reels-ink)]'
                   : 'bg-[var(--surface-2)]/75 border-[var(--line)] text-[var(--ink)]'
@@ -588,7 +588,7 @@ export const SideRail: React.FC<SideRailProps> = ({
                 type="button"
                 onClick={onTogglePlayPause}
                 aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-                className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 ${
+                className={`w-8 h-8 rounded-sm flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 ${
                   isReels
                     ? 'bg-[var(--reels-gold)] text-[var(--reels-on-gold)]'
                     : 'bg-[var(--primary)] text-[var(--on-primary)]'
@@ -623,7 +623,7 @@ export const SideRail: React.FC<SideRailProps> = ({
             title={collapsed ? user.displayName || 'حسابي' : undefined}
             className={`w-full min-h-[44px] ${
               collapsed ? 'px-0 justify-center' : 'px-2.5 gap-2.5'
-            } py-2 rounded-[14px] border flex items-center text-start transition-colors cursor-pointer ${
+            } py-2 rounded-md border flex items-center text-start transition-colors cursor-pointer ${
               isReels
                 ? 'bg-[var(--reels-ink)]/[0.06] border-[var(--reels-ink)]/12 hover:border-[var(--reels-gold)]/55 text-[var(--reels-ink)]'
                 : 'bg-[var(--surface-2)]/70 border-[var(--line)] hover:border-[var(--primary)] text-[var(--ink)]'
@@ -670,7 +670,7 @@ export const SideRail: React.FC<SideRailProps> = ({
             title={collapsed ? 'تسجيل الدخول' : undefined}
             className={`w-full min-h-[44px] ${
               collapsed ? 'px-0' : 'px-3.5'
-            } py-2 rounded-[14px] border flex items-center justify-center gap-2 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98] ${
+            } py-2 rounded-md border flex items-center justify-center gap-2 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98] ${
               isReels
                 ? 'bg-[var(--reels-gold)]/15 text-[var(--reels-gold-bright)] border-[var(--reels-gold)]/40 hover:bg-[var(--reels-gold)] hover:text-[var(--reels-on-gold)]'
                 : 'bg-[var(--primary-tint)] text-[var(--primary)] border-[var(--line-strong)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)]'

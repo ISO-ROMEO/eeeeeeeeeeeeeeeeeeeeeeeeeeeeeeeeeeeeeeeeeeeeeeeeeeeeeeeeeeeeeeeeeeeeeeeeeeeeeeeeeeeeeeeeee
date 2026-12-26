@@ -281,7 +281,7 @@ export async function createStudioRecitation(params: {
     action: 'UPLOAD_RECITATION',
     target: `recitations/${recitationId}`,
     summary: uploadedDriveFileId
-      ? `رفع تلاوة ${payload.surahName} إلى Google Drive (${duration} ث)`
+      ? `رفع تلاوة ${payload.surahName} إلى المساحة السحابية (${duration} ث)`
       : audioChunkCount
         ? `رفع تلاوة ${payload.surahName} مباشرة (${duration} ث · ${audioChunkCount} أجزاء)`
         : `رفع تلاوة ${payload.surahName} (${duration} ث) بالحالة ${params.status}`,
@@ -417,7 +417,7 @@ export async function safeReplaceRecitationAudio(params: {
       await deleteGoogleDriveFile(oldDriveFileId);
     } catch {
       warning =
-        'تم استبدال التلاوة بنجاح، لكن تعذّر حذف الملف القديم من Google Drive تلقائيًا. يمكنك حذفه يدويًا من مجلد التطبيق في Drive.';
+        'تم استبدال التلاوة بنجاح، لكن تعذّر حذف الملف القديم من المساحة السحابية تلقائيًا. يمكنك حذفه يدويًا من مجلد التطبيق.';
     }
   } else if (isFirestoreAudioUrl(recitation.audioUrl) || isFirestoreAudioUrl(recitation.storagePath)) {
     await deleteFirestoreAudioChunks(recitation.id, {
@@ -480,8 +480,8 @@ export async function safeDeleteRecitation(params: {
     target: `recitations/${recitation.id}`,
     summary: driveFileId
       ? skipDriveDelete
-        ? `حذف سجل تلاوة ${recitation.surahName} من التطبيق (أُبقي الملف في Google Drive)`
-        : `حذف تلاوة ${recitation.surahName} من Google Drive وقاعدة البيانات`
+        ? `حذف سجل تلاوة ${recitation.surahName} من التطبيق (أُبقي الملف في المساحة السحابية)`
+        : `حذف تلاوة ${recitation.surahName} من المساحة السحابية وقاعدة البيانات`
       : `حذف تلاوة ${recitation.surahName} ومقاطعها الصوتية`,
   });
 }

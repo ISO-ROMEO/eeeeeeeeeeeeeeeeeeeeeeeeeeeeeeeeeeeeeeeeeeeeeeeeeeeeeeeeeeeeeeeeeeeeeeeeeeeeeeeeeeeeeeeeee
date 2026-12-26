@@ -57,7 +57,7 @@ export const ToastContainer: React.FC = () => {
     <div
       dir="rtl"
       aria-live="polite"
-      className="fixed top-[max(1rem,calc(var(--safe-top)+0.5rem))] inset-x-0 z-[110] flex flex-col items-center gap-2.5 px-4 pointer-events-none"
+      className="fixed top-[max(1rem,calc(var(--safe-top)+0.5rem))] inset-x-0 z-layer-toast flex flex-col items-center gap-2.5 px-4 pointer-events-none"
     >
       {toasts.map((toast) => {
         const meta = TONE_META[toast.tone];
@@ -67,11 +67,11 @@ export const ToastContainer: React.FC = () => {
             key={toast.id}
             role="status"
             style={{ ['--toast-duration' as string]: `${toast.durationMs > 0 ? toast.durationMs : 3800}ms` }}
-            className={`toast-3d-card pointer-events-auto relative max-w-md w-full rounded-2xl border-2 px-3.5 py-3 overflow-hidden flex items-center gap-3 ${meta.borderClass}`}
+            className={`toast-3d-card pointer-events-auto relative max-w-md w-full rounded-lg border-2 px-3.5 py-3 overflow-hidden flex items-center gap-3 ${meta.borderClass}`}
           >
             {/* Semantic 3D Icon Medallion */}
             <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 pointer-events-none ${meta.iconBgClass}`}
+              className={`w-9 h-9 rounded-md flex items-center justify-center shrink-0 pointer-events-none ${meta.iconBgClass}`}
               aria-hidden="true"
             >
               <Icon className="w-4.5 h-4.5" />
@@ -90,7 +90,7 @@ export const ToastContainer: React.FC = () => {
                   toast.action?.onClick();
                   dismissToast(toast.id);
                 }}
-                className={`min-h-[34px] px-3 rounded-xl text-xs font-semibold shrink-0 cursor-pointer select-none ${meta.actionBtnClass}`}
+                className={`min-h-[34px] px-3 rounded-md text-xs font-semibold shrink-0 cursor-pointer select-none ${meta.actionBtnClass}`}
               >
                 {toast.action.label}
               </button>
@@ -100,7 +100,7 @@ export const ToastContainer: React.FC = () => {
               type="button"
               aria-label="إغلاق التنبيه"
               onClick={() => dismissToast(toast.id)}
-              className={`w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer shrink-0 select-none ${meta.btnClass}`}
+              className={`w-8 h-8 rounded-md flex items-center justify-center cursor-pointer shrink-0 select-none ${meta.btnClass}`}
             >
               <X className="w-3.5 h-3.5" />
             </button>

@@ -41,7 +41,7 @@ export const BUILT_IN_TASBEEH_PHRASES: TasbeehPhrase[] = [
   {
     id: 'builtin_subhanallah',
     text: 'سُبْحَانَ اللَّهِ',
-    fadl: 'تُكتب له ألف حسنة أو يُحطّ عنه ألف خطيئة',
+    fadl: 'مفتاح تسبيح دبر الصلاة (٣٣ مرة)، ومن قالها مئة مرة كُتبت له ألف حسنة أو حُطّت عنه ألف خطيئة (صحيح مسلم)',
     defaultTarget: 33,
     category: 'tasbeeh',
     order: 1,
@@ -51,7 +51,7 @@ export const BUILT_IN_TASBEEH_PHRASES: TasbeehPhrase[] = [
   {
     id: 'builtin_alhamdulillah',
     text: 'الْحَمْدُ لِلَّهِ',
-    fadl: 'تملأ الميزان يوم القيامة',
+    fadl: 'تملأ الميزان، وهي مع «سبحان الله» تملآن ما بين السماوات والأرض (صحيح مسلم)',
     defaultTarget: 33,
     category: 'tasbeeh',
     order: 2,
@@ -61,7 +61,7 @@ export const BUILT_IN_TASBEEH_PHRASES: TasbeehPhrase[] = [
   {
     id: 'builtin_allahuakbar',
     text: 'اللَّهُ أَكْبَرُ',
-    fadl: 'تملآن ما بين السماوات والأرض',
+    fadl: 'من الباقيات الصالحات وأحب الكلام إلى الله، ويُختم بها تسبيح دبر كل صلاة أربعًا وثلاثين مرة (صحيح مسلم)',
     defaultTarget: 34,
     category: 'tasbeeh',
     order: 3,

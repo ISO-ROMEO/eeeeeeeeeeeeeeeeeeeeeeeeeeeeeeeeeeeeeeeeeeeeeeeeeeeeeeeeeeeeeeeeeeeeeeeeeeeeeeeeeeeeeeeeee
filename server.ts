@@ -14,7 +14,7 @@ const audioAi = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       apiVersion: 'v1beta',
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      httpOptions: { headers: { 'User-Agent': 'FareedHusseinQuran/1.3.1' } },
     })
   : null;
 
@@ -169,7 +169,7 @@ async function verifyAdminCaller(req: Request): Promise<{ ok: true; uid: string;
       return { ok: false, status: 401, message: 'تعذر التحقق من هوية المستخدم.' };
     }
 
-    if ((email === BOOTSTRAP_OWNER_EMAIL && emailVerified) || email === BOOTSTRAP_READER_EMAIL) {
+    if (emailVerified && (email === BOOTSTRAP_OWNER_EMAIL || email === BOOTSTRAP_READER_EMAIL)) {
       return { ok: true, uid, email };
     }
 
@@ -433,19 +433,66 @@ async function startServer() {
         });
       }
 
-      const rawType = (upstream.headers.get('content-type') || '').toLowerCase();
-      let mediaMime = 'application/octet-stream';
-      if (rawType.startsWith('video/')) {
-        if (rawType.includes('x-m4v')) mediaMime = 'video/mp4';
-        else mediaMime = rawType.split(';')[0].trim();
-      } else if (rawType.startsWith('image/')) {
-        mediaMime = rawType.split(';')[0].trim();
-      } else if (rawType.startsWith('audio/')) {
-        if (rawType.includes('mp3')) mediaMime = 'audio/mpeg';
-        else if (rawType.includes('m4a')) mediaMime = 'audio/mp4';
-        else mediaMime = rawType.split(';')[0].trim();
-      } else {
+      const ALLOWED_IMAGE_MIMES = new Set([
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'image/avif',
+        'image/gif',
+      ]);
+      const ALLOWED_AUDIO_MIMES = new Set([
+        'audio/mpeg',
+        'audio/mp3',
+        'audio/mp4',
+        'audio/x-m4a',
+        'audio/m4a',
+        'audio/ogg',
+        'audio/opus',
+        'audio/wav',
+        'audio/x-wav',
+        'audio/aac',
+        'audio/webm',
+        'audio/flac',
+      ]);
+      const ALLOWED_VIDEO_MIMES = new Set([
+        'video/mp4',
+        'video/webm',
+        'video/quicktime',
+        'video/x-m4v',
+        'video/ogg',
+      ]);
+
+      const rawType = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (rawType === 'image/svg+xml' || rawType === 'text/html' || rawType === 'application/xhtml+xml') {
+        try {
+          await upstream.body.cancel();
+        } catch {
+          // ignore
+        }
+        return res.status(415).json({ error: 'نوع الملف غير مدعوم للبث المباشر.' });
+      }
+
+      let mediaMime = '';
+      if (ALLOWED_VIDEO_MIMES.has(rawType)) {
+        mediaMime = rawType === 'video/x-m4v' ? 'video/mp4' : rawType;
+      } else if (ALLOWED_IMAGE_MIMES.has(rawType)) {
+        mediaMime = rawType === 'image/jpg' ? 'image/jpeg' : rawType;
+      } else if (ALLOWED_AUDIO_MIMES.has(rawType)) {
+        if (rawType === 'audio/mp3') mediaMime = 'audio/mpeg';
+        else if (rawType === 'audio/x-m4a' || rawType === 'audio/m4a') mediaMime = 'audio/mp4';
+        else if (rawType === 'audio/x-wav') mediaMime = 'audio/wav';
+        else mediaMime = rawType;
+      } else if (!rawType || rawType === 'application/octet-stream') {
         const disp = upstream.headers.get('content-disposition') || '';
+        if (/\.svgz?|\.html?|\.xhtml|\.js|\.mjs/i.test(disp)) {
+          try {
+            await upstream.body.cancel();
+          } catch {
+            // ignore
+          }
+          return res.status(415).json({ error: 'نوع الملف غير مدعوم للبث المباشر.' });
+        }
         if (/\.mp4|\.m4v/i.test(disp)) mediaMime = 'video/mp4';
         else if (/\.mov/i.test(disp)) mediaMime = 'video/quicktime';
         else if (/\.m4a/i.test(disp)) mediaMime = 'audio/mp4';
@@ -458,6 +505,13 @@ async function startServer() {
         else if (/\.avif/i.test(disp)) mediaMime = 'image/avif';
         else if (/\.jpe?g/i.test(disp)) mediaMime = 'image/jpeg';
         else mediaMime = 'audio/mpeg';
+      } else {
+        try {
+          await upstream.body.cancel();
+        } catch {
+          // ignore
+        }
+        return res.status(415).json({ error: 'نوع الملف غير مدعوم للبث المباشر.' });
       }
 
       res.status(upstream.status === 206 ? 206 : 200);
@@ -465,6 +519,7 @@ async function startServer() {
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
 
       const contentLength = upstream.headers.get('content-length');
       if (contentLength) res.setHeader('Content-Length', contentLength);
@@ -714,7 +769,7 @@ async function startServer() {
         aligned: false,
         code: 'GEMINI_NOT_CONFIGURED',
         message:
-          'مفتاح الذكاء الاصطناعي للمحاذاة الصوتية غير مضبوط على الخادم. يمكنك استخدام التتبع الصوتي الحيّ (مثل جوجل) داخل استوديو التزامن الآن.',
+          'خدمة المحاذاة التلقائية غير مفعّلة على الخادم حاليًا. يمكنك استخدام التتبع الصوتي الحيّ داخل استوديو التزامن الآن.',
       });
     }
 
@@ -893,7 +948,7 @@ async function startServer() {
       return res.json({
         aligned: true,
         transcript: heardTranscript,
-        message: `تمت المحاذاة الذكية عبر الذكاء الاصطناعي (${cleanSegments.length} مقطعًا). راجعها مع الموجة الصوتية ثم اضغط حفظ.`,
+        message: `تمت المحاذاة التلقائية (${cleanSegments.length} مقطعًا). راجعها مع الموجة الصوتية ثم اضغط حفظ.`,
         timing: {
           version: 3,
           recitationId: String(recitationId),
@@ -913,7 +968,7 @@ async function startServer() {
         return res.status(403).json({
           aligned: false,
           code: 'GEMINI_KEY_ERROR',
-          message: 'تعذر التحقق من مفتاح الذكاء الاصطناعي. يرجى مراجعة المفتاح في الإعدادات (Settings > Secrets).',
+          message: 'تعذر التحقق من إعدادات خدمة المحاذاة التلقائية على الخادم.',
         });
       }
       if (/429|RESOURCE_EXHAUSTED/i.test(msg)) {
@@ -926,7 +981,7 @@ async function startServer() {
       return res.status(502).json({
         aligned: false,
         code: 'GEMINI_ALIGNMENT_FAILED',
-        message: 'تعذر إتمام المحاذاة الصوتية بالذكاء الاصطناعي حاليًا. يمكنك استخدام التتبع الصوتي الحيّ (مثل جوجل) داخل الاستوديو.',
+        message: 'تعذر إتمام المحاذاة الصوتية التلقائية حاليًا. يمكنك استخدام التتبع الصوتي الحيّ داخل الاستوديو.',
       });
     }
   });
@@ -952,7 +1007,7 @@ async function startServer() {
         aligned: false,
         code: 'ALIGNER_NOT_CONFIGURED',
         message:
-          'خدمة المحاذاة الخارجية (WhisperX / MFA) غير مضبوطة في متغيرات البيئة. استخدم زر «مزامنة ذكية بالذكاء الاصطناعي» أو «التتبع الصوتي الحيّ (مثل جوجل)» داخل الاستوديو.',
+          'خدمة المحاذاة الخارجية غير مضبوطة حاليًا. استخدم زر «مزامنة تلقائية» أو «التتبع الصوتي الحيّ» داخل الاستوديو.',
       });
     }
 
@@ -1369,7 +1424,8 @@ async function startServer() {
   });
 
   app.get('/api/islamiyat/feed', async (req, res) => {
-    const force = req.query.force === '1' || req.query.force === 'true';
+    const requestedForce = req.query.force === '1' || req.query.force === 'true';
+    const force = requestedForce && Date.now() - lastForceRefreshAt >= FORCE_REFRESH_COOLDOWN_MS;
     const rawIds = typeof req.query.channelIds === 'string' ? req.query.channelIds : '';
     const subsetIds = rawIds
       ? rawIds
@@ -1384,7 +1440,39 @@ async function startServer() {
     return res.json(payload);
   });
 
-  app.post('/api/islamiyat/sync', async (_req, res) => {
+  const islamiyatSyncRateMap = new Map<string, number[]>();
+  const ISLAMIYAT_SYNC_WINDOW_MS = 60_000;
+  const ISLAMIYAT_SYNC_MAX_PER_WINDOW = 6;
+
+  app.post('/api/islamiyat/sync', async (req, res) => {
+    const now = Date.now();
+    const ip =
+      String(req.headers['x-forwarded-for'] || '')
+        .split(',')[0]
+        .trim() ||
+      req.socket.remoteAddress ||
+      'unknown';
+
+    if (islamiyatSyncRateMap.size > 500) {
+      for (const [key, stamps] of islamiyatSyncRateMap) {
+        const recent = stamps.filter((t) => now - t < ISLAMIYAT_SYNC_WINDOW_MS);
+        if (recent.length === 0) islamiyatSyncRateMap.delete(key);
+        else islamiyatSyncRateMap.set(key, recent);
+      }
+    }
+
+    const recentHits = (islamiyatSyncRateMap.get(ip) || []).filter(
+      (t) => now - t < ISLAMIYAT_SYNC_WINDOW_MS
+    );
+    if (recentHits.length >= ISLAMIYAT_SYNC_MAX_PER_WINDOW) {
+      res.setHeader('Retry-After', '60');
+      return res.status(429).json({
+        error: 'تم إرسال طلبات تحديث متكررة خلال وقت قصير. يرجى الانتظار دقيقة ثم المحاولة مجددًا.',
+      });
+    }
+    recentHits.push(now);
+    islamiyatSyncRateMap.set(ip, recentHits);
+
     const payload = await syncAllVerifiedChannels(true);
     res.setHeader('Cache-Control', 'no-store');
     return res.json(payload);

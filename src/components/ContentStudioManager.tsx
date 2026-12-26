@@ -150,7 +150,7 @@ export const ContentStudioManager: React.FC = () => {
       showToast(editingPhraseId ? 'تم تعديل الذكر.' : 'تمت إضافة الذكر للمسبحة.', 'success');
       resetPhraseForm();
     } catch {
-      showToast('تعذر الحفظ — تأكد من نشر قواعد Firestore.', 'danger');
+      showToast('تعذر الحفظ — تأكد من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setSavingPhrase(false);
     }
@@ -191,7 +191,7 @@ export const ContentStudioManager: React.FC = () => {
       showToast(editingDhikrId ? 'تم تعديل الذكر.' : 'تمت إضافة الذكر بنجاح.', 'success');
       resetDhikrForm();
     } catch {
-      showToast('تعذر الحفظ — تأكد من نشر قواعد Firestore.', 'danger');
+      showToast('تعذر الحفظ — تأكد من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setSavingDhikr(false);
     }

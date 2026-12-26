@@ -161,12 +161,12 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
       setDriveState(next);
       if (next.connected) {
         showToast(
-          `تم ربط Google Drive بنجاح${next.email ? ` (${next.email})` : ''}.`,
+          `تم ربط المساحة السحابية بنجاح${next.email ? ` (${next.email})` : ''}.`,
           'success'
         );
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'تعذر ربط حساب Google Drive.';
+      const msg = err instanceof Error ? err.message : 'تعذر ربط المساحة السحابية.';
       setDriveError(msg);
     } finally {
       setConnectingDrive(false);
@@ -176,7 +176,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
   const handleDisconnectDrive = () => {
     disconnectGoogleDrive();
     setDriveError(null);
-    showToast('تم فصل حساب Google Drive من هذه الجلسة.', 'info');
+    showToast('تم فصل المساحة السحابية من هذه الجلسة.', 'info');
   };
 
   const handlePickVideo = async (file?: File) => {
@@ -245,7 +245,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
       return;
     }
     if (!videoFile && !/^https:\/\/.+/i.test(videoUrl.trim())) {
-      setErrorMsg('اختر ملف فيديو لرفعه إلى Google Drive أو أدخل رابطًا مباشرًا يبدأ بـ https://');
+      setErrorMsg('اختر ملف فيديو لرفعه إلى المساحة السحابية أو أدخل رابطًا مباشرًا يبدأ بـ https://');
       return;
     }
 
@@ -253,8 +253,8 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
     if (needsDriveUpload && !driveState.connected) {
       setErrorMsg(
         driveState.needsReconnect
-          ? `انتهت جلسة Google Drive المؤقتة للحساب (${driveState.rememberedEmail}). اضغط «تجديد الربط» أعلاه لرفع المقطع مباشرة إلى Google Drive.`
-          : 'يرجى ربط حساب Google Drive أولًا من البطاقة أعلاه لرفع الفيديو وصورة الغلاف مباشرة إلى مجلد مِشكاة.'
+          ? `انتهت جلسة التخزين المؤقتة للحساب (${driveState.rememberedEmail}). اضغط «تجديد الربط» أعلاه لرفع المقطع مباشرة إلى المساحة السحابية.`
+          : 'يرجى ربط المساحة السحابية أولًا من البطاقة أعلاه لرفع الفيديو وصورة الغلاف مباشرة إلى مجلد مِشكاة.'
       );
       return;
     }
@@ -336,7 +336,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
         });
         showToast(
           needsDriveUpload
-            ? 'تم رفع المقطع إلى Google Drive ونشره في مِشكاة بنجاح.'
+            ? 'تم رفع المقطع إلى المساحة السحابية ونشره في مِشكاة بنجاح.'
             : 'تم نشر المقطع في مِشكاة بنجاح.',
           'success'
         );
@@ -377,18 +377,18 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
         >
           {submitting && uploadProgress !== null
             ? uploadStage === 'thumb'
-              ? `جاري رفع صورة الغلاف إلى Drive (${uploadProgress}%)`
-              : `جاري رفع الفيديو إلى Google Drive (${uploadProgress}%)`
+              ? `جاري رفع صورة الغلاف (${uploadProgress}%)`
+              : `جاري رفع الفيديو (${uploadProgress}%)`
             : isEditing
               ? 'حفظ التعديلات بأمان'
               : videoFile || thumbFile
-                ? 'رفع إلى Google Drive والنشر'
+                ? 'رفع والنشر في مِشكاة'
                 : 'نشر في مِشكاة'}
         </Button>
       }
     >
       <div className="space-y-4">
-        {/* Google Drive Connection Card */}
+        {/* Cloud Storage Connection Card */}
         <Surface variant="inset" padding="md" className="space-y-2.5 border border-[var(--line)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-start gap-2 min-w-0">
@@ -400,17 +400,17 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-[var(--ink)]">
                   {driveState.connected
-                    ? 'متصل بـ Google Drive (رفع مِشكاة مفعّل)'
+                    ? 'متصل بالمساحة السحابية (رفع مِشكاة مفعّل)'
                     : driveState.needsReconnect
-                      ? 'يلزم تجديد جلسة Google Drive'
-                      : 'ربط Google Drive لرفع مقاطع مِشكاة'}
+                      ? 'يلزم تجديد جلسة المساحة السحابية'
+                      : 'ربط المساحة السحابية لرفع مقاطع مِشكاة'}
                 </div>
                 <p className="text-xs text-[var(--ink-2)] mt-0.5 leading-relaxed">
                   {driveState.connected
-                    ? `الحساب: ${driveState.email || 'Google Account'} · تُحفظ الفيديوهات والأغلفة في مجلد FareedHusseinMishkah برابط مشاركة عام مجاني.`
+                    ? `الحساب: ${driveState.email || 'الحساب المرتبط'} · تُحفظ الفيديوهات والأغلفة في مجلد مِشكاة برابط مشاركة عام مجاني.`
                     : driveState.needsReconnect
                       ? `الحساب المحفوظ: ${driveState.rememberedEmail} · اضغط «تجديد الربط» لإكمال الرفع فورًا.`
-                      : 'تُرفع مقاطع مِشكاة وصور الغلاف مباشرة على مساحتك المجانية في Google Drive دون استهلاك مساحة الخادم.'}
+                      : 'تُرفع مقاطع مِشكاة وصور الغلاف مباشرة على مساحتك السحابية دون استهلاك مساحة الخادم.'}
                 </p>
               </div>
             </div>
@@ -455,7 +455,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
                   loading={connectingDrive}
                   onClick={() => void handleConnectDrive(true)}
                 >
-                  ربط Google Drive
+                  ربط المساحة السحابية
                 </Button>
               )}
             </div>
@@ -584,11 +584,11 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
           </div>
         </div>
 
-        {/* Video Upload to Google Drive / URL + Live Preview */}
+        {/* Video Upload to Cloud Storage / URL + Live Preview */}
         <Surface variant="inset" padding="md" className="space-y-2.5">
           <div className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
             <Film className="w-4 h-4 text-[var(--primary)]" />
-            <span>ملف الفيديو العمودي (يُرفع إلى Google Drive حتى ٢ ج.ب)</span>
+            <span>ملف الفيديو العمودي (يُرفع سحابيًا حتى ٢ ج.ب)</span>
           </div>
 
           <input
@@ -624,7 +624,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
               icon={<Upload className="w-4 h-4" />}
               onClick={() => videoInputRef.current?.click()}
             >
-              اختيار فيديو من الجهاز (للرفع إلى Google Drive)
+              اختيار فيديو من الجهاز (رفع سحابي)
             </Button>
           )}
 
@@ -649,7 +649,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
                 />
               </div>
               <p className="text-xs font-semibold text-[var(--primary)] text-center tabular-nums">
-                جاري الرفع إلى Google Drive: {uploadProgress}%
+                جاري الرفع إلى المساحة السحابية: {uploadProgress}%
               </p>
             </div>
           )}
@@ -683,11 +683,11 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
           )}
         </Surface>
 
-        {/* Optional Cover Thumbnail (uploaded to Google Drive) + Preview */}
+        {/* Optional Cover Thumbnail (uploaded to Cloud Storage) + Preview */}
         <Surface variant="inset" padding="md" className="space-y-2.5">
           <div className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
             <ImageIcon className="w-4 h-4 text-[var(--gold)]" />
-            <span>صورة الغلاف (اختياري — تُرفع إلى Google Drive)</span>
+            <span>صورة الغلاف (اختياري — تُرفع سحابيًا)</span>
           </div>
 
           <input

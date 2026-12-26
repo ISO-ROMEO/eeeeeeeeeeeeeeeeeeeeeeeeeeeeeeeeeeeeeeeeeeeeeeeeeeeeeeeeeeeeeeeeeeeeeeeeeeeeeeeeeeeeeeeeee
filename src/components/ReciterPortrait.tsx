@@ -1,92 +1,109 @@
 import React, { useEffect, useState } from 'react';
-import defaultEmeraldPortrait from '../assets/images/reciter_portrait_emerald_1798118567387.jpg';
+import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
 
-interface ReciterPortraitProps {
+export interface ReciterPortraitProps {
+  /** Preferred avatar URL (alias: `src`) */
+  avatarUrl?: string;
+  /** Alternative avatar URL prop used by ReciterImageEditor */
   src?: string;
+  /** Accessible reciter name (alias: `alt`) */
+  name?: string;
+  /** Alternative accessible name prop used by ReciterImageEditor */
   alt?: string;
-  size?: 'sm' | 'md' | 'hero';
+  /** Preset layout sizing for framed preview surfaces */
+  size?: 'hero' | 'avatar';
+  /** Enables bottom fade scrim automatically (when scrimClassName is omitted) */
   fadeToSurface?: boolean;
-  fadeTarget?: 'canvas' | 'surface';
-  className?: string;
-  imgClassName?: string;
+  /** Surrounding token used by the automatic bottom fade scrim */
+  fadeTarget?: 'surface' | 'canvas';
+  /** Percentage focal point for object-position */
   focalPoint?: { x: number; y: number };
+  /** Wrapper/image override classes for preview surfaces */
+  className?: string;
+  /** Tailwind size constraints for the portrait image */
+  imgClassName?: string;
+  /** Tailwind gradient bottom scrim class (matches surrounding surface/canvas token) */
+  scrimClassName?: string;
+  /** Additional classes applied to the inner fade scrim */
+  scrimHeightClassName?: string;
+  /** Eager loading by default for hero surfaces */
+  loading?: 'eager' | 'lazy';
 }
 
+const isRemoteOrDataUrl = (url?: string): boolean =>
+  Boolean(url && /^(https?:\/\/|data:image\/|blob:)/i.test(url));
+
+/**
+ * Single source of truth for displaying the reciter portrait harmonized with
+ * the surrounding surface token via a bottom fade scrim and safe cutout fallback.
+ */
 export const ReciterPortrait: React.FC<ReciterPortraitProps> = ({
-  src,
-  alt = 'القارئ فريد حسين',
-  size = 'md',
+  avatarUrl,
+  src: srcProp,
+  name,
+  alt,
+  size,
   fadeToSurface = false,
-  fadeTarget = 'canvas',
-  className = '',
-  imgClassName = '',
-  focalPoint = { x: 50, y: 20 },
+  fadeTarget = 'surface',
+  focalPoint,
+  className,
+  imgClassName = 'w-64 sm:w-72 h-auto max-h-68 sm:max-h-72 object-contain object-bottom select-none',
+  scrimClassName,
+  scrimHeightClassName = 'h-24',
+  loading = 'eager',
 }) => {
+  const effectiveUrl = avatarUrl ?? srcProp;
+  const effectiveName = name ?? alt ?? 'القارئ فريد حسين';
   const [remoteFailed, setRemoteFailed] = useState(false);
-  const [localFailed, setLocalFailed] = useState(false);
 
   useEffect(() => {
     setRemoteFailed(false);
-    setLocalFailed(false);
-  }, [src]);
+  }, [effectiveUrl]);
 
-  const isCustomRemote = Boolean(
-    src && /^(https?:\/\/|data:image\/|blob:)/i.test(src) && !remoteFailed
-  );
+  const useCustom = isRemoteOrDataUrl(effectiveUrl) && !remoteFailed;
+  const resolvedSrc = useCustom && effectiveUrl ? effectiveUrl : reciterPortraitCutout;
 
-  const objectPos = `${focalPoint.x}% ${focalPoint.y}%`;
+  const computedImgClassName =
+    size === 'hero'
+      ? `block w-full h-full object-contain object-bottom select-none ${className ?? ''}`
+      : className
+        ? `${imgClassName} ${className}`
+        : imgClassName;
 
-  if (localFailed) {
-    return (
-      <div
-        className={`flex items-center justify-center bg-[var(--surface-2)] text-[var(--primary)] ${className}`}
-        aria-label={alt}
-      >
-        <svg viewBox="0 0 64 64" className="w-1/2 h-1/2" fill="none" aria-hidden="true">
-          <circle cx="32" cy="24" r="10" stroke="currentColor" strokeWidth="2.5" />
-          <path d="M14 52C17 42 24 38 32 38C40 38 47 42 50 52" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-        </svg>
-      </div>
-    );
-  }
+  const resolvedScrim =
+    scrimClassName ??
+    (fadeToSurface
+      ? fadeTarget === 'canvas'
+        ? 'from-[var(--canvas)] via-[var(--canvas)]/75 to-transparent'
+        : 'from-[var(--surface)] via-[var(--surface)]/80 to-transparent'
+      : undefined);
 
-  const sideFadeClass =
-    fadeTarget === 'surface' ? 'portrait-surface-side-fade' : 'portrait-side-fade';
-  const bottomFadeClass =
-    fadeTarget === 'surface' ? 'portrait-surface-fade' : 'portrait-theme-fade';
+  const objectPosition = focalPoint
+    ? `${Math.max(0, Math.min(100, focalPoint.x))}% ${Math.max(0, Math.min(100, focalPoint.y))}%`
+    : undefined;
 
   return (
-    <div className={`relative overflow-hidden ${className}`}>
-      {isCustomRemote ? (
-        <img
-          src={src}
-          alt={alt}
-          loading={size === 'hero' ? 'eager' : 'lazy'}
-          decoding="async"
-          referrerPolicy="no-referrer"
-          style={{ objectPosition: objectPos }}
-          onError={() => setRemoteFailed(true)}
-          className={`w-full h-full object-cover ${imgClassName}`}
-        />
-      ) : (
-        <img
-          src={defaultEmeraldPortrait}
-          alt={alt}
-          loading={size === 'hero' ? 'eager' : 'lazy'}
-          decoding="async"
-          referrerPolicy="no-referrer"
-          style={{ objectPosition: objectPos }}
-          onError={() => setLocalFailed(true)}
-          className={`w-full h-full object-cover ${imgClassName}`}
+    <>
+      <img
+        src={resolvedSrc}
+        alt={effectiveName}
+        loading={loading}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        style={objectPosition ? { objectPosition } : undefined}
+        onError={() => {
+          if (useCustom) setRemoteFailed(true);
+        }}
+        className={`relative z-layer-portrait ${computedImgClassName} ${
+          useCustom ? 'portrait-dissolve-bottom' : ''
+        }`}
+      />
+      {resolvedScrim && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 ${scrimHeightClassName} z-layer-scrim bg-gradient-to-t ${resolvedScrim}`}
         />
       )}
-
-      {fadeToSurface && (
-        <>
-          <div className={`pointer-events-none absolute inset-0 ${sideFadeClass}`} />
-          <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-3/5 ${bottomFadeClass}`} />
-        </>
-      )}
-    </div>
+    </>
   );
 };

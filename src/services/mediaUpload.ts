@@ -56,7 +56,7 @@ export function formatMediaUploadError(
     return 'الرفع والتعديل والحذف متاح فقط من لوحة الإدارة (المالك أو القارئ).';
   }
   if (/413|too large|size/i.test(normalized)) {
-    return 'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم Google Drive لرفع الملفات حتى ٢ جيجابايت.';
+    return 'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم المساحة السحابية لرفع الملفات حتى ٢ جيجابايت.';
   }
   if (/network|failed to fetch|offline/i.test(normalized)) {
     return 'تعذّر الاتصال بالخادم أثناء رفع الملف. تحقق من الإنترنت وحاول مرة أخرى.';
@@ -248,7 +248,7 @@ async function uploadViaFirebaseStorage(
         if (code === 'storage/unauthorized' || code === 'storage/unauthenticated') {
           reject(
             new Error(
-              'التخزين السحابي رفض الصلاحية. تأكد من تفعيل Firebase Storage ونشر ملف storage.rules مع معرّف قاعدة البيانات الصحيح.'
+              'التخزين السحابي رفض الصلاحية. تأكد من تفعيل إعدادات التخزين وصلاحية حساب المالك أو القارئ.'
             )
           );
           return;
@@ -256,14 +256,14 @@ async function uploadViaFirebaseStorage(
         if (code === 'storage/bucket-not-found' || code === 'storage/project-not-found') {
           reject(
             new Error(
-              'Firebase Storage غير مفعّل بعد في مشروعك. فعّله من Firebase Console (قسم Storage) أو ارفع التلاوة عبر رابط صوتي مباشر (HTTPS).'
+              'خدمة التخزين السحابي غير مفعّلة حاليًا. يمكنك رفع التلاوة عبر المساحة السحابية أو رابط صوتي مباشر (HTTPS).'
             )
           );
           return;
         }
         reject(
           new Error(
-            'تعذّر رفع الملف إلى التخزين السحابي. تأكد من تفعيل Firebase Storage في مشروعك أو استخدم رابط صوتي مباشر (HTTPS).'
+            'تعذّر رفع الملف إلى التخزين السحابي. يمكنك إعادة المحاولة أو استخدام رابط صوتي مباشر (HTTPS).'
           )
         );
       },

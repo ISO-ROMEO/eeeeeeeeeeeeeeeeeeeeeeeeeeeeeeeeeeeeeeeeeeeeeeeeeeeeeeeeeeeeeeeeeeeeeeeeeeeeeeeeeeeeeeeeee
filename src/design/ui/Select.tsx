@@ -265,7 +265,7 @@ export function Select<T extends string = string>({
         createPortal(
           useSheet ? (
             <div
-              className="fixed inset-0 z-[85] flex items-end justify-center p-0 sm:px-3 touch-none overscroll-none"
+              className="fixed inset-0 z-layer-select flex items-end justify-center p-0 sm:px-3 touch-none overscroll-none"
               role="dialog"
               aria-modal="true"
               aria-label={ariaLabel || label || placeholder}
@@ -336,7 +336,7 @@ export function Select<T extends string = string>({
           ) : (
             <>
               <div
-                className="fixed inset-0 z-[79]"
+                className="fixed inset-0 z-layer-dropdown-backdrop"
                 onClick={() => setOpen(false)}
                 aria-hidden="true"
               />

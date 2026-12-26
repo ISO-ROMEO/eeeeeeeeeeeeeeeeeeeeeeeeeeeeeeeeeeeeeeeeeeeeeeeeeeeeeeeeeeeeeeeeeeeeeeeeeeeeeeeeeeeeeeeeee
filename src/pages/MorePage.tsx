@@ -193,7 +193,7 @@ export const MorePage: React.FC = () => {
 
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 pb-10 space-y-6">
         {/* Hero Account Sanctuary Banner */}
-        <section className="relative overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-gradient-to-br from-[var(--sanctuary-bg-start)] via-[var(--sanctuary-surface)] to-[var(--sanctuary-bg-end)] text-[var(--sanctuary-ink)] p-5 sm:p-6 shadow-[0_18px_40px_-20px_rgba(4,24,18,0.55)]">
+        <section className="relative overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-gradient-to-br from-[var(--sanctuary-bg-start)] via-[var(--sanctuary-surface)] to-[var(--sanctuary-bg-end)] text-[var(--sanctuary-ink)] p-5 sm:p-6 shadow-[0_18px_40px_-20px_rgba(4,24,18,0.55)]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-16 -start-12 w-60 h-60 rounded-full"
@@ -233,10 +233,10 @@ export const MorePage: React.FC = () => {
                   alt={user.displayName || 'صورة الحساب'}
                   onError={() => setAvatarLoadError(true)}
                   referrerPolicy="no-referrer"
-                  className="w-14 h-14 rounded-2xl object-cover border border-[color-mix(in_srgb,var(--gold-soft)_55%,transparent)] shrink-0"
+                  className="w-14 h-14 rounded-lg object-cover border border-[color-mix(in_srgb,var(--gold-soft)_55%,transparent)] shrink-0"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-2xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] border border-[color-mix(in_srgb,var(--gold-soft)_45%,transparent)] text-[var(--gold-soft)] font-amiri text-2xl font-semibold flex items-center justify-center shrink-0">
+                <div className="w-14 h-14 rounded-lg bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] border border-[color-mix(in_srgb,var(--gold-soft)_45%,transparent)] text-[var(--gold-soft)] font-amiri text-2xl font-semibold flex items-center justify-center shrink-0">
                   {user ? (user.displayName || user.email || 'م').charAt(0) : <UserIcon className="w-6 h-6" />}
                 </div>
               )}
@@ -260,7 +260,7 @@ export const MorePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLogoutModalOpen(true)}
-                  className="min-h-[42px] px-4 rounded-xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                  className="min-h-[42px] px-4 rounded-md bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
                 >
                   إدارة الحساب
                 </button>
@@ -268,7 +268,7 @@ export const MorePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAuthSheetOpen(true)}
-                  className="min-h-[42px] px-4 rounded-xl bg-[var(--gold-soft)] text-[var(--sanctuary-bg-end)] text-xs font-semibold cursor-pointer hover:opacity-95 transition-opacity whitespace-nowrap"
+                  className="min-h-[42px] px-4 rounded-md bg-[var(--gold-soft)] text-[var(--sanctuary-bg-end)] text-xs font-semibold cursor-pointer hover:opacity-95 transition-opacity whitespace-nowrap"
                 >
                   تسجيل الدخول
                 </button>
@@ -363,7 +363,7 @@ export const MorePage: React.FC = () => {
                 <Link
                   key={to}
                   to={to}
-                  className={`group relative overflow-hidden min-h-[132px] p-4 sm:p-5 rounded-3xl border flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5 ${
+                  className={`group relative overflow-hidden min-h-[132px] p-4 sm:p-5 rounded-lg border flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5 ${
                     isGold
                       ? 'bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[color-mix(in_srgb,var(--gold)_10%,transparent)] border-[color-mix(in_srgb,var(--gold)_32%,transparent)] hover:border-[color-mix(in_srgb,var(--gold)_70%,transparent)]'
                       : 'bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[color-mix(in_srgb,var(--primary)_10%,transparent)] border-[color-mix(in_srgb,var(--primary)_26%,transparent)] hover:border-[color-mix(in_srgb,var(--primary)_62%,transparent)]'
@@ -378,7 +378,7 @@ export const MorePage: React.FC = () => {
 
                   <div className="flex items-start justify-between gap-2">
                     <span
-                      className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                      className={`w-12 h-12 rounded-lg border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${
                         isGold
                           ? 'bg-[color-mix(in_srgb,var(--gold)_18%,transparent)] border-[color-mix(in_srgb,var(--gold)_36%,transparent)] text-[var(--gold)]'
                           : 'bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]'
@@ -419,9 +419,9 @@ export const MorePage: React.FC = () => {
               <Link
                 key={to}
                 to={to}
-                className="group min-h-[78px] p-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[color-mix(in_srgb,var(--gold)_48%,transparent)] flex flex-col items-center justify-center gap-2 text-center transition-colors"
+                className="group min-h-[78px] p-3.5 rounded-lg bg-[var(--surface)] border border-[var(--line)] hover:border-[color-mix(in_srgb,var(--gold)_48%,transparent)] flex flex-col items-center justify-center gap-2 text-center transition-colors"
               >
-                <span className="w-9 h-9 rounded-xl bg-[var(--surface-2)] text-[var(--primary)] group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)] flex items-center justify-center transition-colors">
+                <span className="w-9 h-9 rounded-md bg-[var(--surface-2)] text-[var(--primary)] group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)] flex items-center justify-center transition-colors">
                   <Icon className="w-4 h-4" />
                 </span>
                 <span className="text-xs font-semibold text-[var(--ink)] whitespace-nowrap">
@@ -444,10 +444,10 @@ export const MorePage: React.FC = () => {
                 subtitle: 'شارك رابط التطبيق مع من تحب ليكون لك أجر التلاوة',
               })
             }
-            className="w-full rounded-3xl border border-[color-mix(in_srgb,var(--gold)_46%,transparent)] bg-gradient-to-l from-[color-mix(in_srgb,var(--gold)_18%,var(--surface))] via-[var(--surface)] to-[color-mix(in_srgb,var(--primary)_10%,var(--surface))] p-4 sm:p-5 flex items-center justify-between gap-3 text-start cursor-pointer hover:border-[var(--gold)] transition-colors"
+            className="w-full rounded-lg border border-[color-mix(in_srgb,var(--gold)_46%,transparent)] bg-gradient-to-l from-[color-mix(in_srgb,var(--gold)_18%,var(--surface))] via-[var(--surface)] to-[color-mix(in_srgb,var(--primary)_10%,var(--surface))] p-4 sm:p-5 flex items-center justify-between gap-3 text-start cursor-pointer hover:border-[var(--gold)] transition-colors"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <span className="w-12 h-12 rounded-2xl bg-[var(--primary-deep)] text-[var(--gold-soft)] border border-[color-mix(in_srgb,var(--gold)_48%,transparent)] flex items-center justify-center shrink-0">
+              <span className="w-12 h-12 rounded-lg bg-[var(--primary-deep)] text-[var(--gold-soft)] border border-[color-mix(in_srgb,var(--gold)_48%,transparent)] flex items-center justify-center shrink-0">
                 <Share2 className="w-5 h-5" />
               </span>
               <div className="min-w-0">
@@ -459,7 +459,7 @@ export const MorePage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="min-h-[38px] px-3.5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold inline-flex items-center shrink-0 whitespace-nowrap">
+            <span className="min-h-[38px] px-3.5 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold inline-flex items-center shrink-0 whitespace-nowrap">
               مشاركة
             </span>
           </button>
@@ -520,7 +520,7 @@ export const MorePage: React.FC = () => {
         <Surface
           variant="default"
           padding="lg"
-          className="relative overflow-hidden rounded-3xl text-center space-y-3 border-[color-mix(in_srgb,var(--gold)_32%,transparent)]"
+          className="relative overflow-hidden rounded-lg text-center space-y-3 border-[color-mix(in_srgb,var(--gold)_32%,transparent)]"
         >
           <span
             aria-hidden="true"
@@ -547,7 +547,7 @@ export const MorePage: React.FC = () => {
                     href={href}
                     target={isEmail ? undefined : '_blank'}
                     rel={isEmail ? undefined : 'noopener noreferrer'}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] hover:border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[38px] px-3 py-1.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] hover:border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5 transition-colors"
                   >
                     {isEmail ? <Mail className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
                     <span>{ch.label}</span>

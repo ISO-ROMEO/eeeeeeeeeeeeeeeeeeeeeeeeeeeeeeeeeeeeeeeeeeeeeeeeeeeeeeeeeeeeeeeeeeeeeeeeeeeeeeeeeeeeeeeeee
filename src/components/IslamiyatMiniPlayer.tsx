@@ -37,7 +37,7 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
       dir="rtl"
       role="region"
       aria-label="النافذة الصغيرة لفيديو إسلاميات"
-      className={`fixed z-50 end-3 ${bottomClass} w-[min(320px,calc(100vw-1.5rem))] sm:w-[340px] rounded-2xl overflow-hidden bg-[var(--surface)] border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] shadow-[var(--shadow-lg)] transition-[bottom] duration-200`}
+      className={`fixed z-50 end-3 ${bottomClass} w-[min(320px,calc(100vw-1.5rem))] sm:w-[340px] rounded-lg overflow-hidden bg-[var(--surface)] border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] shadow-[var(--shadow-lg)] transition-[bottom] duration-200`}
     >
       <span
         aria-hidden="true"

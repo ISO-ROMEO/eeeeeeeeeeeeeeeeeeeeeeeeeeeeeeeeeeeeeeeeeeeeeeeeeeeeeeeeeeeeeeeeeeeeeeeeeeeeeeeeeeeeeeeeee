@@ -29,7 +29,7 @@ import {
   Surface,
 } from '../design/ui';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
-import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
+import { ReciterPortrait } from '../components/ReciterPortrait';
 
 interface HomePageProps {
   onSelectSurah: (surahNumber: number, autoPlay?: boolean, targetRoute?: 'now' | 'read') => void;
@@ -72,17 +72,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   );
 
   const [prayerRevision, setPrayerRevision] = useState(0);
-  const [heroAvatarFailed, setHeroAvatarFailed] = useState(false);
-
-  useEffect(() => {
-    setHeroAvatarFailed(false);
-  }, [reciterProfile.avatarUrl]);
-
-  const isCustomRemoteAvatar = Boolean(
-    reciterProfile.avatarUrl &&
-      /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl) &&
-      !heroAvatarFailed
-  );
 
   useEffect(() => {
     const onUpdate = () => setPrayerRevision((n) => n + 1);
@@ -182,7 +171,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   subtitle: 'شارك التطبيق عبر واتساب وتيليجرام وباقي تطبيقاتك',
                 })
               }
-              className="share-jewel-btn shrink-0 min-h-[44px] sm:min-h-[48px] px-2.5 sm:px-3.5 py-1.5 rounded-2xl inline-flex items-center gap-2 cursor-pointer"
+              className="share-jewel-btn shrink-0 min-h-[44px] sm:min-h-[48px] px-2.5 sm:px-3.5 py-1.5 rounded-lg inline-flex items-center gap-2 cursor-pointer"
             >
               <span className="w-7 h-7 rounded-lg bg-[var(--primary-deep)] text-[var(--gold-soft)] inline-flex items-center justify-center shrink-0">
                 <Share2 className="w-3.5 h-3.5" strokeWidth={2.2} />
@@ -196,7 +185,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <Link
             to="/prayer/qibla"
             aria-label="اتجاه القبلة ومواقيت الصلاة"
-            className="qibla-header-btn shrink-0 min-h-[44px] sm:min-h-[48px] px-2.5 sm:px-3 py-1.5 rounded-2xl inline-flex items-center gap-2 text-start cursor-pointer"
+            className="qibla-header-btn shrink-0 min-h-[44px] sm:min-h-[48px] px-2.5 sm:px-3 py-1.5 rounded-lg inline-flex items-center gap-2 text-start cursor-pointer"
           >
             <span className="qibla-jewel-medallion w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center shrink-0">
               <svg
@@ -309,12 +298,12 @@ export const HomePage: React.FC<HomePageProps> = ({
       <Surface
         variant="elevated"
         padding="none"
-        className="relative overflow-hidden rounded-3xl border border-[var(--gold)]/38 shadow-[0_14px_38px_-14px_rgba(9,67,54,0.22),0_2px_8px_rgba(9,67,54,0.06)]"
+        className="relative overflow-hidden rounded-lg border border-[var(--gold)]/38 shadow-[0_14px_38px_-14px_rgba(9,67,54,0.22),0_2px_8px_rgba(9,67,54,0.06)]"
       >
         {/* Subtle inset hairline double-frame matching classical manuscript binding */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-[6px] rounded-[20px] border border-[var(--gold)]/22 z-10"
+          className="pointer-events-none absolute inset-[6px] rounded-lg border border-[var(--gold)]/22 z-10"
         />
 
         {/* Delicate corner rosette accents */}
@@ -370,23 +359,12 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="pointer-events-none absolute bottom-0 w-56 sm:w-64 md:w-72 h-[82%] rounded-t-full border-t border-x border-[var(--gold)]/28 bg-gradient-to-b from-[var(--gold)]/8 via-transparent to-transparent"
             />
 
-            <img
-              src={isCustomRemoteAvatar ? reciterProfile.avatarUrl : reciterPortraitCutout}
-              alt={reciterProfile.name || 'القارئ فريد حسين'}
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => {
-                if (isCustomRemoteAvatar) setHeroAvatarFailed(true);
-              }}
-              className={`relative z-[1] block w-64 sm:w-72 md:w-[320px] h-auto max-h-[340px] sm:max-h-[370px] md:max-h-[405px] object-contain object-bottom pb-0 select-none drop-shadow-[0_14px_26px_rgba(0,0,0,0.18)] ${
-                isCustomRemoteAvatar ? 'portrait-dissolve-bottom' : ''
-              }`}
-            />
-            {/* Smooth surface-color melt so the bottom merges invisibly into the card color */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-24 z-[2] bg-gradient-to-t from-[var(--surface)] via-[var(--surface)]/72 to-transparent"
+            <ReciterPortrait
+              avatarUrl={reciterProfile.avatarUrl}
+              name={reciterProfile.name || 'القارئ فريد حسين'}
+              imgClassName="block w-64 sm:w-72 md:w-[320px] h-auto max-h-[340px] sm:max-h-[370px] md:max-h-[405px] object-contain object-bottom pb-0 select-none drop-shadow-[0_14px_26px_rgba(0,0,0,0.18)]"
+              scrimClassName="from-[var(--surface)] via-[var(--surface)]/72 to-transparent"
+              scrimHeightClassName="h-24"
             />
           </div>
 
@@ -492,11 +470,11 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Prayer Rhythm Strip */}
       <Link
         to="/prayer"
-        className="group block rounded-2xl bg-[var(--surface)] border border-[var(--gold)]/26 hover:border-[var(--gold)]/60 shadow-[0_6px_20px_-10px_rgba(9,67,54,0.14)] px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5"
+        className="group block rounded-lg bg-[var(--surface)] border border-[var(--gold)]/26 hover:border-[var(--gold)]/60 shadow-[0_6px_20px_-10px_rgba(9,67,54,0.14)] px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5"
       >
         <div className="flex items-center justify-between gap-3 min-w-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/18 text-[var(--primary)] flex items-center justify-center shrink-0">
+            <span className="w-11 h-11 rounded-md bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/6 border border-[var(--primary)]/18 text-[var(--primary)] flex items-center justify-center shrink-0">
               <Clock className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -519,11 +497,11 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Link
             to="/reels"
-            className="group relative overflow-hidden min-h-[118px] p-4 rounded-2xl bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--gold)]/[0.08] border border-[var(--gold)]/28 hover:border-[var(--gold)]/70 shadow-[0_8px_22px_-12px_rgba(168,137,75,0.26)] hover:shadow-[0_14px_28px_-14px_rgba(168,137,75,0.34)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
+            className="group relative overflow-hidden min-h-[118px] p-4 rounded-lg bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--gold)]/[0.08] border border-[var(--gold)]/28 hover:border-[var(--gold)]/70 shadow-[0_8px_22px_-12px_rgba(168,137,75,0.26)] hover:shadow-[0_14px_28px_-14px_rgba(168,137,75,0.34)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
           >
             <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/65 to-transparent" />
             <div className="flex items-start justify-between gap-2">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/8 border border-[var(--gold)]/32 text-[var(--gold)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(168,137,75,0.35)] transition-transform duration-200 group-hover:scale-105">
+              <span className="w-11 h-11 rounded-md bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/8 border border-[var(--gold)]/32 text-[var(--gold)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(168,137,75,0.35)] transition-transform duration-200 group-hover:scale-105">
                 <Film className="w-5 h-5" />
               </span>
               <span className="w-7 h-7 rounded-full bg-[var(--gold)]/10 text-[var(--gold)] group-hover:bg-[var(--gold)]/20 flex items-center justify-center shrink-0 transition-colors">
@@ -538,11 +516,11 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <Link
             to="/azkar"
-            className="group relative overflow-hidden min-h-[118px] p-4 rounded-2xl bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--primary)]/[0.07] border border-[var(--primary)]/24 hover:border-[var(--primary)]/60 shadow-[0_8px_22px_-12px_rgba(9,67,54,0.2)] hover:shadow-[0_14px_28px_-14px_rgba(9,67,54,0.28)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
+            className="group relative overflow-hidden min-h-[118px] p-4 rounded-lg bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--primary)]/[0.07] border border-[var(--primary)]/24 hover:border-[var(--primary)]/60 shadow-[0_8px_22px_-12px_rgba(9,67,54,0.2)] hover:shadow-[0_14px_28px_-14px_rgba(9,67,54,0.28)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
           >
             <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[var(--primary)]/55 to-transparent" />
             <div className="flex items-start justify-between gap-2">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/18 to-[var(--primary)]/7 border border-[var(--primary)]/26 text-[var(--primary)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(9,67,54,0.3)] transition-transform duration-200 group-hover:scale-105">
+              <span className="w-11 h-11 rounded-md bg-gradient-to-br from-[var(--primary)]/18 to-[var(--primary)]/7 border border-[var(--primary)]/26 text-[var(--primary)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(9,67,54,0.3)] transition-transform duration-200 group-hover:scale-105">
                 <Compass className="w-5 h-5" />
               </span>
               <span className="w-7 h-7 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] group-hover:bg-[var(--primary)]/18 flex items-center justify-center shrink-0 transition-colors">
@@ -557,11 +535,11 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <Link
             to="/duas"
-            className="group relative overflow-hidden min-h-[118px] p-4 rounded-2xl bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--gold)]/[0.08] border border-[var(--gold)]/28 hover:border-[var(--gold)]/70 shadow-[0_8px_22px_-12px_rgba(168,137,75,0.26)] hover:shadow-[0_14px_28px_-14px_rgba(168,137,75,0.34)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
+            className="group relative overflow-hidden min-h-[118px] p-4 rounded-lg bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--gold)]/[0.08] border border-[var(--gold)]/28 hover:border-[var(--gold)]/70 shadow-[0_8px_22px_-12px_rgba(168,137,75,0.26)] hover:shadow-[0_14px_28px_-14px_rgba(168,137,75,0.34)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
           >
             <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/65 to-transparent" />
             <div className="flex items-start justify-between gap-2">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/8 border border-[var(--gold)]/32 text-[var(--gold)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(168,137,75,0.35)] transition-transform duration-200 group-hover:scale-105">
+              <span className="w-11 h-11 rounded-md bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/8 border border-[var(--gold)]/32 text-[var(--gold)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(168,137,75,0.35)] transition-transform duration-200 group-hover:scale-105">
                 <HeartHandshake className="w-5 h-5" />
               </span>
               <span className="w-7 h-7 rounded-full bg-[var(--gold)]/10 text-[var(--gold)] group-hover:bg-[var(--gold)]/20 flex items-center justify-center shrink-0 transition-colors">
@@ -576,11 +554,11 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <Link
             to="/tasbeeh"
-            className="group relative overflow-hidden min-h-[118px] p-4 rounded-2xl bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--primary)]/[0.07] border border-[var(--primary)]/24 hover:border-[var(--primary)]/60 shadow-[0_8px_22px_-12px_rgba(9,67,54,0.2)] hover:shadow-[0_14px_28px_-14px_rgba(9,67,54,0.28)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
+            className="group relative overflow-hidden min-h-[118px] p-4 rounded-lg bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--primary)]/[0.07] border border-[var(--primary)]/24 hover:border-[var(--primary)]/60 shadow-[0_8px_22px_-12px_rgba(9,67,54,0.2)] hover:shadow-[0_14px_28px_-14px_rgba(9,67,54,0.28)] flex flex-col justify-between gap-3 text-start transition-all duration-200 hover:-translate-y-0.5"
           >
             <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[var(--primary)]/55 to-transparent" />
             <div className="flex items-start justify-between gap-2">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/18 to-[var(--primary)]/7 border border-[var(--primary)]/26 text-[var(--primary)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(9,67,54,0.3)] transition-transform duration-200 group-hover:scale-105">
+              <span className="w-11 h-11 rounded-md bg-gradient-to-br from-[var(--primary)]/18 to-[var(--primary)]/7 border border-[var(--primary)]/26 text-[var(--primary)] flex items-center justify-center shadow-[0_4px_12px_-6px_rgba(9,67,54,0.3)] transition-transform duration-200 group-hover:scale-105">
                 <Sparkles className="w-5 h-5" />
               </span>
               <span className="w-7 h-7 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] group-hover:bg-[var(--primary)]/18 flex items-center justify-center shrink-0 transition-colors">
@@ -597,10 +575,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <Link
             to="/reciters"
-            className="group p-4 rounded-2xl bg-gradient-to-l from-[var(--gold)]/8 via-[var(--surface)] to-[var(--primary)]/10 border border-[var(--primary)]/28 hover:border-[var(--primary)]/65 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
+            className="group p-4 rounded-lg bg-gradient-to-l from-[var(--gold)]/8 via-[var(--surface)] to-[var(--primary)]/10 border border-[var(--primary)]/28 hover:border-[var(--primary)]/65 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/20 to-[var(--primary)]/8 border border-[var(--primary)]/30 text-[var(--primary)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+              <span className="w-11 h-11 rounded-md bg-gradient-to-br from-[var(--primary)]/20 to-[var(--primary)]/8 border border-[var(--primary)]/30 text-[var(--primary)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                 <Headphones className="w-5 h-5" />
               </span>
               <div className="min-w-0">
@@ -619,10 +597,10 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <Link
             to="/islamiyat"
-            className="group p-4 rounded-2xl bg-gradient-to-l from-[var(--gold)]/8 via-[var(--surface)] to-[var(--primary)]/10 border border-[var(--primary)]/28 hover:border-[var(--primary)]/65 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
+            className="group p-4 rounded-lg bg-gradient-to-l from-[var(--gold)]/8 via-[var(--surface)] to-[var(--primary)]/10 border border-[var(--primary)]/28 hover:border-[var(--primary)]/65 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--primary)]/20 to-[var(--primary)]/8 border border-[var(--primary)]/30 text-[var(--primary)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+              <span className="w-11 h-11 rounded-md bg-gradient-to-br from-[var(--primary)]/20 to-[var(--primary)]/8 border border-[var(--primary)]/30 text-[var(--primary)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                 <Tv className="w-5 h-5" />
               </span>
               <div className="min-w-0">
@@ -641,10 +619,10 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <Link
             to="/nasheeds"
-            className="group md:col-span-2 p-4 rounded-2xl bg-gradient-to-l from-[var(--primary)]/8 via-[var(--surface)] to-[var(--gold)]/8 border border-[var(--gold)]/32 hover:border-[var(--gold)]/70 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
+            className="group md:col-span-2 p-4 rounded-lg bg-gradient-to-l from-[var(--primary)]/8 via-[var(--surface)] to-[var(--gold)]/8 border border-[var(--gold)]/32 hover:border-[var(--gold)]/70 shadow-[0_6px_20px_-12px_rgba(9,67,54,0.16)] flex items-center justify-between gap-3.5 text-start transition-all duration-200 hover:-translate-y-0.5"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--gold)]/24 to-[var(--gold)]/10 border border-[var(--gold)]/35 text-[var(--gold)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+              <span className="w-11 h-11 rounded-md bg-gradient-to-br from-[var(--gold)]/24 to-[var(--gold)]/10 border border-[var(--gold)]/35 text-[var(--gold)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                 <Music2 className="w-5 h-5" />
               </span>
               <div className="min-w-0">
@@ -684,7 +662,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
           <Link
             to="/quran"
-            className="shrink-0 text-xs font-semibold text-[var(--primary)] hover:text-[var(--gold)] bg-[var(--surface)] border border-[var(--gold)]/28 hover:border-[var(--gold)]/60 rounded-xl px-3 py-2 flex items-center gap-1 whitespace-nowrap transition-colors"
+            className="shrink-0 text-xs font-semibold text-[var(--primary)] hover:text-[var(--gold)] bg-[var(--surface)] border border-[var(--gold)]/28 hover:border-[var(--gold)]/60 rounded-md px-3 py-2 flex items-center gap-1 whitespace-nowrap transition-colors"
           >
             <span>كل السور</span>
             <ChevronLeft className="w-3.5 h-3.5" />
@@ -692,7 +670,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {featuredRecitations.length > 0 ? (
-          <ListGroup className="[&>div]:rounded-2xl [&>div]:border-[var(--gold)]/28 [&>div]:shadow-[0_10px_28px_-14px_rgba(9,67,54,0.16)] [&>div]:divide-[var(--gold)]/14">
+          <ListGroup className="[&>div]:rounded-lg [&>div]:border-[var(--gold)]/28 [&>div]:shadow-[0_10px_28px_-14px_rgba(9,67,54,0.16)] [&>div]:divide-[var(--gold)]/14">
             {featuredRecitations.map((rec) => {
               const meta = getSurahMeta(rec.surahNumber);
               const active = selectedSurahNumber === rec.surahNumber && isPlaying;
@@ -711,7 +689,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }
                   leading={
                     <span
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center text-sm font-semibold tabular-nums border transition-colors ${
+                      className={`w-11 h-11 rounded-md flex items-center justify-center text-sm font-semibold tabular-nums border transition-colors ${
                         active
                           ? 'bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] border-[var(--gold)]/55 shadow-[0_6px_14px_-6px_rgba(9,67,54,0.45)]'
                           : 'bg-gradient-to-br from-[var(--primary)]/12 to-[var(--primary)]/5 text-[var(--primary)] border-[var(--gold)]/28'
@@ -749,7 +727,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             })}
           </ListGroup>
         ) : (
-          <Surface padding="md" className="rounded-2xl border-[var(--gold)]/28 flex flex-wrap items-center justify-between gap-3">
+          <Surface padding="md" className="rounded-lg border-[var(--gold)]/28 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <Headphones className="w-5 h-5 text-[var(--primary)] shrink-0" />
               <div className="min-w-0">

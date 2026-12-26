@@ -207,8 +207,12 @@ public class DeltaUpdatePlugin extends Plugin {
         String rawSha = call.getString("sha256", "");
         String expectedSha = rawSha != null ? rawSha.trim().toLowerCase() : "";
 
-        if (!downloadUrl.startsWith("https://")) {
-            call.reject("رابط التحديث غير صالح.");
+        if (!isTrustedHttpsUpdateUrl(downloadUrl)) {
+            call.reject("رابط التحديث غير موثوق أو غير صالح.");
+            return;
+        }
+        if (!isValidSha256Hex(expectedSha)) {
+            call.reject("تعذر التحقق من سلامة حزمة التحديث (بصمة التحقق مفقودة أو غير صالحة).");
             return;
         }
 
@@ -252,12 +256,10 @@ public class DeltaUpdatePlugin extends Plugin {
                 emitProgress(1, "downloading", "جاري الاتصال بخادم التحديثات...");
                 downloadFileFollowingRedirects(downloadUrl, apkFile, 92, "جاري تنزيل التحديث");
 
-                if (!expectedSha.isEmpty()) {
-                    emitProgress(95, "verifying", "جاري التحقق من سلامة ملف التثبيت...");
-                    String actualSha = computeSha256(apkFile);
-                    if (!actualSha.equalsIgnoreCase(expectedSha)) {
-                        throw new IOException("SHA-256 mismatch for APK package.");
-                    }
+                emitProgress(95, "verifying", "جاري التحقق من سلامة ملف التثبيت...");
+                String actualSha = computeSha256(apkFile);
+                if (!actualSha.equalsIgnoreCase(expectedSha)) {
+                    throw new IOException("SHA-256 mismatch for APK package.");
                 }
 
                 emitProgress(100, "done", "اكتمل التنزيل — جاري فتح مثبّت التحديث...");
@@ -302,8 +304,12 @@ public class DeltaUpdatePlugin extends Plugin {
         String rawTargetVersionName = call.getString("versionName", "");
         String targetVersionName = rawTargetVersionName != null ? rawTargetVersionName : "";
 
-        if (!downloadUrl.startsWith("https://")) {
-            call.reject("رابط التحديث غير صالح (يجب أن يبدأ بـ https://).");
+        if (!isTrustedHttpsUpdateUrl(downloadUrl)) {
+            call.reject("رابط التحديث غير موثوق أو غير صالح.");
+            return;
+        }
+        if (!isValidSha256Hex(expectedSha256)) {
+            call.reject("تعذر التحقق من سلامة حزمة التحديث (بصمة التحقق مفقودة أو غير صالحة).");
             return;
         }
         if (targetVersionCode <= 0) {
@@ -322,12 +328,10 @@ public class DeltaUpdatePlugin extends Plugin {
                 emitProgress(1, "downloading", "جاري الاتصال بخادم التحديثات...");
                 downloadFileFollowingRedirects(downloadUrl, zipFile, 80, "جاري تنزيل ملفات التحديث");
 
-                if (!expectedSha256.isEmpty()) {
-                    emitProgress(82, "verifying", "جاري التحقق من سلامة حزمة التحديث...");
-                    String actualSha = computeSha256(zipFile);
-                    if (!actualSha.equalsIgnoreCase(expectedSha256)) {
-                        throw new IOException("SHA-256 mismatch for delta update package.");
-                    }
+                emitProgress(82, "verifying", "جاري التحقق من سلامة حزمة التحديث...");
+                String actualSha = computeSha256(zipFile);
+                if (!actualSha.equalsIgnoreCase(expectedSha256)) {
+                    throw new IOException("SHA-256 mismatch for delta update package.");
                 }
 
                 emitProgress(88, "extracting", "جاري استبدال ملفات التطبيق الجديدة...");
@@ -415,8 +419,8 @@ public class DeltaUpdatePlugin extends Plugin {
                 || code == 308) {
                 String loc = conn.getHeaderField("Location");
                 conn.disconnect();
-                if (loc == null || !loc.startsWith("https://")) {
-                    throw new IOException("Invalid HTTPS redirect.");
+                if (loc == null || !isTrustedHttpsUpdateUrl(loc)) {
+                    throw new IOException("Untrusted or invalid HTTPS redirect.");
                 }
                 currentUrl = loc;
                 continue;
@@ -449,6 +453,26 @@ public class DeltaUpdatePlugin extends Plugin {
             }
         } finally {
             conn.disconnect();
+        }
+    }
+
+    private static boolean isValidSha256Hex(String value) {
+        return value != null && value.matches("^[0-9a-f]{64}$");
+    }
+
+    private static boolean isTrustedHttpsUpdateUrl(String rawUrl) {
+        if (rawUrl == null || !rawUrl.startsWith("https://")) return false;
+        try {
+            URL parsed = new URL(rawUrl);
+            String host = parsed.getHost() != null ? parsed.getHost().toLowerCase() : "";
+            return host.equals("github.com")
+                || host.equals("objects.githubusercontent.com")
+                || host.equals("release-assets.githubusercontent.com")
+                || host.equals("firebasestorage.googleapis.com")
+                || host.equals("storage.googleapis.com")
+                || host.endsWith(".run.app");
+        } catch (Exception ignored) {
+            return false;
         }
     }
 

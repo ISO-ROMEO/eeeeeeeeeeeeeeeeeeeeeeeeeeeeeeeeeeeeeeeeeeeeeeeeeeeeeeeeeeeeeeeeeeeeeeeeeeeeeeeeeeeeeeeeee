@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, ExternalLink, Share2 } from 'lucide-react';
 import { getShareableAppUrl, shareContent } from '../platform';
-import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
+import { ReciterPortrait } from '../components/ReciterPortrait';
 import {
   Button,
   EmptyState,
@@ -66,27 +66,12 @@ export const AboutPage: React.FC = () => {
                   'radial-gradient(circle, color-mix(in srgb, var(--gold) 20%, transparent) 0%, color-mix(in srgb, var(--primary) 12%, transparent) 45%, transparent 72%)',
               }}
             />
-            <img
-              src={
-                reciterProfile.avatarUrl &&
-                /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
-                  ? reciterProfile.avatarUrl
-                  : reciterPortraitCutout
-              }
-              alt={reciterProfile.name}
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className={`relative z-[1] w-64 sm:w-72 h-auto max-h-68 sm:max-h-72 object-contain object-bottom select-none ${
-                reciterProfile.avatarUrl &&
-                /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
-                  ? 'portrait-dissolve-bottom'
-                  : ''
-              }`}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-[2] bg-gradient-to-t from-[var(--surface)] via-[var(--surface)]/80 to-transparent"
+            <ReciterPortrait
+              avatarUrl={reciterProfile.avatarUrl}
+              name={reciterProfile.name}
+              imgClassName="w-64 sm:w-72 h-auto max-h-68 sm:max-h-72 object-contain object-bottom select-none"
+              scrimClassName="from-[var(--surface)] via-[var(--surface)]/80 to-transparent"
+              scrimHeightClassName="h-28"
             />
             <div className="absolute bottom-3 inset-x-5 z-10 text-center sm:text-start">
               <h2 className="font-amiri text-2xl sm:text-3xl font-bold text-[var(--ink)]">

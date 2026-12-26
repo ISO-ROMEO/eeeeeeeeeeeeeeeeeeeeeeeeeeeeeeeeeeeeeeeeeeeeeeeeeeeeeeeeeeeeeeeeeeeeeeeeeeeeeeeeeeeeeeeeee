@@ -46,7 +46,7 @@ export const Sheet: React.FC<SheetProps> = ({
   if (fullScreen) {
     return createPortal(
       <div
-        className="fixed inset-0 z-[90] flex flex-col bg-[var(--canvas)] text-[var(--ink)] overscroll-none"
+        className="fixed inset-0 z-layer-fullscreen-sheet flex flex-col bg-[var(--canvas)] text-[var(--ink)] overscroll-none"
         role="dialog"
         aria-modal="true"
         aria-label={title || 'عرض بملء الشاشة'}
@@ -82,7 +82,7 @@ export const Sheet: React.FC<SheetProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:px-3 touch-none overscroll-none"
+      className="fixed inset-0 z-layer-sheet flex items-end justify-center p-0 sm:px-3 touch-none overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label={title || 'نافذة خيارات'}

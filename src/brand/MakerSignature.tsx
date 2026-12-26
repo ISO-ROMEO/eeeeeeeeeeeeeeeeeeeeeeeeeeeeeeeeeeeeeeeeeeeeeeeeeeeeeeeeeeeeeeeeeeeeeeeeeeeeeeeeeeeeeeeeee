@@ -92,7 +92,7 @@ export const MakerSignature: React.FC<MakerSignatureProps> = ({
         <span className="inline-flex items-baseline gap-1.5 leading-none">
           {prefix && (
             <span
-              className={`font-amiri font-bold opacity-85 ${COMPACT_PREFIX_SIZE[size]} ${
+              className={`font-amiri font-semibold opacity-85 ${COMPACT_PREFIX_SIZE[size]} ${
                 isLight ? 'text-[var(--reels-gold-soft)]' : 'text-[var(--ink-2)]'
               }`}
             >
@@ -149,7 +149,7 @@ export const MakerSignature: React.FC<MakerSignatureProps> = ({
           <span className="inline-flex items-center gap-2 shrink-0">
             <span className="w-1.5 h-1.5 rotate-45 bg-current opacity-80" aria-hidden="true" />
             <span
-              className={`font-amiri font-bold leading-none ${MONUMENTAL_PREFIX_SIZE[size]} ${
+              className={`font-amiri font-semibold leading-none ${MONUMENTAL_PREFIX_SIZE[size]} ${
                 isLight ? 'text-[var(--reels-gold-soft)]' : 'text-[var(--ink-2)]'
               }`}
             >

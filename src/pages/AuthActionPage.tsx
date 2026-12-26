@@ -173,7 +173,7 @@ export const AuthActionPage: React.FC = () => {
         <Surface
           variant="elevated"
           padding="none"
-          className="overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--gold)_38%,var(--line))] shadow-2xl"
+          className="overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--gold)_38%,var(--line))] shadow-2xl"
         >
           {/* Royal emerald letterhead */}
           <div className="relative bg-gradient-to-br from-[var(--sanctuary-bg-start)] via-[var(--sanctuary-surface)] to-[var(--sanctuary-bg-end)] px-6 pt-7 pb-6 text-center text-[var(--sanctuary-ink)]">
@@ -181,7 +181,7 @@ export const AuthActionPage: React.FC = () => {
               aria-hidden="true"
               className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold-soft)] to-transparent"
             />
-            <div className="mx-auto w-14 h-14 rounded-2xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] border border-[color-mix(in_srgb,var(--gold-soft)_55%,transparent)] flex items-center justify-center text-[var(--gold-soft)] mb-3">
+            <div className="mx-auto w-14 h-14 rounded-lg bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] border border-[color-mix(in_srgb,var(--gold-soft)_55%,transparent)] flex items-center justify-center text-[var(--gold-soft)] mb-3">
               {mode === 'verifyEmail' ? (
                 <MailCheck className="w-7 h-7" />
               ) : mode === 'recoverEmail' ? (
@@ -207,7 +207,7 @@ export const AuthActionPage: React.FC = () => {
             {isAndroidBrowser && appDeepLink && (
               <a
                 href={appDeepLink}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-tint)] px-3.5 py-2.5 text-xs font-semibold text-[var(--primary)] hover:opacity-90 transition-opacity"
+                className="flex items-center justify-between gap-3 rounded-lg border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-tint)] px-3.5 py-2.5 text-xs font-semibold text-[var(--primary)] hover:opacity-90 transition-opacity"
               >
                 <span className="inline-flex items-center gap-2">
                   <Smartphone className="w-4 h-4 shrink-0" />
@@ -255,7 +255,7 @@ export const AuthActionPage: React.FC = () => {
             {(phase === 'ready' || phase === 'submitting') && mode === 'resetPassword' && (
               <form onSubmit={handleConfirmReset} className="space-y-4">
                 {targetEmail && (
-                  <div className="rounded-xl bg-[var(--surface-2)] border border-[var(--line)] px-3.5 py-2.5 text-xs text-[var(--ink-2)] flex items-center justify-between gap-2">
+                  <div className="rounded-md bg-[var(--surface-2)] border border-[var(--line)] px-3.5 py-2.5 text-xs text-[var(--ink-2)] flex items-center justify-between gap-2">
                     <span>الحساب:</span>
                     <span dir="ltr" className="font-semibold text-[var(--ink)] truncate">
                       {targetEmail}
@@ -272,7 +272,7 @@ export const AuthActionPage: React.FC = () => {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="٦ أحرف على الأقل"
-                      className="w-full min-h-[46px] ps-3.5 pe-11 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
+                      className="w-full min-h-[46px] ps-3.5 pe-11 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                     />
                     <button
                       type="button"
@@ -295,7 +295,7 @@ export const AuthActionPage: React.FC = () => {
                           />
                         ))}
                       </div>
-                      <p className="text-[11px] font-medium text-[var(--ink-2)]">{strength.label}</p>
+                      <p className="text-xs font-medium text-[var(--ink-2)]">{strength.label}</p>
                     </div>
                   )}
                 </label>
@@ -308,12 +308,12 @@ export const AuthActionPage: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="أعد كتابة كلمة المرور الجديدة"
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
+                    className="w-full min-h-[46px] px-3.5 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--primary)]"
                   />
                 </label>
 
                 {errorMsg && (
-                  <div className="rounded-xl bg-[var(--danger-tint)] border border-[var(--danger)]/35 px-3 py-2 text-xs font-semibold text-[var(--danger)] flex items-start gap-2">
+                  <div className="rounded-md bg-[var(--danger-tint)] border border-[var(--danger)]/35 px-3 py-2 text-xs font-semibold text-[var(--danger)] flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{errorMsg}</span>
                   </div>

@@ -205,7 +205,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             type="button"
             disabled={sharingImage}
             onClick={() => void handleShareImageAndLink()}
-            className="share-jewel-btn w-full min-h-[48px] px-4 rounded-xl inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer disabled:opacity-60"
+            className="share-jewel-btn w-full min-h-[48px] px-4 rounded-md inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer disabled:opacity-60"
           >
             {sharingImage ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -256,7 +256,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setThemeId(id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition-all cursor-pointer ${
                     active
                       ? 'border-[var(--primary)] bg-[var(--primary-tint)] text-[var(--primary)] shadow-sm'
                       : 'border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink-2)] hover:border-[var(--line-strong)]'
@@ -272,7 +272,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             })}
           </div>
 
-          <div className="inline-flex items-center p-0.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)]">
+          <div className="inline-flex items-center p-0.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)]">
             <button
               type="button"
               onClick={() => setFormat('post')}
@@ -299,12 +299,12 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         </div>
 
         {/* Live Rendered High-Resolution Card Preview */}
-        <div className="relative rounded-2xl overflow-hidden bg-[var(--surface-2)] border border-[var(--line-strong)] flex items-center justify-center p-3 min-h-[260px]">
+        <div className="relative rounded-lg overflow-hidden bg-[var(--surface-2)] border border-[var(--line-strong)] flex items-center justify-center p-3 min-h-[260px]">
           {previewUrl ? (
             <img
               src={previewUrl}
               alt={`معاينة بطاقة ${shareTitle}`}
-              className={`rounded-xl shadow-lg transition-opacity duration-200 object-contain ${
+              className={`rounded-md shadow-lg transition-opacity duration-200 object-contain ${
                 format === 'story' ? 'max-h-[420px] w-auto' : 'max-h-[400px] w-auto max-w-full'
               } ${rendering ? 'opacity-65' : 'opacity-100'}`}
             />

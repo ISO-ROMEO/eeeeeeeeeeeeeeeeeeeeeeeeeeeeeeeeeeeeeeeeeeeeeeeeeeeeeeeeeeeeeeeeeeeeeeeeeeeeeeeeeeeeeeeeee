@@ -112,7 +112,7 @@ export const AppShareSheet: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[color-mix(in_srgb,var(--ink)_55%,transparent)] backdrop-blur-md"
+      className="fixed inset-0 z-layer-share flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[color-mix(in_srgb,var(--ink)_55%,transparent)] backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sakina-share-title"
@@ -121,7 +121,7 @@ export const AppShareSheet: React.FC = () => {
         if (e.target === e.currentTarget) closeShareSheet();
       }}
     >
-      <div className="relative w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-3xl border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] bg-[var(--surface)] shadow-2xl">
+      <div className="relative w-full max-w-md overflow-hidden rounded-t-lg sm:rounded-lg border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] bg-[var(--surface)] shadow-2xl">
         {/* Top ornamental gold hairline */}
         <div
           aria-hidden="true"
@@ -138,7 +138,7 @@ export const AppShareSheet: React.FC = () => {
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-[var(--gold-soft)] flex items-center justify-center shrink-0 shadow-md">
+              <div className="w-11 h-11 rounded-lg bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-[var(--gold-soft)] flex items-center justify-center shrink-0 shadow-md">
                 <Share2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -165,7 +165,7 @@ export const AppShareSheet: React.FC = () => {
           </div>
 
           {/* Branded Preview Card */}
-          <div className="rounded-2xl border border-[color-mix(in_srgb,var(--gold)_28%,transparent)] bg-[var(--surface-2)] p-3.5 space-y-1.5">
+          <div className="rounded-lg border border-[color-mix(in_srgb,var(--gold)_28%,transparent)] bg-[var(--surface-2)] p-3.5 space-y-1.5">
             <p className="text-sm font-semibold text-[var(--ink)] line-clamp-1">
               {payload.title}
             </p>
@@ -191,9 +191,9 @@ export const AppShareSheet: React.FC = () => {
                   onClick={() => {
                     window.setTimeout(() => closeShareSheet(), 180);
                   }}
-                  className="group min-h-[76px] p-2.5 rounded-2xl border border-[var(--line)] bg-[var(--canvas)] hover:border-[color-mix(in_srgb,var(--gold)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+                  className="group min-h-[76px] p-2.5 rounded-lg border border-[var(--line)] bg-[var(--canvas)] hover:border-[color-mix(in_srgb,var(--gold)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
                 >
-                  <span className="w-10 h-10 rounded-xl bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] border border-[color-mix(in_srgb,var(--gold)_25%,transparent)] text-[var(--primary)] group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)] flex items-center justify-center transition-colors">
+                  <span className="w-10 h-10 rounded-md bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] border border-[color-mix(in_srgb,var(--gold)_25%,transparent)] text-[var(--primary)] group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)] flex items-center justify-center transition-colors">
                     {getPlatformIcon(item.id)}
                   </span>
                   <span className="text-xs font-semibold text-[var(--ink)] whitespace-nowrap">
@@ -210,7 +210,7 @@ export const AppShareSheet: React.FC = () => {
               type="button"
               onClick={() => void handleNativeShare()}
               disabled={nativeBusy}
-              className="min-h-[48px] w-full rounded-2xl bg-[var(--primary)] text-[var(--on-primary)] border border-[color-mix(in_srgb,var(--gold)_38%,transparent)] px-4 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md hover:opacity-95 disabled:opacity-60 cursor-pointer transition-opacity"
+              className="min-h-[48px] w-full rounded-lg bg-[var(--primary)] text-[var(--on-primary)] border border-[color-mix(in_srgb,var(--gold)_38%,transparent)] px-4 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md hover:opacity-95 disabled:opacity-60 cursor-pointer transition-opacity"
             >
               <Smartphone className="w-4 h-4 shrink-0" />
               <span>مشاركة عبر تطبيقات الجهاز</span>
@@ -219,7 +219,7 @@ export const AppShareSheet: React.FC = () => {
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="min-h-[44px] w-full rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink)] hover:border-[color-mix(in_srgb,var(--primary)_45%,transparent)] px-4 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink)] hover:border-[color-mix(in_srgb,var(--primary)_45%,transparent)] px-4 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               {copied ? (
                 <>

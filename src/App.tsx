@@ -167,9 +167,6 @@ const SyncStudioPage = React.lazy(() =>
 const OwnerPage = React.lazy(() =>
   import('./pages/OwnerPage').then((m) => ({ default: m.OwnerPage }))
 );
-const SetupGuidePage = React.lazy(() =>
-  import('./pages/SetupGuidePage').then((m) => ({ default: m.SetupGuidePage }))
-);
 const SharedAyahPage = React.lazy(() =>
   import('./pages/SharedAyahPage').then((m) => ({ default: m.SharedAyahPage }))
 );
@@ -245,12 +242,8 @@ function AppContent() {
     if (typeof window === 'undefined') return true;
     const p = window.location.pathname;
     if (
-      p.startsWith('/ayah/') ||
-      p.startsWith('/shared') ||
-      p.startsWith('/privacy') ||
-      p.startsWith('/terms') ||
-      p.startsWith('/legal') ||
-      p.startsWith('/auth/action')
+      p !== '/' &&
+      p !== '/index.html'
     )
       return false;
     const params = new URLSearchParams(window.location.search);
@@ -1517,7 +1510,6 @@ function AppContent() {
               <Route path="/studio" element={<StudioPage />} />
               <Route path="/studio/sync/:id" element={<SyncStudioPage />} />
               <Route path="/owner" element={<OwnerPage />} />
-              <Route path="/setup" element={<SetupGuidePage />} />
               <Route
                 path="/ayah/:surah/:ayah"
                 element={<SharedAyahPage onSelectSurah={handleSelectSurah} />}

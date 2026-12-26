@@ -83,7 +83,7 @@ try {
   initializedDb = initializeFirestore(
     app,
     {
-      experimentalAutoDetectLongPolling: true,
+      experimentalForceLongPolling: true,
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager(),
       }),
@@ -92,16 +92,32 @@ try {
   );
 } catch {
   // Fallback when persistent IndexedDB cache is blocked (private browsing / restricted WebView)
-  initializedDb = getFirestore(app, databaseId);
+  try {
+    initializedDb = initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+      },
+      databaseId
+    );
+  } catch {
+    initializedDb = getFirestore(app, databaseId);
+  }
 }
 export const db = initializedDb;
 
-async function testConnection() {
+async function testConnection(attempt = 1): Promise<void> {
   if (typeof window === 'undefined') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
+      if (attempt < 2) {
+        await new Promise((resolve) => window.setTimeout(resolve, 2500));
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        return testConnection(attempt + 1);
+      }
       console.error('Please check your Firebase configuration.');
     }
   }
@@ -402,7 +418,7 @@ export async function resolveUserRole(user: User): Promise<UserRole> {
     }
   }
 
-  if (user.email?.toLowerCase() === BOOTSTRAP_READER_EMAIL) {
+  if (user.emailVerified === true && user.email?.toLowerCase() === BOOTSTRAP_READER_EMAIL) {
     return 'reader';
   }
 
@@ -440,7 +456,7 @@ export function subscribeToCurrentUserRole(
           return;
         }
       }
-      if (user.email?.toLowerCase() === BOOTSTRAP_READER_EMAIL) {
+      if (user.emailVerified === true && user.email?.toLowerCase() === BOOTSTRAP_READER_EMAIL) {
         onRoleChange('reader');
         return;
       }

@@ -141,7 +141,7 @@ export const TapSoundSheet: React.FC<TapSoundSheetProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectProfile(item.id)}
-                  className={`azkar-card-3d w-full min-h-[58px] px-3.5 py-2.5 rounded-2xl text-start flex items-center justify-between gap-3 cursor-pointer ${
+                  className={`azkar-card-3d w-full min-h-[58px] px-3.5 py-2.5 rounded-lg text-start flex items-center justify-between gap-3 cursor-pointer ${
                     selected
                       ? '!border-[var(--primary)] !bg-[var(--primary-tint)] ring-1 ring-[var(--primary)]/25'
                       : ''

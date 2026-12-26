@@ -364,7 +364,7 @@ export async function uploadRecitationAudioToFirestore(params: {
   }
   if (file.size > MAX_AUDIO_BYTES) {
     throw new Error(
-      `حجم الملف يتجاوز الحد المجاني للرفع المباشر (${Math.round(MAX_AUDIO_BYTES / (1024 * 1024))} ميجابايت). اختر التخزين عبر Google Drive لرفع الملفات حتى ٢ جيجابايت.`
+      `حجم الملف يتجاوز الحد المجاني للرفع المباشر (${Math.round(MAX_AUDIO_BYTES / (1024 * 1024))} ميجابايت). اختر التخزين عبر المساحة السحابية لرفع الملفات حتى ٢ جيجابايت.`
     );
   }
 
@@ -471,12 +471,12 @@ export async function uploadRecitationAudioToFirestore(params: {
     const code = String((err as { code?: string })?.code || '');
     if (code === 'permission-denied') {
       const msg =
-        'تم رفض صلاحية الرفع من قاعدة البيانات. تأكد من تسجيل الدخول بحساب المالك أو القارئ وتحديث قواعد Firestore.';
+        'تم رفض صلاحية الرفع من قاعدة البيانات. تأكد من تسجيل الدخول بحساب المالك أو القارئ وتحديث إعدادات الحماية.';
       notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', msg);
       throw new Error(msg);
     }
     if (code === 'resource-exhausted') {
-      const msg = 'تم استهلاك حصة القراءة/الكتابة اليومية المجانية في Firestore. حاول لاحقًا.';
+      const msg = 'تم استهلاك الحصة اليومية المتاحة للرفع المباشر. حاول لاحقًا أو استخدم المساحة السحابية.';
       notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', msg);
       throw new Error(msg);
     }

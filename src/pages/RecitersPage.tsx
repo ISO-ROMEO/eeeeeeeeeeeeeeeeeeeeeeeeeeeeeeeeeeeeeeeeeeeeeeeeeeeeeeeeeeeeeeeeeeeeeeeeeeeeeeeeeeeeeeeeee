@@ -1049,7 +1049,7 @@ export const RecitersPage: React.FC = () => {
           role="region"
           aria-label="مشغل القُرّاء المباشر"
         >
-          <div className="max-w-3xl mx-auto rounded-xl bg-[var(--surface)]/95 backdrop-blur-xl border border-[var(--line-strong)] shadow-[var(--shadow-lg)] px-4 py-3 space-y-2">
+          <div className="max-w-3xl mx-auto rounded-md bg-[var(--surface)]/95 backdrop-blur-xl border border-[var(--line-strong)] shadow-[var(--shadow-lg)] px-4 py-3 space-y-2">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">

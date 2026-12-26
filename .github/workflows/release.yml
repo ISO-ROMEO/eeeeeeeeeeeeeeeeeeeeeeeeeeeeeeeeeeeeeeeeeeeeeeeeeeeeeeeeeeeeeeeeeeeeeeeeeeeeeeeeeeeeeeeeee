@@ -176,9 +176,8 @@ jobs:
             (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3072m" ./gradlew assembleRelease --no-daemon)
             cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" release-files/FareedHusseinQuran.apk
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secrets are not configured; debug builds cannot install over previous builds without uninstalling."
-            (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3072m" ./gradlew assembleDebug --no-daemon)
-            cp "$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)" release-files/FareedHusseinQuran.apk
+            echo "::error::Refusing to publish an unsigned/debug APK in a release workflow. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets first."
+            exit 1
           fi
           SHA_INFO=""
           if [ -f android/app/release.keystore ] && [ -n "$KEYSTORE_PASS" ]; then

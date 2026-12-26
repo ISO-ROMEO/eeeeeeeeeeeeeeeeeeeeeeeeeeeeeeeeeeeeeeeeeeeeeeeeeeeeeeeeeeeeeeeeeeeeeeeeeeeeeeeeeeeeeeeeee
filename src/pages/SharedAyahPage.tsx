@@ -93,11 +93,11 @@ export const SharedAyahPage: React.FC<SharedAyahPageProps> = ({ onSelectSurah })
         <Surface
           variant="elevated"
           padding="none"
-          className="relative overflow-hidden rounded-3xl border border-[var(--gold)]/45 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.28)]"
+          className="relative overflow-hidden rounded-lg border border-[var(--gold)]/45 shadow-[0_20px_50px_-18px_rgba(9,67,54,0.28)]"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-[8px] rounded-[20px] border border-[var(--gold)]/24"
+            className="pointer-events-none absolute inset-[8px] rounded-lg border border-[var(--gold)]/24"
           />
 
           <div className="relative z-10 px-6 py-10 sm:px-10 sm:py-14 text-center space-y-6">
@@ -146,7 +146,7 @@ export const SharedAyahPage: React.FC<SharedAyahPageProps> = ({ onSelectSurah })
             <button
               type="button"
               onClick={() => setShareOpen(true)}
-              className="share-jewel-btn w-full min-h-[50px] px-4 rounded-2xl inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
+              className="share-jewel-btn w-full min-h-[50px] px-4 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
             >
               <Share2 className="w-4 h-4" strokeWidth={2.3} />
               <span>تصميم الآية كصورة ومشاركتها</span>
@@ -200,7 +200,7 @@ export const SharedAyahPage: React.FC<SharedAyahPageProps> = ({ onSelectSurah })
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <a
                 href={APP_DOWNLOAD_URL}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold hover:opacity-95 transition-opacity"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold hover:opacity-95 transition-opacity"
               >
                 <Download className="w-4 h-4" />
                 <span>تحميل التطبيق</span>
@@ -208,7 +208,7 @@ export const SharedAyahPage: React.FC<SharedAyahPageProps> = ({ onSelectSurah })
               <button
                 type="button"
                 onClick={handleOpenInInstalledApp}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] text-[var(--ink)] text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>فتح في التطبيق</span>

@@ -1,9 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2,
-  Clock,
-  Download,
-  ExternalLink,
   Flame,
   Globe2,
   HardDrive,
@@ -13,14 +9,9 @@ import {
   Pause,
   Play,
   RefreshCw,
-  Repeat,
   Search,
-  Share2,
-  SkipBack,
-  SkipForward,
   Sparkles,
   Trash2,
-  WifiOff,
   X,
 } from 'lucide-react';
 import {
@@ -54,7 +45,6 @@ import {
 import { audioEngine } from '../engines/audioEngine';
 import { triggerHaptic } from '../platform';
 import {
-  formatArabicClock,
   normalizeArabicForSearch,
   toArabicDigits,
 } from '../utils/arabicNumbers';
@@ -64,14 +54,15 @@ import {
   Chip,
   EmptyState,
   ScreenHeader,
-  Sheet,
-  Slider,
   Surface,
 } from '../design/ui';
-import { SakinaVideoPlayer } from '../components/SakinaVideoPlayer';
 import { useUiStore, useUserDataStore } from '../stores';
-
-const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
+import {
+  NasheedDetailView,
+  NasheedDockedPlayer,
+  NasheedLatestView,
+  NasheedVideoSheet,
+} from '../features/nasheeds';
 
 const NASHEED_DISCOVERY_QUERIES: readonly string[] = [
   'أناشيد إسلامية جديدة بدون إيقاع',
@@ -735,224 +726,33 @@ export const NasheedsPage: React.FC = () => {
       <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
         {inDetailView ? (
           /* ===================== Munshid / Collection Detail View ===================== */
-          <div className="space-y-4">
-            <Surface
-              variant="elevated"
-              padding="md"
-              className="rounded-2xl border-[var(--gold)]/28 flex items-start justify-between gap-3"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <span
-                  className={`w-13 h-13 rounded-2xl flex items-center justify-center font-amiri text-2xl font-bold shrink-0 border ${
-                    selectedMunshid?.accent === 'gold'
-                      ? 'bg-gradient-to-br from-[var(--gold)]/20 to-[var(--gold)]/8 text-[var(--gold)] border-[var(--gold)]/35'
-                      : 'bg-gradient-to-br from-[var(--primary)]/16 to-[var(--primary)]/6 text-[var(--primary)] border-[var(--primary)]/25'
-                  }`}
-                >
-                  {selectedMunshid?.letter || <Music2 className="w-6 h-6" />}
-                </span>
-                <div className="min-w-0 space-y-0.5">
-                  <h2 className="font-amiri text-2xl font-bold text-[var(--ink)] truncate">
-                    {selectedMunshid?.name || customCollection?.title}
-                  </h2>
-                  <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-                    {selectedMunshid?.description || customCollection?.creator || 'مجموعة صوتية من الأرشيف الإسلامي'}
-                  </p>
-                  {tracks.length > 0 && (
-                    <p className="text-xs font-semibold text-[var(--primary)] tabular-nums pt-0.5">
-                      {toArabicDigits(tracks.length, settings.digitsMode)} نشيد متاح للاستماع والتنزيل داخل التطبيق
-                      {tracksFromCache ? ' · محفوظة محليًا لسرعة الفتح' : ''}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {selectedMunshid && (
-                <button
-                  type="button"
-                  onClick={() => toggleFavorite(selectedMunshid.id)}
-                  aria-label={favoriteSet.has(selectedMunshid.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center border shrink-0 cursor-pointer transition-colors ${
-                    favoriteSet.has(selectedMunshid.id)
-                      ? 'bg-[var(--danger-tint)] border-[var(--danger)]/40 text-[var(--danger)]'
-                      : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)]'
-                  }`}
-                >
-                  <Heart
-                    className="w-4 h-4"
-                    fill={favoriteSet.has(selectedMunshid.id) ? 'currentColor' : 'none'}
-                  />
-                </button>
-              )}
-            </Surface>
-
-            {/* Track filter */}
-            {tracks.length > 0 && (
-              <div className="relative">
-                <Search className="w-4 h-4 text-[var(--ink-2)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="search"
-                  value={trackFilterQuery}
-                  onChange={(e) => setTrackFilterQuery(e.target.value)}
-                  placeholder="ابحث داخل أناشيد هذا المنشد..."
-                  aria-label="بحث داخل الأناشيد"
-                  className="w-full min-h-[44px] ps-10 pe-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)]"
-                />
-                {trackFilterQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilterQuery('')}
-                    aria-label="مسح البحث"
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {tracksLoading ? (
-              <div className="py-16 flex flex-col items-center justify-center gap-3 text-[var(--ink-2)]">
-                <Loader2 className="w-7 h-7 animate-spin text-[var(--primary)]" />
-                <p className="text-sm font-medium">جارٍ جلب جميع أناشيد المنشد...</p>
-              </div>
-            ) : tracksError ? (
-              <EmptyState
-                icon={<WifiOff className="w-6 h-6" />}
-                title="تعذّر تحميل الأناشيد"
-                description={tracksError}
-                actionLabel="إعادة المحاولة"
-                onAction={() => {
-                  if (selectedMunshid) void openMunshid(selectedMunshid, true);
-                  else if (customCollection) void openCustomCollection(customCollection);
-                }}
-              />
-            ) : filteredTracks.length === 0 ? (
-              <EmptyState
-                icon={<Music2 className="w-6 h-6" />}
-                title="لا توجد نتائج مطابقة"
-                description="جرّب كلمة بحث مختلفة."
-              />
-            ) : (
-              <div className="space-y-2">
-                {filteredTracks.map((track) => {
-                  const isCurrent = activeTrack?.url === track.url;
-                  const isTrackPlaying = isCurrent && isPlaying;
-                  const isSaved = savedUrlSet.has(track.url);
-                  const isDl = Boolean(downloadingUrls[track.url]);
-                  const dlPct = downloadProgress[track.url] || 0;
-                  const sizeLabel = formatBytesArabic(track.sizeBytes);
-
-                  return (
-                    <Surface
-                      key={track.id}
-                      padding="sm"
-                      className={`rounded-2xl flex items-center justify-between gap-2.5 transition-all ${
-                        isCurrent
-                          ? 'border-[var(--gold)]/60 bg-[var(--primary-tint)]/35 shadow-[0_6px_18px_-10px_rgba(9,67,54,0.22)]'
-                          : 'hover:border-[var(--gold)]/45'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => void playTrack(track, filteredTracks)}
-                        className="flex items-center gap-3 min-w-0 flex-1 text-start cursor-pointer"
-                      >
-                        <span
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-semibold shrink-0 tabular-nums border ${
-                            isCurrent
-                              ? 'bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] text-[var(--gold-soft)] border-[var(--gold)]/55'
-                              : 'bg-[var(--surface-2)] text-[var(--primary)] border-[var(--line)]'
-                          }`}
-                        >
-                          {isTrackPlaying ? (
-                            <Pause className="w-4 h-4 fill-current" />
-                          ) : isCurrent && isBuffering ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <Music2 className="w-4 h-4" />
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="block font-amiri text-base font-bold text-[var(--ink)] truncate leading-snug">
-                            {track.title}
-                          </span>
-                          <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--ink-2)] tabular-nums">
-                            {track.durationSec ? (
-                              <span>{formatArabicClock(track.durationSec, settings.digitsMode)}</span>
-                            ) : null}
-                            {sizeLabel ? <span>{track.durationSec ? '· ' : ''}{sizeLabel}</span> : null}
-                            {isSaved && (
-                              <span className="text-[var(--primary)] font-semibold">
-                                · محفوظة بدون نت
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                      </button>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => void handleDownloadTrack(track, e)}
-                          disabled={isDl}
-                          aria-label={
-                            isSaved
-                              ? `حذف ${track.title} من التنزيلات`
-                              : `تنزيل ${track.title} داخل التطبيق`
-                          }
-                          title={isSaved ? 'محفوظة بدون نت — اضغط للحذف' : 'تنزيل للتشغيل بدون إنترنت'}
-                          className={`min-w-[38px] h-9 px-2 rounded-xl border flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer transition-colors ${
-                            isSaved
-                              ? 'bg-[var(--primary-tint)] border-[var(--primary)]/35 text-[var(--primary)] hover:bg-[var(--danger-tint)] hover:text-[var(--danger)] hover:border-[var(--danger)]/35'
-                              : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40'
-                          }`}
-                        >
-                          {isDl ? (
-                            <>
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--primary)]" />
-                              <span className="tabular-nums text-xs">{dlPct}%</span>
-                            </>
-                          ) : isSaved ? (
-                            <CheckCircle2 className="w-4 h-4" />
-                          ) : (
-                            <Download className="w-4 h-4" />
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => void handleShareNasheed(track, e)}
-                          aria-label={`مشاركة ${track.title}`}
-                          title="مشاركة رابط النشيد"
-                          className="w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40 flex items-center justify-center cursor-pointer transition-colors"
-                        >
-                          <Share2 className="w-4 h-4" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => void playTrack(track, filteredTracks)}
-                          aria-label={isTrackPlaying ? 'إيقاف مؤقت' : `تشغيل ${track.title}`}
-                          className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
-                            isTrackPlaying
-                              ? 'bg-[var(--primary)] text-[var(--on-primary)]'
-                              : 'bg-[var(--primary-tint)] text-[var(--primary)]'
-                          }`}
-                        >
-                          {isTrackPlaying ? (
-                            <Pause className="w-4 h-4 fill-current" />
-                          ) : (
-                            <Play className="w-4 h-4 fill-current ms-0.5" />
-                          )}
-                        </button>
-                      </div>
-                    </Surface>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <NasheedDetailView
+            selectedMunshid={selectedMunshid}
+            customCollection={customCollection}
+            digitsMode={settings.digitsMode}
+            tracks={tracks}
+            filteredTracks={filteredTracks}
+            tracksLoading={tracksLoading}
+            tracksError={tracksError}
+            tracksFromCache={tracksFromCache}
+            trackFilterQuery={trackFilterQuery}
+            onTrackFilterChange={setTrackFilterQuery}
+            favoriteSet={favoriteSet}
+            onToggleFavorite={(id) => toggleFavorite(id)}
+            activeTrack={activeTrack}
+            isPlaying={isPlaying}
+            isBuffering={isBuffering}
+            savedUrlSet={savedUrlSet}
+            downloadingUrls={downloadingUrls}
+            downloadProgress={downloadProgress}
+            onRetry={() => {
+              if (selectedMunshid) void openMunshid(selectedMunshid, true);
+              else if (customCollection) void openCustomCollection(customCollection);
+            }}
+            onPlayTrack={(track, playlist) => void playTrack(track, playlist)}
+            onDownloadTrack={(track, e) => void handleDownloadTrack(track, e)}
+            onShareTrack={(track, e) => void handleShareNasheed(track, e)}
+          />
         ) : (
           /* ===================== Main Munshids Catalog View ===================== */
           <div className="space-y-4">
@@ -960,11 +760,11 @@ export const NasheedsPage: React.FC = () => {
             <Surface
               variant="elevated"
               padding="md"
-              className="rounded-2xl border-[var(--gold)]/32 shadow-[0_12px_30px_-14px_rgba(9,67,54,0.18)] flex flex-wrap items-center justify-between gap-4"
+              className="rounded-lg border-[var(--gold)]/32 shadow-[0_12px_30px_-14px_rgba(9,67,54,0.18)] flex flex-wrap items-center justify-between gap-4"
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/10 text-[var(--gold)] flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-md bg-gradient-to-br from-[var(--gold)]/22 to-[var(--gold)]/10 text-[var(--gold)] flex items-center justify-center shrink-0">
                     <Music2 className="w-4 h-4" />
                   </span>
                   <h2 className="font-amiri text-xl sm:text-2xl font-bold text-[var(--ink)]">
@@ -1026,7 +826,7 @@ export const NasheedsPage: React.FC = () => {
                           category: 'classic',
                         })
                       }
-                      className="min-w-[190px] p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 text-start shrink-0 cursor-pointer transition-colors"
+                      className="min-w-[190px] p-2.5 rounded-md bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/55 text-start shrink-0 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-2.5">
                         <span className="w-8 h-8 rounded-full bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
@@ -1069,7 +869,7 @@ export const NasheedsPage: React.FC = () => {
                     }}
                     placeholder="ابحث عن أي نشيد جديد نزل أو منشد (مثلاً: حياة ماهر زين، حمود الخضر 2026)..."
                     aria-label="بحث في الأناشيد الإسلامية"
-                    className="w-full min-h-[46px] ps-10 pe-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)]"
+                    className="w-full min-h-[46px] ps-10 pe-10 rounded-md bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)]"
                   />
                   {searchQuery && (
                     <button
@@ -1101,7 +901,7 @@ export const NasheedsPage: React.FC = () => {
                   }
                   onClick={() => void runDeepOnlineSearch()}
                   disabled={onlineSearching}
-                  className="shrink-0 !rounded-xl"
+                  className="shrink-0 !rounded-md"
                 >
                   بحث حيّ شامل
                 </Button>
@@ -1196,137 +996,14 @@ export const NasheedsPage: React.FC = () => {
 
             {/* Live Latest Releases View OR Saved Offline View OR Catalog */}
             {category === 'latest' ? (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[var(--gold)]" />
-                    <h3 className="font-amiri text-xl font-bold text-[var(--ink)]">
-                      أحدث إصدارات المنشدين الرسميين الآن
-                    </h3>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon={<RefreshCw className={`w-3.5 h-3.5 ${latestLoading ? 'animate-spin' : ''}`} />}
-                    onClick={() => void loadLatestFeed(true)}
-                    disabled={latestLoading}
-                  >
-                    تحديث الآن
-                  </Button>
-                </div>
-
-                {latestLoading && latestYt.length === 0 && latestArchive.length === 0 ? (
-                  <div className="py-12 flex flex-col items-center gap-3 text-[var(--ink-2)]">
-                    <Loader2 className="w-7 h-7 animate-spin text-[var(--primary)]" />
-                    <p className="text-sm">جارٍ جلب أحدث الأناشيد من القنوات الرسمية...</p>
-                  </div>
-                ) : (
-                  <>
-                    {latestYt.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {latestYt.slice(0, 24).map((item) => (
-                          <Surface
-                            key={item.videoId}
-                            padding="none"
-                            className="rounded-2xl overflow-hidden border-[var(--line)] hover:border-[var(--gold)]/60 transition-all hover:-translate-y-0.5 flex flex-col"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => setActiveYtModal(item)}
-                              className="relative block aspect-video w-full overflow-hidden bg-[var(--surface-2)] text-start cursor-pointer group"
-                            >
-                              <img
-                                src={item.thumbnailUrl}
-                                alt={item.title}
-                                loading="lazy"
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                              <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-center justify-center">
-                                <span className="w-11 h-11 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shadow-lg">
-                                  <Play className="w-5 h-5 fill-current ms-0.5" />
-                                </span>
-                              </span>
-                              {item.isNew && (
-                                <span className="absolute top-2.5 start-2.5 px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold">
-                                  جديد
-                                </span>
-                              )}
-                            </button>
-                            <div className="p-3 space-y-1 flex-1 flex flex-col justify-between">
-                              <button
-                                type="button"
-                                onClick={() => setActiveYtModal(item)}
-                                className="text-start cursor-pointer space-y-1"
-                              >
-                                <p className="font-amiri text-base font-bold text-[var(--ink)] line-clamp-2 leading-snug">
-                                  {item.title}
-                                </p>
-                                <p className="text-xs text-[var(--ink-2)] truncate flex items-center gap-1.5">
-                                  <span>{item.author}</span>
-                                  {item.publishedAt && (
-                                    <>
-                                      <span aria-hidden="true">·</span>
-                                      <Clock className="w-3 h-3 shrink-0" />
-                                      <span>{new Date(item.publishedAt).toLocaleDateString('ar-EG')}</span>
-                                    </>
-                                  )}
-                                </p>
-                              </button>
-                            </div>
-                          </Surface>
-                        ))}
-                      </div>
-                    )}
-
-                    {latestArchive.length > 0 && (
-                      <div className="space-y-2.5 pt-2">
-                        <h4 className="font-amiri text-lg font-bold text-[var(--ink)]">
-                          أحدث المجموعات الصوتية (تنزيل MP3 مباشر)
-                        </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {latestArchive.map((item) => (
-                            <Surface
-                              key={item.identifier}
-                              padding="sm"
-                              className="rounded-2xl hover:border-[var(--gold)]/60 transition-colors"
-                            >
-                              <button
-                                type="button"
-                                onClick={() => void openCustomCollection(item)}
-                                className="w-full flex items-center gap-3 text-start cursor-pointer min-w-0"
-                              >
-                                <span className="w-10 h-10 rounded-xl bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
-                                  <Music2 className="w-4 h-4" />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-semibold text-[var(--ink)] truncate">
-                                    {item.title}
-                                  </p>
-                                  <p className="text-xs text-[var(--ink-2)] truncate tabular-nums">
-                                    {item.creator || 'أرشيف إسلامي'}
-                                    {item.addedDate ? ` · ${new Date(item.addedDate).toLocaleDateString('ar-EG')}` : ''}
-                                  </p>
-                                </div>
-                              </button>
-                            </Surface>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {latestYt.length === 0 && latestArchive.length === 0 && (
-                      <EmptyState
-                        icon={<WifiOff className="w-6 h-6" />}
-                        title="تعذّر جلب أحدث الإصدارات الآن"
-                        description="تأكد من الاتصال بالإنترنت ثم اضغط تحديث الآن."
-                        actionLabel="إعادة المحاولة"
-                        onAction={() => void loadLatestFeed(true)}
-                      />
-                    )}
-                  </>
-                )}
-              </div>
+              <NasheedLatestView
+                latestYt={latestYt}
+                latestArchive={latestArchive}
+                latestLoading={latestLoading}
+                onRefresh={() => void loadLatestFeed(true)}
+                onOpenVideo={setActiveYtModal}
+                onOpenCollection={(item) => void openCustomCollection(item)}
+              />
             ) : category === 'offline' ? (
               savedAsNasheedTracks.length === 0 ? (
                 <EmptyState
@@ -1345,7 +1022,7 @@ export const NasheedsPage: React.FC = () => {
                       <Surface
                         key={track.url}
                         padding="sm"
-                        className={`rounded-2xl flex items-center justify-between gap-2.5 ${
+                        className={`rounded-lg flex items-center justify-between gap-2.5 ${
                           isCurrent ? 'border-[var(--gold)]/60 bg-[var(--primary-tint)]/35' : ''
                         }`}
                       >
@@ -1354,7 +1031,7 @@ export const NasheedsPage: React.FC = () => {
                           onClick={() => void playTrack(track, savedAsNasheedTracks)}
                           className="flex items-center gap-3 min-w-0 flex-1 text-start cursor-pointer"
                         >
-                          <span className="w-10 h-10 rounded-xl bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
+                          <span className="w-10 h-10 rounded-md bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
                             {isTrackPlaying ? (
                               <Pause className="w-4 h-4 fill-current" />
                             ) : (
@@ -1375,7 +1052,7 @@ export const NasheedsPage: React.FC = () => {
                           type="button"
                           onClick={(e) => void handleDownloadTrack(track, e)}
                           aria-label={`حذف ${track.title}`}
-                          className="w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)] hover:border-[var(--danger)]/40 flex items-center justify-center cursor-pointer"
+                          className="w-9 h-9 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)] hover:border-[var(--danger)]/40 flex items-center justify-center cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1400,7 +1077,7 @@ export const NasheedsPage: React.FC = () => {
                         <Surface
                           key={item.videoId}
                           padding="none"
-                          className="rounded-2xl overflow-hidden border-[var(--line)] hover:border-[var(--primary)]/60 transition-colors"
+                          className="rounded-lg overflow-hidden border-[var(--line)] hover:border-[var(--primary)]/60 transition-colors"
                         >
                           <button
                             type="button"
@@ -1467,7 +1144,7 @@ export const NasheedsPage: React.FC = () => {
                           <Surface
                             key={track.trackId}
                             padding="sm"
-                            className="rounded-2xl flex items-center gap-3 hover:border-[var(--gold)]/60 transition-colors"
+                            className="rounded-lg flex items-center gap-3 hover:border-[var(--gold)]/60 transition-colors"
                           >
                             {track.artworkUrl ? (
                               <img
@@ -1475,10 +1152,10 @@ export const NasheedsPage: React.FC = () => {
                                 alt={track.title}
                                 loading="lazy"
                                 referrerPolicy="no-referrer"
-                                className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[var(--line)]"
+                                className="w-12 h-12 rounded-md object-cover shrink-0 border border-[var(--line)]"
                               />
                             ) : (
-                              <span className="w-12 h-12 rounded-xl bg-[var(--gold)]/12 text-[var(--gold)] flex items-center justify-center shrink-0">
+                              <span className="w-12 h-12 rounded-md bg-[var(--gold)]/12 text-[var(--gold)] flex items-center justify-center shrink-0">
                                 <Music2 className="w-5 h-5" />
                               </span>
                             )}
@@ -1522,14 +1199,14 @@ export const NasheedsPage: React.FC = () => {
                         <Surface
                           key={item.identifier}
                           padding="sm"
-                          className="rounded-2xl hover:border-[var(--gold)]/60 transition-colors"
+                          className="rounded-lg hover:border-[var(--gold)]/60 transition-colors"
                         >
                           <button
                             type="button"
                             onClick={() => void openCustomCollection(item)}
                             className="w-full flex items-center gap-3 text-start cursor-pointer min-w-0"
                           >
-                            <span className="w-10 h-10 rounded-xl bg-[var(--gold)]/12 text-[var(--gold)] flex items-center justify-center shrink-0">
+                            <span className="w-10 h-10 rounded-md bg-[var(--gold)]/12 text-[var(--gold)] flex items-center justify-center shrink-0">
                               <Music2 className="w-4 h-4" />
                             </span>
                             <div className="min-w-0 flex-1">
@@ -1572,7 +1249,7 @@ export const NasheedsPage: React.FC = () => {
                           key={item.videoId}
                           type="button"
                           onClick={() => setActiveYtModal(item)}
-                          className="w-[210px] shrink-0 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/60 overflow-hidden text-start cursor-pointer transition-colors"
+                          className="w-[210px] shrink-0 rounded-lg bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--gold)]/60 overflow-hidden text-start cursor-pointer transition-colors"
                         >
                           <div className="relative aspect-video bg-[var(--surface-2)]">
                             <img
@@ -1628,7 +1305,7 @@ export const NasheedsPage: React.FC = () => {
                         <Surface
                           key={m.id}
                           padding="sm"
-                          className="rounded-2xl border-[var(--line)] hover:border-[var(--gold)]/60 shadow-[0_4px_16px_-10px_rgba(9,67,54,0.12)] flex items-start justify-between gap-2.5 transition-all hover:-translate-y-0.5"
+                          className="rounded-lg border-[var(--line)] hover:border-[var(--gold)]/60 shadow-[0_4px_16px_-10px_rgba(9,67,54,0.12)] flex items-start justify-between gap-2.5 transition-all hover:-translate-y-0.5"
                         >
                           <button
                             type="button"
@@ -1636,7 +1313,7 @@ export const NasheedsPage: React.FC = () => {
                             className="flex items-start gap-3 min-w-0 flex-1 text-start cursor-pointer"
                           >
                             <span
-                              className={`w-12 h-12 rounded-xl font-amiri text-2xl font-bold flex items-center justify-center shrink-0 border ${
+                              className={`w-12 h-12 rounded-md font-amiri text-2xl font-bold flex items-center justify-center shrink-0 border ${
                                 m.accent === 'gold'
                                   ? 'bg-gradient-to-br from-[var(--gold)]/18 to-[var(--gold)]/6 text-[var(--gold)] border-[var(--gold)]/30'
                                   : 'bg-gradient-to-br from-[var(--primary)]/14 to-[var(--primary)]/5 text-[var(--primary)] border-[var(--primary)]/20'
@@ -1683,187 +1360,32 @@ export const NasheedsPage: React.FC = () => {
 
       {/* Dedicated Docked Nasheed Audio Player */}
       {activeTrack && (
-        <div
-          className="fixed bottom-[max(0.75rem,var(--nav-pad-bottom))] lg:bottom-4 start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
-          role="region"
-          aria-label="مشغل الأناشيد الإسلامية"
-        >
-          <div className="max-w-3xl mx-auto rounded-2xl bg-[var(--surface)]/95 backdrop-blur-xl border border-[var(--gold)]/35 shadow-[var(--shadow-lg)] px-4 py-3 space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">
-                  {activeTrack.title}
-                </p>
-                <p className="text-xs text-[var(--ink-2)] truncate">
-                  {activeTrack.artist}
-                  {isPlayingOffline ? ' · تشغيل بدون إنترنت' : ' · بث أون لاين'}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => stepTrack(-1)}
-                  aria-label="النشيد السابق"
-                  className="w-9 h-9 rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
-                >
-                  <SkipForward className="w-4 h-4" />
-                </button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={togglePlayPause}
-                  aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-                  className="!rounded-full !w-10 !h-10 !p-0"
-                >
-                  {isBuffering ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : isPlaying ? (
-                    <Pause className="w-4 h-4 fill-current" />
-                  ) : (
-                    <Play className="w-4 h-4 fill-current ms-0.5" />
-                  )}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => stepTrack(1)}
-                  aria-label="النشيد التالي"
-                  className="w-9 h-9 rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
-                >
-                  <SkipBack className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAutoPlayNext((v) => !v)}
-                  aria-label="تشغيل تلقائي للتالي"
-                  aria-pressed={autoPlayNext}
-                  className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer border ${
-                    autoPlayNext
-                      ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
-                      : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)]'
-                  }`}
-                >
-                  <Repeat className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const idx = SPEED_OPTIONS.indexOf(playbackRate);
-                    setPlaybackRate(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
-                  }}
-                  aria-label="سرعة التشغيل"
-                  className="btn-3d-secondary min-w-[44px] h-9 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer tabular-nums"
-                >
-                  {toArabicDigits(playbackRate, settings.digitsMode)}×
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => void handleShareNasheed(activeTrack, e)}
-                  aria-label="مشاركة النشيد"
-                  title="مشاركة رابط النشيد"
-                  className="btn-3d-secondary w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer"
-                >
-                  <Share2 className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={closeDockedPlayer}
-                  aria-label="إغلاق المشغل"
-                  className="btn-3d-secondary w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-2)] tabular-nums">
-              <button
-                type="button"
-                onClick={() => jumpBy(-15)}
-                aria-label="رجوع 15 ثانية"
-                className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
-              >
-                -{toArabicDigits(15, settings.digitsMode)}ث
-              </button>
-              <span className="min-w-[36px] text-center shrink-0">
-                {formatArabicClock(currentTime, settings.digitsMode)}
-              </span>
-              <Slider
-                min={0}
-                max={duration > 0 ? duration : 1}
-                step={1}
-                value={Math.min(currentTime, duration > 0 ? duration : 1)}
-                disabled={duration <= 0}
-                onChange={handleSeek}
-                ariaLabel="موضع التشغيل"
-                className="flex-1"
-              />
-              <span className="min-w-[36px] text-center shrink-0">
-                {formatArabicClock(duration, settings.digitsMode)}
-              </span>
-              <button
-                type="button"
-                onClick={() => jumpBy(15)}
-                aria-label="تقديم 15 ثانية"
-                className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
-              >
-                +{toArabicDigits(15, settings.digitsMode)}ث
-              </button>
-            </div>
-          </div>
-        </div>
+        <NasheedDockedPlayer
+          track={activeTrack}
+          digitsMode={settings.digitsMode}
+          isPlaying={isPlaying}
+          isBuffering={isBuffering}
+          isPlayingOffline={isPlayingOffline}
+          currentTime={currentTime}
+          duration={duration}
+          autoPlayNext={autoPlayNext}
+          playbackRate={playbackRate}
+          onStepTrack={stepTrack}
+          onTogglePlayPause={togglePlayPause}
+          onToggleAutoPlayNext={() => setAutoPlayNext((v) => !v)}
+          onChangeSpeed={setPlaybackRate}
+          onShare={(track, e) => void handleShareNasheed(track, e)}
+          onClose={closeDockedPlayer}
+          onSeek={handleSeek}
+          onJumpBy={jumpBy}
+        />
       )}
-      {/* In-App YouTube Nasheed Player Sheet */}
-      <Sheet
-        open={Boolean(activeYtModal)}
+      {/* In-App Nasheed Video Player Sheet */}
+      <NasheedVideoSheet
+        item={activeYtModal}
         onClose={() => setActiveYtModal(null)}
-        title={activeYtModal?.title || 'تشغيل النشيد'}
-      >
-        {activeYtModal && (
-          <div className="space-y-3">
-            <SakinaVideoPlayer
-              videoId={activeYtModal.videoId}
-              title={activeYtModal.title}
-              author={activeYtModal.author}
-              channelKey={`nasheed:${activeYtModal.channelId || activeYtModal.author}`}
-              kind="nasheed"
-              thumbnailUrl={activeYtModal.thumbnailUrl}
-              watchUrl={activeYtModal.watchUrl}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-[var(--ink)] truncate">
-                  {activeYtModal.author}
-                </p>
-                {activeYtModal.publishedAt && (
-                  <p className="text-xs text-[var(--ink-2)]">
-                    تاريخ النشر: {new Date(activeYtModal.publishedAt).toLocaleDateString('ar-EG')}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={(e) => void handleShareYtNasheed(activeYtModal, e)}
-                  className="px-3 py-2 rounded-xl bg-[var(--primary-tint)] border border-[var(--gold)]/35 text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span>مشاركة الرابط</span>
-                </button>
-                <a
-                  href={activeYtModal.watchUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>فتح المصدر الأصلي</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        )}
-      </Sheet>
+        onShare={(item, e) => void handleShareYtNasheed(item, e)}
+      />
     </div>
   );
 };

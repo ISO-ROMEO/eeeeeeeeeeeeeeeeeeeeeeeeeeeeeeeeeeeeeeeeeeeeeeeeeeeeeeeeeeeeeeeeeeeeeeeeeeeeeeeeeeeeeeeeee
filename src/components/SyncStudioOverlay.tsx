@@ -792,7 +792,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       }
       setStatusNotice({
         type: 'info',
-        text: 'الاستماع الحيّ فعّال الآن (مثل كتابة جوجل الصوتية) — شغّل التلاوة بصوت مسموع أو اقرأ وسيتم تثبيت الآيات تلقائيًا.',
+        text: 'الاستماع الحيّ فعّال الآن — شغّل التلاوة بصوت مسموع أو اقرأ وسيتم تثبيت الآيات تلقائيًا.',
       });
     } catch {
       setStatusNotice({ type: 'error', text: 'تعذر تشغيل خدمة التعرّف الصوتي.' });
@@ -925,7 +925,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       setPromptCopied(true);
       setStatusNotice({
         type: 'ok',
-        text: 'تم نسخ البرومبت بنجاح! الصقه في أي ذكاء اصطناعي مع ملف السورة أو الفيديو ثم ضع ملف JSON الناتج بالأسفل.',
+        text: 'تم نسخ قالب التوقيت بنجاح! استخرِج ملف JSON المطابق مع التلاوة ثم ضعه بالأسفل.',
       });
       window.setTimeout(() => setPromptCopied(false), 2600);
     } catch {
@@ -940,7 +940,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
         setPromptCopied(true);
         setStatusNotice({
           type: 'ok',
-          text: 'تم نسخ البرومبت بنجاح! الصقه في أي ذكاء اصطناعي مع ملف السورة أو الفيديو.',
+          text: 'تم نسخ قالب التوقيت بنجاح! استخرِج ملف JSON المطابق مع التلاوة ثم ضعه بالأسفل.',
         });
         window.setTimeout(() => setPromptCopied(false), 2600);
       } catch {
@@ -1325,7 +1325,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
             role="tab"
             aria-selected={syncMode === 'manual'}
             onClick={() => setSyncMode('manual')}
-            className={`p-3.5 rounded-xl border text-start transition-all cursor-pointer flex items-start gap-2.5 ${
+            className={`p-3.5 rounded-md border text-start transition-all cursor-pointer flex items-start gap-2.5 ${
               syncMode === 'manual'
                 ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--gold)] shadow-[0_8px_18px_-8px_rgba(14,90,74,0.45)]'
                 : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--primary)]'
@@ -1345,7 +1345,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
             role="tab"
             aria-selected={syncMode === 'auto'}
             onClick={() => setSyncMode('auto')}
-            className={`p-3.5 rounded-xl border text-start transition-all cursor-pointer flex items-start gap-2.5 ${
+            className={`p-3.5 rounded-md border text-start transition-all cursor-pointer flex items-start gap-2.5 ${
               syncMode === 'auto'
                 ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--gold)] shadow-[0_8px_18px_-8px_rgba(14,90,74,0.45)]'
                 : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--primary)]'
@@ -1355,7 +1355,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
             <span className="min-w-0">
               <span className="block text-sm font-semibold">مزامنة تلقائية / أونلاين</span>
               <span className={`block text-xs mt-0.5 ${syncMode === 'auto' ? 'text-[var(--on-primary)]/85' : 'text-[var(--ink-2)]'}`}>
-                ذكاء اصطناعي وتتبع صوتي حي
+                محاذاة تلقائية وتتبع صوتي حي
               </span>
             </span>
           </button>
@@ -1365,7 +1365,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
             role="tab"
             aria-selected={syncMode === 'json'}
             onClick={() => setSyncMode('json')}
-            className={`p-3.5 rounded-xl border text-start transition-all cursor-pointer flex items-start gap-2.5 ${
+            className={`p-3.5 rounded-md border text-start transition-all cursor-pointer flex items-start gap-2.5 ${
               syncMode === 'json'
                 ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--gold)] shadow-[0_8px_18px_-8px_rgba(14,90,74,0.45)]'
                 : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--primary)]'
@@ -1414,11 +1414,11 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
                 <span>المزامنة الذكية عبر برومبت وملف JSON (حرف بحرف)</span>
               </h2>
               <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-                ١) انسخ البرومبت المخصص للسورة، ٢) أرسله مع ملف الصوت أو فيديو «مشكاة» إلى أي أداة ذكاء اصطناعي، ٣) ارفع أو الصق ملف JSON الناتج هنا لتُزامَن السورة تلقائيًا كلمة بكلمة وحرفًا بحرف.
+                ١) انسخ القالب المخصص للسورة، ٢) أعدّ ملف JSON الموقّت للتلاوة باستخدام أداة التحليل المعتمدة لديك، ٣) ارفع أو الصق ملف JSON الناتج هنا لتُزامَن السورة تلقائيًا كلمة بكلمة.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--line)]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)]">
               <div className="flex items-center gap-1.5 bg-[var(--surface)] p-1 rounded-lg border border-[var(--line)]">
                 <button
                   type="button"
@@ -1447,7 +1447,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={handleCopyPrompt}
-                className="btn-3d-emerald min-h-[42px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                className="btn-3d-emerald min-h-[42px] px-4 rounded-md text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 {promptCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 <span>{promptCopied ? 'تم نسخ البرومبت!' : 'نسخ البرومبت'}</span>
@@ -1478,7 +1478,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
                 dir="ltr"
                 rows={7}
                 placeholder={'{\n  "surahNumber": ' + recitation.surahNumber + ',\n  "timingMode": "word",\n  "segments": [ ... ]\n}'}
-                className="w-full p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] focus-visible:outline-none focus-visible:border-[var(--primary)] text-xs font-mono text-[var(--ink)] leading-relaxed"
+                className="w-full p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] focus-visible:outline-none focus-visible:border-[var(--primary)] text-xs font-mono text-[var(--ink)] leading-relaxed"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1521,7 +1521,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
         {/* Waveform + Live Preview + Controls */}
         <Surface variant="elevated" padding="md" className="space-y-3">
           {livePreview && (
-            <div className="p-3.5 rounded-xl bg-[var(--surface-2)] border border-[var(--gold)]/35 space-y-1.5">
+            <div className="p-3.5 rounded-md bg-[var(--surface-2)] border border-[var(--gold)]/35 space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--gold)]">
                 <span>معاينة العرض الحي أمام المستمع (حرف بحرف)</span>
                 <span>{livePreview.label}</span>
@@ -1708,7 +1708,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
               <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--primary-deep)]">
                 <span className="flex items-center gap-1.5">
                   <Mic className={`w-3.5 h-3.5 ${voiceListening ? 'animate-pulse text-[var(--danger)]' : ''}`} />
-                  {voiceListening ? 'يتم الآن التعرّف الصوتي المباشر (مثل جوجل)...' : 'آخر نص تم التعرّف عليه'}
+                  {voiceListening ? 'يتم الآن التعرّف الصوتي المباشر...' : 'آخر نص تم التعرّف عليه'}
                 </span>
                 {matchedAyahPreview && (
                   <span className="tabular-nums">

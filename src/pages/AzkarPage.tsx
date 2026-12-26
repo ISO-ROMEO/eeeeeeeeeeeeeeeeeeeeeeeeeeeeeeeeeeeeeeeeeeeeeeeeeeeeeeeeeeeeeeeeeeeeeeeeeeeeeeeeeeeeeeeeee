@@ -167,7 +167,7 @@ export const AzkarPage: React.FC = () => {
       showToast(editingId ? 'تم تحديث الذكر.' : 'تمت إضافة الذكر للباب بنجاح.', 'success');
       setManageOpen(false);
     } catch {
-      showToast('تعذر حفظ الذكر؛ تأكد من نشر قواعد Firestore.', 'danger');
+      showToast('تعذر حفظ الذكر؛ تأكد من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setSavingDhikr(false);
     }
@@ -296,7 +296,7 @@ export const AzkarPage: React.FC = () => {
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   placeholder="مثال: دعاء السكينة"
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-sm"
+                  className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-sm"
                 />
               </div>
               <div>
@@ -309,7 +309,7 @@ export const AzkarPage: React.FC = () => {
                   max={1000}
                   value={formCount}
                   onChange={(e) => setFormCount(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-sm tabular-nums"
+                  className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-sm tabular-nums"
                 />
               </div>
             </div>
@@ -323,7 +323,7 @@ export const AzkarPage: React.FC = () => {
                 value={formText}
                 onChange={(e) => setFormText(e.target.value)}
                 placeholder="اكتب نص الذكر مشكولًا أو واضحًا..."
-                className="w-full p-3 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-sm leading-relaxed"
+                className="w-full p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-sm leading-relaxed"
               />
             </div>
 
@@ -336,7 +336,7 @@ export const AzkarPage: React.FC = () => {
                 value={formFadl}
                 onChange={(e) => setFormFadl(e.target.value)}
                 placeholder="فضل قراءة هذا الذكر..."
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs"
               />
             </div>
 
@@ -349,7 +349,7 @@ export const AzkarPage: React.FC = () => {
                 value={formSource}
                 onChange={(e) => setFormSource(e.target.value)}
                 placeholder="مثال: رواه مسلم، أو دعاء مأثور"
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs"
               />
             </div>
           </div>
@@ -496,7 +496,7 @@ export const AzkarPage: React.FC = () => {
                 handleCountTap();
               }
             }}
-            className={`azkar-card-3d rounded-3xl p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5 cursor-pointer select-none relative overflow-hidden ${
+            className={`azkar-card-3d rounded-lg p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5 cursor-pointer select-none relative overflow-hidden ${
               isCompleted ? '!border-[var(--success)]/55' : ''
             }`}
           >
@@ -594,7 +594,7 @@ export const AzkarPage: React.FC = () => {
 
             <div className="space-y-4">
               {(current.fadl || current.source) && (
-                <div className="rounded-2xl bg-[var(--surface-2)]/70 border border-[var(--line)] px-3.5 py-2.5 text-center space-y-0.5">
+                <div className="rounded-lg bg-[var(--surface-2)]/70 border border-[var(--line)] px-3.5 py-2.5 text-center space-y-0.5">
                   {current.fadl && (
                     <p className="text-xs font-semibold text-[var(--ink)] leading-relaxed">
                       {current.fadl}
@@ -627,7 +627,7 @@ export const AzkarPage: React.FC = () => {
                     e.stopPropagation();
                     handleCountTap();
                   }}
-                  className={`min-h-[54px] px-8 rounded-2xl flex items-center justify-center gap-2.5 text-base font-semibold tabular-nums cursor-pointer ${
+                  className={`min-h-[54px] px-8 rounded-lg flex items-center justify-center gap-2.5 text-base font-semibold tabular-nums cursor-pointer ${
                     isCompleted ? 'btn-3d-gold' : 'btn-3d-primary'
                   }`}
                 >
@@ -710,14 +710,14 @@ export const AzkarPage: React.FC = () => {
 
       <div className="max-w-3xl w-full mx-auto px-4 py-4 space-y-4">
         {/* Hero Daily Progress & Library Summary Card */}
-        <div className="azkar-card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+        <div className="azkar-card-3d rounded-lg p-4 sm:p-5 relative overflow-hidden">
           <div
             className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-[var(--gold)] to-transparent opacity-70"
             aria-hidden="true"
           />
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 rounded-2xl btn-3d-primary flex items-center justify-center shrink-0 pointer-events-none">
+              <div className="w-12 h-12 rounded-lg btn-3d-primary flex items-center justify-center shrink-0 pointer-events-none">
                 <BookOpen className="w-6 h-6 text-[#F3DC99]" />
               </div>
               <div className="min-w-0">
@@ -757,7 +757,7 @@ export const AzkarPage: React.FC = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث في الأبواب أو نص الأذكار والأدعية..."
             aria-label="البحث في الأذكار"
-            className="w-full h-11 ps-10 pe-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--line-strong)] text-sm text-[var(--ink)] shadow-sm focus:border-[var(--primary)]"
+            className="w-full h-11 ps-10 pe-3.5 rounded-lg bg-[var(--surface)] border border-[var(--line-strong)] text-sm text-[var(--ink)] shadow-sm focus:border-[var(--primary)]"
           />
         </div>
 
@@ -798,7 +798,7 @@ export const AzkarPage: React.FC = () => {
                       setCardIdx(0);
                       navigate(`/azkar/${cat.id}`);
                     }}
-                    className={`azkar-card-3d rounded-2xl p-4 text-start flex flex-col gap-2.5 cursor-pointer relative overflow-hidden ${
+                    className={`azkar-card-3d rounded-lg p-4 text-start flex flex-col gap-2.5 cursor-pointer relative overflow-hidden ${
                       isDoneAll ? '!border-[var(--success)]/55' : ''
                     }`}
                   >
@@ -812,7 +812,7 @@ export const AzkarPage: React.FC = () => {
                         </p>
                       </div>
                       <span
-                        className={`px-2.5 py-1 rounded-xl text-xs font-semibold tabular-nums shrink-0 flex items-center gap-1 ${
+                        className={`px-2.5 py-1 rounded-md text-xs font-semibold tabular-nums shrink-0 flex items-center gap-1 ${
                           isDoneAll
                             ? 'btn-3d-gold'
                             : done > 0

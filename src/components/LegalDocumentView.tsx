@@ -321,7 +321,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
         <div className={`grid grid-cols-1 ${compact ? 'gap-6' : 'lg:grid-cols-12 gap-6 lg:gap-8'} items-start`}>
           {/* Main Manuscript Sheet */}
           <article
-            className={`${compact ? 'w-full' : 'lg:col-span-8'} relative overflow-hidden rounded-2xl bg-[var(--surface)] transition-all ${
+            className={`${compact ? 'w-full' : 'lg:col-span-8'} relative overflow-hidden rounded-lg bg-[var(--surface)] transition-all ${
               showFrame
                 ? 'border border-[var(--gold)]/45 shadow-lg'
                 : 'border border-[var(--line)] shadow-sm'
@@ -343,7 +343,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
             {showFrame && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-2 sm:inset-3 rounded-xl border border-[var(--line-strong)]/45"
+                className="pointer-events-none absolute inset-2 sm:inset-3 rounded-md border border-[var(--line-strong)]/45"
               />
             )}
 
@@ -467,7 +467,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
             {indexedSections.length > 0 && (
               <nav
                 aria-label="فهرس البنود"
-                className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-5 space-y-3"
+                className="rounded-lg bg-[var(--surface)] border border-[var(--line)] p-5 space-y-3"
               >
                 <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
                   <h3 className="text-xs font-semibold text-[var(--primary)]">
@@ -497,7 +497,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
             )}
 
             {/* Quick Reader Typography Controls (defaults to admin-published font) */}
-            <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-5 space-y-4">
+            <div className="rounded-lg bg-[var(--surface)] border border-[var(--line)] p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)]">
                   <Type className="w-3.5 h-3.5 text-[var(--gold)]" />

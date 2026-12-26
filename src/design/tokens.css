@@ -2089,6 +2089,31 @@ body[data-scroll-locked="true"] {
   transform: translate3d(-20px, -50%, 0);
 }
 
+/* Unified semantic stacking layers (eliminates arbitrary numeric z-[...] classes) */
+:root {
+  --z-portrait: 1;
+  --z-portrait-scrim: 2;
+  --z-dropdown-backdrop: 79;
+  --z-sheet: 80;
+  --z-select: 85;
+  --z-fullscreen-sheet: 90;
+  --z-adhan-bar: 90;
+  --z-adhan-takeover: 95;
+  --z-splash: 100;
+  --z-share: 110;
+  --z-toast: 110;
+  --z-modal: 120;
+}
 
-
-
+.z-layer-portrait { z-index: var(--z-portrait); }
+.z-layer-scrim { z-index: var(--z-portrait-scrim); }
+.z-layer-dropdown-backdrop { z-index: var(--z-dropdown-backdrop); }
+.z-layer-sheet { z-index: var(--z-sheet); }
+.z-layer-select { z-index: var(--z-select); }
+.z-layer-fullscreen-sheet { z-index: var(--z-fullscreen-sheet); }
+.z-layer-adhan-bar { z-index: var(--z-adhan-bar); }
+.z-layer-adhan-takeover { z-index: var(--z-adhan-takeover); }
+.z-layer-splash { z-index: var(--z-splash); }
+.z-layer-share { z-index: var(--z-share); }
+.z-layer-toast { z-index: var(--z-toast); }
+.z-layer-modal { z-index: var(--z-modal); }

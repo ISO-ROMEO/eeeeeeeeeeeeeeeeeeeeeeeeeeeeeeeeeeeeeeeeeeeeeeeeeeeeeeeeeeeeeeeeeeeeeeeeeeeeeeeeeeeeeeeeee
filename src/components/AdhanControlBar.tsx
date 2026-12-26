@@ -113,15 +113,15 @@ export const AdhanControlBar: React.FC = () => {
         dir="rtl"
         role="region"
         aria-label="شريط الأذان المصغّر"
-        className="fixed top-[max(0.75rem,calc(var(--safe-top)+0.4rem))] inset-x-0 z-[90] flex justify-center px-3 pointer-events-none"
+        className="fixed top-[max(0.75rem,calc(var(--safe-top)+0.4rem))] inset-x-0 z-layer-adhan-bar flex justify-center px-3 pointer-events-none"
       >
-        <div className="pointer-events-auto miniplayer-3d-card max-w-md w-full rounded-2xl px-3 py-2 flex items-center gap-2.5 overflow-hidden relative">
+        <div className="pointer-events-auto miniplayer-3d-card max-w-md w-full rounded-lg px-3 py-2 flex items-center gap-2.5 overflow-hidden relative">
           <button
             type="button"
             onClick={() => setMinimized(false)}
             className="flex items-center gap-2.5 flex-1 min-w-0 text-start cursor-pointer"
           >
-            <div className="w-10 h-10 rounded-xl btn-3d-primary flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-md btn-3d-primary flex items-center justify-center shrink-0">
               <Bell className={`w-4.5 h-4.5 ${state.isPlaying ? 'animate-pulse' : ''}`} />
             </div>
             <div className="min-w-0 flex-1">
@@ -197,7 +197,7 @@ export const AdhanControlBar: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label={`صفحة ${state.label}`}
-      className="fixed inset-0 z-[95] flex flex-col justify-between overflow-y-auto overscroll-none bg-[radial-gradient(ellipse_at_top,var(--sanctuary-bg-start)_0%,var(--sanctuary-bg-mid)_46%,var(--sanctuary-bg-end)_100%)] text-[var(--sanctuary-ink)]"
+      className="fixed inset-0 z-layer-adhan-takeover flex flex-col justify-between overflow-y-auto overscroll-none bg-[radial-gradient(ellipse_at_top,var(--sanctuary-bg-start)_0%,var(--sanctuary-bg-mid)_46%,var(--sanctuary-bg-end)_100%)] text-[var(--sanctuary-ink)]"
     >
       {/* Decorative Islamic Corner Glows & Filigree Geometry */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
@@ -314,7 +314,7 @@ export const AdhanControlBar: React.FC = () => {
         </div>
 
         {state.error && (
-          <p className="text-xs font-semibold text-[var(--sanctuary-warn-ink)] bg-[var(--sanctuary-warn-bg)]/90 border border-[var(--sanctuary-warn-border)]/50 rounded-2xl px-4 py-2.5 leading-relaxed max-w-md shadow-lg">
+          <p className="text-xs font-semibold text-[var(--sanctuary-warn-ink)] bg-[var(--sanctuary-warn-bg)]/90 border border-[var(--sanctuary-warn-border)]/50 rounded-lg px-4 py-2.5 leading-relaxed max-w-md shadow-lg">
             {state.error}
           </p>
         )}
@@ -327,7 +327,7 @@ export const AdhanControlBar: React.FC = () => {
 
       {/* Bottom Sculpted 3D Control Deck */}
       <footer className="relative z-10 px-4 sm:px-6 pb-[max(1.75rem,var(--nav-pad-bottom))] pt-2 max-w-xl mx-auto w-full">
-        <div className="rounded-3xl border border-[var(--sanctuary-gold)]/40 bg-[linear-gradient(180deg,rgba(19,61,50,0.92)_0%,rgba(9,33,27,0.96)_100%)] backdrop-blur-xl shadow-[0_-18px_46px_rgba(0,0,0,0.48),inset_0_1.5px_0_rgba(243,220,153,0.32)] p-4 sm:p-5 space-y-4">
+        <div className="rounded-lg border border-[var(--sanctuary-gold)]/40 bg-[linear-gradient(180deg,rgba(19,61,50,0.92)_0%,rgba(9,33,27,0.96)_100%)] backdrop-blur-xl shadow-[0_-18px_46px_rgba(0,0,0,0.48),inset_0_1.5px_0_rgba(243,220,153,0.32)] p-4 sm:p-5 space-y-4">
           {/* Scrubbable 3D Progress Track */}
           <div className="space-y-1">
             {state.durationSec > 0 ? (

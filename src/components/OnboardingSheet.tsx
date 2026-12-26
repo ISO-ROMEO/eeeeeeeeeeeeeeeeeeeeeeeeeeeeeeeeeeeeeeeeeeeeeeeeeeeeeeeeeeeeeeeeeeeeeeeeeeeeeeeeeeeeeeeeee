@@ -239,7 +239,7 @@ export const OnboardingSheet: React.FC<OnboardingSheetProps> = ({
         {/* Top ornamental crest */}
         <div className="relative">
           <div
-            className={`w-16 h-16 rounded-2xl border flex items-center justify-center shadow-sm ${
+            className={`w-16 h-16 rounded-lg border flex items-center justify-center shadow-sm ${
               isGoldAccent
                 ? 'bg-gradient-to-br from-[color-mix(in_srgb,var(--gold)_22%,var(--surface-2))] to-[var(--primary-tint)] text-[var(--gold)] border-[color-mix(in_srgb,var(--gold)_52%,transparent)]'
                 : 'bg-[var(--primary-tint)] text-[var(--primary)] border-[var(--line-strong)]'
@@ -284,7 +284,7 @@ export const OnboardingSheet: React.FC<OnboardingSheetProps> = ({
         </div>
 
         {step.highlight && (
-          <div className="w-full max-w-xs rounded-xl border border-[color-mix(in_srgb,var(--gold)_38%,var(--line))] bg-[var(--surface-2)] px-4 py-2.5">
+          <div className="w-full max-w-xs rounded-md border border-[color-mix(in_srgb,var(--gold)_38%,var(--line))] bg-[var(--surface-2)] px-4 py-2.5">
             <p className="font-quran text-lg text-[var(--primary)] leading-loose">
               ﴿ {step.highlight} ﴾
             </p>

@@ -191,7 +191,7 @@ export const OwnerAdhanManager: React.FC = () => {
         'success'
       );
     } catch {
-      showToast('تعذّر تحديث حالة الصوت. تحقق من نشر firestore.rules.', 'danger');
+      showToast('تعذّر تحديث حالة الصوت. تحقق من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setBusyId(null);
     }

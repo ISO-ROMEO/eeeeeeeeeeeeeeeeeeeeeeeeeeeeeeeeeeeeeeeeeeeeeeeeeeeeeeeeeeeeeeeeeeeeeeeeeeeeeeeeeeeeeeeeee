@@ -1,5 +1,6 @@
 import { AUTHENTIC_AZKAR_LIST, type AuthenticDhikr } from './azkarDatabase';
 import { getSurahMeta, getSurahVerses } from './quranData';
+import { toArabicDigits } from '../utils/arabicNumbers';
 
 export type DuaCategoryId =
   | 'all'
@@ -211,7 +212,7 @@ export async function loadAllDuas(): Promise<DuaItem[]> {
     const parts: string[] = [];
     for (let n = ref.ayahStart; n <= ref.ayahEnd; n += 1) {
       const txt = verseMap.get(n);
-      if (txt) parts.push(txt.trim());
+      if (txt) parts.push(`${txt.trim()} ﴿${toArabicDigits(n, 'arabic')}﴾`);
     }
     if (parts.length === 0) continue;
 
@@ -226,7 +227,7 @@ export async function loadAllDuas(): Promise<DuaItem[]> {
       categoryId: ref.categoryId,
       categoryLabel: CATEGORY_LABELS[ref.categoryId],
       title: ref.title,
-      text: parts.join(' ۝ ') + ' ۝',
+      text: parts.join(' '),
       source: `سورة ${meta.name}: آية ${ayahLabel}`,
       grade: 'قرآن كريم',
       fadl: ref.fadl,

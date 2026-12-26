@@ -45,7 +45,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
       const code = (err as { code?: string })?.code;
       if (code === 'auth/google-sha1-mismatch') {
         setErrorMsg(
-          'لتشغيل نافذة اختيار حسابات Google في نسخة APK: أضف بصمة SHA-1 و SHA-256 (المطبوعة في ملخص بناء Android على GitHub) داخل Firebase Console لتطبيق com.isoromeo.faridhussain.reader ثم أعد التحديث.'
+          'لتشغيل نافذة اختيار حسابات Google في تطبيق أندرويد، تأكد من مطابقة بصمة توقيع الحزمة في إعدادات المصادقة ثم أعد التحديث، أو ادخل مباشرة بالبريد الإلكتروني وكلمة المرور.'
         );
       } else if (code === 'auth/play-services-unavailable') {
         setErrorMsg(
@@ -74,7 +74,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
         );
       } else if (code === 'auth/unauthorized-domain') {
         setErrorMsg(
-          'هذا النطاق غير مضاف بعد ضمن Authorized Domains في Firebase Console. أضفه من إعدادات المصادقة أو ادخل بالبريد الإلكتروني وكلمة المرور.'
+          'هذا النطاق غير مفعّل حاليًا للدخول بحساب Google. يمكنك الدخول فورًا بالبريد الإلكتروني وكلمة المرور أو تفعيل النطاق من إعدادات المصادقة.'
         );
       } else if (code === 'auth/too-many-requests') {
         setErrorMsg('تمت محاولات كثيرة متتالية؛ يرجى الانتظار قليلًا ثم إعادة المحاولة.');

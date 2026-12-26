@@ -148,32 +148,32 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const reciterSubtitle =
     makerConfig.introCreditSubtext || 'تلاوات خاشعة برواية حفص عن عاصم';
 
-  const baseScale = isPreview ? 1 : isRepeatVisit ? 0.44 : 0.64;
+  const baseScale = isPreview ? 1 : isRepeatVisit ? 0.30 : 0.44;
   const dedMs = Math.round(
-    Math.min(2600, Math.max(1200, makerConfig.dedicationDurationMs ?? 2000)) * baseScale
+    Math.min(2400, Math.max(1100, makerConfig.dedicationDurationMs ?? 1900)) * baseScale
   );
   const subWriteMs = hasDedicationSubtext
     ? Math.round(
-        Math.min(2600, Math.max(1100, makerConfig.dedicationSubtextDurationMs ?? 2100)) *
+        Math.min(2400, Math.max(1000, makerConfig.dedicationSubtextDurationMs ?? 1900)) *
           baseScale
       )
     : 0;
-  const subHoldMs = Math.round(450 * baseScale);
+  const subHoldMs = Math.round(320 * baseScale);
   const makerWriteMs = Math.round(
-    Math.min(2800, Math.max(1500, makerConfig.penWriteDurationMs ?? 2300)) * baseScale
+    Math.min(2500, Math.max(1400, makerConfig.penWriteDurationMs ?? 2100)) * baseScale
   );
   const reciterHoldMs = Math.round(
-    Math.min(3000, Math.max(1600, makerConfig.reciterDurationMs ?? 2200)) * baseScale
+    Math.min(2600, Math.max(1500, makerConfig.reciterDurationMs ?? 2000)) * baseScale
   );
 
   const subtextPhraseTimings = useMemo(() => {
     const phrases = splitDedicationPhrases(dedicationSubtext);
     if (phrases.length === 0) return [];
     const totalChars = phrases.reduce((sum, p) => sum + Math.max(4, p.length), 0);
-    let cursor = Math.round(dedMs * 0.58);
+    let cursor = Math.round(dedMs * 0.56);
     return phrases.map((text) => {
       const share = Math.max(4, text.length) / totalChars;
-      const durationMs = Math.max(520, Math.round(subWriteMs * share));
+      const durationMs = Math.max(420, Math.round(subWriteMs * share));
       const item = { text, delayMs: cursor, durationMs };
       cursor += durationMs;
       return item;
@@ -189,7 +189,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     return dedMs + subHoldMs;
   }, [dedicationEnabled, subtextPhraseTimings, dedMs, subHoldMs]);
 
-  const act2DurationMs = makerWriteMs + 580;
+  const act2DurationMs = makerWriteMs + 380;
   const totalDurationMs = act1TotalMs + act2DurationMs + reciterHoldMs;
 
   const [stage, setStage] = useState<SplashStage>(
@@ -262,7 +262,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   return (
     <div
       onClick={handleExit}
-      className={`fixed inset-0 z-[100] bg-[var(--sanctuary-bar)] text-[var(--sanctuary-ink)] flex flex-col justify-between overflow-hidden overscroll-none touch-none transition-opacity duration-500 cursor-pointer select-none ${
+      className={`fixed inset-0 z-layer-splash bg-[var(--sanctuary-bar)] text-[var(--sanctuary-ink)] flex flex-col justify-between overflow-hidden overscroll-none touch-none transition-opacity duration-500 cursor-pointer select-none ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       role="region"
@@ -327,11 +327,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {/* Layer 2: Architectural Cinema Frame & Delicate Corner Diamonds */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-3 sm:inset-5 rounded-[24px] border border-[var(--reels-gold)]/28"
+        className="pointer-events-none absolute inset-3 sm:inset-5 rounded-lg border border-[var(--reels-gold)]/28"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-4 sm:inset-6 rounded-[20px] border border-[var(--reels-gold-soft)]/14"
+        className="pointer-events-none absolute inset-4 sm:inset-6 rounded-lg border border-[var(--reels-gold-soft)]/14"
       />
 
       {/* Top Cinema Letterhead Bar: Bismillah + Tactile Skip Button */}
@@ -480,7 +480,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             <img
               src={`${import.meta.env.BASE_URL || '/'}app-icon-512.png`}
               alt="شعار تطبيق القارئ فريد حسين"
-              className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border border-[var(--reels-gold)]/55 shadow-[0_18px_46px_rgba(0,0,0,0.75)]"
+              className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-lg border border-[var(--reels-gold)]/55 shadow-[0_18px_46px_rgba(0,0,0,0.75)]"
             />
           </div>
 
@@ -547,7 +547,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 e.stopPropagation();
                 handleExit();
               }}
-              className="btn-3d-gold mt-3 min-h-[48px] px-8 rounded-xl text-sm sm:text-base font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="btn-3d-gold mt-3 min-h-[48px] px-8 rounded-md text-sm sm:text-base font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <span>{isPreview ? 'إغلاق المعاينة' : 'ابدأ الاستماع'}</span>
               <ArrowLeft className="w-4 h-4" />

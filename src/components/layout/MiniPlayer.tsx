@@ -92,7 +92,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
       aria-label="المشغّل المصغّر"
       className="pointer-events-none fixed bottom-[calc(66px+var(--nav-pad-bottom)+0.55rem)] sm:bottom-[calc(64px+var(--nav-pad-bottom)+0.65rem)] lg:bottom-3.5 inset-x-0 px-2.5 sm:px-6 lg:ps-[calc(var(--rail-width)+0.75rem)] lg:pe-4 transition-[padding-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-20"
     >
-      <div className="pointer-events-auto relative max-w-[460px] sm:max-w-[700px] lg:max-w-4xl mx-auto rounded-[24px] overflow-hidden miniplayer-3d-card">
+      <div className="pointer-events-auto relative max-w-[460px] sm:max-w-[700px] lg:max-w-4xl mx-auto rounded-lg overflow-hidden miniplayer-3d-card">
         {/* Delicate brushed-gold top rim */}
         <span
           aria-hidden="true"
@@ -119,7 +119,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
             type="button"
             onClick={() => navigate('/now')}
             aria-label={`فتح شاشة التشغيل الكاملة لسورة ${surahMeta?.name || currentRecitation.surahName}`}
-            className="group min-w-0 flex-1 flex items-center gap-3 text-start cursor-pointer py-0.5 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="group min-w-0 flex-1 flex items-center gap-3 text-start cursor-pointer py-0.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             {/* Frameless Mini Reciter Cutout + Surah Badge */}
             <span className="relative shrink-0 w-12 h-12 flex items-end justify-center overflow-visible">
