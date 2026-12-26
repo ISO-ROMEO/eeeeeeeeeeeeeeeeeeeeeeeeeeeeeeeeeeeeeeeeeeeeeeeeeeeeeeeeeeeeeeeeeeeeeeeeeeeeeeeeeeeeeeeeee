@@ -182,6 +182,20 @@ export function isDeltaUpdaterSupported(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 }
 
+export function isTauriDesktopRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  return '__TAURI_INTERNALS__' in window || '__TAURI__' in window;
+}
+
+export function isWebRuntime(): boolean {
+  if (typeof window === 'undefined') return true;
+  return !Capacitor.isNativePlatform() && !isTauriDesktopRuntime();
+}
+
+export function isAppUpdateCheckApplicable(): boolean {
+  return isDeltaUpdaterSupported() || isTauriDesktopRuntime();
+}
+
 export function formatMegabytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '—';
   return (bytes / (1024 * 1024)).toFixed(1);
@@ -439,6 +453,24 @@ export async function checkForLightweightUpdate(): Promise<{
   error?: string;
 }> {
   const current = await getInstalledVersionInfo();
+  if (isWebRuntime()) {
+    return {
+      ok: true,
+      current,
+      evaluation: {
+        status: 'up_to_date',
+        latestVersionCode: current.effectiveVersionCode || APP_VERSION_CODE_BASELINE,
+        latestVersionName: current.effectiveVersionName || APP_VERSION_NAME,
+        deltaBytes: 0,
+        deltaUrl: '',
+        deltaSha256: '',
+        fullApkUrl: '',
+        fullApkBytes: 0,
+        source: 'manifest',
+        message: 'هذه النسخة تتحدث تلقائيًا عند تحديث الصفحة.',
+      },
+    };
+  }
   const effectiveCurrentCode =
     current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
 

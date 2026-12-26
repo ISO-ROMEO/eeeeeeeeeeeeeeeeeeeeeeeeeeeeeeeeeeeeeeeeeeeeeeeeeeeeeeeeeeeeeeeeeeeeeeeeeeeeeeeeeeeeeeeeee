@@ -38,7 +38,7 @@ export const RouteTransition: React.FC<RouteTransitionProps> = ({ children }) =>
     setAnimClass(nextClass);
     const timer = window.setTimeout(() => {
       setAnimClass('');
-    }, 260);
+    }, 220);
 
     return () => window.clearTimeout(timer);
   }, [pathname]);

@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
+  Bell,
+  BellRing,
+  ExternalLink,
+  LogIn,
   Maximize2,
   Minimize2,
   Pause,
@@ -8,10 +12,15 @@ import {
   RotateCcw,
   RotateCw,
   Share2,
+  ShieldCheck,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useUiStore } from '../stores';
+import {
+  isSubscribedLocally,
+  toggleAppLocalSubscription,
+} from '../services/appSubscriptions';
+import { useUiStore, useUserDataStore } from '../stores';
 
 interface YTPlayerInstance {
   playVideo: () => void;
@@ -37,16 +46,10 @@ interface YTGlobal {
       events?: {
         onReady?: () => void;
         onStateChange?: (event: { data: number }) => void;
-        onError?: () => void;
+        onError?: (event: { data: number }) => void;
       };
     }
   ) => YTPlayerInstance;
-  PlayerState?: {
-    ENDED: number;
-    PLAYING: number;
-    PAUSED: number;
-    BUFFERING: number;
-  };
 }
 
 declare global {
@@ -65,7 +68,7 @@ function loadYouTubeIframeApi(): Promise<YTGlobal | null> {
 
   ytApiPromise = new Promise((resolve) => {
     const prevCallback = window.onYouTubeIframeAPIReady;
-    const timeoutId = window.setTimeout(() => resolve(window.YT?.Player ? window.YT : null), 7000);
+    const timeoutId = window.setTimeout(() => resolve(window.YT?.Player ? window.YT : null), 6500);
 
     window.onYouTubeIframeAPIReady = () => {
       window.clearTimeout(timeoutId);
@@ -111,6 +114,8 @@ export interface SakinaVideoPlayerProps {
   videoId: string;
   title: string;
   author: string;
+  channelKey?: string;
+  kind?: 'nasheed' | 'islamiyat';
   thumbnailUrl?: string;
   watchUrl: string;
   onMinimize?: () => void;
@@ -120,11 +125,18 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
   videoId,
   title,
   author,
+  channelKey,
+  kind = 'islamiyat',
   thumbnailUrl,
   watchUrl,
   onMinimize,
 }) => {
+  const user = useUserDataStore((s) => s.user);
   const openShareSheet = useUiStore((s) => s.openShareSheet);
+  const setAuthSheetOpen = useUiStore((s) => s.setAuthSheetOpen);
+  const showToast = useUiStore((s) => s.showToast);
+
+  const resolvedChannelKey = (channelKey || `${kind}:${author}`).trim();
   const mountId = useId().replace(/:/g, '');
   const containerRef = useRef<HTMLDivElement | null>(null);
   const playerMountRef = useRef<HTMLDivElement | null>(null);
@@ -132,7 +144,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
   const hideTimerRef = useRef<number | null>(null);
 
   const [apiReady, setApiReady] = useState(false);
-  const [fallbackIframe, setFallbackIframe] = useState(false);
+  const [embedBlocked, setEmbedBlocked] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -142,6 +154,35 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [startedOnce, setStartedOnce] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
+  const [isSub, setIsSub] = useState(() => isSubscribedLocally(resolvedChannelKey, user?.uid));
+
+  useEffect(() => {
+    setIsSub(isSubscribedLocally(resolvedChannelKey, user?.uid));
+  }, [resolvedChannelKey, user?.uid]);
+
+  const handleToggleAppSubscribe = () => {
+    if (!user) {
+      showToast('سجّل دخولك إلى التطبيق لحفظ اشتراكاتك داخل التطبيق فقط.', 'info');
+      setAuthSheetOpen(true);
+      return;
+    }
+    const result = toggleAppLocalSubscription(
+      {
+        channelKey: resolvedChannelKey,
+        name: author,
+        kind,
+      },
+      user.uid
+    );
+    setIsSub(result.subscribed);
+    showToast(
+      result.subscribed
+        ? `تمت متابعة «${author}» داخل حسابك بالتطبيق.`
+        : `تم إلغاء متابعة «${author}» من التطبيق.`,
+      result.subscribed ? 'success' : 'info'
+    );
+  };
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -163,11 +204,19 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
     [clearHideTimer, playing]
   );
 
-  // Mount YouTube IFrame API controller cleanly inside Sakina Theater
+  // Mount YouTube IFrame API controller cleanly only when user is signed into the app
   useEffect(() => {
+    if (!user) {
+      setApiReady(false);
+      setPlaying(false);
+      setBuffering(false);
+      setEmbedBlocked(false);
+      return;
+    }
+
     let cancelled = false;
     setApiReady(false);
-    setFallbackIframe(false);
+    setEmbedBlocked(false);
     setPlaying(false);
     setBuffering(true);
     setCurrentSec(0);
@@ -178,18 +227,30 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
     const mountNode = playerMountRef.current;
     if (!mountNode || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
 
+    // Detect silent YouTube bot-verification wall / blocked playback stall after 8s
+    const stallGuard = window.setTimeout(() => {
+      if (!cancelled) {
+        setBuffering((stillBuffering) => {
+          if (stillBuffering && !playerRef.current) {
+            setEmbedBlocked(true);
+            return false;
+          }
+          return stillBuffering;
+        });
+      }
+    }, 8000);
+
     void loadYouTubeIframeApi().then((YT) => {
       if (cancelled || !playerMountRef.current) return;
       if (!YT?.Player) {
-        setFallbackIframe(true);
+        setEmbedBlocked(true);
         setBuffering(false);
         return;
       }
 
-      // Reset inner target node for clean re-init across video changes
       playerMountRef.current.innerHTML = '';
       const target = document.createElement('div');
-      target.id = `sakina-yt-${mountId}-${videoId}`;
+      target.id = `sakina-yt-${mountId}-${videoId}-${retryToken}`;
       target.className = 'w-full h-full';
       playerMountRef.current.appendChild(target);
 
@@ -211,6 +272,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
           events: {
             onReady: () => {
               if (cancelled) return;
+              window.clearTimeout(stallGuard);
               setApiReady(true);
               setBuffering(false);
               try {
@@ -223,7 +285,6 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
             },
             onStateChange: (ev) => {
               if (cancelled) return;
-              // -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued
               if (ev.data === 1) {
                 setPlaying(true);
                 setStartedOnce(true);
@@ -240,19 +301,21 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
             },
             onError: () => {
               if (cancelled) return;
-              setFallbackIframe(true);
+              window.clearTimeout(stallGuard);
+              setEmbedBlocked(true);
               setBuffering(false);
             },
           },
         });
       } catch {
-        setFallbackIframe(true);
+        setEmbedBlocked(true);
         setBuffering(false);
       }
     });
 
     return () => {
       cancelled = true;
+      window.clearTimeout(stallGuard);
       clearHideTimer();
       try {
         playerRef.current?.destroy();
@@ -261,7 +324,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
       }
       playerRef.current = null;
     };
-  }, [videoId, mountId, clearHideTimer]);
+  }, [user, videoId, mountId, retryToken, clearHideTimer]);
 
   // Poll time smoothly while playing
   useEffect(() => {
@@ -277,7 +340,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
       } catch {
         // ignore
       }
-    }, 350);
+    }, 450);
     return () => window.clearInterval(id);
   }, [apiReady, playing]);
 
@@ -385,7 +448,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
       data-testid="sakina-video-theater"
       onMouseMove={() => revealControls(true)}
       onTouchStart={() => revealControls(true)}
-      className="relative w-full aspect-video rounded-3xl overflow-hidden border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-[var(--primary-deep)] shadow-2xl select-none group"
+      className="relative w-full aspect-video rounded-3xl overflow-hidden border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-[var(--sanctuary-bar)] shadow-2xl select-none group"
     >
       {/* Top ornamental gold hairline */}
       <span
@@ -393,207 +456,321 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
         className="pointer-events-none absolute top-0 inset-x-0 h-[2px] z-30 bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent"
       />
 
-      {/* Video canvas */}
-      {fallbackIframe ? (
-        <iframe
-          key={videoId}
-          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
-            videoId
-          )}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&autoplay=1`}
-          title={title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          className="w-full h-full border-0"
-        />
-      ) : (
-        <div ref={playerMountRef} className="w-full h-full pointer-events-none [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0" />
-      )}
-
-      {/* Branded loading backdrop covering initial frame before playback */}
-      {!startedOnce && !fallbackIframe && thumbnailUrl ? (
-        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-          <img
-            src={thumbnailUrl}
-            alt={title}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover opacity-55"
+      {/* Gate 1: Require in-app account login (prevents YouTube bot-wall confusion & keeps subscriptions app-only) */}
+      {!user ? (
+        <div className="relative w-full h-full flex flex-col items-center justify-center p-5 text-center text-[var(--sanctuary-ink)]">
+          {thumbnailUrl && (
+            <img
+              src={thumbnailUrl}
+              alt={title}
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover opacity-28"
+            />
+          )}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[var(--sanctuary-bar)] via-[color-mix(in_srgb,var(--sanctuary-bg-mid)_88%,transparent)] to-[color-mix(in_srgb,var(--sanctuary-bar)_86%,transparent)]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--primary-deep)] via-[color-mix(in_srgb,var(--primary-deep)_58%,transparent)] to-[color-mix(in_srgb,var(--primary-deep)_72%,transparent)]" />
-        </div>
-      ) : null}
-
-      {/* Custom interactive Sakina overlay (masks raw YouTube UI when IFrame API is active) */}
-      {!fallbackIframe ? (
-        <div
-          className={`absolute inset-0 z-20 flex flex-col justify-between transition-opacity duration-200 ${
-            controlsVisible || !playing ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          {/* Top Sakina Theater Identity Bar */}
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-gradient-to-b from-[color-mix(in_srgb,var(--sanctuary-bg-end)_94%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bg-end)_65%,transparent)] to-transparent">
-            <div className="min-w-0 flex items-center gap-2">
-              <span className="w-2 h-2 rotate-45 bg-[var(--gold-soft)] shrink-0" aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-[var(--sanctuary-ink-bright)] truncate">{title}</p>
-                <p className="text-xs text-[var(--gold-soft)] truncate">
-                  {author} · مسرح سكينة
-                </p>
-              </div>
+          <div className="relative z-10 max-w-sm space-y-3">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-[color-mix(in_srgb,var(--gold)_20%,transparent)] border border-[color-mix(in_srgb,var(--gold-soft)_55%,transparent)] text-[var(--gold-soft)] flex items-center justify-center">
+              <ShieldCheck className="w-6 h-6" />
             </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="space-y-1">
+              <h3 className="font-amiri text-xl font-bold text-[var(--sanctuary-ink-bright)] leading-snug line-clamp-1">
+                {title}
+              </h3>
+              <p className="text-xs text-[var(--sanctuary-ink-muted)] leading-relaxed">
+                سجّل دخولك إلى <strong>حسابك في التطبيق</strong> للمشاهدة وحفظ اشتراكاتك ومتابعاتك داخل التطبيق فقط.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
-                aria-label="مشاركة الحلقة"
-                onClick={() =>
-                  openShareSheet({
-                    title,
-                    message: `شاهد «${title}» للشيخ ${author} داخل منصة إسلاميات في تطبيق القارئ فريد حسين`,
-                    url: watchUrl,
-                    subtitle: 'مشاركة الحلقة عبر تطبيقاتك',
-                  })
-                }
-                className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
+                onClick={() => setAuthSheetOpen(true)}
+                className="min-h-[42px] px-5 rounded-xl bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-lg hover:opacity-95 transition-opacity"
               >
-                <Share2 className="w-3.5 h-3.5" />
+                <LogIn className="w-4 h-4" />
+                <span>تسجيل الدخول في التطبيق</span>
               </button>
-
-              {onMinimize ? (
-                <button
-                  type="button"
-                  aria-label="تصغير إلى النافذة العائمة"
-                  onClick={onMinimize}
-                  className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_15%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <PictureInPicture2 className="w-3.5 h-3.5" />
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-          {/* Center Tap Surface & Primary Play/Seek Controls */}
-          <div className="flex-1 flex items-center justify-center gap-6 px-4">
-            <button
-              type="button"
-              onClick={() => seekBy(10)}
-              aria-label="تقديم ١٠ ثوانٍ"
-              className="w-11 h-11 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-bg-end)_80%,transparent)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--sanctuary-ink)] hover:scale-105 flex items-center justify-center cursor-pointer transition-transform"
-            >
-              <RotateCw className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل الحلقة'}
-              className="w-16 h-16 rounded-full bg-gradient-to-br from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bg-end)] shadow-2xl hover:scale-105 flex items-center justify-center cursor-pointer transition-transform border border-[color-mix(in_srgb,var(--sanctuary-ink)_40%,transparent)]"
-            >
-              {buffering ? (
-                <span className="w-6 h-6 rounded-full border-2 border-[var(--sanctuary-bg-end)] border-t-transparent animate-spin" />
-              ) : playing ? (
-                <Pause className="w-7 h-7 fill-current" />
-              ) : (
-                <Play className="w-7 h-7 fill-current ms-0.5" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => seekBy(-10)}
-              aria-label="ترجيع ١٠ ثوانٍ"
-              className="w-11 h-11 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-bg-end)_80%,transparent)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--sanctuary-ink)] hover:scale-105 flex items-center justify-center cursor-pointer transition-transform"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Bottom Sakina Emerald & Gold Control Bar */}
-          <div className="px-3.5 pb-3 pt-4 bg-gradient-to-t from-[color-mix(in_srgb,var(--sanctuary-bg-end)_96%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bg-end)_76%,transparent)] to-transparent space-y-2">
-            {/* Scrubber */}
-            <div className="relative flex items-center gap-2.5" dir="ltr">
-              <span className="text-xs font-semibold text-[var(--sanctuary-ink)] tabular-nums min-w-[40px] text-center">
-                {formatVideoClock(currentSec)}
-              </span>
-              <div className="relative flex-1 h-5 flex items-center">
-                <div className="w-full h-1.5 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-soft)]"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(1, Math.floor(durationSec))}
-                  step={1}
-                  value={Math.min(Math.floor(currentSec), Math.max(1, Math.floor(durationSec)))}
-                  onChange={(e) => handleScrub(Number(e.target.value))}
-                  aria-label="تقديم أو تأخير التشغيل"
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-              </div>
-              <span className="text-xs text-[var(--gold-soft)] tabular-nums min-w-[40px] text-center">
-                {formatVideoClock(durationSec)}
-              </span>
-            </div>
-
-            {/* Bottom Controls */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={togglePlay}
-                  aria-label={playing ? 'إيقاف' : 'تشغيل'}
-                  className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
-                >
-                  {playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ms-0.5" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleMute}
-                  aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
-                  className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
-                >
-                  {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={cycleSpeed}
-                  dir="ltr"
-                  aria-label={`سرعة التشغيل ${speed}×`}
-                  className="h-8 px-2.5 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--gold-soft)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_18%,transparent)] text-xs font-semibold tabular-nums cursor-pointer"
-                >
-                  {speed}×
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleFullscreen}
-                  aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
-                  className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
-                >
-                  {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                </button>
-              </div>
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[42px] px-3.5 rounded-xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>مشاهدة خارجية</span>
+              </a>
             </div>
           </div>
         </div>
-      ) : null}
+      ) : embedBlocked ? (
+        /* Gate 2: Clean recovery view whenever YouTube blocks iframe playback ("Sign in to confirm you're not a bot") */
+        <div className="relative w-full h-full flex flex-col items-center justify-center p-5 text-center text-[var(--sanctuary-ink)]">
+          {thumbnailUrl && (
+            <img
+              src={thumbnailUrl}
+              alt={title}
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover opacity-30"
+            />
+          )}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[var(--sanctuary-bar)] via-[color-mix(in_srgb,var(--sanctuary-bg-mid)_88%,transparent)] to-[color-mix(in_srgb,var(--sanctuary-bar)_86%,transparent)]"
+          />
+          <div className="relative z-10 max-w-sm space-y-3">
+            <h3 className="font-amiri text-xl font-bold text-[var(--sanctuary-ink-bright)] leading-snug line-clamp-2">
+              {title}
+            </h3>
+            <p className="text-xs text-[var(--sanctuary-ink-muted)] leading-relaxed">
+              قيّد المصدر تشغيل هذا المقطع داخل النافذة المضمّنة مؤقتًا. يمكنك إعادة المحاولة أو فتحه مباشرة، مع الاحتفاظ باشتراكك داخل التطبيق فقط.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setRetryToken((t) => t + 1)}
+                className="min-h-[40px] px-4 rounded-xl bg-[color-mix(in_srgb,var(--sanctuary-ink)_16%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_28%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>إعادة المحاولة</span>
+              </button>
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[40px] px-4 rounded-xl bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-bold inline-flex items-center gap-1.5 shadow-lg"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>فتح خارجيًا</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleToggleAppSubscribe}
+                className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                  isSub
+                    ? 'bg-[color-mix(in_srgb,var(--gold)_24%,transparent)] border-[var(--gold-soft)] text-[var(--gold-soft)]'
+                    : 'bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] border-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)]'
+                }`}
+              >
+                {isSub ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
+                <span>{isSub ? 'مشترك بالتطبيق' : 'متابعة بالتطبيق'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Live embedded player when signed in & unblocked */}
+          <div
+            ref={playerMountRef}
+            className="w-full h-full pointer-events-none [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0"
+          />
 
-      {/* Invisible click catcher when controls are auto-hidden during playback */}
-      {!fallbackIframe && !controlsVisible && playing ? (
-        <button
-          type="button"
-          aria-label="إظهار أدوات التحكم"
-          onClick={() => revealControls(true)}
-          className="absolute inset-0 z-10 w-full h-full bg-transparent cursor-pointer"
-        />
-      ) : null}
+          {/* Branded loading backdrop covering initial frame */}
+          {!startedOnce && thumbnailUrl ? (
+            <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+              <img
+                src={thumbnailUrl}
+                alt={title}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover opacity-55"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[var(--sanctuary-bar)] via-[color-mix(in_srgb,var(--sanctuary-bar)_55%,transparent)] to-[color-mix(in_srgb,var(--sanctuary-bar)_72%,transparent)]" />
+            </div>
+          ) : null}
+
+          {/* Custom interactive Sakina overlay */}
+          <div
+            className={`absolute inset-0 z-20 flex flex-col justify-between transition-opacity duration-200 ${
+              controlsVisible || !playing ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            {/* Top Bar */}
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-gradient-to-b from-[color-mix(in_srgb,var(--sanctuary-bar)_94%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_60%,transparent)] to-transparent">
+              <div className="min-w-0 flex items-center gap-2">
+                <span className="w-2 h-2 rotate-45 bg-[var(--gold-soft)] shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[var(--sanctuary-ink-bright)] truncate">{title}</p>
+                  <p className="text-[11px] text-[var(--gold-soft)] truncate">
+                    {author} · اشتراك داخل التطبيق
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleToggleAppSubscribe}
+                  aria-label={isSub ? 'إلغاء الاشتراك المحلي' : 'متابعة داخل التطبيق'}
+                  className={`h-8 px-2.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    isSub
+                      ? 'bg-[color-mix(in_srgb,var(--gold)_28%,transparent)] border-[var(--gold-soft)] text-[var(--gold-soft)]'
+                      : 'bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] text-[var(--sanctuary-ink)]'
+                  }`}
+                >
+                  {isSub ? <BellRing className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
+                  <span className="hidden sm:inline">{isSub ? 'متابع' : 'متابعة'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="فتح خارجيًا"
+                  onClick={() => window.open(watchUrl, '_blank', 'noopener,noreferrer')}
+                  className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="مشاركة"
+                  onClick={() =>
+                    openShareSheet({
+                      title,
+                      message: `شاهد «${title}» لـ ${author} في تطبيق القارئ فريد حسين`,
+                      url: watchUrl,
+                      subtitle: 'مشاركة المقطع عبر تطبيقاتك',
+                    })
+                  }
+                  className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                </button>
+
+                {onMinimize ? (
+                  <button
+                    type="button"
+                    aria-label="تصغير إلى النافذة العائمة"
+                    onClick={onMinimize}
+                    className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <PictureInPicture2 className="w-3.5 h-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Center Play/Seek Controls */}
+            <div className="flex-1 flex items-center justify-center gap-6 px-4">
+              <button
+                type="button"
+                onClick={() => seekBy(10)}
+                aria-label="تقديم ١٠ ثوانٍ"
+                className="w-10 h-10 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-bar)_80%,transparent)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+              >
+                <RotateCw className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'}
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] shadow-2xl flex items-center justify-center cursor-pointer border border-[color-mix(in_srgb,var(--sanctuary-ink)_40%,transparent)]"
+              >
+                {buffering ? (
+                  <span className="w-6 h-6 rounded-full border-2 border-[var(--sanctuary-bar)] border-t-transparent animate-spin" />
+                ) : playing ? (
+                  <Pause className="w-6 h-6 fill-current" />
+                ) : (
+                  <Play className="w-6 h-6 fill-current ms-0.5" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => seekBy(-10)}
+                aria-label="ترجيع ١٠ ثوانٍ"
+                className="w-10 h-10 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-bar)_80%,transparent)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Bottom Control Bar */}
+            <div className="px-3.5 pb-3 pt-4 bg-gradient-to-t from-[color-mix(in_srgb,var(--sanctuary-bar)_96%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_76%,transparent)] to-transparent space-y-2">
+              <div className="relative flex items-center gap-2.5" dir="ltr">
+                <span className="text-xs font-semibold text-[var(--sanctuary-ink)] tabular-nums min-w-[40px] text-center">
+                  {formatVideoClock(currentSec)}
+                </span>
+                <div className="relative flex-1 h-5 flex items-center">
+                  <div className="w-full h-1.5 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-soft)]"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(1, Math.floor(durationSec))}
+                    step={1}
+                    value={Math.min(Math.floor(currentSec), Math.max(1, Math.floor(durationSec)))}
+                    onChange={(e) => handleScrub(Number(e.target.value))}
+                    aria-label="تقديم أو تأخير التشغيل"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                </div>
+                <span className="text-xs text-[var(--gold-soft)] tabular-nums min-w-[40px] text-center">
+                  {formatVideoClock(durationSec)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={playing ? 'إيقاف' : 'تشغيل'}
+                    className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+                  >
+                    {playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ms-0.5" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                    className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+                  >
+                    {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={cycleSpeed}
+                    dir="ltr"
+                    aria-label={`سرعة التشغيل ${speed}×`}
+                    className="h-8 px-2.5 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] text-[var(--gold-soft)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_18%,transparent)] text-xs font-semibold tabular-nums cursor-pointer"
+                  >
+                    {speed}×
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                    className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+                  >
+                    {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {!controlsVisible && playing ? (
+            <button
+              type="button"
+              aria-label="إظهار أدوات التحكم"
+              onClick={() => revealControls(true)}
+              className="absolute inset-0 z-10 w-full h-full bg-transparent cursor-pointer"
+            />
+          ) : null}
+        </>
+      )}
     </div>
   );
 };

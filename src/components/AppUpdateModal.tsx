@@ -15,6 +15,7 @@ import {
   downloadAndInstallFullApk,
   formatMegabytes,
   installLightweightDeltaUpdate,
+  isAppUpdateCheckApplicable,
   isDeltaUpdaterSupported,
   openInstallPermissionSettings,
   restartInstalledApp,
@@ -72,7 +73,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [evaluation, nativeAndroid, isFullApk]);
 
-  if (!evaluation) return null;
+  if (!evaluation || !isAppUpdateCheckApplicable()) return null;
 
   const sizeBytes = isFullApk ? evaluation.fullApkBytes : evaluation.deltaBytes;
   const versionedApkName = buildVersionedFilename('android', evaluation.latestVersionName);
@@ -144,7 +145,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-3 sm:p-4 bg-[color-mix(in_srgb,var(--ink)_58%,transparent)] backdrop-blur-md"
+      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-3 sm:p-4 bg-[color-mix(in_srgb,var(--ink)_68%,transparent)]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="app-update-modal-title"
@@ -159,7 +160,11 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -end-12 h-40 w-40 rounded-full bg-[color-mix(in_srgb,var(--gold)_28%,transparent)] blur-3xl"
+            className="pointer-events-none absolute -top-14 -end-10 h-44 w-44 rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, color-mix(in srgb, var(--gold) 26%, transparent) 0%, transparent 70%)',
+            }}
           />
 
           <div className="relative flex items-start justify-between gap-3">

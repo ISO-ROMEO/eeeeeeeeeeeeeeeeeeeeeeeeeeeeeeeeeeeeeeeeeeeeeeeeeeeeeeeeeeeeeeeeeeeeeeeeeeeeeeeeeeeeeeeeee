@@ -252,6 +252,7 @@ export interface AppMakerConfig {
   shareButtonLabel?: string;
   shareUrl?: string;
   shareMessage?: string;
+  readingFontFamily?: LegalFontId;
   channels: MakerChannel[];
   updatedAt: number;
 }

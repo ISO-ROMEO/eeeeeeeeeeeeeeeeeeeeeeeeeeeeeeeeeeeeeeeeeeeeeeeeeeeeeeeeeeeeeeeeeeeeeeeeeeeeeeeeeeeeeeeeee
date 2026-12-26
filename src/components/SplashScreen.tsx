@@ -148,22 +148,22 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const reciterSubtitle =
     makerConfig.introCreditSubtext || 'تلاوات خاشعة برواية حفص عن عاصم';
 
-  const baseScale = isPreview ? 1 : isRepeatVisit ? 0.56 : 0.82;
+  const baseScale = isPreview ? 1 : isRepeatVisit ? 0.44 : 0.64;
   const dedMs = Math.round(
-    Math.min(3400, Math.max(1500, makerConfig.dedicationDurationMs ?? 2600)) * baseScale
+    Math.min(2600, Math.max(1200, makerConfig.dedicationDurationMs ?? 2000)) * baseScale
   );
   const subWriteMs = hasDedicationSubtext
     ? Math.round(
-        Math.min(3600, Math.max(1400, makerConfig.dedicationSubtextDurationMs ?? 2800)) *
+        Math.min(2600, Math.max(1100, makerConfig.dedicationSubtextDurationMs ?? 2100)) *
           baseScale
       )
     : 0;
-  const subHoldMs = Math.round(620 * baseScale);
+  const subHoldMs = Math.round(450 * baseScale);
   const makerWriteMs = Math.round(
-    Math.min(3000, Math.max(1300, makerConfig.penWriteDurationMs ?? 2300)) * baseScale
+    Math.min(2800, Math.max(1500, makerConfig.penWriteDurationMs ?? 2300)) * baseScale
   );
   const reciterHoldMs = Math.round(
-    Math.min(4200, Math.max(2200, makerConfig.reciterDurationMs ?? 3200)) * baseScale
+    Math.min(3000, Math.max(1600, makerConfig.reciterDurationMs ?? 2200)) * baseScale
   );
 
   const subtextPhraseTimings = useMemo(() => {
@@ -205,7 +205,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     setExiting(true);
     window.setTimeout(() => {
       onDismiss();
-    }, 440);
+    }, 260);
   }, [onDismiss]);
 
   useEffect(() => {
@@ -349,7 +349,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             handleExit();
           }}
           aria-label={isPreview ? 'إغلاق المعاينة' : 'تخطي شاشة البداية'}
-          className="group relative min-h-[44px] ps-2.5 pe-4 rounded-full bg-[var(--sanctuary-bar)]/78 hover:bg-[var(--primary-deep)]/92 backdrop-blur-md border border-[var(--reels-gold)]/55 text-[var(--reels-gold-soft)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-all shadow-[0_10px_28px_rgba(0,0,0,0.45)] hover:border-[var(--reels-gold-bright)]/80"
+          className="group relative min-h-[44px] ps-2.5 pe-4 rounded-full bg-[var(--sanctuary-bar)]/92 hover:bg-[var(--primary-deep)] border border-[var(--reels-gold)]/55 text-[var(--reels-gold-soft)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors shadow-[0_10px_28px_rgba(0,0,0,0.45)] hover:border-[var(--reels-gold-bright)]/80"
         >
           {/* Live SVG circular progress ring syncing with intro duration */}
           <span className="relative w-7 h-7 flex items-center justify-center shrink-0" aria-hidden="true">
@@ -471,9 +471,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         >
           <div className="relative">
             <div
-              className="absolute -inset-6 rounded-full opacity-50 blur-2xl animate-mishkah-candle"
+              className="absolute -inset-10 rounded-full opacity-55"
               style={{
-                background: 'radial-gradient(circle, var(--reels-gold) 0%, transparent 68%)',
+                background: 'radial-gradient(circle, color-mix(in srgb, var(--reels-gold) 48%, transparent) 0%, transparent 66%)',
               }}
               aria-hidden="true"
             />
@@ -510,10 +510,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             {/* Warm golden halo rising behind the reciter portrait */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 bottom-4 h-48 rounded-full blur-3xl opacity-40 animate-mishkah-candle"
+              className="pointer-events-none absolute inset-x-4 bottom-0 h-56 rounded-full opacity-50"
               style={{
                 background:
-                  'radial-gradient(circle, var(--reels-gold) 0%, rgba(14, 90, 74, 0.35) 55%, transparent 78%)',
+                  'radial-gradient(circle, color-mix(in srgb, var(--reels-gold) 42%, transparent) 0%, rgba(14, 90, 74, 0.25) 48%, transparent 74%)',
               }}
             />
             <img

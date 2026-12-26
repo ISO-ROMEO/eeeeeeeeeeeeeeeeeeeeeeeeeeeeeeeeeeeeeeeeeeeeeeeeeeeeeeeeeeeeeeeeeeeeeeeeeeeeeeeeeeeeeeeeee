@@ -193,14 +193,36 @@ export const MorePage: React.FC = () => {
 
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 pb-10 space-y-6">
         {/* Hero Account Sanctuary Banner */}
-        <section className="relative overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--gold)_34%,transparent)] bg-gradient-to-br from-[var(--sanctuary-bg-start)] via-[var(--sanctuary-surface)] to-[var(--sanctuary-bg-end)] text-[var(--sanctuary-ink)] p-5 sm:p-6 shadow-xl">
+        <section className="relative overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-gradient-to-br from-[var(--sanctuary-bg-start)] via-[var(--sanctuary-surface)] to-[var(--sanctuary-bg-end)] text-[var(--sanctuary-ink)] p-5 sm:p-6 shadow-[0_18px_40px_-20px_rgba(4,24,18,0.55)]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-20 -start-12 w-56 h-56 rounded-full bg-[color-mix(in_srgb,var(--gold)_24%,transparent)] blur-3xl"
+            className="pointer-events-none absolute -top-16 -start-12 w-60 h-60 rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, color-mix(in srgb, var(--gold) 22%, transparent) 0%, transparent 70%)',
+            }}
           />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 120"
+            fill="none"
+            className="pointer-events-none absolute -bottom-6 -end-6 w-36 h-36 text-[var(--gold-soft)] opacity-[0.12]"
+          >
+            <rect x="24" y="24" width="72" height="72" stroke="currentColor" strokeWidth="1.2" />
+            <rect
+              x="24"
+              y="24"
+              width="72"
+              height="72"
+              transform="rotate(45 60 60)"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+            <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="0.9" strokeDasharray="4 6" />
+          </svg>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold-soft)] to-transparent opacity-80"
+            className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold-soft)] to-transparent opacity-85"
           />
 
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -464,8 +486,8 @@ export const MorePage: React.FC = () => {
             onClick={() => navigate('/about')}
           />
           <ListRow
-            title="الإعدادات والمظهر والتحديثات"
-            subtitle="سمات سكينة، الخط، الإشعارات، وفحص التحديثات"
+            title="الإعدادات والمظهر"
+            subtitle="سمات سكينة، حجم الخط، المواقيت، والتنبيهات"
             leading={<Settings className="w-5 h-5 text-[var(--primary)]" />}
             onClick={() => navigate('/settings')}
           />
@@ -504,7 +526,7 @@ export const MorePage: React.FC = () => {
             aria-hidden="true"
             className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent opacity-80"
           />
-          <MakerSignature size="lg" label={makerConfig.makerTitle || 'بقلم إسلام رمضان'} />
+          <MakerSignature size="lg" animate label={makerConfig.makerTitle || 'بقلم إسلام رمضان'} />
           <p className="text-xs text-[var(--ink-2)]">
             {makerConfig.introCreditSubtext || 'تطبيق تلاوات القارئ فريد حسين'}
           </p>

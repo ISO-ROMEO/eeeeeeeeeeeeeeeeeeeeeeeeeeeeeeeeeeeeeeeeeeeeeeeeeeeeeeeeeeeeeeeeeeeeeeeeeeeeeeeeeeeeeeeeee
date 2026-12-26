@@ -107,8 +107,8 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
               href={miniVideo.watchUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="فتح على يوتيوب"
-              title="فتح على يوتيوب"
+              aria-label="فتح خارجيًا"
+              title="فتح خارجيًا"
               className="w-8 h-8 rounded-full bg-[var(--surface-2)] text-[var(--ink-2)] hover:text-[var(--ink)] flex items-center justify-center transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />

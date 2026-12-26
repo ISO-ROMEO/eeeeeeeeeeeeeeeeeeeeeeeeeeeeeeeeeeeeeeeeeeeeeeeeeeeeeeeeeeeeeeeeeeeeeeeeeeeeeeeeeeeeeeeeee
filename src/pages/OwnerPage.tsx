@@ -63,6 +63,7 @@ import {
   fetchOrphanAssets,
   safeDeleteRecitation,
 } from '../services/studioActions';
+import { LEGAL_FONT_OPTIONS, getLegalFontOption } from '../services/legalConfig';
 import { toArabicDigits } from '../utils/arabicNumbers';
 import { syncDynamicAppIcon } from '../utils/dynamicAppIcon';
 import { getEffectiveShareConfig, shareAppDownloadLink } from '../utils/shareApp';
@@ -661,6 +662,68 @@ export const OwnerPage: React.FC = () => {
                   />
                 </div>
               </div>
+
+              {/* Owner-Controlled Quran Reading Font */}
+              <Surface variant="inset" padding="md" className="space-y-3 border-[color-mix(in_srgb,var(--gold)_38%,var(--line))]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-[var(--primary)]">
+                      خط قراءة المصحف المعتمد
+                    </div>
+                    <p className="text-xs text-[var(--ink-2)]">
+                      صلاحية حصرية للمالك لتوحيد خط قراءة المصحف لدى جميع المستخدمين (يبقى التحكم في الحجم للمستخدم).
+                    </p>
+                  </div>
+                  <span className="text-xs font-semibold text-[var(--gold)]">
+                    {getLegalFontOption(makerDraft.readingFontFamily || 'amiri_quran').label}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {LEGAL_FONT_OPTIONS.map((opt) => {
+                    const active = (makerDraft.readingFontFamily || 'amiri_quran') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          setMakerDraft((p) => ({ ...p, readingFontFamily: opt.id }))
+                        }
+                        className={`p-2.5 rounded-xl border text-start transition-colors cursor-pointer space-y-1 ${
+                          active
+                            ? 'bg-[var(--primary-tint)] border-[var(--primary)] shadow-xs'
+                            : 'bg-[var(--surface)] border-[var(--line)] hover:border-[var(--line-strong)]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-semibold text-[var(--ink)] truncate">
+                            {opt.label}
+                          </span>
+                          {active && <Check className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />}
+                        </div>
+                        <p
+                          className="text-sm text-[var(--ink-2)] truncate"
+                          style={{ fontFamily: opt.cssFamily }}
+                        >
+                          بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-xl border border-[color-mix(in_srgb,var(--gold)_32%,var(--line))] bg-[var(--surface)] px-4 py-3 text-center">
+                  <p
+                    className="text-xl text-[var(--ink)] leading-[2.2]"
+                    style={{
+                      fontFamily: getLegalFontOption(makerDraft.readingFontFamily || 'amiri_quran')
+                        .cssFamily,
+                    }}
+                  >
+                    إِنَّآ أَعۡطَيۡنَٰكَ ٱلۡكَوۡثَرَ ﴿١﴾ فَصَلِّ لِرَبِّكَ وَٱنۡحَرۡ ﴿٢﴾
+                  </p>
+                </div>
+              </Surface>
 
               {/* Dedication & Splash Sequence Controls */}
               <Surface variant="inset" padding="md" className="space-y-4">

@@ -75,6 +75,7 @@ import {
 import { attachPowerSilenceListener } from './services/powerButtonSilence';
 import {
   checkForLightweightUpdate,
+  isAppUpdateCheckApplicable,
   markAppUpdateNotified,
   shouldNotifyForAppUpdate,
   type UpdateEvaluation,
@@ -96,7 +97,7 @@ import {
   useUserDataStore,
 } from './stores';
 import { SplashScreen } from './components/SplashScreen';
-import { OnboardingSheet } from './components/OnboardingSheet';
+import { OnboardingSheet, type TourRole } from './components/OnboardingSheet';
 import { SleepOverlay } from './components/SleepOverlay';
 import { AuthSheet } from './components/AuthSheet';
 import { LogoutSheet } from './components/LogoutSheet';
@@ -178,6 +179,9 @@ const SharedContentPage = React.lazy(() =>
 const LegalPage = React.lazy(() =>
   import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
 );
+const AuthActionPage = React.lazy(() =>
+  import('./pages/AuthActionPage').then((m) => ({ default: m.AuthActionPage }))
+);
 const SyncStudioWorkspace = React.lazy(() =>
   import('./components/SyncStudioOverlay').then((m) => ({ default: m.SyncStudioWorkspace }))
 );
@@ -245,7 +249,8 @@ function AppContent() {
       p.startsWith('/shared') ||
       p.startsWith('/privacy') ||
       p.startsWith('/terms') ||
-      p.startsWith('/legal')
+      p.startsWith('/legal') ||
+      p.startsWith('/auth/action')
     )
       return false;
     const params = new URLSearchParams(window.location.search);
@@ -253,6 +258,7 @@ function AppContent() {
     if (parseUniversalShareParams(params) !== null) return false;
     return true;
   });
+  const [roleTourOverride, setRoleTourOverride] = useState<TourRole | null>(null);
   const [notifPromptOpen, setNotifPromptOpen] = useState(false);
   const [appUpdateModal, setAppUpdateModal] = useState<UpdateEvaluation | null>(null);
   const notifCheckedRef = useRef(false);
@@ -375,9 +381,11 @@ function AppContent() {
     return () => window.clearTimeout(timer);
   }, [showSplash, updateSettings]);
 
-  // Startup check forcing update notifications on all older versions with in-app install modal
+  // Startup check forcing update notifications on native/desktop apps only (web updates on refresh)
   useEffect(() => {
-    if (showSplash || isOffline || appUpdateCheckedRef.current) return;
+    if (!isAppUpdateCheckApplicable() || showSplash || isOffline || appUpdateCheckedRef.current) {
+      return;
+    }
     appUpdateCheckedRef.current = true;
 
     const timer = window.setTimeout(async () => {
@@ -470,6 +478,33 @@ function AppContent() {
       unsubAdhan();
     };
   }, [setUser, setRecitations, setReciterProfile, setMakerConfig, setAdhanVoices, replaceUserData]);
+
+  // Trigger tailored role tour once per signed-in (uid, role) for owner & reader
+  useEffect(() => {
+    if (showSplash || !user?.uid) return;
+    const role: TourRole | null =
+      user.role === 'owner' ? 'owner' : user.role === 'reader' ? 'reader' : null;
+    if (!role) return;
+    const key = `fareed_role_tour_seen_v1_${role}_${user.uid}`;
+    let seen = false;
+    try {
+      seen = localStorage.getItem(key) === '1';
+    } catch {
+      seen = false;
+    }
+    if (!seen) {
+      try {
+        localStorage.setItem(key, '1');
+      } catch {
+        // ignore
+      }
+      const t = window.setTimeout(() => {
+        setRoleTourOverride(role);
+        setOnboardingOpen(true);
+      }, 650);
+      return () => window.clearTimeout(t);
+    }
+  }, [showSplash, user?.uid, user?.role, setOnboardingOpen]);
 
   // Native notification action buttons & foreground Adhan trigger
   const triggeredPrayersRef = useRef<Set<string>>(new Set());
@@ -1493,6 +1528,7 @@ function AppContent() {
               />
               <Route path="/privacy" element={<LegalPage defaultDoc="privacy" />} />
               <Route path="/terms" element={<LegalPage defaultDoc="terms" />} />
+              <Route path="/auth/action" element={<AuthActionPage />} />
               <Route path="/legal" element={<Navigate to="/privacy" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
@@ -1502,9 +1538,17 @@ function AppContent() {
 
       <OnboardingSheet
         open={onboardingOpen}
+        tourRole={
+          roleTourOverride ??
+          (user?.role === 'owner' ? 'owner' : user?.role === 'reader' ? 'reader' : 'user')
+        }
+        userName={user?.displayName ?? undefined}
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
-        onClose={() => setOnboardingOpen(false)}
+        onClose={() => {
+          setRoleTourOverride(null);
+          setOnboardingOpen(false);
+        }}
       />
 
       <NotificationPromptSheet

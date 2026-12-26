@@ -114,6 +114,13 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 function getAuthActionCodeSettings(): ActionCodeSettings | undefined {
   if (typeof window === 'undefined') return undefined;
   try {
+    const origin = window.location.origin;
+    if (/^https?:\/\//i.test(origin)) {
+      return {
+        url: `${origin}/auth/action`,
+        handleCodeInApp: false,
+      };
+    }
     const url = getShareableAppUrl();
     if (!/^https?:\/\//i.test(url)) return undefined;
     return {
@@ -155,6 +162,7 @@ export const DEFAULT_MAKER_CONFIG: AppMakerConfig = {
   shareButtonLabel: DEFAULT_APP_SHARE_LABEL,
   shareUrl: DEFAULT_APP_SHARE_URL,
   shareMessage: DEFAULT_APP_SHARE_MESSAGE,
+  readingFontFamily: 'amiri_quran',
   channels: [],
   updatedAt: 0,
 };
@@ -261,6 +269,13 @@ export function normalizeMakerConfig(data: Partial<AppMakerConfig>): AppMakerCon
       typeof data.shareMessage === 'string' && data.shareMessage.trim()
         ? data.shareMessage.trim().slice(0, 400)
         : DEFAULT_APP_SHARE_MESSAGE,
+    readingFontFamily:
+      data.readingFontFamily &&
+      ['amiri', 'ibm_plex', 'amiri_quran', 'aref_ruqaa', 'reem_kufi', 'tajawal'].includes(
+        data.readingFontFamily
+      )
+        ? data.readingFontFamily
+        : 'amiri_quran',
     channels: Array.isArray(data.channels)
       ? [...data.channels].sort((a, b) => a.order - b.order)
       : [],

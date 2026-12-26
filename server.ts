@@ -265,10 +265,36 @@ async function startServer() {
     )
   );
 
-  // Allow cross-origin streaming/uploads from Android APK, desktop Tauri, and static web hosts
+  // Baseline security headers & scoped CORS for public media vs authenticated admin endpoints
+  app.disable('x-powered-by');
   app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), payment=(), usb=()');
+
+    const isAdminMutation =
+      req.path.startsWith('/api/media/') || req.path.startsWith('/api/alignment/');
     if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/') || req.path.startsWith('/audio/')) {
-      res.setHeader('Access-Control-Allow-Origin', '*');
+      const origin = String(req.headers.origin || '');
+      const isTrustedNativeOrigin =
+        origin === 'capacitor://localhost' ||
+        origin === 'ionic://localhost' ||
+        origin === 'http://localhost' ||
+        origin === 'https://localhost' ||
+        origin === 'tauri://localhost' ||
+        /^https?:\/\/localhost(?::\d+)?$/.test(origin) ||
+        /^https?:\/\/127\.0\.0\.1(?::\d+)?$/.test(origin);
+
+      if (isAdminMutation) {
+        const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+        const sameOrigin = origin && host && (origin === `https://${host}` || origin === `http://${host}`);
+        if (sameOrigin || isTrustedNativeOrigin) {
+          res.setHeader('Access-Control-Allow-Origin', origin);
+          res.setHeader('Vary', 'Origin');
+        }
+      } else {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+      }
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-File-Name, Range');
       res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length');

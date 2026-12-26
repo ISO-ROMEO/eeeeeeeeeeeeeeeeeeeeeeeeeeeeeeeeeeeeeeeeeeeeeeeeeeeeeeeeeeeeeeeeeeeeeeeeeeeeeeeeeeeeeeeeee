@@ -30,6 +30,7 @@ import {
   Switch,
 } from '../design/ui';
 import { ShareCardModal, type ShareVerseInput } from '../components/ShareCardModal';
+import { getLegalFontOption } from '../services/legalConfig';
 import {
   usePlayerStore,
   useUiStore,
@@ -94,10 +95,15 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
 
   const recitations = usePlayerStore((s) => s.recitations);
   const reciterProfile = usePlayerStore((s) => s.reciterProfile);
+  const makerConfig = usePlayerStore((s) => s.makerConfig);
   const selectedSurahNumber = usePlayerStore((s) => s.selectedSurahNumber);
   const deepLinkAyah = usePlayerStore((s) => s.deepLinkAyah);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const setDeepLinkAyah = usePlayerStore((s) => s.setDeepLinkAyah);
+  const readingFontCss = useMemo(
+    () => getLegalFontOption(makerConfig.readingFontFamily || 'amiri_quran').cssFamily,
+    [makerConfig.readingFontFamily]
+  );
 
   const settings = useUserDataStore((s) => s.settings);
   const bookmarks = useUserDataStore((s) => s.bookmarks);
@@ -739,6 +745,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                 ref={containerRef}
                 className="font-quran text-center py-4"
                 style={{
+                  fontFamily: readingFontCss,
                   fontSize: `calc(1.65rem * ${settings.fontSizeScale})`,
                   lineHeight: lineHeightValue,
                 }}
@@ -894,7 +901,10 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
                   {surahMeta.hasBasmalahHeader && (
                     <p
                       className="font-quran text-center text-[var(--primary)]"
-                      style={{ fontSize: `calc(1.38rem * ${settings.fontSizeScale})` }}
+                      style={{
+                        fontFamily: readingFontCss,
+                        fontSize: `calc(1.38rem * ${settings.fontSizeScale})`,
+                      }}
                     >
                       {BASMALAH_TEXT}
                     </p>
@@ -905,8 +915,9 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
               {/* Quran Text Block with Direct DOM Live Sync */}
               <article
                 ref={containerRef}
-                className="font-quran text-justify select-text"
+                className="font-quran text-justify"
                 style={{
+                  fontFamily: readingFontCss,
                   fontSize: `calc(1.42rem * ${settings.fontSizeScale})`,
                   lineHeight: lineHeightValue,
                 }}
@@ -1012,6 +1023,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
             <p
               className="font-quran"
               style={{
+                fontFamily: readingFontCss,
                 fontSize: `calc(1.3rem * ${settings.fontSizeScale})`,
                 lineHeight: lineHeightValue,
               }}
@@ -1155,7 +1167,10 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
         {selectedVerse && (
           <div className="space-y-4">
             <Surface variant="inset" padding="md">
-              <p className="font-quran text-lg leading-[2.2] text-[var(--ink)] text-center">
+              <p
+                className="font-quran text-lg leading-[2.2] text-[var(--ink)] text-center"
+                style={{ fontFamily: readingFontCss }}
+              >
                 ﴿ {selectedVerse.text} ﴾
               </p>
               <p className="text-xs text-[var(--ink-2)] text-center mt-2">

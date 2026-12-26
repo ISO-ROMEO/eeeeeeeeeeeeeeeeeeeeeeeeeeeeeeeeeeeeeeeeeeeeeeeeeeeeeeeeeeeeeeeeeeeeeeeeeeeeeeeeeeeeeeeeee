@@ -68,6 +68,7 @@ import {
   Slider,
   Surface,
 } from '../design/ui';
+import { SakinaVideoPlayer } from '../components/SakinaVideoPlayer';
 import { useUiStore, useUserDataStore } from '../stores';
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
@@ -971,7 +972,7 @@ export const NasheedsPage: React.FC = () => {
                   </h2>
                 </div>
                 <p className="text-xs text-[var(--ink-2)]">
-                  بحث حيّ عبر يوتيوب والأرشيف الإسلامي وiTunes للوصول إلى أحدث الإصدارات فور صدورها
+                  بحث فوري في المكتبة المتجددة والأرشيف الإسلامي لأحدث الإصدارات فور صدورها
                   {latestSyncedAt ? (
                     <span className="ms-1.5 text-[var(--primary)] font-semibold tabular-nums">
                       · آخر تحديث: {new Date(latestSyncedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -1109,7 +1110,7 @@ export const NasheedsPage: React.FC = () => {
               {onlineSearchAttempted && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-2)]">
                   <span>
-                    نتائج مباشرة من يوتيوب والأرشيف الإسلامي وiTunes
+                    نتائج مباشرة من المكتبة المتجددة والأرشيف الإسلامي
                     {onlineArchiveTotal > 0
                       ? ` · ${toArabicDigits(onlineArchiveTotal, settings.digitsMode)} ألبوم مطابق بالأرشيف`
                       : ''}
@@ -1391,7 +1392,7 @@ export const NasheedsPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Flame className="w-4 h-4 text-[var(--primary)]" />
                       <h3 className="font-amiri text-lg font-bold text-[var(--ink)]">
-                        نتائج يوتيوب الحية (تشغيل فوري لأحدث الإصدارات)
+                        أحدث النتائج المرئية (تشغيل فوري لأحدث الإصدارات)
                       </h3>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1611,7 +1612,7 @@ export const NasheedsPage: React.FC = () => {
                     description={
                       category === 'favorites'
                         ? 'اضغط على أيقونة القلب بجانب أي منشد لحفظه هنا.'
-                        : 'اضغط «بحث حيّ شامل» للبحث في يوتيوب والأرشيف وiTunes عن أحدث الأناشيد فور صدورها.'
+                        : 'اضغط «بحث حيّ شامل» للبحث في المكتبة المتجددة والأرشيف الإسلامي عن أحدث الأناشيد فور صدورها.'
                     }
                     actionLabel={category === 'favorites' ? 'عرض الكل' : 'بحث حيّ شامل'}
                     onAction={() => {
@@ -1820,15 +1821,15 @@ export const NasheedsPage: React.FC = () => {
       >
         {activeYtModal && (
           <div className="space-y-3">
-            <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[var(--kaaba-black)] border border-[var(--line)]">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeYtModal.videoId)}?autoplay=1&rel=0`}
-                title={activeYtModal.title}
-                className="w-full h-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-            </div>
+            <SakinaVideoPlayer
+              videoId={activeYtModal.videoId}
+              title={activeYtModal.title}
+              author={activeYtModal.author}
+              channelKey={`nasheed:${activeYtModal.channelId || activeYtModal.author}`}
+              kind="nasheed"
+              thumbnailUrl={activeYtModal.thumbnailUrl}
+              watchUrl={activeYtModal.watchUrl}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--ink)] truncate">
@@ -1856,7 +1857,7 @@ export const NasheedsPage: React.FC = () => {
                   className="px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>فتح على يوتيوب</span>
+                  <span>فتح المصدر الأصلي</span>
                 </a>
               </div>
             </div>

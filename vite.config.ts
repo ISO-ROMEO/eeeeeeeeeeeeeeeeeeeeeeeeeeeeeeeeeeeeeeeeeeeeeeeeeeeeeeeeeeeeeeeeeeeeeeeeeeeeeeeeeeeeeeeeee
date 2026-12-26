@@ -334,6 +334,7 @@ export default defineConfig(() => {
       },
     ],
     build: {
+      sourcemap: false,
       target: ['es2018', 'chrome64', 'safari12', 'edge79', 'firefox67'],
       rollupOptions: {
         output: {

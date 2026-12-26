@@ -9,132 +9,219 @@ export interface MakerSignatureProps {
   tone?: 'default' | 'light';
 }
 
-const SIZE_CLASSES: Record<NonNullable<MakerSignatureProps['size']>, string> = {
-  sm: 'text-base',
-  md: 'text-xl',
-  lg: 'text-3xl',
+const COMPACT_MAIN_SIZE: Record<'sm' | 'md', string> = {
+  sm: 'text-[15px]',
+  md: 'text-lg sm:text-xl',
+};
+
+const COMPACT_PREFIX_SIZE: Record<'sm' | 'md', string> = {
+  sm: 'text-xs',
+  md: 'text-sm',
+};
+
+const MONUMENTAL_MAIN_SIZE: Record<'lg' | 'xl', string> = {
+  lg: 'text-3xl sm:text-4xl',
   xl: 'text-4xl sm:text-5xl',
 };
 
+const MONUMENTAL_PREFIX_SIZE: Record<'lg' | 'xl', string> = {
+  lg: 'text-sm sm:text-base',
+  xl: 'text-base sm:text-lg',
+};
+
+function splitSignatureLabel(raw: string): { prefix: string | null; main: string } {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('بقلم ')) {
+    const rest = trimmed.slice('بقلم '.length).trim();
+    if (rest.length > 0) {
+      return { prefix: 'بقلم', main: rest };
+    }
+  }
+  return { prefix: null, main: trimmed || 'إسلام رمضان' };
+}
+
+/**
+ * Regal geometric-Kufi typographic signature lockup for «بقلم إسلام رمضان».
+ * Uses crisp architectural Reem Kufi paired with classical print Amiri prefix,
+ * metallic gold-leaf gradients, and symmetrical geometric framing — intentionally
+ * formal and refined rather than handwritten.
+ */
 export const MakerSignature: React.FC<MakerSignatureProps> = ({
   size = 'md',
   animate = false,
   label = 'بقلم إسلام رمضان',
-  writeDurationMs = 4600,
+  writeDurationMs = 1800,
   className = '',
   tone = 'default',
 }) => {
-  const safeWriteMs = Math.max(600, Math.min(12000, writeDurationMs));
-  const flourishMs = Math.max(800, Math.round(safeWriteMs * 0.52));
-  const flourishDelayMs = Math.round(safeWriteMs * 0.44);
-
   const isLight = tone === 'light';
-  const showCrest = size === 'lg' || size === 'xl';
+  const isMonumental = size === 'lg' || size === 'xl';
+  const { prefix, main } = splitSignatureLabel(label);
+
+  // Keep royal unveiling crisp and snappy even if a caller passes a long splash duration
+  const unveilMs = Math.max(700, Math.min(1800, Math.round(writeDurationMs * 0.62)));
 
   const timingStyle = animate
     ? ({
-        '--pen-write-ms': `${safeWriteMs}ms`,
-        '--pen-write-delay-ms': '100ms',
-        '--pen-flourish-ms': `${flourishMs}ms`,
-        '--pen-flourish-delay-ms': `${flourishDelayMs}ms`,
+        '--maker-write-ms': `${unveilMs}ms`,
+        '--maker-write-delay': '180ms',
+        '--maker-sheen-delay': `${Math.round(unveilMs * 0.45)}ms`,
+        '--maker-rule-delay': '90ms',
+        '--maker-emblem-delay': '40ms',
       } as React.CSSProperties)
     : undefined;
+
+  const goldTextClass = isLight
+    ? 'bg-[linear-gradient(105deg,#C89B3C_0%,#F6DF9B_24%,#FFF6D8_48%,#DFB559_72%,#F7E5AE_100%)] bg-clip-text text-transparent'
+    : 'bg-[linear-gradient(105deg,var(--primary)_0%,var(--gold)_32%,color-mix(in_srgb,var(--gold)_75%,#FFF4D2)_52%,var(--gold)_72%,var(--primary)_100%)] bg-clip-text text-transparent';
+
+  const ruleColorClass = isLight ? 'text-[var(--reels-gold-soft)]' : 'text-[var(--gold)]';
+
+  if (!isMonumental) {
+    return (
+      <div
+        style={timingStyle}
+        aria-label={label}
+        dir="rtl"
+        className={`inline-flex items-center gap-2 select-none ${className}`}
+      >
+        <span
+          aria-hidden="true"
+          className={`w-1.5 h-1.5 rotate-45 bg-current opacity-85 shrink-0 ${ruleColorClass}`}
+        />
+        <span className="inline-flex items-baseline gap-1.5 leading-none">
+          {prefix && (
+            <span
+              className={`font-amiri font-bold opacity-85 ${COMPACT_PREFIX_SIZE[size]} ${
+                isLight ? 'text-[var(--reels-gold-soft)]' : 'text-[var(--ink-2)]'
+              }`}
+            >
+              {prefix}
+            </span>
+          )}
+          <span
+            className={`font-signature font-semibold tracking-tight whitespace-nowrap ${COMPACT_MAIN_SIZE[size]} ${goldTextClass} ${
+              animate ? 'maker-wordmark-unveil maker-gold-sheen' : ''
+            }`}
+          >
+            {main}
+          </span>
+        </span>
+        <span
+          aria-hidden="true"
+          className={`w-1.5 h-1.5 rotate-45 bg-current opacity-85 shrink-0 ${ruleColorClass}`}
+        />
+      </div>
+    );
+  }
 
   return (
     <div
       style={timingStyle}
-      className={`inline-flex flex-col items-center gap-2 select-none ${className}`}
+      aria-label={label}
+      dir="rtl"
+      className={`relative inline-flex flex-col items-center select-none ${className}`}
     >
-      {showCrest && (
-        <div
-          aria-hidden="true"
-          className={`flex items-center justify-center gap-2.5 ${
-            size === 'xl' ? 'w-44 sm:w-56' : 'w-32'
-          } ${isLight ? 'text-[var(--reels-gold-soft)]' : 'text-[var(--gold)]'}`}
-        >
-          <span className="h-px flex-1 bg-gradient-to-l from-current/70 to-transparent" />
-          <svg
-            viewBox="0 0 24 24"
-            className="w-3.5 h-3.5 shrink-0 opacity-90"
-            fill="currentColor"
-          >
-            <path d="M12 2L14.7 9.3L22 12L14.7 14.7L12 22L9.3 14.7L2 12L9.3 9.3Z" />
-          </svg>
-          <span className="h-px flex-1 bg-gradient-to-r from-current/70 to-transparent" />
-        </div>
-      )}
+      {/* Subtle radial backlight (zero blur filter for 60fps mobile) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-8 -inset-y-4 rounded-full opacity-45"
+        style={{
+          background: isLight
+            ? 'radial-gradient(ellipse at center, color-mix(in srgb, var(--reels-gold) 28%, transparent) 0%, transparent 68%)'
+            : 'radial-gradient(ellipse at center, color-mix(in srgb, var(--gold) 18%, transparent) 0%, transparent 68%)',
+        }}
+      />
 
-      <div className="relative inline-block">
-        {/* Soft calligraphic backlight behind the signature */}
+      {/* Top Editorial Crest + Classical Print Prefix («بقلم») */}
+      <div
+        className={`relative flex items-center justify-center gap-3 ${
+          size === 'xl' ? 'w-56 sm:w-72 mb-1.5' : 'w-44 sm:w-52 mb-1'
+        } ${ruleColorClass} ${animate ? 'maker-emblem-settle' : ''}`}
+      >
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute -inset-x-4 -inset-y-1 rounded-full blur-2xl opacity-30 ${
-            isLight
-              ? 'bg-[var(--reels-gold)]'
-              : 'bg-[var(--gold)]'
+          className={`h-px flex-1 bg-gradient-to-l from-current/75 to-transparent ${
+            animate ? 'maker-rule-expand' : ''
           }`}
         />
-
-        <span
-          className={`relative inline-block font-signature leading-relaxed whitespace-nowrap px-3 tracking-wide ${
-            isLight
-              ? 'text-[var(--reels-gold-bright)] drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]'
-              : 'bg-gradient-to-l from-[var(--primary)] via-[var(--gold)] to-[var(--primary)] bg-clip-text text-transparent'
-          } ${SIZE_CLASSES[size]} ${animate ? 'animate-pen-write' : ''}`}
-        >
-          {label}
-        </span>
-
-        {animate && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 inset-x-0 overflow-visible"
-          >
-            <span className="w-full h-full flex items-center animate-pen-tip">
-              <span
-                className={`block w-2 h-2 rounded-full shrink-0 ${
-                  isLight
-                    ? 'bg-[var(--reels-gold-bright)] shadow-[0_0_12px_var(--reels-gold-bright)]'
-                    : 'bg-[var(--gold)] shadow-[0_0_10px_var(--gold)]'
-                }`}
-              />
+        {prefix ? (
+          <span className="inline-flex items-center gap-2 shrink-0">
+            <span className="w-1.5 h-1.5 rotate-45 bg-current opacity-80" aria-hidden="true" />
+            <span
+              className={`font-amiri font-bold leading-none ${MONUMENTAL_PREFIX_SIZE[size]} ${
+                isLight ? 'text-[var(--reels-gold-soft)]' : 'text-[var(--ink-2)]'
+              }`}
+            >
+              {prefix}
             </span>
+            <span className="w-1.5 h-1.5 rotate-45 bg-current opacity-80" aria-hidden="true" />
           </span>
+        ) : (
+          <svg
+            viewBox="0 0 24 24"
+            className="w-4 h-4 shrink-0 opacity-95"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z" />
+          </svg>
         )}
+        <span
+          aria-hidden="true"
+          className={`h-px flex-1 bg-gradient-to-r from-current/75 to-transparent ${
+            animate ? 'maker-rule-expand' : ''
+          }`}
+        />
       </div>
 
-      {/* Double-stroke ornamental calligraphic flourish */}
-      <svg
-        viewBox="0 0 220 20"
-        fill="none"
-        aria-hidden="true"
-        className={`h-3.5 ${isLight ? 'text-[var(--reels-gold)]' : 'text-[var(--gold)]'} ${
-          size === 'sm'
-            ? 'w-28'
-            : size === 'xl'
-              ? 'w-64 sm:w-80'
-              : size === 'lg'
-                ? 'w-48'
-                : 'w-36'
+      {/* Main Monumental Royal Kufi Wordmark («إسلام رمضان») */}
+      <div
+        className={`relative px-2 py-0.5 ${
+          isLight ? 'drop-shadow-[0_4px_16px_rgba(0,0,0,0.72)]' : ''
         }`}
       >
-        <path
-          d="M212 6 C162 15, 58 15, 8 6"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          className={animate ? 'animate-pen-flourish' : ''}
+        <span
+          className={`block font-signature font-semibold leading-[1.35] whitespace-nowrap tracking-[0.01em] ${MONUMENTAL_MAIN_SIZE[size]} ${goldTextClass} ${
+            animate ? 'maker-wordmark-unveil maker-gold-sheen' : ''
+          }`}
+        >
+          {main}
+        </span>
+      </div>
+
+      {/* Architectural Double-Hairline Geometric Base */}
+      <div
+        aria-hidden="true"
+        className={`relative mt-1.5 flex flex-col items-center gap-1 ${
+          size === 'xl' ? 'w-64 sm:w-80' : 'w-48 sm:w-60'
+        } ${ruleColorClass}`}
+      >
+        <div className="w-full flex items-center justify-center gap-2">
+          <span
+            className={`h-[1.5px] flex-1 bg-gradient-to-l from-current/85 via-current/45 to-transparent ${
+              animate ? 'maker-rule-expand' : ''
+            }`}
+          />
+          <span
+            className={`relative w-2.5 h-2.5 rotate-45 border border-current flex items-center justify-center shrink-0 ${
+              animate ? 'maker-emblem-settle' : ''
+            }`}
+          >
+            <span className="w-1 h-1 bg-current" />
+          </span>
+          <span
+            className={`h-[1.5px] flex-1 bg-gradient-to-r from-current/85 via-current/45 to-transparent ${
+              animate ? 'maker-rule-expand' : ''
+            }`}
+          />
+        </div>
+        <span
+          className={`h-px w-2/3 bg-gradient-to-r from-transparent via-current/55 to-transparent ${
+            animate ? 'maker-rule-expand' : ''
+          }`}
         />
-        <path
-          d="M172 13 C136 18, 84 18, 48 13"
-          stroke="currentColor"
-          strokeWidth="0.95"
-          strokeLinecap="round"
-          opacity="0.6"
-          className={animate ? 'animate-pen-flourish' : ''}
-        />
-        <circle cx="110" cy="14" r="1.8" fill="currentColor" opacity="0.85" />
-      </svg>
+      </div>
     </div>
   );
 };

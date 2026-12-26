@@ -17,7 +17,7 @@ const CHANNEL_META: Array<{
   key: keyof ReciterProfile['socialLinks'];
   label: string;
 }> = [
-  { key: 'youtube', label: 'قناة يوتيوب الرسمية' },
+  { key: 'youtube', label: 'القناة المرئية الرسمية' },
   { key: 'telegram', label: 'قناة تيليجرام' },
   { key: 'whatsapp', label: 'التواصل عبر واتساب' },
   { key: 'instagram', label: 'حساب إنستغرام' },
@@ -52,11 +52,19 @@ export const AboutPage: React.FC = () => {
       <ScreenHeader title="عن القارئ" backTo="/more" />
 
       <div className="max-w-3xl w-full mx-auto px-4 py-4 space-y-5">
-        <Surface variant="elevated" padding="none" className="overflow-hidden">
-          <div className="relative h-72 sm:h-80 w-full overflow-hidden flex items-end justify-center pt-5 bg-gradient-to-b from-[var(--primary)]/8 via-transparent to-transparent">
+        <Surface variant="elevated" padding="none" className="overflow-hidden border-[color-mix(in_srgb,var(--gold)_34%,var(--line))]">
+          <div className="relative h-72 sm:h-80 w-full overflow-hidden flex items-end justify-center pt-5 bg-gradient-to-b from-[var(--primary)]/10 via-transparent to-transparent">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent opacity-80"
+            />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-6 w-60 h-60 rounded-full bg-gradient-to-tr from-[var(--primary)]/18 via-[var(--gold)]/16 to-transparent blur-3xl"
+              className="pointer-events-none absolute top-4 w-72 h-72 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(circle, color-mix(in srgb, var(--gold) 20%, transparent) 0%, color-mix(in srgb, var(--primary) 12%, transparent) 45%, transparent 72%)',
+              }}
             />
             <img
               src={
@@ -90,9 +98,12 @@ export const AboutPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4 border-t border-[var(--line)] space-y-2">
-            <p className="text-xs font-semibold text-[var(--ink-2)]">نبذة عن القارئ</p>
-            <p className="text-sm text-[var(--ink)] leading-relaxed">{reciterProfile.bio}</p>
+          <div className="p-5 border-t border-[color-mix(in_srgb,var(--gold)_24%,var(--line))] space-y-2.5 bg-gradient-to-b from-[var(--surface)] to-[var(--surface-2)]/40">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-[var(--gold)]" />
+              <p className="text-xs font-semibold text-[var(--gold)]">نبذة عن القارئ</p>
+            </div>
+            <p className="text-sm text-[var(--ink)] leading-[1.9]">{reciterProfile.bio}</p>
           </div>
         </Surface>
 

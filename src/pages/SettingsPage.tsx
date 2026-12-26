@@ -44,11 +44,13 @@ import {
   downloadAndInstallFullApk,
   formatMegabytes,
   installLightweightDeltaUpdate,
+  isAppUpdateCheckApplicable,
   isDeltaUpdaterSupported,
   openInstallPermissionSettings,
   type DeltaProgressEvent,
   type UpdateEvaluation,
 } from '../services/appUpdateChecker';
+import { getLegalFontOption } from '../services/legalConfig';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
 
 export const SettingsPage: React.FC = () => {
@@ -74,7 +76,10 @@ export const SettingsPage: React.FC = () => {
   const [updateProgress, setUpdateProgress] = useState<DeltaProgressEvent | null>(null);
 
   const recitations = usePlayerStore((s) => s.recitations);
+  const makerConfig = usePlayerStore((s) => s.makerConfig);
   const bundledCount = recitations.filter((r) => r.isBundled).length;
+  const ownerFont = getLegalFontOption(makerConfig.readingFontFamily || 'amiri_quran');
+  const showNativeUpdater = isAppUpdateCheckApplicable();
 
   const activeThemeMode = mapLegacyThemeToSakina(settings.theme);
 
@@ -262,12 +267,18 @@ export const SettingsPage: React.FC = () => {
             onChange={(val) => updateSettings({ fontSizeScale: val })}
           />
 
-          <div className="p-3.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-center">
+          <div className="p-4 rounded-xl bg-[var(--surface-2)] border border-[color-mix(in_srgb,var(--gold)_32%,var(--line))] text-center space-y-1.5">
             <p
-              style={{ fontSize: `${1.25 * settings.fontSizeScale}rem` }}
-              className="font-amiri text-[var(--ink)] leading-loose"
+              style={{
+                fontFamily: ownerFont.cssFamily,
+                fontSize: `${1.25 * settings.fontSizeScale}rem`,
+              }}
+              className="text-[var(--ink)] leading-loose"
             >
               {BASMALAH_TEXT}
+            </p>
+            <p className="text-xs text-[var(--ink-2)]">
+              الخط المعتمد من إدارة المنصة: <span className="font-semibold text-[var(--primary)]">{ownerFont.label}</span> · يمكنك تعديل الحجم والنمط بحرية
             </p>
           </div>
 
@@ -505,87 +516,89 @@ export const SettingsPage: React.FC = () => {
           </div>
         </Surface>
 
-        {/* 6.5 Lightweight In-Place Delta Updates */}
-        <Surface variant="default" padding="md" className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
-              <RefreshCw className={`w-4 h-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
-              <span>التحديث الخفيف داخل التطبيق</span>
+        {/* 6.5 Lightweight In-Place Delta Updates (Native/Desktop apps only) */}
+        {showNativeUpdater && (
+          <Surface variant="default" padding="md" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
+                <RefreshCw className={`w-4 h-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                <span>التحديث الخفيف داخل التطبيق</span>
+              </div>
+              <span className="text-xs text-[var(--ink-2)]">٣–٤ م.ب بدلاً من تنزيل التطبيق كاملاً</span>
             </div>
-            <span className="text-xs text-[var(--ink-2)]">٣–٤ م.ب بدلاً من تنزيل التطبيق كاملاً</span>
-          </div>
 
-          <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-            يتحقق التطبيق تلقائيًا من التحديثات الجديدة ويرسل لك إشعارًا فوريًا عند صدور أي نسخة أحدث، مع إمكانية التنزيل والتثبيت وإعادة التشغيل التلقائي مباشرة من داخل التطبيق.
-          </p>
+            <p className="text-xs text-[var(--ink-2)] leading-relaxed">
+              يتحقق التطبيق تلقائيًا من التحديثات الجديدة ويرسل لك إشعارًا فوريًا عند صدور أي نسخة أحدث، مع إمكانية التنزيل والتثبيت وإعادة التشغيل التلقائي مباشرة من داخل التطبيق.
+            </p>
 
-          {updateEval && (
-            <div className="rounded-sm bg-[var(--surface-2)] border border-[var(--line)] p-3 space-y-2 text-xs">
-              <p className="font-semibold text-[var(--ink)]">{updateEval.message}</p>
-              {updateEval.releaseNotes && (
-                <p className="text-[var(--ink-2)] leading-relaxed whitespace-pre-line">
-                  {updateEval.releaseNotes}
-                </p>
-              )}
-              {updateProgress && (
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[var(--ink-2)]">
-                    <span>{updateProgress.label}</span>
-                    <span className="tabular-nums">{toArabicDigits(updateProgress.percent, settings.digitsMode)}٪</span>
+            {updateEval && (
+              <div className="rounded-sm bg-[var(--surface-2)] border border-[var(--line)] p-3 space-y-2 text-xs">
+                <p className="font-semibold text-[var(--ink)]">{updateEval.message}</p>
+                {updateEval.releaseNotes && (
+                  <p className="text-[var(--ink-2)] leading-relaxed whitespace-pre-line">
+                    {updateEval.releaseNotes}
+                  </p>
+                )}
+                {updateProgress && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[var(--ink-2)]">
+                      <span>{updateProgress.label}</span>
+                      <span className="tabular-nums">{toArabicDigits(updateProgress.percent, settings.digitsMode)}٪</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[var(--line)] overflow-hidden">
+                      <div
+                        className="h-full bg-[var(--primary)] transition-all"
+                        style={{ width: `${updateProgress.percent}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 rounded-full bg-[var(--line)] overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--primary)] transition-all"
-                      style={{ width: `${updateProgress.percent}%` }}
-                    />
+                )}
+                {updateEval.status === 'delta_available' && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={installingUpdate}
+                    onClick={handleApplyDeltaUpdate}
+                  >
+                    تثبيت التحديث الخفيف الآن
+                    {updateEval.deltaBytes > 0 ? ` (${formatMegabytes(updateEval.deltaBytes)} م.ب)` : ''}
+                  </Button>
+                )}
+                {updateEval.status === 'full_apk_required' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isDeltaUpdaterSupported() ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        loading={installingUpdate}
+                        onClick={handleApplyDeltaUpdate}
+                      >
+                        تنزيل وتثبيت التحديث مباشرة
+                      </Button>
+                    ) : (
+                      <a
+                        href={`${import.meta.env.BASE_URL || '/'}download.html`}
+                        className="inline-flex items-center gap-1.5 text-[var(--primary)] font-semibold underline"
+                      >
+                        فتح صفحة التنزيل المباشر
+                      </a>
+                    )}
                   </div>
-                </div>
-              )}
-              {updateEval.status === 'delta_available' && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={installingUpdate}
-                  onClick={handleApplyDeltaUpdate}
-                >
-                  تثبيت التحديث الخفيف الآن
-                  {updateEval.deltaBytes > 0 ? ` (${formatMegabytes(updateEval.deltaBytes)} م.ب)` : ''}
-                </Button>
-              )}
-              {updateEval.status === 'full_apk_required' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {isDeltaUpdaterSupported() ? (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      loading={installingUpdate}
-                      onClick={handleApplyDeltaUpdate}
-                    >
-                      تنزيل وتثبيت التحديث مباشرة
-                    </Button>
-                  ) : (
-                    <a
-                      href={`${import.meta.env.BASE_URL || '/'}download.html`}
-                      className="inline-flex items-center gap-1.5 text-[var(--primary)] font-semibold underline"
-                    >
-                      فتح صفحة التنزيل المباشر
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
 
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={checkingUpdate}
-            icon={<RefreshCw className="w-4 h-4" />}
-            onClick={handleCheckUpdate}
-          >
-            التحقق من وجود تحديث خفيف
-          </Button>
-        </Surface>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={checkingUpdate}
+              icon={<RefreshCw className="w-4 h-4" />}
+              onClick={handleCheckUpdate}
+            >
+              التحقق من وجود تحديث خفيف
+            </Button>
+          </Surface>
+        )}
 
         {/* 7. Account, Cloud Sync & Legal */}
         <Surface variant="default" padding="md" className="space-y-3">

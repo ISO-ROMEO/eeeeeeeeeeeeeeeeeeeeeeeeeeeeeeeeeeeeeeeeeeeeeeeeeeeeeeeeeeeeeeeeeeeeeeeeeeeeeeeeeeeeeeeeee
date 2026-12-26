@@ -1158,12 +1158,44 @@ export const IslamiyatPage: React.FC = () => {
                 setSearchQuery('');
                 setYtRemoteSearchResults([]);
               }}
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex items-center gap-2.5 cursor-pointer group"
             >
-              <span className="w-8 h-6 rounded-lg bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-[var(--gold-soft)] flex items-center justify-center shadow-sm">
-                <Play className="w-3.5 h-3.5 fill-current ms-0.5" />
+              <span
+                aria-hidden="true"
+                className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-[var(--primary)] via-[var(--sanctuary-surface)] to-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_62%,transparent)] text-[var(--gold-soft)] flex items-center justify-center shadow-[0_6px_16px_-6px_rgba(6,36,28,0.55)] group-hover:scale-105 transition-transform"
+              >
+                <svg viewBox="0 0 36 36" fill="none" className="w-7 h-7">
+                  <rect
+                    x="8"
+                    y="8"
+                    width="20"
+                    height="20"
+                    rx="2"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.65"
+                  />
+                  <rect
+                    x="8"
+                    y="8"
+                    width="20"
+                    height="20"
+                    rx="2"
+                    transform="rotate(45 18 18)"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.65"
+                  />
+                  <path
+                    d="M15.2 12.8 L22.8 18 L15.2 23.2 Z"
+                    fill="currentColor"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
-              <span className="font-amiri text-xl font-semibold text-[var(--ink)] hidden sm:inline">
+              <span className="font-amiri text-xl font-bold text-[var(--ink)] hidden sm:inline leading-none">
                 إسلاميات
               </span>
             </button>
@@ -1189,7 +1221,7 @@ export const IslamiyatPage: React.FC = () => {
                     setOnlineResults([]);
                   }
                 }}
-                placeholder="ابحث عن شيخ، خطبة، تفسير، أو الشيخ زين خير الله..."
+                placeholder="ابحث في إسلاميات..."
                 aria-label="بحث في منصة إسلاميات"
                 className="flex-1 h-10 px-4 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)] focus:outline-none min-w-0"
               />
@@ -1228,11 +1260,11 @@ export const IslamiyatPage: React.FC = () => {
               type="button"
               onClick={() => void syncFeed(true, false)}
               disabled={ytSyncing || ytLoading}
-              aria-label="تحديث الفيديوهات من يوتيوب"
+              aria-label="تحديث المقاطع"
               title={
                 lastSyncedAt
-                  ? `آخر مزامنة: ${formatSyncClockArabic(lastSyncedAt)}`
-                  : 'تحديث تلقائي مجاني من يوتيوب'
+                  ? `آخر تحديث: ${formatSyncClockArabic(lastSyncedAt)}`
+                  : 'تحديث المكتبة المرئية'
               }
               className="h-9 px-2.5 sm:px-3 rounded-full bg-[var(--primary-tint)] border border-[var(--primary)]/30 text-[var(--primary)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 disabled:opacity-60"
             >
@@ -1369,6 +1401,8 @@ export const IslamiyatPage: React.FC = () => {
                   title={activeYTWatch.title}
                   author={activeYTWatch.author}
                   thumbnailUrl={activeYTWatch.thumbnailUrl}
+                  channelKey={`islamiyat:${activeYTWatch.channelId}`}
+                  kind="islamiyat"
                   watchUrl={buildUniversalShareUrl({
                     type: 'video',
                     videoId: activeYTWatch.videoId,
@@ -1509,7 +1543,7 @@ export const IslamiyatPage: React.FC = () => {
                       className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-semibold inline-flex items-center gap-1.5"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      يوتيوب
+                      المصدر الأصلي
                     </a>
                   </div>
                 </div>
@@ -1528,7 +1562,7 @@ export const IslamiyatPage: React.FC = () => {
                       descExpanded ? '' : 'line-clamp-3'
                     }`}
                   >
-                    {activeYTWatch.description || 'مقطع إسلامي رسمي مجلوب تلقائياً من قناة الشيخ الموثقة على يوتيوب.'}
+                    {activeYTWatch.description || 'مقطع إسلامي موثّق ضمن مكتبة إسلاميات.'}
                   </p>
                   <span className="text-xs font-semibold text-[var(--primary)]">
                     {descExpanded ? 'عرض أقل' : 'عرض المزيد'}
@@ -2030,15 +2064,12 @@ export const IslamiyatPage: React.FC = () => {
               {/* Subtle Sync Info Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-2)] px-0.5">
                 <span className="tabular-nums">
-                  محتوى إسلامي رسمي فقط · {toArabicDigits(VERIFIED_YOUTUBE_CHANNELS.length, settings.digitsMode)} قناة معتمدة · مجاني بالكامل (
-                  {ytSource === 'youtube-api'
-                    ? 'YouTube API + RSS'
-                    : ytSource === 'cache'
-                      ? 'نسخة محفوظة'
-                      : ytSource === 'snapshot'
-                        ? 'مكتبة مضمّنة محدّثة'
-                        : 'YouTube RSS مباشر'}
-                  )
+                  محتوى إسلامي رسمي · {toArabicDigits(VERIFIED_YOUTUBE_CHANNELS.length, settings.digitsMode)} قناة معتمدة ·{' '}
+                  {ytSource === 'cache'
+                    ? 'نسخة محفوظة'
+                    : ytSource === 'snapshot'
+                      ? 'مكتبة مضمّنة محدّثة'
+                      : 'بثّ مباشر محدّث'}
                 </span>
                 {lastSyncedAt && ytVideos.length > 0 ? (
                   <span className="tabular-nums">
@@ -2050,7 +2081,7 @@ export const IslamiyatPage: React.FC = () => {
               {ytOfflineFallback && ytVideos.length === 0 ? (
                 <EmptyState
                   icon={<WifiOff className="w-6 h-6" />}
-                  title="تعذّر جلب فيديوهات يوتيوب الآن"
+                  title="تعذّر تحديث المقاطع الآن"
                   description="تأكد من الاتصال بالإنترنت واضغط «تحديث»، أو افتح قسم «أرشيف بدون نت» للتشغيل المحلي."
                   actionLabel="فتح أرشيف بدون نت"
                   onAction={() => selectTab('archive')}

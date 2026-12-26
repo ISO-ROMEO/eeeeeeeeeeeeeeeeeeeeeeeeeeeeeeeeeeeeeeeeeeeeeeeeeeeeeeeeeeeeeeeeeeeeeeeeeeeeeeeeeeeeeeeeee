@@ -652,7 +652,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   الأناشيد الإسلامية
                 </span>
                 <span className="block text-xs text-[var(--ink-2)] truncate">
-                  بحث حيّ عبر يوتيوب والأرشيف وiTunes · أحدث الإصدارات والتنزيل بدون نت
+                  بحث فوري في المكتبة والأرشيف الإسلامي · أحدث الإصدارات والتنزيل بدون نت
                 </span>
               </div>
             </div>

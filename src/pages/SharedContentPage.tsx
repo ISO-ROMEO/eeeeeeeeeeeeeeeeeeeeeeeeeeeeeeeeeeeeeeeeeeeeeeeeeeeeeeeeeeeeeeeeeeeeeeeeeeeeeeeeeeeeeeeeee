@@ -332,7 +332,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
                 className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--primary)] transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
-                <span>{item.videoId ? 'فتح على يوتيوب' : 'فتح المصدر'}</span>
+                <span>{item.videoId ? 'فتح خارجيًا' : 'فتح المصدر'}</span>
               </a>
             </div>
           </>
@@ -415,7 +415,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
                   className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--primary)] transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
-                  <span>{item.videoId ? 'فتح على يوتيوب' : 'فتح الملف الصوتي'}</span>
+                  <span>{item.videoId ? 'فتح خارجيًا' : 'فتح الملف الصوتي'}</span>
                 </a>
               )}
             </div>
