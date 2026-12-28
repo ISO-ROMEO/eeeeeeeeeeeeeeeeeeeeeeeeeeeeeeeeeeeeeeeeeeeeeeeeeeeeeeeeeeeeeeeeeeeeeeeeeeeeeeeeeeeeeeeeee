@@ -42,12 +42,14 @@ import {
   createStudioRecitation,
   probeRemoteAudioDurationSec,
   resolveVerifiedDurationSec,
+  restoreBundledRecitation,
   safeDeleteRecitation,
   safeReplaceRecitationAudio,
   updateRecitationMetadata,
   type StudioAudioStorageTarget,
   type StudioAudioUploadProgress,
 } from '../services/studioActions';
+import { BUNDLED_RECITATIONS } from '../data/bundledRecitations';
 import { computeBlobSha256 } from '../utils/quranSync';
 import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
 import { ContentStudioManager } from '../components/ContentStudioManager';
@@ -77,6 +79,7 @@ export const StudioPage: React.FC = () => {
   const user = useUserDataStore((s) => s.user);
   const settings = useUserDataStore((s) => s.settings);
   const recitations = usePlayerStore((s) => s.recitations);
+  const setRecitations = usePlayerStore((s) => s.setRecitations);
   const reciterProfile = usePlayerStore((s) => s.reciterProfile);
   const setReciterProfile = usePlayerStore((s) => s.setReciterProfile);
   const showToast = useUiStore((s) => s.showToast);
@@ -544,12 +547,20 @@ export const StudioPage: React.FC = () => {
         actorUid: user.uid,
         skipDriveDelete,
       });
-      showToast(
-        skipDriveDelete
-          ? `تم حذف سجل ${deleteTarget.surahName} من التطبيق مع إبقاء الملف في المساحة السحابية.`
-          : `تم حذف ${deleteTarget.surahName} بأمان.`,
-        'info'
-      );
+      if (deleteTarget.isBundled) {
+        setRecitations(recitations.filter((r) => r.id !== deleteTarget.id));
+        showToast(
+          `تم حذف سورة ${deleteTarget.surahName.replace(/^سورة\s+/, '')} من التطبيق لجميع المستخدمين، ويمكنك استعادتها لاحقًا.`,
+          'info'
+        );
+      } else {
+        showToast(
+          skipDriveDelete
+            ? `تم حذف سجل ${deleteTarget.surahName} من التطبيق مع إبقاء الملف في المساحة السحابية.`
+            : `تم حذف ${deleteTarget.surahName} بأمان.`,
+          'info'
+        );
+      }
       setDeleteTarget(null);
     } catch (err) {
       showToast(
@@ -558,6 +569,19 @@ export const StudioPage: React.FC = () => {
       );
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleRestoreBundled = async (bundledId: string, surahName: string) => {
+    try {
+      await restoreBundledRecitation({ bundledId, actorUid: user.uid });
+      setRecitations(recitations);
+      showToast(`تمت استعادة سورة ${surahName} بنجاح.`, 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'تعذرت استعادة السورة.',
+        'danger'
+      );
     }
   };
 
@@ -821,6 +845,29 @@ export const StudioPage: React.FC = () => {
 
             {/* Uploaded Recitations List */}
             {renderDriveConnectionCard()}
+            {BUNDLED_RECITATIONS.filter(
+              (b) => !recitations.some((r) => r.surahNumber === b.surahNumber && r.status !== 'draft')
+            ).map((deletedBundled) => (
+              <Surface
+                key={`restore-${deletedBundled.id}`}
+                variant="inset"
+                padding="md"
+                className="flex flex-wrap items-center justify-between gap-2.5"
+              >
+                <div className="min-w-0 text-xs text-[var(--ink-2)]">
+                  تم حذف سورة <strong className="text-[var(--ink)]">{deletedBundled.surahName}</strong> المضمّنة من التطبيق.
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    void handleRestoreBundled(deletedBundled.id, deletedBundled.surahName)
+                  }
+                >
+                  استعادة السورة
+                </Button>
+              </Surface>
+            ))}
             {recitations.length === 0 ? (
               <EmptyState
                 icon={<Upload className="w-6 h-6" />}
@@ -886,14 +933,6 @@ export const StudioPage: React.FC = () => {
                             >
                               <RefreshCw className="w-4 h-4" />
                             </IconButton>
-                            <IconButton
-                              label="حذف"
-                              variant="ghost"
-                              onClick={() => setDeleteTarget(rec)}
-                              className="text-[var(--danger)]"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </IconButton>
                           </>
                         ) : (
                           <Button
@@ -908,6 +947,14 @@ export const StudioPage: React.FC = () => {
                             نسخة بديلة
                           </Button>
                         )}
+                        <IconButton
+                          label={`حذف سورة ${rec.surahName.replace(/^سورة\s+/, '')}`}
+                          variant="ghost"
+                          onClick={() => setDeleteTarget(rec)}
+                          className="text-[var(--danger)]"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </IconButton>
                       </div>
                     </div>
                   );
@@ -1547,7 +1594,11 @@ export const StudioPage: React.FC = () => {
         }
       >
         <p className="text-sm text-[var(--ink)] leading-relaxed">
-          {isGoogleDriveAudio(deleteTarget?.storagePath || deleteTarget?.audioUrl) ? (
+          {deleteTarget?.isBundled ? (
+            <>
+              هل أنت متأكد من حذف تلاوة <strong>{deleteTarget.surahName}</strong> المضمّنة؟ ستُحذف من التطبيق لجميع المستخدمين ويمكنك إعادة رفعها أو استعادتها لاحقًا من الاستوديو.
+            </>
+          ) : isGoogleDriveAudio(deleteTarget?.storagePath || deleteTarget?.audioUrl) ? (
             <>
               هل أنت متأكد من حذف تلاوة <strong>{deleteTarget?.surahName}</strong> نهائيًا من{' '}
               <strong>المساحة السحابية</strong> ومن قاعدة البيانات؟ لا يمكن التراجع عن هذا الإجراء.

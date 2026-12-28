@@ -427,7 +427,7 @@ export const OwnerPage: React.FC = () => {
     cacheMakerConfig(normalized);
     try {
       await saveMakerConfig(normalized, user.uid);
-      showToast('تم حفظ الإهداء وأزمنة الافتتاحية وبطاقة الصانع في السحابة بنجاح.', 'success');
+      showToast('تم حفظ خط المصحف والإهداء وأزمنة الافتتاحية وبطاقة الصانع في السحابة بنجاح.', 'success');
     } catch {
       showToast(
         'تم الحفظ محليًا على جهازك، لكن السحابة رفضت الكتابة — راجع إعدادات الحماية وصلاحية حساب المالك.',
@@ -656,7 +656,17 @@ export const OwnerPage: React.FC = () => {
     setDeletingRec(true);
     try {
       await safeDeleteRecitation({ recitation: deleteTarget, actorUid: user.uid });
-      showToast(`تم حذف ${deleteTarget.surahName} وإدراج ملفها في طابور اليتامى.`, 'info');
+      if (deleteTarget.isBundled) {
+        usePlayerStore
+          .getState()
+          .setRecitations(recitations.filter((r) => r.id !== deleteTarget.id));
+        showToast(
+          `تم حذف سورة ${deleteTarget.surahName.replace(/^سورة\s+/, '')} من التطبيق لجميع المستخدمين، ويمكن استعادتها من الاستوديو.`,
+          'info'
+        );
+      } else {
+        showToast(`تم حذف ${deleteTarget.surahName} وإدراج ملفها في طابور اليتامى.`, 'info');
+      }
       setDeleteTarget(null);
     } catch {
       showToast('تعذر حذف التلاوة.', 'danger');
@@ -858,6 +868,20 @@ export const OwnerPage: React.FC = () => {
                   >
                     إِنَّآ أَعۡطَيۡنَٰكَ ٱلۡكَوۡثَرَ ﴿١﴾ فَصَلِّ لِرَبِّكَ وَٱنۡحَرۡ ﴿٢﴾
                   </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span className="text-xs text-[var(--ink-2)]">
+                    يُطبّق فورًا على المصحف وكافة شاشات الآيات لجميع المستخدمين بعد الحفظ.
+                  </span>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={savingMaker}
+                    onClick={() => void handleSaveMaker()}
+                  >
+                    تطبيق وحفظ الخط للجميع
+                  </Button>
                 </div>
               </Surface>
 
@@ -1521,7 +1545,15 @@ export const OwnerPage: React.FC = () => {
         }
       >
         <p className="text-sm text-[var(--ink)]">
-          هل أنت متأكد من حذف تلاوة <strong>{deleteTarget?.surahName}</strong> نهائيًا؟ سيُدرج مسار التخزين إن وُجد في طابور اليتامى.
+          {deleteTarget?.isBundled ? (
+            <>
+              هل أنت متأكد من حذف تلاوة <strong>{deleteTarget.surahName}</strong> المضمّنة؟ ستُحذف من التطبيق لجميع المستخدمين ويمكن استعادتها لاحقًا من الاستوديو.
+            </>
+          ) : (
+            <>
+              هل أنت متأكد من حذف تلاوة <strong>{deleteTarget?.surahName}</strong> نهائيًا؟ سيُدرج مسار التخزين إن وُجد في طابور اليتامى.
+            </>
+          )}
         </p>
       </Sheet>
 

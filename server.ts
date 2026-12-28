@@ -2059,6 +2059,16 @@ async function startServer() {
     }
   }
 
+  function compareSemverLocal(a: string, b: string): number {
+    const pa = String(a || '0.0.0').replace(/^v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
+    const pb = String(b || '0.0.0').replace(/^v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) return diff > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
   interface CachedLatestUpdate {
     fetchedAt: number;
     payload: {
@@ -2136,7 +2146,7 @@ async function startServer() {
         };
         if (m.versionName) {
           const candidateVer = sanitizeVersionToken(m.versionName);
-          if (versionToCodeFallback(candidateVer) >= versionCode) {
+          if (compareSemverLocal(candidateVer, versionName) >= 0) {
             versionName = candidateVer;
           }
         }
@@ -2151,7 +2161,7 @@ async function startServer() {
           assetMap.delta.sizeBytes = Math.round(m.updateStrategy.deltaUiOnly.estimatedBytes);
         }
         if (m.updateStrategy?.deltaUiOnly?.sha256) {
-          deltaSha256 = String(m.updateStrategy.deltaUiOnly.sha256);
+          deltaSha256 = String(m.updateStrategy.deltaUiOnly.sha256).trim().toLowerCase();
           assetMap.delta.sha256 = deltaSha256;
         }
         if (m.updateStrategy?.fullNativeApk?.sizeBytes) {
@@ -2169,7 +2179,8 @@ async function startServer() {
 
     // 2. Fetch live release metadata from the official releases API server-side
     try {
-      const apiRes = await fetch(`https://api.github.com/repos/${APP_RELEASES_REPO}/releases/latest`, {
+      const apiRes = await fetch(`https://api.github.com/repos/${APP_RELEASES_REPO}/releases/latest?t=${Date.now()}`, {
+        cache: 'no-store',
         headers: {
           Accept: 'application/vnd.github+json',
           'User-Agent': 'FareedHusseinQuran-UpdateProxy/2.0.0',
@@ -2186,8 +2197,13 @@ async function startServer() {
         if (rel.tag_name) {
           const candidateVer = sanitizeVersionToken(rel.tag_name);
           const candidateCode = versionToCodeFallback(candidateVer);
-          if (candidateCode >= versionCode) {
+          if (compareSemverLocal(candidateVer, versionName) > 0) {
+            // Reset stale local-manifest hashes when remote has a strictly newer release version
+            assetMap.delta.sha256 = '';
+            assetMap.android.sha256 = '';
             versionName = candidateVer;
+            versionCode = Math.max(versionCode, candidateCode);
+          } else if (compareSemverLocal(candidateVer, versionName) === 0) {
             versionCode = Math.max(versionCode, candidateCode);
           }
         }
@@ -2220,7 +2236,8 @@ async function startServer() {
 
     // 3. Always try fetching remote update-manifest.json for exact versionCode & sha256
     try {
-      const mRes = await fetch(`${baseDl}/update-manifest.json`, {
+      const mRes = await fetch(`${baseDl}/update-manifest.json?t=${Date.now()}`, {
+        cache: 'no-store',
         headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/2.0.0' },
         signal: AbortSignal.timeout(6000),
       });
@@ -2237,7 +2254,7 @@ async function startServer() {
         };
         if (m.versionName) {
           const candidateVer = sanitizeVersionToken(m.versionName);
-          if (versionToCodeFallback(candidateVer) >= versionCode) {
+          if (compareSemverLocal(candidateVer, versionName) >= 0) {
             versionName = candidateVer;
           }
         }
@@ -2252,7 +2269,7 @@ async function startServer() {
           assetMap.delta.sizeBytes = Math.round(m.updateStrategy.deltaUiOnly.estimatedBytes);
         }
         if (m.updateStrategy?.deltaUiOnly?.sha256) {
-          assetMap.delta.sha256 = String(m.updateStrategy.deltaUiOnly.sha256);
+          assetMap.delta.sha256 = String(m.updateStrategy.deltaUiOnly.sha256).trim().toLowerCase();
         }
         if (m.updateStrategy?.fullNativeApk?.sizeBytes && assetMap.android.sizeBytes === 0) {
           assetMap.android.sizeBytes = Math.round(m.updateStrategy.fullNativeApk.sizeBytes);

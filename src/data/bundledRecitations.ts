@@ -94,20 +94,92 @@ export function isMismatchedBundledSurah76Audio(item?: Partial<Recitation> | nul
   return false;
 }
 
+export const DELETED_BUNDLED_STORAGE_KEY = 'fh_deleted_bundled_recitations_v1';
+
+/**
+ * Returns true if a Firestore record is a deletion tombstone for a built-in bundled recitation.
+ */
+export function isDeletedBundledTombstone(item?: Partial<Recitation> | null): boolean {
+  if (!item) return false;
+  if (item.hiddenBundled === true) return true;
+  const url = String(item.audioUrl || '').trim();
+  return /^deleted:\/\//i.test(url);
+}
+
+export function getLocallyDeletedBundledIds(): string[] {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  try {
+    const raw = window.localStorage.getItem(DELETED_BUNDLED_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markBundledRecitationDeletedLocally(id: string): void {
+  if (typeof window === 'undefined' || !window.localStorage || !id) return;
+  try {
+    const next = new Set(getLocallyDeletedBundledIds());
+    next.add(id);
+    window.localStorage.setItem(DELETED_BUNDLED_STORAGE_KEY, JSON.stringify([...next]));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function unmarkBundledRecitationDeletedLocally(id: string): void {
+  if (typeof window === 'undefined' || !window.localStorage || !id) return;
+  try {
+    const next = getLocallyDeletedBundledIds().filter((item) => item !== id);
+    window.localStorage.setItem(DELETED_BUNDLED_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function syncLocallyDeletedBundledIds(serverTombstoneIds: string[]): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const clean = Array.from(
+      new Set(serverTombstoneIds.filter((x) => typeof x === 'string' && x.trim().length > 0))
+    );
+    window.localStorage.setItem(DELETED_BUNDLED_STORAGE_KEY, JSON.stringify(clean));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 /**
  * Merges cloud recitations from Firestore with built-in bundled recitations.
+ * - Deletion tombstones hide their matching bundled recitation ID across all devices.
  * - Published cloud entries override bundled entries ONLY when they carry a valid playable URL.
  * - Invalid/broken or mismatched cloud entries (e.g. another surah pointing to Surah 76 audio) are safely skipped.
  */
-export function mergeRecitations(cloudList: Recitation[]): Recitation[] {
-  const validCloud = cloudList
-    .filter(
-      (item) =>
-        item &&
-        !isMismatchedBundledSurah76Audio(item) &&
-        (item.status === 'draft' || isPlayableRecitationUrl(item.audioUrl))
-    )
-    .map(withVerifiedBuiltInTiming);
+export function mergeRecitations(
+  cloudList: Recitation[],
+  options?: { hiddenBundledIds?: string[] }
+): Recitation[] {
+  const deletedBundledIds = new Set<string>([
+    ...getLocallyDeletedBundledIds(),
+    ...(options?.hiddenBundledIds || []),
+  ]);
+
+  const validCloud: Recitation[] = [];
+  for (const item of cloudList) {
+    if (!item) continue;
+    if (isDeletedBundledTombstone(item)) {
+      deletedBundledIds.add(item.id);
+      continue;
+    }
+    if (isMismatchedBundledSurah76Audio(item)) continue;
+    if (item.status !== 'draft' && !isPlayableRecitationUrl(item.audioUrl)) continue;
+    validCloud.push(withVerifiedBuiltInTiming(item));
+  }
+
   const cloudPublishedSurahs = new Set<number>();
   for (const item of validCloud) {
     if (item.audioUrl && item.status !== 'draft') {
@@ -117,6 +189,7 @@ export function mergeRecitations(cloudList: Recitation[]): Recitation[] {
 
   const merged: Recitation[] = [...validCloud];
   for (const bundled of BUNDLED_RECITATIONS) {
+    if (deletedBundledIds.has(bundled.id)) continue;
     const alreadyExistsById = merged.some((r) => r.id === bundled.id);
     if (alreadyExistsById) continue;
     if (cloudPublishedSurahs.has(bundled.surahNumber)) continue;

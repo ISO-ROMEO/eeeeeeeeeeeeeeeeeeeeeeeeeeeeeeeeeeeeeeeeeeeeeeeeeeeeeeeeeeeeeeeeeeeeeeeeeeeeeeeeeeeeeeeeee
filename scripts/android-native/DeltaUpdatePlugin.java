@@ -254,12 +254,16 @@ public class DeltaUpdatePlugin extends Plugin {
             try {
                 if (apkFile.exists()) apkFile.delete();
                 emitProgress(1, "downloading", "جاري الاتصال بخادم التحديثات...");
-                downloadFileFollowingRedirects(downloadUrl, apkFile, 92, "جاري تنزيل التحديث");
-
-                emitProgress(95, "verifying", "جاري التحقق من سلامة ملف التثبيت...");
-                String actualSha = computeSha256(apkFile);
+                String actualSha = downloadWithShaRetry(
+                    downloadUrl,
+                    apkFile,
+                    expectedSha,
+                    92,
+                    "جاري تنزيل التحديث",
+                    "ملف التثبيت"
+                );
                 if (!actualSha.equalsIgnoreCase(expectedSha)) {
-                    throw new IOException("SHA-256 mismatch for APK package.");
+                    throw new IOException(formatShaMismatchMessage(expectedSha, actualSha));
                 }
 
                 emitProgress(100, "done", "اكتمل التنزيل — جاري فتح مثبّت التحديث...");
@@ -335,12 +339,16 @@ public class DeltaUpdatePlugin extends Plugin {
 
             try {
                 emitProgress(1, "downloading", "جاري الاتصال بخادم التحديثات...");
-                downloadFileFollowingRedirects(downloadUrl, zipFile, 80, "جاري تنزيل ملفات التحديث");
-
-                emitProgress(82, "verifying", "جاري التحقق من سلامة حزمة التحديث...");
-                String actualSha = computeSha256(zipFile);
+                String actualSha = downloadWithShaRetry(
+                    downloadUrl,
+                    zipFile,
+                    expectedSha256,
+                    80,
+                    "جاري تنزيل ملفات التحديث",
+                    "حزمة التحديث"
+                );
                 if (!actualSha.equalsIgnoreCase(expectedSha256)) {
-                    throw new IOException("SHA-256 mismatch for delta update package.");
+                    throw new IOException(formatShaMismatchMessage(expectedSha256, actualSha));
                 }
 
                 emitProgress(88, "extracting", "جاري استبدال ملفات التطبيق الجديدة...");
@@ -406,6 +414,57 @@ public class DeltaUpdatePlugin extends Plugin {
         notifyListeners("deltaProgress", data);
     }
 
+    private String downloadWithShaRetry(
+        String initialUrl,
+        File dest,
+        String expectedSha,
+        int maxPct,
+        String prefixLabel,
+        String fileLabel
+    ) throws Exception {
+        String actualSha = "";
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String targetUrl = attempt == 0 ? initialUrl : appendCacheBuster(initialUrl);
+            if (attempt > 0) {
+                if (dest.exists()) dest.delete();
+                emitProgress(2, "downloading", "إعادة تنزيل نسخة محدّثة من " + fileLabel + "...");
+            }
+            downloadFileFollowingRedirects(targetUrl, dest, maxPct, prefixLabel);
+            if (!hasZipMagicBytes(dest)) {
+                if (attempt == 0) continue;
+                throw new IOException("الملف المحمّل غير مكتمل أو ليس حزمة تثبيت صالحة.");
+            }
+            emitProgress(Math.min(96, maxPct + 2), "verifying", "جاري التحقق من سلامة " + fileLabel + "...");
+            actualSha = computeSha256(dest);
+            if (actualSha.equalsIgnoreCase(expectedSha)) {
+                return actualSha;
+            }
+        }
+        return actualSha;
+    }
+
+    private static String appendCacheBuster(String rawUrl) {
+        String sep = rawUrl.contains("?") ? "&" : "?";
+        return rawUrl + sep + "cb=" + System.currentTimeMillis();
+    }
+
+    private static String formatShaMismatchMessage(String expected, String actual) {
+        String expShort = expected != null && expected.length() >= 8 ? expected.substring(0, 8) : "?";
+        String actShort = actual != null && actual.length() >= 8 ? actual.substring(0, 8) : "?";
+        return "فشل التحقق من سلامة الملف (SHA-256: متوقع " + expShort + "، وصل " + actShort + "). أعد المحاولة أو استخدم التنزيل المباشر.";
+    }
+
+    private static boolean hasZipMagicBytes(File file) {
+        if (file == null || !file.exists() || file.length() < 4) return false;
+        try (FileInputStream fis = new FileInputStream(file)) {
+            byte[] sig = new byte[4];
+            if (fis.read(sig) != 4) return false;
+            return sig[0] == 0x50 && sig[1] == 0x4B && sig[2] == 0x03 && sig[3] == 0x04;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private void downloadFileFollowingRedirects(
         String initialUrl,
         File dest,
@@ -414,33 +473,53 @@ public class DeltaUpdatePlugin extends Plugin {
     ) throws IOException {
         String currentUrl = initialUrl;
         HttpURLConnection conn = null;
+        boolean ok200 = false;
         for (int i = 0; i < MAX_REDIRECTS; i++) {
             URL url = new URL(currentUrl);
             conn = (HttpURLConnection) url.openConnection();
+            conn.setUseCaches(false);
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(15_000);
             conn.setReadTimeout(45_000);
-            conn.setRequestProperty("User-Agent", "FareedHusseinQuran-Updater/1.3");
+            conn.setRequestProperty("User-Agent", "FareedHusseinQuran-Updater/2.0");
+            conn.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0");
+            conn.setRequestProperty("Pragma", "no-cache");
+            conn.setRequestProperty("Accept-Encoding", "identity");
             int code = conn.getResponseCode();
             if (code == HttpURLConnection.HTTP_MOVED_PERM
                 || code == HttpURLConnection.HTTP_MOVED_TEMP
+                || code == 303
                 || code == 307
                 || code == 308) {
                 String loc = conn.getHeaderField("Location");
                 conn.disconnect();
-                if (loc == null || !isTrustedHttpsUpdateUrl(loc)) {
+                if (loc == null || loc.trim().isEmpty()) {
+                    throw new IOException("Empty redirect location.");
+                }
+                String resolved = new URL(url, loc.trim()).toString();
+                if (!isTrustedHttpsUpdateUrl(resolved)) {
                     throw new IOException("Untrusted or invalid HTTPS redirect.");
                 }
-                currentUrl = loc;
+                currentUrl = resolved;
                 continue;
             }
             if (code != HttpURLConnection.HTTP_OK) {
                 conn.disconnect();
                 throw new IOException("HTTP " + code);
             }
+            ok200 = true;
             break;
         }
-        if (conn == null) throw new IOException("Connection failed.");
+        if (conn == null || !ok200) {
+            if (conn != null) conn.disconnect();
+            throw new IOException("Too many redirects or connection failed.");
+        }
+
+        String contentType = conn.getContentType();
+        if (contentType != null && contentType.toLowerCase().contains("text/html")) {
+            conn.disconnect();
+            throw new IOException("Received HTML page instead of update file.");
+        }
 
         long total = conn.getContentLengthLong();
         long readTotal = 0;

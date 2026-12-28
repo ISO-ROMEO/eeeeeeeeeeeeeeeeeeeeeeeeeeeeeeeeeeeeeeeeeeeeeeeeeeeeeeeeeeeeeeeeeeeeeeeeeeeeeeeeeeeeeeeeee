@@ -58,6 +58,7 @@ import {
   updateMediaSession,
 } from './platform';
 import { reportAppError, subscribeToOwnerErrorReports } from './services/errorReporter';
+import { getLegalFontOption } from './services/legalConfig';
 import {
   PRAYER_LABELS,
   PRE_ADHAN_LEAD_MS,
@@ -437,9 +438,10 @@ function AppContent() {
         if (!res.ok || !ev || ev.status === 'up_to_date') return;
 
         // Always surface mandatory updates immediately; notify all older versions too.
-        const shouldNotify = Boolean(ev.mandatory) || shouldNotifyForAppUpdate(ev.latestVersionCode);
+        const shouldNotify =
+          Boolean(ev.mandatory) || shouldNotifyForAppUpdate(ev.latestVersionCode, ev.latestVersionName);
         if (shouldNotify) {
-          markAppUpdateNotified(ev.latestVersionCode);
+          markAppUpdateNotified(ev.latestVersionCode, ev.latestVersionName);
           const body = ev.releaseNotes
             ? `${ev.message} — ${ev.releaseNotes}`
             : ev.message;
@@ -526,6 +528,13 @@ function AppContent() {
       unsubAdhan();
     };
   }, [setUser, setRecitations, setReciterProfile, setMakerConfig, setAdhanVoices, replaceUserData]);
+
+  // Apply the Owner-approved Quran display font globally to --font-quran so every screen honors it immediately
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const fontOpt = getLegalFontOption(makerConfig.readingFontFamily || 'amiri_quran');
+    document.documentElement.style.setProperty('--font-quran', fontOpt.cssFamily);
+  }, [makerConfig.readingFontFamily]);
 
   // Live urgent error alert notifier strictly for the Owner account
   const seenOwnerErrorIdsRef = useRef<Set<string> | null>(null);

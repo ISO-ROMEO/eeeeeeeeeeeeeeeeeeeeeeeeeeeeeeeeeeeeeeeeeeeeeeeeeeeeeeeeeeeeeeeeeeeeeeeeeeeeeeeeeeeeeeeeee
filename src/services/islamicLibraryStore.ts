@@ -284,30 +284,94 @@ export async function deleteSavedBook(id: string, downloadUrl?: string): Promise
   }
 }
 
-export async function cacheBookFileLocally(url: string): Promise<{ ok: boolean; bytes: number }> {
+function isHtmlErrorResponse(contentType: string, bytes: Uint8Array): boolean {
+  const lowerType = contentType.toLowerCase();
+  if (lowerType.includes('text/html')) return true;
+  if (bytes.length < 16) return false;
+  const head = new TextDecoder('ascii', { fatal: false })
+    .decode(bytes.subarray(0, 64))
+    .trimStart()
+    .toLowerCase();
+  return head.startsWith('<!doctype html') || head.startsWith('<html');
+}
+
+function isPdfMagic(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 && // %
+    bytes[1] === 0x50 && // P
+    bytes[2] === 0x44 && // D
+    bytes[3] === 0x46 && // F
+    bytes[4] === 0x2d    // -
+  );
+}
+
+export async function cacheBookFileLocally(
+  url: string
+): Promise<{ ok: boolean; bytes: number; reason?: 'http' | 'html' | 'empty' | 'unsupported' }> {
   if (!url || typeof caches === 'undefined') {
-    return { ok: false, bytes: 0 };
+    return { ok: false, bytes: 0, reason: 'unsupported' };
   }
   try {
     const resp = await fetch(url);
-    if (!resp.ok) return { ok: false, bytes: 0 };
-    const clone = resp.clone();
-    const blob = await resp.blob();
+    if (!resp.ok) return { ok: false, bytes: 0, reason: 'http' };
+    const contentType = resp.headers.get('content-type') || '';
+    const buffer = await resp.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    if (bytes.byteLength === 0) {
+      return { ok: false, bytes: 0, reason: 'empty' };
+    }
+    if (isHtmlErrorResponse(contentType, bytes)) {
+      return { ok: false, bytes: 0, reason: 'html' };
+    }
+    const isPdfUrl = /\.pdf(\?|#|$)/i.test(url) || contentType.toLowerCase().includes('pdf');
+    const resolvedType =
+      isPdfMagic(bytes) || isPdfUrl
+        ? 'application/pdf'
+        : contentType || 'application/octet-stream';
+    const responseToCache = new Response(buffer, {
+      status: 200,
+      headers: {
+        'Content-Type': resolvedType,
+        'Content-Length': String(bytes.byteLength),
+      },
+    });
     const cache = await caches.open(BOOKS_CACHE_NAME);
-    await cache.put(url, clone);
-    return { ok: true, bytes: blob.size };
+    await cache.put(url, responseToCache);
+    return { ok: true, bytes: bytes.byteLength };
   } catch {
-    return { ok: false, bytes: 0 };
+    return { ok: false, bytes: 0, reason: 'http' };
   }
 }
 
-export async function getCachedBookBlobUrl(url: string): Promise<string | null> {
+export async function getCachedBookBlob(url: string): Promise<Blob | null> {
   if (!url || typeof caches === 'undefined') return null;
   try {
     const cache = await caches.open(BOOKS_CACHE_NAME);
     const match = await cache.match(url);
     if (!match) return null;
     const blob = await match.blob();
+    return blob.size > 0 ? blob : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCachedBookArrayBuffer(url: string): Promise<ArrayBuffer | null> {
+  const blob = await getCachedBookBlob(url);
+  if (!blob) return null;
+  try {
+    const buffer = await blob.arrayBuffer();
+    return buffer.byteLength > 0 ? buffer : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCachedBookBlobUrl(url: string): Promise<string | null> {
+  const blob = await getCachedBookBlob(url);
+  if (!blob) return null;
+  try {
     return URL.createObjectURL(blob);
   } catch {
     return null;

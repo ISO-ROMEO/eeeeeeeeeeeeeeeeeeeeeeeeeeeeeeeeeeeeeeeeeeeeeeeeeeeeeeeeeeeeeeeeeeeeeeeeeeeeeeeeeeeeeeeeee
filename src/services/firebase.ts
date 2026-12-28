@@ -52,6 +52,10 @@ import type {
   UserRole,
 } from '../types';
 import { DEFAULT_ADHAN_VOICES, mergeAdhanVoices } from '../data/adhanVoices';
+import {
+  isDeletedBundledTombstone,
+  syncLocallyDeletedBundledIds,
+} from '../data/bundledRecitations';
 import { getShareableAppUrl, isNativePlatform } from '../platform';
 import { migrateLegacyTimings } from '../utils/quranSync';
 
@@ -1016,8 +1020,17 @@ export function subscribeToRecitations(
     q,
     (snapshot) => {
       const list: Recitation[] = [];
+      const tombstoneIds: string[] = [];
       snapshot.forEach((docSnap) => {
         const raw = docSnap.data() as Recitation;
+        if (isDeletedBundledTombstone(raw)) {
+          tombstoneIds.push(docSnap.id);
+          list.push({
+            ...raw,
+            id: docSnap.id,
+          });
+          return;
+        }
         const normalizedTiming: RecitationTiming | undefined =
           raw.timing && (raw.timing.version === 2 || raw.timing.version === 3)
             ? raw.timing
@@ -1028,6 +1041,9 @@ export function subscribeToRecitations(
           timing: normalizedTiming,
         });
       });
+      if (!snapshot.metadata.fromCache) {
+        syncLocallyDeletedBundledIds(tombstoneIds);
+      }
       onData(list);
     },
     (err) => {

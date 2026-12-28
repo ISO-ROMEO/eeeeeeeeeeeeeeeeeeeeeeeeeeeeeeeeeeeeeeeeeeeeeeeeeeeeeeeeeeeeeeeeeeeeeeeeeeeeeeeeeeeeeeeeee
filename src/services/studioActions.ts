@@ -31,6 +31,12 @@ import {
   uploadRecitationAudioToDrive,
 } from './googleDriveStore';
 import { QURAN_VERSION, getSurahMeta } from '../data/quranData';
+import {
+  BUNDLED_RECITATIONS,
+  isBundledRecitationId,
+  markBundledRecitationDeletedLocally,
+  unmarkBundledRecitationDeletedLocally,
+} from '../data/bundledRecitations';
 
 export type StudioAudioStorageTarget = 'gdrive' | 'firestore';
 
@@ -453,6 +459,32 @@ export async function safeDeleteRecitation(params: {
   skipDriveDelete?: boolean;
 }): Promise<void> {
   const { recitation, actorUid, skipDriveDelete } = params;
+
+  // Built-in bundled recitations (e.g. Surah Al-Insan) use a persistent deletion tombstone
+  // so they disappear immediately across all devices and offline sessions, while remaining restorable.
+  if (recitation.isBundled || isBundledRecitationId(recitation.id)) {
+    markBundledRecitationDeletedLocally(recitation.id);
+    await setDoc(doc(db, 'recitations', recitation.id), {
+      surahNumber: recitation.surahNumber,
+      surahName: recitation.surahName,
+      rewaya: recitation.rewaya || 'حفص عن عاصم',
+      audioUrl: `deleted://${recitation.id}`,
+      duration: Math.max(1, Math.round(recitation.duration || 331)),
+      status: 'draft',
+      isBundled: true,
+      hiddenBundled: true,
+      deletedAt: Date.now(),
+      deletedBy: actorUid,
+    });
+    await appendAuditLog({
+      actorUid,
+      action: 'DELETE_BUNDLED_RECITATION',
+      target: `recitations/${recitation.id}`,
+      summary: `حذف التلاوة المضمّنة لسورة ${recitation.surahName} من التطبيق لجميع المستخدمين`,
+    });
+    return;
+  }
+
   const driveFileId = extractGoogleDriveFileId(recitation.storagePath || recitation.audioUrl);
 
   if (driveFileId && !skipDriveDelete) {
@@ -483,6 +515,22 @@ export async function safeDeleteRecitation(params: {
         ? `حذف سجل تلاوة ${recitation.surahName} من التطبيق (أُبقي الملف في المساحة السحابية)`
         : `حذف تلاوة ${recitation.surahName} من المساحة السحابية وقاعدة البيانات`
       : `حذف تلاوة ${recitation.surahName} ومقاطعها الصوتية`,
+  });
+}
+
+export async function restoreBundledRecitation(params: {
+  bundledId: string;
+  actorUid: string;
+}): Promise<void> {
+  const target = BUNDLED_RECITATIONS.find((b) => b.id === params.bundledId);
+  if (!target) return;
+  unmarkBundledRecitationDeletedLocally(target.id);
+  await deleteDoc(doc(db, 'recitations', target.id));
+  await appendAuditLog({
+    actorUid: params.actorUid,
+    action: 'RESTORE_BUNDLED_RECITATION',
+    target: `recitations/${target.id}`,
+    summary: `استعادة التلاوة المضمّنة لسورة ${target.surahName}`,
   });
 }
 

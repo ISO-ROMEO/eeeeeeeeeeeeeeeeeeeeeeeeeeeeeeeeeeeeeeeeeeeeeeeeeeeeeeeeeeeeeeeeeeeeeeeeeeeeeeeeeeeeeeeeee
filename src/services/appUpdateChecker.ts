@@ -24,12 +24,34 @@ export function compareSemver(a: string, b: string): number {
   return 0;
 }
 
+export function isNewerSemverVersion(remoteVersion: string, currentVersion: string): boolean {
+  return compareSemver(remoteVersion, currentVersion) > 0;
+}
+
 function semverToVersionCode(version: string): number {
   const parts = String(version || '2.0.0').replace(/^v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
   return Math.max(APP_VERSION_CODE_BASELINE, (parts[0] || 2) * 1000 + (parts[1] || 0) * 100 + (parts[2] || 0));
 }
 
+function localizeUpdateError(raw: string, fallback: string): string {
+  const msg = String(raw || '').trim();
+  if (!msg) return fallback;
+  if (/sha-?256|mismatch|بصمة|تحقق من سلامة/i.test(msg)) {
+    return msg.includes('تعذر') || msg.includes('فشل')
+      ? msg
+      : 'فشل التحقق من سلامة ملف التحديث (SHA-256) — قد تكون النسخة المخزنة على الخادم قيد التحديث. أعد المحاولة بعد لحظات أو استخدم التنزيل المباشر.';
+  }
+  if (/html|captive|redirect/i.test(msg)) {
+    return 'الخادم لم يُرجِع ملف التحديث الصحيح. تحقق من الاتصال أو استخدم التنزيل المباشر.';
+  }
+  if (/timeout|network|failed to fetch|offline|http\s*\d+/i.test(msg)) {
+    return msg.includes('تعذر') ? msg : 'تعذر تحميل ملف التحديث بسبب مشكلة في الاتصال بالشبكة.';
+  }
+  return msg;
+}
+
 const LAST_NOTIFIED_UPDATE_KEY = 'fh_last_notified_app_update_v1';
+const LAST_NOTIFIED_UPDATE_VER_KEY = 'fh_last_notified_app_update_ver_v1';
 
 enum OperationType {
   CREATE = 'create',
@@ -251,8 +273,6 @@ export function evaluateAppUpdate(
   const deltaBytes = manifest.updateStrategy?.deltaUiOnly?.estimatedBytes || 0;
   const fullApkBytes = manifest.updateStrategy?.fullNativeApk?.sizeBytes || 0;
   const minNativeCode = manifest.minNativeVersionCode ?? APP_VERSION_CODE_BASELINE;
-  const effectiveCurrentCode =
-    current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
   const effectiveCurrentVer = current.effectiveVersionName || APP_VERSION_NAME;
 
   const baseEval: Omit<UpdateEvaluation, 'status' | 'message'> = {
@@ -260,17 +280,15 @@ export function evaluateAppUpdate(
     latestVersionName: manifest.versionName,
     deltaBytes,
     deltaUrl: `${cleanBase}/${deltaArtifact}`,
-    deltaSha256: manifest.updateStrategy?.deltaUiOnly?.sha256 || '',
+    deltaSha256: String(manifest.updateStrategy?.deltaUiOnly?.sha256 || '').trim().toLowerCase(),
     fullApkUrl: `${cleanBase}/${fullArtifact}`,
     fullApkSha256: String(manifest.updateStrategy?.fullNativeApk?.sha256 || '').trim().toLowerCase(),
     fullApkBytes,
     source: 'manifest',
   };
 
-  const hasNewerVersion =
-    manifest.versionCode > effectiveCurrentCode ||
-    (manifest.versionCode === effectiveCurrentCode &&
-      compareSemver(manifest.versionName, effectiveCurrentVer) > 0);
+  // Measure updates strictly by semver versionName so CI run-number drift never causes false updates
+  const hasNewerVersion = isNewerSemverVersion(manifest.versionName, effectiveCurrentVer);
 
   if (!hasNewerVersion) {
     return {
@@ -301,8 +319,6 @@ export function evaluateFirebaseAppUpdate(
   current: AppVersionInfo,
   remote: FirebaseAppUpdateDoc
 ): UpdateEvaluation {
-  const effectiveCurrentCode =
-    current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
   const effectiveCurrentVer = current.effectiveVersionName || APP_VERSION_NAME;
   const safeRemoteVer = String(remote.versionName || APP_VERSION_NAME).trim().slice(0, 40);
   const deltaUrl =
@@ -320,7 +336,7 @@ export function evaluateFirebaseAppUpdate(
     latestVersionName: safeRemoteVer,
     deltaBytes: Number.isFinite(deltaBytes) && deltaBytes > 0 ? deltaBytes : 0,
     deltaUrl,
-    deltaSha256: String(remote.deltaSha256 || '').trim().slice(0, 128),
+    deltaSha256: String(remote.deltaSha256 || '').trim().toLowerCase().slice(0, 128),
     fullApkUrl,
     fullApkSha256: String(remote.fullApkSha256 || '').trim().toLowerCase().slice(0, 128),
     fullApkBytes: Number.isFinite(fullApkBytes) && fullApkBytes > 0 ? fullApkBytes : 0,
@@ -329,10 +345,8 @@ export function evaluateFirebaseAppUpdate(
     source: 'firebase',
   };
 
-  const hasNewerVersion =
-    baseEval.latestVersionCode > effectiveCurrentCode ||
-    (baseEval.latestVersionCode === effectiveCurrentCode &&
-      compareSemver(baseEval.latestVersionName, effectiveCurrentVer) > 0);
+  // Measure updates strictly by semver versionName so CI run-number drift never causes false updates
+  const hasNewerVersion = isNewerSemverVersion(baseEval.latestVersionName, effectiveCurrentVer);
 
   if (!hasNewerVersion) {
     return {
@@ -513,8 +527,6 @@ async function fetchDirectReleaseFromApi(current: AppVersionInfo): Promise<Updat
     if (!latestName) return null;
     const latestCode = semverToVersionCode(latestName);
     const effectiveCurrentVer = current.effectiveVersionName || APP_VERSION_NAME;
-    const effectiveCurrentCode =
-      current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
 
     let fullApkUrl = `${PUBLIC_RELEASES_BASE_URL}/${buildVersionedFilename('android', latestName)}`;
     let fullApkBytes = 0;
@@ -562,8 +574,7 @@ async function fetchDirectReleaseFromApi(current: AppVersionInfo): Promise<Updat
       }
     }
 
-    const hasNewer =
-      compareSemver(latestName, effectiveCurrentVer) > 0 || latestCode > effectiveCurrentCode;
+    const hasNewer = isNewerSemverVersion(latestName, effectiveCurrentVer);
     return {
       status: !hasNewer ? 'up_to_date' : 'full_apk_required',
       latestVersionCode: latestCode,
@@ -611,8 +622,6 @@ export async function checkForLightweightUpdate(): Promise<{
       },
     };
   }
-  const effectiveCurrentCode =
-    current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
   const effectiveCurrentVer = current.effectiveVersionName || APP_VERSION_NAME;
 
   // 1. Check Firebase Firestore live update channel first (supports owner mandatory flag & custom notes)
@@ -621,6 +630,35 @@ export async function checkForLightweightUpdate(): Promise<{
   if (firebaseDoc) {
     firebaseEval = evaluateFirebaseAppUpdate(current, firebaseDoc);
     if (firebaseEval.status !== 'up_to_date') {
+      // Cross-check the live release manifest when available so a stale SHA-256 in Firestore never blocks installs
+      if (isDeltaUpdaterSupported() || isTauriDesktopRuntime()) {
+        try {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+          const mRes = await fetch(`${PUBLIC_RELEASES_BASE_URL}/update-manifest.json?t=${Date.now()}`, {
+            cache: 'no-store',
+            signal: controller?.signal,
+          }).finally(() => {
+            if (timer) clearTimeout(timer);
+          });
+          if (mRes.ok) {
+            const manifest = (await mRes.json()) as UpdateManifest;
+            if (manifest && compareSemver(manifest.versionName, firebaseEval.latestVersionName) === 0) {
+              const liveDeltaSha = String(manifest.updateStrategy?.deltaUiOnly?.sha256 || '').trim().toLowerCase();
+              const liveApkSha = String(manifest.updateStrategy?.fullNativeApk?.sha256 || '').trim().toLowerCase();
+              firebaseEval = {
+                ...firebaseEval,
+                deltaSha256: liveDeltaSha || firebaseEval.deltaSha256,
+                fullApkSha256: liveApkSha || firebaseEval.fullApkSha256,
+                deltaBytes: manifest.updateStrategy?.deltaUiOnly?.estimatedBytes || firebaseEval.deltaBytes,
+                fullApkBytes: manifest.updateStrategy?.fullNativeApk?.sizeBytes || firebaseEval.fullApkBytes,
+              };
+            }
+          }
+        } catch {
+          // Keep Firestore evaluation when manifest cannot be reached
+        }
+      }
       return {
         ok: true,
         current,
@@ -639,7 +677,7 @@ export async function checkForLightweightUpdate(): Promise<{
         ? Math.round(proxyData.minNativeVersionCode)
         : APP_VERSION_CODE_BASELINE;
     const deltaBytes = Number(proxyData.assets?.delta?.sizeBytes || 0);
-    const deltaSha256 = String(proxyData.assets?.delta?.sha256 || '').trim();
+    const deltaSha256 = String(proxyData.assets?.delta?.sha256 || '').trim().toLowerCase();
     const fullApkBytes = Number(proxyData.assets?.android?.sizeBytes || 0);
     const fullApkSha256 = String(proxyData.assets?.android?.sha256 || '').trim().toLowerCase();
     const isNative = isDeltaUpdaterSupported();
@@ -655,10 +693,7 @@ export async function checkForLightweightUpdate(): Promise<{
 
     let status: UpdateEvaluation['status'] = 'up_to_date';
     let message = 'أنت تستخدم أحدث نسخة متاحة بالفعل.';
-    if (
-      latestCode > effectiveCurrentCode ||
-      (latestCode === effectiveCurrentCode && compareSemver(latestName, effectiveCurrentVer) > 0)
-    ) {
+    if (isNewerSemverVersion(latestName, effectiveCurrentVer)) {
       if (current.nativeVersionCode > 0 && current.nativeVersionCode < minNativeCode) {
         status = 'full_apk_required';
         message = `يتوفر إصدار جديد (${latestName}) يتطلب تنزيل الحزمة الكاملة لتحديث المكونات الأساسية.`;
@@ -741,10 +776,18 @@ export async function checkForLightweightUpdate(): Promise<{
   };
 }
 
-export function shouldNotifyForAppUpdate(versionCode: number): boolean {
-  if (typeof window === 'undefined' || !Number.isFinite(versionCode) || versionCode <= 0) {
-    return false;
+export function shouldNotifyForAppUpdate(versionCode: number, versionName?: string): boolean {
+  if (typeof window === 'undefined') return false;
+  if (versionName && versionName.trim()) {
+    try {
+      const lastVer = window.localStorage.getItem(LAST_NOTIFIED_UPDATE_VER_KEY) || '';
+      if (!lastVer) return true;
+      return isNewerSemverVersion(versionName, lastVer);
+    } catch {
+      return true;
+    }
   }
+  if (!Number.isFinite(versionCode) || versionCode <= 0) return false;
   try {
     const lastNotified = Number(window.localStorage.getItem(LAST_NOTIFIED_UPDATE_KEY) || 0);
     return versionCode > lastNotified;
@@ -753,10 +796,15 @@ export function shouldNotifyForAppUpdate(versionCode: number): boolean {
   }
 }
 
-export function markAppUpdateNotified(versionCode: number): void {
-  if (typeof window === 'undefined' || !Number.isFinite(versionCode) || versionCode <= 0) return;
+export function markAppUpdateNotified(versionCode: number, versionName?: string): void {
+  if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(LAST_NOTIFIED_UPDATE_KEY, String(Math.round(versionCode)));
+    if (Number.isFinite(versionCode) && versionCode > 0) {
+      window.localStorage.setItem(LAST_NOTIFIED_UPDATE_KEY, String(Math.round(versionCode)));
+    }
+    if (versionName && versionName.trim()) {
+      window.localStorage.setItem(LAST_NOTIFIED_UPDATE_VER_KEY, versionName.trim().replace(/^v/i, ''));
+    }
   } catch {
     // ignore storage quota errors
   }
@@ -847,8 +895,8 @@ export async function downloadAndInstallFullApk(
         : 'تعذّر بدء تثبيت الحزمة الكاملة.',
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'تعذّر تنزيل التحديث الكامل.';
-    return { ok: false, message: msg };
+    const raw = err instanceof Error ? err.message : '';
+    return { ok: false, message: localizeUpdateError(raw, 'تعذّر تنزيل التحديث الكامل.') };
   } finally {
     if (sub) {
       await sub.remove().catch(() => {});
@@ -882,8 +930,8 @@ export async function installLightweightDeltaUpdate(
       message: 'تم تثبيت التحديث بنجاح وجارٍ إعادة تشغيل التطبيق تلقائيًا.',
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'تعذر تثبيت التحديث الخفيف.';
-    return { ok: false, message: msg };
+    const raw = err instanceof Error ? err.message : '';
+    return { ok: false, message: localizeUpdateError(raw, 'تعذر تثبيت التحديث الخفيف.') };
   } finally {
     if (sub) {
       await sub.remove().catch(() => {});

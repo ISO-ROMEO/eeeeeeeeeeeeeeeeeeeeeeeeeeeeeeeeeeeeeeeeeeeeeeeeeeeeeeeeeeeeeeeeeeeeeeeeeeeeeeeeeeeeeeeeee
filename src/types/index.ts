@@ -168,6 +168,9 @@ export interface Recitation {
   isBundled?: boolean;
   bundledSizeBytes?: number;
   offlineReady?: boolean;
+  hiddenBundled?: boolean;
+  deletedAt?: number;
+  deletedBy?: string;
   verseTimings?: VerseTiming[];
   timing?: RecitationTiming;
 }

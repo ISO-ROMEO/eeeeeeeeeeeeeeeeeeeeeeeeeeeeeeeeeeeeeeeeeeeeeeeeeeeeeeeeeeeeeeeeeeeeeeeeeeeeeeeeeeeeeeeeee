@@ -97,4 +97,29 @@ describe('legalConfig service & typography options', () => {
     expect(release).toContain('macos-15');
     expect(release).not.toContain('macos-latest');
   });
+
+  it('locks legal and Quran font-family controls strictly to the Owner and applies Quran font globally', () => {
+    const legalView = readText('src/components/LegalDocumentView.tsx');
+    expect(legalView).not.toContain('readerFontOverride');
+    expect(legalView).not.toContain('LEGAL_FONT_OPTIONS');
+    expect(legalView).toContain('{activeFont.label}');
+
+    const app = readText('src/App.tsx');
+    expect(app).toContain("document.documentElement.style.setProperty('--font-quran', fontOpt.cssFamily)");
+    expect(app).toContain('makerConfig.readingFontFamily');
+
+    const ownerPage = readText('src/pages/OwnerPage.tsx');
+    expect(ownerPage).toContain("const isAuthorizedOwner = user?.role === 'owner';");
+    expect(ownerPage).toContain('تطبيق وحفظ الخط للجميع');
+    expect(ownerPage).toContain('onClick={() => void handleSaveMaker()}');
+
+    const ayahCard = readText('src/utils/ayahCardRenderer.ts');
+    expect(ayahCard).toContain("getPropertyValue('--font-quran')");
+    expect(ayahCard).not.toContain('ctx.font = `400 ${fontSize}px "Amiri Quran"');
+
+    const rules = readText('firestore.rules');
+    expect(rules).toContain('allow write: if isOwner() && (');
+    expect(rules).toContain("docId == 'maker'");
+    expect(rules).toContain("docId == 'legal' && isValidLegalConfig(request.resource.data)");
+  });
 });

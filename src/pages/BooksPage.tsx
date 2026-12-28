@@ -27,11 +27,12 @@ import {
   cacheBookFileLocally,
   deleteSavedBook,
   formatBytesArabic,
-  getCachedBookBlobUrl,
+  getCachedBookArrayBuffer,
   listSavedBooks,
   saveBookMeta,
   type SavedIslamicBook,
 } from '../services/islamicLibraryStore';
+import { InAppPdfReader, type InAppPdfSource } from '../components/InAppPdfReader';
 import { triggerHaptic } from '../platform';
 import { normalizeArabicForSearch, toArabicDigits } from '../utils/arabicNumbers';
 import { sanitizeSafeHttpsUrl, shareUniversalItem } from '../utils/universalShare';
@@ -55,6 +56,12 @@ function getItemKindLabel(type: IslamicLibraryItem['type']): string {
   return 'كتاب';
 }
 
+function isPdfFile(extensionOrMime?: string, url?: string): boolean {
+  const ext = String(extensionOrMime || '').toLowerCase();
+  if (ext.includes('pdf')) return true;
+  return Boolean(url && /\.pdf(\?|#|$)/i.test(url));
+}
+
 export const BooksPage: React.FC = () => {
   const showToast = useUiStore((s) => s.showToast);
   const settings = useUserDataStore((s) => s.settings);
@@ -74,7 +81,9 @@ export const BooksPage: React.FC = () => {
 
   const [selectedItem, setSelectedItem] = useState<IslamicLibraryItem | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [offlineBlobUrl, setOfflineBlobUrl] = useState<string | null>(null);
+  const [offlineBookData, setOfflineBookData] = useState<{ url: string; buffer: ArrayBuffer } | null>(null);
+  const [activePdfReader, setActivePdfReader] = useState<InAppPdfSource | null>(null);
+  const [openingSavedId, setOpeningSavedId] = useState<string | null>(null);
 
   const savedMap = useMemo(() => {
     const m = new Map<string, SavedIslamicBook>();
@@ -90,12 +99,6 @@ export const BooksPage: React.FC = () => {
   useEffect(() => {
     void refreshSaved();
   }, [refreshSaved]);
-
-  useEffect(() => {
-    return () => {
-      if (offlineBlobUrl) URL.revokeObjectURL(offlineBlobUrl);
-    };
-  }, [offlineBlobUrl]);
 
   const loadRemote = useCallback(async (tab: IslamicMediaType, nextPage: number, append: boolean) => {
     setLoading(true);
@@ -167,15 +170,12 @@ export const BooksPage: React.FC = () => {
 
   const openDetail = async (item: IslamicLibraryItem) => {
     setSelectedItem(item);
-    if (offlineBlobUrl) {
-      URL.revokeObjectURL(offlineBlobUrl);
-      setOfflineBlobUrl(null);
-    }
+    setOfflineBookData(null);
 
     const existing = savedMap.get(item.id);
     if (existing?.cachedLocally && existing.downloadUrl) {
-      const blobUrl = await getCachedBookBlobUrl(existing.downloadUrl);
-      if (blobUrl) setOfflineBlobUrl(blobUrl);
+      const buf = await getCachedBookArrayBuffer(existing.downloadUrl);
+      if (buf) setOfflineBookData({ url: existing.downloadUrl, buffer: buf });
     }
 
     setDetailLoading(true);
@@ -183,10 +183,13 @@ export const BooksPage: React.FC = () => {
       const full = await fetchIslamHouseItemDetail(item.id, item.type);
       if (full) {
         setSelectedItem(full);
-        const firstUrl = full.attachments[0]?.url || existing?.downloadUrl;
+        const firstUrl =
+          full.attachments.find((a) => isPdfFile(a.extensionType, a.url))?.url ||
+          full.attachments[0]?.url ||
+          existing?.downloadUrl;
         if (firstUrl && !existing?.cachedLocally) {
-          const maybeBlob = await getCachedBookBlobUrl(firstUrl);
-          if (maybeBlob) setOfflineBlobUrl(maybeBlob);
+          const maybeBuf = await getCachedBookArrayBuffer(firstUrl);
+          if (maybeBuf) setOfflineBookData({ url: firstUrl, buffer: maybeBuf });
         }
       }
     } catch {
@@ -238,7 +241,7 @@ export const BooksPage: React.FC = () => {
       await refreshSaved();
 
       if (cachedLocally) {
-        showToast('حُفظ الكتاب كاملًا للقراءة دون إنترنت.', 'success');
+        showToast('حُفظ الكتاب كاملًا للقراءة داخل التطبيق دون إنترنت.', 'success');
       } else {
         showToast('حُفظت بطاقة المحتوى في المحفوظات لسهولة الرجوع إليها.', 'info');
       }
@@ -273,17 +276,41 @@ export const BooksPage: React.FC = () => {
     }
   };
 
-  const openSavedBlob = async (book: SavedIslamicBook) => {
-    if (!book.downloadUrl) return;
-    const blobUrl = await getCachedBookBlobUrl(book.downloadUrl);
-    if (blobUrl) {
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.download = `${book.title}.${(book.mimeType || 'pdf').toLowerCase()}`;
-      a.click();
-      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  const openSavedBookInApp = async (book: SavedIslamicBook) => {
+    if (!book.downloadUrl) {
+      showToast('لا يتوفر ملف مباشر لهذا الكتاب.', 'warning');
+      return;
+    }
+    const looksPdf = isPdfFile(book.mimeType, book.downloadUrl);
+    setOpeningSavedId(book.id);
+    try {
+      const buffer = await getCachedBookArrayBuffer(book.downloadUrl);
+      if (looksPdf || buffer) {
+        if (buffer) {
+          setActivePdfReader({
+            id: book.id,
+            title: book.title,
+            author: book.author,
+            data: buffer,
+            remoteUrl: book.downloadUrl,
+            isOffline: true,
+          });
+          return;
+        }
+        if (looksPdf) {
+          setActivePdfReader({
+            id: book.id,
+            title: book.title,
+            author: book.author,
+            remoteUrl: book.downloadUrl,
+            isOffline: false,
+          });
+          return;
+        }
+      }
+      showToast('النسخة المحلية غير مكتملة — أعد تنزيل الكتاب.', 'warning');
+    } finally {
+      setOpeningSavedId(null);
     }
   };
 
@@ -409,10 +436,11 @@ export const BooksPage: React.FC = () => {
                         <Button
                           variant="primary"
                           size="sm"
+                          loading={openingSavedId === book.id}
                           icon={<BookOpen className="w-3.5 h-3.5" />}
-                          onClick={() => void openSavedBlob(book)}
+                          onClick={() => void openSavedBookInApp(book)}
                         >
-                          فتح النسخة المحفوظة
+                          قراءة داخل التطبيق
                         </Button>
                       ) : sanitizeSafeHttpsUrl(book.downloadUrl || book.pageUrl) ? (
                         <a
@@ -602,10 +630,7 @@ export const BooksPage: React.FC = () => {
         open={Boolean(selectedItem)}
         onClose={() => {
           setSelectedItem(null);
-          if (offlineBlobUrl) {
-            URL.revokeObjectURL(offlineBlobUrl);
-            setOfflineBlobUrl(null);
-          }
+          setOfflineBookData(null);
         }}
         title={selectedItem?.title || 'التفاصيل'}
       >
@@ -630,20 +655,28 @@ export const BooksPage: React.FC = () => {
               </p>
             )}
 
-            {offlineBlobUrl && (
+            {offlineBookData && (
               <div className="rounded-md bg-[var(--primary-tint)] border border-[var(--primary)] p-3 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)]">
                   <WifiOff className="w-4 h-4" />
                   نسخة محلية جاهزة للقراءة بلا إنترنت
                 </span>
-                <a
-                  href={offlineBlobUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-semibold text-[var(--primary)] underline"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActivePdfReader({
+                      id: selectedItem.id,
+                      title: selectedItem.title,
+                      author: selectedItem.authors.map((a) => a.title).join('، ') || undefined,
+                      data: offlineBookData.buffer,
+                      remoteUrl: offlineBookData.url,
+                      isOffline: true,
+                    });
+                  }}
+                  className="text-xs font-semibold text-[var(--primary)] underline cursor-pointer shrink-0"
                 >
-                  فتح الآن
-                </a>
+                  قراءة الآن
+                </button>
               </div>
             )}
 
@@ -651,26 +684,90 @@ export const BooksPage: React.FC = () => {
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-[var(--ink)]">الملفات المرفقة</h3>
                 <div className="space-y-2">
-                  {selectedItem.attachments.map((att, i) => (
-                    <a
-                      key={`${att.url}-${i}`}
-                      href={att.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-[46px] px-3.5 py-2.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--primary)] flex items-center justify-between gap-3 transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[var(--ink)] truncate">
-                          {att.description || `ملف ${att.extensionType || 'مرفق'}`}
-                        </p>
-                        <p className="text-xs text-[var(--ink-2)] tabular-nums">
-                          {att.extensionType}
-                          {att.size ? ` · ${att.size}` : ''}
-                        </p>
-                      </div>
-                      <ExternalLink className="w-4 h-4 text-[var(--primary)] shrink-0" />
-                    </a>
-                  ))}
+                  {selectedItem.attachments.map((att, i) => {
+                    const pdfAttachment = isPdfFile(att.extensionType, att.url);
+                    const hasCachedMatch = offlineBookData && offlineBookData.url === att.url;
+                    if (pdfAttachment) {
+                      return (
+                        <div
+                          key={`${att.url}-${i}`}
+                          className="min-h-[46px] px-3.5 py-2.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--primary)] flex items-center justify-between gap-2 transition-colors"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActivePdfReader({
+                                id: selectedItem.id,
+                                title: selectedItem.title,
+                                author: selectedItem.authors.map((a) => a.title).join('، ') || undefined,
+                                data: hasCachedMatch ? offlineBookData.buffer : null,
+                                remoteUrl: att.url,
+                                isOffline: Boolean(hasCachedMatch),
+                              })
+                            }
+                            className="flex-1 min-w-0 text-start cursor-pointer"
+                          >
+                            <p className="text-xs font-semibold text-[var(--ink)] truncate">
+                              {att.description || 'قراءة كتاب PDF داخل التطبيق'}
+                            </p>
+                            <p className="text-xs text-[var(--ink-2)] tabular-nums">
+                              {hasCachedMatch ? 'محفوظ محليًا · ' : ''}
+                              {att.extensionType || 'PDF'}
+                              {att.size ? ` · ${att.size}` : ''}
+                            </p>
+                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActivePdfReader({
+                                  id: selectedItem.id,
+                                  title: selectedItem.title,
+                                  author: selectedItem.authors.map((a) => a.title).join('، ') || undefined,
+                                  data: hasCachedMatch ? offlineBookData.buffer : null,
+                                  remoteUrl: att.url,
+                                  isOffline: Boolean(hasCachedMatch),
+                                })
+                              }
+                              aria-label="قراءة داخل التطبيق"
+                              className="w-8 h-8 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center cursor-pointer"
+                            >
+                              <BookOpen className="w-4 h-4" />
+                            </button>
+                            <a
+                              href={att.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label="فتح خارجيًا"
+                              className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <a
+                        key={`${att.url}-${i}`}
+                        href={att.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[46px] px-3.5 py-2.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--primary)] flex items-center justify-between gap-3 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[var(--ink)] truncate">
+                            {att.description || `ملف ${att.extensionType || 'مرفق'}`}
+                          </p>
+                          <p className="text-xs text-[var(--ink-2)] tabular-nums">
+                            {att.extensionType}
+                            {att.size ? ` · ${att.size}` : ''}
+                          </p>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-[var(--primary)] shrink-0" />
+                      </a>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -705,6 +802,11 @@ export const BooksPage: React.FC = () => {
           </div>
         )}
       </Sheet>
+
+      <InAppPdfReader
+        source={activePdfReader}
+        onClose={() => setActivePdfReader(null)}
+      />
     </div>
   );
 };

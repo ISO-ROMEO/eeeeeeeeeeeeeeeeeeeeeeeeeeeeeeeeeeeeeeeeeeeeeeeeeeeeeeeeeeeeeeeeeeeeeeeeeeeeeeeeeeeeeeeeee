@@ -264,6 +264,10 @@ export async function renderAyahCardCanvas(input: AyahCardRenderInput): Promise<
   }
 
   const theme = AYAH_CARD_THEMES[input.themeId] || AYAH_CARD_THEMES.emerald;
+  const quranFontCss =
+    (typeof document !== 'undefined'
+      ? getComputedStyle(document.documentElement).getPropertyValue('--font-quran').trim()
+      : '') || '"Amiri Quran", "Amiri", serif';
   const isDark = theme.id !== 'ivory';
   const isStory = input.format === 'story';
 
@@ -365,7 +369,7 @@ export async function renderAyahCardCanvas(input: AyahCardRenderInput): Promise<
   const basmalahY = cardY + (isStory ? 180 : 122);
   const eyebrow = input.eyebrowText ?? 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
   ctx.fillStyle = theme.accent;
-  ctx.font = '700 38px "Amiri Quran", "Amiri", serif';
+  ctx.font = `700 38px ${quranFontCss}`;
   ctx.fillText(eyebrow, W / 2, basmalahY);
 
   const badgeLabel =
@@ -421,7 +425,7 @@ export async function renderAyahCardCanvas(input: AyahCardRenderInput): Promise<
   let lines: string[] = [];
 
   for (; fontSize >= 28; fontSize -= 2) {
-    ctx.font = `400 ${fontSize}px "Amiri Quran", "Amiri", serif`;
+    ctx.font = `400 ${fontSize}px ${quranFontCss}`;
     lines = wrapArabicLines(ctx, bodyText, maxTextW);
     lineHeight = fontSize * (lines.length > 7 ? 1.68 : 1.88);
     if (lines.length * lineHeight <= verseZoneH) {
@@ -430,7 +434,7 @@ export async function renderAyahCardCanvas(input: AyahCardRenderInput): Promise<
   }
 
   ctx.fillStyle = theme.ink;
-  ctx.font = `400 ${fontSize}px "Amiri Quran", "Amiri", serif`;
+  ctx.font = `400 ${fontSize}px ${quranFontCss}`;
   const totalTextH = (lines.length - 1) * lineHeight;
   const firstLineY = verseZoneTop + verseZoneH / 2 - totalTextH / 2;
 

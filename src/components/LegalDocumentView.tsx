@@ -9,10 +9,9 @@ import {
   Share2,
   Type,
 } from 'lucide-react';
-import type { LegalConfig, LegalFontId } from '../types';
+import type { LegalConfig } from '../types';
 import {
   DEFAULT_LEGAL_CONFIG,
-  LEGAL_FONT_OPTIONS,
   LEGAL_MAX_LIMITS,
   getLegalFontOption,
   parseLegalSections,
@@ -113,7 +112,6 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
   const showToast = useUiStore((s) => s.showToast);
 
   const [liveConfig, setLiveConfig] = useState<LegalConfig>(DEFAULT_LEGAL_CONFIG);
-  const [readerFontOverride, setReaderFontOverride] = useState<LegalFontId | null>(null);
   const [readerScaleOffset, setReaderScaleOffset] = useState(0);
   const [copied, setCopied] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
@@ -126,13 +124,12 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
 
   const config = configOverride ?? liveConfig;
 
-  // Reset temporary reader font override when admin updates config during preview
+  // Reset temporary reader scale offset when owner updates config during preview
   useEffect(() => {
     if (configOverride) {
-      setReaderFontOverride(null);
       setReaderScaleOffset(0);
     }
-  }, [configOverride?.fontFamily, configOverride?.fontSizeScale, configOverride]);
+  }, [configOverride?.fontSizeScale, configOverride]);
 
   // Smooth reading progress bar tracking either window or closest scrollable parent (Sheet)
   useEffect(() => {
@@ -173,8 +170,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
     };
   }, [activeDoc, compact]);
 
-  const activeFontId: LegalFontId = readerFontOverride ?? config.fontFamily;
-  const activeFont = useMemo(() => getLegalFontOption(activeFontId), [activeFontId]);
+  const activeFont = useMemo(() => getLegalFontOption(config.fontFamily), [config.fontFamily]);
   const baseScale = config.fontSizeScale ?? 1.05;
   const effectiveScale = Math.max(
     LEGAL_MAX_LIMITS.fontScaleMin,
@@ -249,7 +245,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
     }
   };
 
-  const hasCustomReaderTuning = readerFontOverride !== null || readerScaleOffset !== 0;
+  const hasCustomReaderTuning = readerScaleOffset !== 0;
 
   return (
     <div ref={containerRef} className="relative w-full">
@@ -390,7 +386,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
                 style={{
                   fontFamily: activeFont.cssFamily,
                   fontSize: `${bodyFontSizePx}px`,
-                  lineHeight: activeFontId === 'aref_ruqaa' ? 2.25 : 2.0,
+                  lineHeight: activeFont.id === 'aref_ruqaa' ? 2.25 : 2.0,
                 }}
               >
                 {sections.map((section, idx) => {
@@ -496,20 +492,17 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
               </nav>
             )}
 
-            {/* Quick Reader Typography Controls (defaults to admin-published font) */}
+            {/* Display info & size accessibility control (font family controlled exclusively by Owner) */}
             <div className="rounded-lg bg-[var(--surface)] border border-[var(--line)] p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)]">
                   <Type className="w-3.5 h-3.5 text-[var(--gold)]" />
-                  <span>خط القراءة</span>
+                  <span>العرض وحجم الخط</span>
                 </div>
                 {hasCustomReaderTuning && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setReaderFontOverride(null);
-                      setReaderScaleOffset(0);
-                    }}
+                    onClick={() => setReaderScaleOffset(0)}
                     className="text-xs text-[var(--ink-2)] hover:text-[var(--primary)] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -518,29 +511,9 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5">
-                {LEGAL_FONT_OPTIONS.map((font) => {
-                  const selected = activeFontId === font.id;
-                  return (
-                    <button
-                      key={font.id}
-                      type="button"
-                      onClick={() => setReaderFontOverride(font.id)}
-                      className={`min-h-[42px] px-2.5 py-2 rounded-lg border text-start transition-colors cursor-pointer ${
-                        selected
-                          ? 'bg-[var(--primary)]/10 border-[var(--primary)]/50 text-[var(--primary)]'
-                          : 'bg-[var(--surface-2)]/50 border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-strong)]'
-                      }`}
-                    >
-                      <span
-                        className="block text-sm font-semibold leading-tight truncate"
-                        style={{ fontFamily: font.cssFamily }}
-                      >
-                        {font.label}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-2)]">
+                <span>الخط المعتمد</span>
+                <span className="font-semibold text-[var(--ink)]">{activeFont.label}</span>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">

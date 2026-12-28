@@ -12,7 +12,7 @@ import {
   getSelectedAdhanVoiceId,
   setSelectedAdhanVoiceId as persistSelectedAdhanVoiceId,
 } from '../data/adhanVoices';
-import { BUNDLED_RECITATIONS, mergeRecitations } from '../data/bundledRecitations';
+import { mergeRecitations } from '../data/bundledRecitations';
 import { DEFAULT_MAKER_CONFIG, DEFAULT_RECITER_PROFILE } from '../services/firebase';
 
 interface PlayerStoreState {
@@ -62,13 +62,15 @@ const DEFAULT_AB_LOOP: AbLoopState = {
   endSec: null,
 };
 
+const initialMergedRecitations = mergeRecitations([]);
+
 export const usePlayerStore = create<PlayerStoreState>((set) => ({
-  recitations: BUNDLED_RECITATIONS,
+  recitations: initialMergedRecitations,
   reciterProfile: DEFAULT_RECITER_PROFILE,
   makerConfig: DEFAULT_MAKER_CONFIG,
   adhanVoices: DEFAULT_ADHAN_VOICES,
   selectedAdhanVoiceId: getSelectedAdhanVoiceId(),
-  selectedSurahNumber: BUNDLED_RECITATIONS[0]?.surahNumber ?? 1,
+  selectedSurahNumber: initialMergedRecitations[0]?.surahNumber ?? 1,
   deepLinkAyah: null,
   resolvedAudioUrl: '',
   isPlaying: false,
@@ -78,7 +80,22 @@ export const usePlayerStore = create<PlayerStoreState>((set) => ({
   sleepTimer: DEFAULT_SLEEP_TIMER,
   abLoop: DEFAULT_AB_LOOP,
 
-  setRecitations: (recitations) => set({ recitations: mergeRecitations(recitations) }),
+  setRecitations: (recitations) =>
+    set((s) => {
+      const merged = mergeRecitations(recitations);
+      const stillHasSelected = merged.some((r) => r.surahNumber === s.selectedSurahNumber);
+      if (stillHasSelected) {
+        return { recitations: merged };
+      }
+      return {
+        recitations: merged,
+        selectedSurahNumber: merged[0]?.surahNumber ?? 1,
+        isPlaying: false,
+        resolvedAudioUrl: '',
+        currentTimeSec: 0,
+        durationSec: 0,
+      };
+    }),
   setReciterProfile: (reciterProfile) => set({ reciterProfile }),
   setMakerConfig: (makerConfig) => set({ makerConfig }),
   setAdhanVoices: (adhanVoices) => set({ adhanVoices }),
