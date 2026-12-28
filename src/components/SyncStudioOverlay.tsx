@@ -22,18 +22,17 @@ import {
   analyzeAudioBlob,
   arabicWordSimilarity,
   autoHealSegmentsSequential,
-  buildAiSyncPrompt,
   buildAssistedWordTimings,
+  buildTimingTemplate,
   normalizeArabicForMatching,
   parseFlexibleTimingJson,
   refineTimingWithSilenceValleys,
-  requestGeminiAlignment,
   requestServerForcedAlignment,
   snapTimestampToValley,
   validateRecitationTiming,
 } from '../utils/quranSync';
 import { toArabicDigits } from '../utils/arabicNumbers';
-import { auth, saveRecitationTimingV2 } from '../services/firebase';
+import { saveRecitationTimingV2 } from '../services/firebase';
 import { recordAlignmentJobStatus } from '../services/studioActions';
 import { getCachedAudioUrl } from '../services/audioCache';
 import { useBodyScrollLock } from '../utils/scrollLock';
@@ -151,7 +150,6 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
 
   const [saving, setSaving] = useState(false);
   const [aligning, setAligning] = useState(false);
-  const [aiAligning, setAiAligning] = useState(false);
   const [analyzingLocal, setAnalyzingLocal] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
   const [liveTranscript, setLiveTranscript] = useState('');
@@ -484,75 +482,6 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     }
   };
 
-  const handleRunGeminiAlignment = async () => {
-    if (!verses.length) return;
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      setStatusNotice({
-        type: 'error',
-        text: 'يجب تسجيل الدخول بحساب المالك أو القارئ لتشغيل المحاذاة الصوتية التلقائية.',
-      });
-      return;
-    }
-
-    setAiAligning(true);
-    setStatusNotice(null);
-    try {
-      const idToken = await currentUser.getIdToken();
-      let audioBase64: string | undefined;
-      let mimeType: string | undefined;
-      if (localBlobFileRef.current && localBlobFileRef.current.size <= 18 * 1024 * 1024) {
-        const buffer = await localBlobFileRef.current.arrayBuffer();
-        const bytes = new Uint8Array(buffer);
-        let binary = '';
-        for (let i = 0; i < bytes.length; i += 0x8000) {
-          binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        }
-        audioBase64 = btoa(binary);
-        mimeType = localBlobFileRef.current.type || 'audio/mpeg';
-      }
-
-      const res = await requestGeminiAlignment({
-        idToken,
-        recitationId: recitation.id,
-        surahNumber: recitation.surahNumber,
-        audioUrl: audioBase64 ? undefined : recitation.audioUrl,
-        audioBase64,
-        mimeType,
-        verses: verses.map((v) => ({ id: v.id, text: v.text, words: v.words })),
-      });
-
-      if (res.aligned && res.timing) {
-        const refined =
-          snapToValleys && valleysMs.length > 0
-            ? refineTimingWithSilenceValleys(res.timing, valleysMs)
-            : res.timing;
-        const withWords = refined.segments.map((seg) => {
-          if (seg.kind !== 'ayah' || !seg.ayahNumber) return seg;
-          const v = verses.find((item) => item.id === seg.ayahNumber);
-          return v
-            ? {
-                ...seg,
-                words: buildAssistedWordTimings(seg, v.words, 'auto_aligned', seg.confidence),
-              }
-            : seg;
-        });
-        commitSegments(withWords);
-        if (res.transcript) setLiveTranscript(res.transcript.slice(0, 600));
-        setStatusNotice({ type: 'ok', text: res.message });
-      } else {
-        setStatusNotice({ type: 'error', text: res.message });
-      }
-    } catch {
-      setStatusNotice({
-        type: 'error',
-        text: 'تعذر إتمام المحاذاة الصوتية التلقائية. يمكنك استخدام التتبع الصوتي الحيّ أو الضبط اليدوي.',
-      });
-    } finally {
-      setAiAligning(false);
-    }
-  };
-
   const stopVoiceTracking = useCallback(() => {
     voiceActiveRef.current = false;
     if (recognitionRef.current) {
@@ -809,7 +738,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       recitationId: recitation.id,
       surahNumber: recitation.surahNumber,
       status: 'running',
-      message: 'إرسال طلب المحاذاة الآلية إلى الخادم',
+      message: 'إرسال طلب المحاذاة إلى الخادم',
       actorUid: currentUserId,
     });
 
@@ -902,7 +831,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
   };
 
   const handleCopyPrompt = async () => {
-    const prompt = buildAiSyncPrompt({
+    const prompt = buildTimingTemplate({
       surahNumber: recitation.surahNumber,
       surahName: surahMeta.name,
       verses,
@@ -1364,7 +1293,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
             <span className="min-w-0">
               <span className="block text-sm font-semibold">مزامنة بملف JSON</span>
               <span className={`block text-xs mt-0.5 ${syncMode === 'json' ? 'text-[var(--on-primary)]/85' : 'text-[var(--ink-2)]'}`}>
-                نسخ البرومبت + رفع أو لصق JSON
+                نسخ القالب + رفع أو لصق JSON
               </span>
             </span>
           </button>
@@ -1394,7 +1323,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           </Surface>
         )}
 
-        {/* Dedicated JSON Prompt + Upload/Paste Panel */}
+        {/* Dedicated JSON Template + Upload/Paste Panel */}
         {syncMode === 'json' && (
           <SyncJsonPanel
             surahNumber={recitation.surahNumber}
@@ -1422,7 +1351,6 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           durationMs={durationMs}
           progressRatio={progressRatio}
           playbackSpeed={playbackSpeed}
-          aiAligning={aiAligning}
           voiceListening={voiceListening}
           analyzingLocal={analyzingLocal}
           aligning={aligning}
@@ -1437,7 +1365,6 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           snapToValleys={snapToValleys}
           onTogglePlay={handleTogglePlay}
           onSetPlaybackSpeed={handleSetPlaybackSpeed}
-          onRunGeminiAlignment={handleRunGeminiAlignment}
           onToggleVoiceTracking={handleToggleVoiceTracking}
           onOpenLocalAudio={() => localFileRef.current?.click()}
           onSnapAllToValleys={handleSnapAllToValleys}

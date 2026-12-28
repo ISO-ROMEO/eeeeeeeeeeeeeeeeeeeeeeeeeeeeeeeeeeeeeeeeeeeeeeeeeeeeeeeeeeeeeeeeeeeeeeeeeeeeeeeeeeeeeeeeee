@@ -30,7 +30,7 @@ export interface HadithBookCatalogItem {
 
 export const HADITH_CLASSICAL_BOOKS: HadithBookCatalogItem[] = [
   {
-    slug: 'ara-nawawi40',
+    slug: 'ara-nawawi',
     title: 'الأربعون النووية',
     author: 'الإمام يحيى بن شرف النووي',
     description: 'أجمع الأحاديث في أصول الدين وقواعد الإسلام الخالدة.',

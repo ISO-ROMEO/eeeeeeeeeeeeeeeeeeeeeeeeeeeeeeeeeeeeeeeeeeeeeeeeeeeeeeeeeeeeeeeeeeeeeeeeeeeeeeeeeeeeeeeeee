@@ -45,7 +45,7 @@ export const ARABIC_TAFSIR_EDITIONS: TafsirEdition[] = [
     style: 'مأثور محرّر',
   },
   {
-    slug: 'ar-tafsir-al-qurtubi',
+    slug: 'ar-tafseer-al-qurtubi',
     name: 'تفسير القرطبي',
     author: 'الإمام محمد بن أحمد القرطبي',
     description: 'الجامع لأحكام القرآن؛ موسوعة الفقه والأحكام والاستنباطات الشرعية.',
@@ -59,7 +59,7 @@ export const ARABIC_TAFSIR_EDITIONS: TafsirEdition[] = [
     style: 'موسوعي جامع',
   },
   {
-    slug: 'ar-tafseer-al-waseet',
+    slug: 'ar-tafsir-al-wasit',
     name: 'التفسير الوسيط',
     author: 'الشيخ محمد سيد طنطاوي',
     description: 'عرض معاصر ميسر لمقاصد السور ومعاني الآيات واللطائف البيانية.',
@@ -68,11 +68,14 @@ export const ARABIC_TAFSIR_EDITIONS: TafsirEdition[] = [
 ];
 
 function parseTafsirPayload(raw: unknown): TafsirAyahEntry[] {
-  if (!raw || typeof raw !== 'object') return [];
-  const obj = raw as { ayahs?: unknown };
-  if (!Array.isArray(obj.ayahs)) return [];
+  const rows: unknown[] | null = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object' && Array.isArray((raw as { ayahs?: unknown }).ayahs)
+      ? ((raw as { ayahs: unknown[] }).ayahs)
+      : null;
+  if (!rows) return [];
   const out: TafsirAyahEntry[] = [];
-  for (const item of obj.ayahs) {
+  for (const item of rows) {
     if (!item || typeof item !== 'object') continue;
     const row = item as { ayah?: unknown; text?: unknown };
     const ayahNum = Number(row.ayah);

@@ -92,7 +92,6 @@ export interface WordTiming {
 export type TimingSegmentKind = 'istiazah' | 'basmalah' | 'ayah' | 'pause' | 'outro';
 export type TimingSource =
   | 'manual'
-  | 'whisperx'
   | 'wav2vec2'
   | 'mfa'
   | 'silence_assisted'

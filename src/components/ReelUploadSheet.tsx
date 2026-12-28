@@ -21,8 +21,10 @@ import {
 import {
   MAX_DRIVE_IMAGE_BYTES,
   MAX_DRIVE_VIDEO_BYTES,
+  buildGoogleDrivePreviewEmbedUrl,
   connectGoogleDrive,
   disconnectGoogleDrive,
+  extractGoogleDriveFileId,
   formatByteLimitArabic,
   getGoogleDriveConnectionState,
   isGoogleDriveUrl,
@@ -80,6 +82,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
   const [uploadStage, setUploadStage] = useState<'video' | 'thumb' | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [previewUseEmbed, setPreviewUseEmbed] = useState(false);
 
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const thumbInputRef = useRef<HTMLInputElement | null>(null);
@@ -374,6 +377,14 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
     thumbPreviewObjectUrl ||
     resolveGoogleDriveThumbnailUrl(thumbStoragePath || thumbUrl.trim());
   const isExternalDrivePreview = !videoPreviewObjectUrl && isGoogleDriveUrl(activePreviewSrc);
+  const previewDriveFileId = useMemo(
+    () => (!videoPreviewObjectUrl ? extractGoogleDriveFileId(videoStoragePath || activePreviewSrc) : null),
+    [videoPreviewObjectUrl, videoStoragePath, activePreviewSrc]
+  );
+
+  useEffect(() => {
+    setPreviewUseEmbed(false);
+  }, [activePreviewSrc, open]);
 
   return (
     <Sheet
@@ -668,17 +679,31 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
 
           {activePreviewSrc && (
             <div className="space-y-2 pt-1">
-              <video
-                ref={previewVideoRef}
-                src={activePreviewSrc}
-                controls
-                playsInline
-                preload="metadata"
-                crossOrigin={
-                  videoPreviewObjectUrl || isExternalDrivePreview ? undefined : 'anonymous'
-                }
-                className="w-full max-h-56 rounded-sm bg-[var(--canvas)] border border-[var(--line)] object-contain"
-              />
+              {previewUseEmbed && previewDriveFileId ? (
+                <iframe
+                  src={buildGoogleDrivePreviewEmbedUrl(previewDriveFileId)}
+                  title={title || 'معاينة الفيديو'}
+                  allow="autoplay; fullscreen"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  className="w-full h-56 rounded-sm bg-[var(--canvas)] border border-[var(--line)]"
+                />
+              ) : (
+                <video
+                  ref={previewVideoRef}
+                  src={activePreviewSrc}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  crossOrigin={
+                    videoPreviewObjectUrl || isExternalDrivePreview ? undefined : 'anonymous'
+                  }
+                  onError={() => {
+                    if (previewDriveFileId) setPreviewUseEmbed(true);
+                  }}
+                  className="w-full max-h-56 rounded-sm bg-[var(--canvas)] border border-[var(--line)] object-contain"
+                />
+              )}
               {videoFile && (
                 <Button
                   variant="ghost"

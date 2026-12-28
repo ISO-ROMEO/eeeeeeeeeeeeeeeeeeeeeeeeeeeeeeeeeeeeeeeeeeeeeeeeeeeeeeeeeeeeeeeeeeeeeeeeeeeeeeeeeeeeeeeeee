@@ -21,7 +21,7 @@ describe('Islamic library catalogs & promo gallery', () => {
     expect(HADITH_CLASSICAL_BOOKS.length).toBe(7);
     const slugs = new Set(HADITH_CLASSICAL_BOOKS.map((b) => b.slug));
     expect(slugs.size).toBe(7);
-    expect(HADITH_CLASSICAL_BOOKS[0].slug).toBe('ara-nawawi40');
+    expect(HADITH_CLASSICAL_BOOKS[0].slug).toBe('ara-nawawi');
     expect(HADITH_CLASSICAL_BOOKS[1].slug).toBe('ara-bukhari');
   });
 

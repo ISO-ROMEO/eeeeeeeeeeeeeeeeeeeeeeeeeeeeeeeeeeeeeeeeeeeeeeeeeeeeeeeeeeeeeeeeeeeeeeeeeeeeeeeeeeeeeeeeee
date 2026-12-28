@@ -176,16 +176,16 @@ export const ReelsPage: React.FC = () => {
     });
   }, []);
 
+  const reelIdsKey = useMemo(() => allReels.map((r) => r.id).join(','), [allReels]);
+
   useEffect(() => {
-    if (allReels.length === 0) {
+    if (!reelIdsKey) {
       setSavedIds(new Set());
       return;
     }
     let active = true;
-    fetchUserReelInteractionFlags(
-      allReels.map((r) => r.id),
-      user?.uid || null
-    ).then(({ likedIds: l, savedIds: s }) => {
+    const ids = reelIdsKey.split(',');
+    fetchUserReelInteractionFlags(ids, user?.uid || null).then(({ likedIds: l, savedIds: s }) => {
       if (!active) return;
       setLikedIds(l);
       setSavedIds(s);
@@ -193,7 +193,7 @@ export const ReelsPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [user?.uid, allReels]);
+  }, [user?.uid, reelIdsKey]);
 
   const visibleReels = useMemo(() => {
     const allowed = allReels.filter((r) => canManage || r.status === 'published');
@@ -347,12 +347,20 @@ export const ReelsPage: React.FC = () => {
       if (!requireAuth() || !user) return;
       triggerHaptic('light', settings.hapticsEnabled);
       const wasSaved = savedIds.has(reel.id);
+      const delta = wasSaved ? -1 : 1;
       setSavedIds((prev) => {
         const next = new Set(prev);
         if (wasSaved) next.delete(reel.id);
         else next.add(reel.id);
         return next;
       });
+      setAllReels((prev) =>
+        prev.map((item) =>
+          item.id === reel.id
+            ? { ...item, saveCount: Math.max(0, (item.saveCount || 0) + delta) }
+            : item
+        )
+      );
       try {
         const nowSaved = await toggleReelSave(reel.id, user.uid);
         showToast(nowSaved ? 'حُفظ المقطع في محفوظاتك.' : 'أُزيل من المحفوظات.', 'success');
@@ -363,6 +371,13 @@ export const ReelsPage: React.FC = () => {
           else next.delete(reel.id);
           return next;
         });
+        setAllReels((prev) =>
+          prev.map((item) =>
+            item.id === reel.id
+              ? { ...item, saveCount: Math.max(0, (item.saveCount || 0) - delta) }
+              : item
+          )
+        );
         showToast('تعذر تحديث الحفظ.', 'warning');
       }
     },
@@ -461,7 +476,7 @@ export const ReelsPage: React.FC = () => {
         if (tag === 'BUTTON' || tag === 'A') return;
         e.preventDefault();
         handlesRef.current.get(activeReel.id)?.togglePlay();
-      } else if (e.key === 'm' || e.key === 'م') {
+      } else if (e.key === 'm' || e.key === 'M' || e.key === 'م') {
         setMuted((m) => !m);
       } else if ((e.key === 'l' || e.key === 'L') && activeReel) {
         void handleToggleLike(activeReel);
@@ -975,7 +990,9 @@ export const ReelsPage: React.FC = () => {
       )}
 
       <ReelCommentsSheet
-        commentsReel={commentsReel}
+        commentsReel={
+          commentsReel ? allReels.find((r) => r.id === commentsReel.id) || commentsReel : null
+        }
         comments={comments}
         commentText={commentText}
         postingComment={postingComment}
@@ -985,7 +1002,11 @@ export const ReelsPage: React.FC = () => {
         onClose={() => setCommentsReel(null)}
         onChangeCommentText={setCommentText}
         onPostComment={handlePostComment}
-        onDeleteComment={(reelId, commentId) => void deleteReelComment(reelId, commentId)}
+        onDeleteComment={(reelId, commentId) => {
+          void deleteReelComment(reelId, commentId).catch(() => {
+            showToast('تعذر حذف التعليق حاليًا.', 'danger');
+          });
+        }}
       />
 
       {/* Upload / Metadata-Only Edit Sheet */}

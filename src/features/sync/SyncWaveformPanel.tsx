@@ -33,7 +33,6 @@ export interface SyncWaveformPanelProps {
   durationMs: number;
   progressRatio: number;
   playbackSpeed: number;
-  aiAligning: boolean;
   voiceListening: boolean;
   analyzingLocal: boolean;
   aligning: boolean;
@@ -48,7 +47,6 @@ export interface SyncWaveformPanelProps {
   snapToValleys: boolean;
   onTogglePlay: () => void;
   onSetPlaybackSpeed: (speed: number) => void;
-  onRunGeminiAlignment: () => void;
   onToggleVoiceTracking: () => void;
   onOpenLocalAudio: () => void;
   onSnapAllToValleys: () => void;
@@ -77,7 +75,6 @@ export const SyncWaveformPanel: React.FC<SyncWaveformPanelProps> = ({
   durationMs,
   progressRatio,
   playbackSpeed,
-  aiAligning,
   voiceListening,
   analyzingLocal,
   aligning,
@@ -92,7 +89,6 @@ export const SyncWaveformPanel: React.FC<SyncWaveformPanelProps> = ({
   snapToValleys,
   onTogglePlay,
   onSetPlaybackSpeed,
-  onRunGeminiAlignment,
   onToggleVoiceTracking,
   onOpenLocalAudio,
   onSnapAllToValleys,
@@ -180,15 +176,6 @@ export const SyncWaveformPanel: React.FC<SyncWaveformPanelProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="primary"
-          size="sm"
-          loading={aiAligning}
-          icon={<Sparkles className="w-4 h-4" />}
-          onClick={onRunGeminiAlignment}
-        >
-          مزامنة تلقائية
-        </Button>
         <Button
           variant={voiceListening ? 'primary' : 'secondary'}
           size="sm"

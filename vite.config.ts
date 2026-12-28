@@ -321,10 +321,10 @@ export default defineConfig(() => {
             const stamped = html.replace(/__BUILD_TIMESTAMP__/g, buildTimestamp);
             fs.writeFileSync(distDownloadHtml, stamped, 'utf8');
           }
-          // Strip AI Studio attachment scratch directory so screenshots & unoptimized raw uploads never bloat the APK/web bundle
-          const aiStudioDir = path.join(resolvedOutDir, 'assets', 'aistudio');
-          if (fs.existsSync(aiStudioDir)) {
-            fs.rmSync(aiStudioDir, { recursive: true, force: true });
+          // Strip local attachment scratch directory so screenshots & unoptimized raw uploads never bloat the APK/web bundle
+          const scratchAssetsDir = path.join(resolvedOutDir, 'assets', 'aistudio');
+          if (fs.existsSync(scratchAssetsDir)) {
+            fs.rmSync(scratchAssetsDir, { recursive: true, force: true });
           }
         },
       },

@@ -31,10 +31,10 @@ export const SyncJsonPanel: React.FC<SyncJsonPanelProps> = ({
     <div className="space-y-1.5">
       <h2 className="font-amiri text-lg font-bold text-[var(--ink)] flex items-center gap-2">
         <FileJson className="w-5 h-5 text-[var(--primary)]" />
-        <span>المزامنة الذكية عبر برومبت وملف JSON (حرف بحرف)</span>
+        <span>استيراد وتصدير توقيت JSON (حرف بحرف)</span>
       </h2>
       <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-        ١) انسخ القالب المخصص للسورة، ٢) أعدّ ملف JSON الموقّت للتلاوة باستخدام أداة التحليل المعتمدة لديك، ٣) ارفع أو الصق ملف JSON الناتج هنا لتُزامَن السورة تلقائيًا كلمة بكلمة.
+        ١) انسخ قالب JSON المخصص للسورة، ٢) جهّز ملف التوقيت المطابق للتلاوة، ٣) ارفع أو الصق ملف JSON هنا لتُزامَن السورة تلقائيًا كلمة بكلمة.
       </p>
     </div>
 
@@ -70,7 +70,7 @@ export const SyncJsonPanel: React.FC<SyncJsonPanelProps> = ({
         className="btn-3d-emerald min-h-[42px] px-4 rounded-md text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
       >
         {promptCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-        <span>{promptCopied ? 'تم نسخ البرومبت!' : 'نسخ البرومبت'}</span>
+        <span>{promptCopied ? 'تم نسخ القالب!' : 'نسخ قالب JSON'}</span>
       </button>
     </div>
 

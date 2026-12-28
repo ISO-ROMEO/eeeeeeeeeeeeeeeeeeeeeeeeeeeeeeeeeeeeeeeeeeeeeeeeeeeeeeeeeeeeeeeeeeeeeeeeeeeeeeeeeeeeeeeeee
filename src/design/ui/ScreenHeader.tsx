@@ -34,7 +34,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-20 bg-[var(--glass)] border-b border-[var(--line-strong)] pt-safe ${className}`}
+      className={`sticky top-0 z-20 bg-[var(--canvas)]/95 backdrop-blur-md border-b border-[var(--line-strong)] pt-safe ${className}`}
     >
       <div className="max-w-5xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 min-w-0">

@@ -1,10 +1,7 @@
 import type { QuranVerse, Recitation, RecitationTiming } from '../types';
 import { getSurahMeta, getSurahVerses } from '../data/quranData';
 import {
-  buildAssistedWordTimings,
   computeBlobSha256,
-  refineTimingWithSilenceValleys,
-  requestGeminiAlignment,
   validateRecitationTiming,
 } from '../utils/quranSync';
 import {
@@ -12,7 +9,7 @@ import {
   detectSurahFromFilename,
   type LocalAlignmentResult,
 } from '../utils/localAudioAlign';
-import { auth, saveRecitationTimingV2 } from './firebase';
+import { saveRecitationTimingV2 } from './firebase';
 import { createStudioRecitation, resolveVerifiedDurationSec } from './studioActions';
 import { formatMediaUploadError } from './mediaUpload';
 import type { LocalAudioWorkerMessage, LocalAudioWorkerRequest } from '../workers/localAudioSync.worker';
@@ -70,7 +67,6 @@ export interface LocalSyncSnapshot {
 }
 
 const PREFS_KEY = 'fareed_local_preupload_prefs_v1';
-const MAX_STT_BYTES = 18 * 1024 * 1024;
 
 interface JobInternalPayload {
   file?: File;
@@ -98,19 +94,6 @@ function savePrefs(prefs: { autoUpload: boolean; autoTranscribe: boolean }): voi
   } catch {
     // ignore storage errors
   }
-}
-
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const commaIdx = result.indexOf(',');
-      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
-    };
-    reader.onerror = () => reject(new Error('تعذر قراءة الملف للتحويل الصوتي.'));
-    reader.readAsDataURL(blob);
-  });
 }
 
 function createJobId(prefix: string): string {
@@ -642,67 +625,6 @@ class LocalPreUploadSyncManager {
           totalBoundaries = localRes.totalBoundaries;
           finalTiming = localRes.timing;
 
-          // Step 4: Optional speech-to-text refinement when online & <= 18MB
-          const canRunAutoStt =
-            job.autoTranscribe &&
-            (typeof navigator === 'undefined' || navigator.onLine) &&
-            audioBlob.size <= MAX_STT_BYTES;
-
-          if (canRunAutoStt) {
-            try {
-              const idToken = (await auth?.currentUser?.getIdToken().catch(() => '')) || '';
-              if (idToken) {
-                this.updateJob(jobId, {
-                  phase: 'transcribing',
-                  progress: 65,
-                  statusText: 'جاري تحسين المزامنة تلقائيًا…',
-                });
-
-                const base64Audio = await blobToBase64(audioBlob);
-                const sttRes = await requestGeminiAlignment({
-                  idToken,
-                  recitationId: job.recitationId || job.id,
-                  surahNumber: job.surahNumber,
-                  audioBase64: base64Audio,
-                  mimeType: audioBlob.type || 'audio/mpeg',
-                  verses: verses.map((v) => ({ id: v.id, text: v.text, words: v.words })),
-                });
-
-                if (this.cancelledIds.has(jobId)) return;
-
-                if (sttRes.aligned && sttRes.timing && sttRes.timing.segments.length > 0) {
-                  const refined =
-                    localRes.valleysMs.length >= 2
-                      ? refineTimingWithSilenceValleys(sttRes.timing, localRes.valleysMs, 650)
-                      : sttRes.timing;
-
-                  const withWords: RecitationTiming = {
-                    ...refined,
-                    timingMode: 'word',
-                    segments: refined.segments.map((seg) => {
-                      if (seg.kind !== 'ayah' || !seg.ayahNumber) return seg;
-                      const verse = verses.find((v) => v.id === seg.ayahNumber);
-                      return verse
-                        ? {
-                            ...seg,
-                            words: buildAssistedWordTimings(seg, verse.words, 'auto_aligned', 0.78),
-                          }
-                        : seg;
-                    }),
-                  };
-                  const check = validateRecitationTiming(withWords, verses.length, decoded.durationMs);
-                  if (check.valid) {
-                    finalTiming = withWords;
-                    transcript = sttRes.transcript || '';
-                    usedTranscription = true;
-                  }
-                }
-              }
-            } catch {
-              // Ignore STT errors — continue cleanly
-            }
-          }
-
           if (this.cancelledIds.has(jobId)) return;
 
           // Only attach timing if valid; otherwise upload the audio cleanly without timing
@@ -797,7 +719,7 @@ class LocalPreUploadSyncManager {
         this.updateJob(job.id, {
           phase: 'completed',
           progress: 100,
-          statusText: 'التلاوة مرفوعة ومتاحة — لم تتوفر مزامنة آلية مطابقة لهذه السورة.',
+          statusText: 'التلاوة مرفوعة ومتاحة — لم تتوفر مزامنة مطابقة لهذه السورة.',
         });
       }
       return;

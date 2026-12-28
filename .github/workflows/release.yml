@@ -231,7 +231,7 @@ jobs:
     name: iOS Installer (IPA)
     if: ${{ !inputs.skip_apple }}
     continue-on-error: true
-    timeout-minutes: 20
+    timeout-minutes: 30
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -252,14 +252,23 @@ jobs:
           key: ${{ runner.os }}-spm-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-spm-
-      - name: Select newest installed Xcode & clear stale DerivedData
+      - name: Select newest stable installed Xcode & clear stale DerivedData
         run: |
-          LATEST_XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V | tail -n 1 || true)"
-          if [ -n "$LATEST_XCODE" ]; then
-            echo "Selecting Xcode: $LATEST_XCODE"
-            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          echo "Installed Xcode bundles:"
+          find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V || true
+          LATEST_STABLE="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | grep -viE 'beta|rc' | sort -V | tail -n 1 || true)"
+          LATEST_ANY="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V | tail -n 1 || true)"
+          SELECTED_XCODE="${LATEST_STABLE:-$LATEST_ANY}"
+          if [ -n "$SELECTED_XCODE" ]; then
+            echo "Selecting Xcode: $SELECTED_XCODE"
+            sudo xcode-select -s "$SELECTED_XCODE/Contents/Developer"
           fi
-          xcodebuild -version
+          XCODE_VER_OUT="$(xcodebuild -version)"
+          echo "$XCODE_VER_OUT"
+          XCODE_MAJOR="$(echo "$XCODE_VER_OUT" | awk '/^Xcode / {split($2,a,"."); print a[1]}')"
+          if [ -n "$XCODE_MAJOR" ] && [ "$XCODE_MAJOR" -lt 27 ]; then
+            echo "::warning::Selected Xcode ${XCODE_MAJOR}.x is older than Capacitor 9's recommended Xcode 27+. If archiving fails due to toolchain/SDK mismatch, upgrade the runner image or pin a newer Xcode."
+          fi
           rm -rf ~/Library/Developer/Xcode/DerivedData/*
       - name: Install dependencies & build web bundle
         run: |
@@ -305,7 +314,7 @@ jobs:
           fi
           npx capacitor-assets generate --ios --assetPath resources --iosProject ios/App || echo "::warning::capacitor-assets failed on iOS; continuing with default Capacitor template assets."
           if ! command -v ffmpeg >/dev/null 2>&1; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg || true
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 perl -e 'alarm 180; exec @ARGV' -- brew install ffmpeg || echo "::warning::ffmpeg install skipped or timed out; continuing without CAF conversion."
           fi
           node scripts/configure-ios-audio.mjs
           npx cap sync ios
@@ -320,7 +329,14 @@ jobs:
           rm -rf build
           APP_VER="$(node -p "require('../../package.json').version || '2.0.0'")"
           echo "Building iOS MARKETING_VERSION=${APP_VER}"
-          xcodebuild -resolvePackageDependencies $XCODE_FLAG -scheme App -skipPackagePluginValidation -skipMacroValidation
+          xcodebuild \
+            -resolvePackageDependencies \
+            $XCODE_FLAG \
+            -scheme App \
+            -destination 'generic/platform=iOS' \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO
           xcodebuild \
             $XCODE_FLAG \
             -scheme App \
@@ -358,7 +374,7 @@ jobs:
   desktop:
     name: Desktop Installer (${{ matrix.label }})
     continue-on-error: ${{ matrix.platform == 'macos-15' }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -432,6 +448,7 @@ jobs:
       - shell: bash
         env:
           CI: 'true'
+          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
           APPIMAGE_EXTRACT_AND_RUN: '1'
           NO_STRIP: 'true'
           CARGO_INCREMENTAL: '0'
@@ -451,35 +468,60 @@ jobs:
               exit 1
             fi
             # Ad-hoc sign the universal bundle so Apple Silicon does not report "App is damaged"
+            xattr -cr "$APP_SRC" || true
             codesign --force --deep --sign - --timestamp=none "$APP_SRC"
             codesign --verify --deep --strict "$APP_SRC" || echo "::warning::Ad-hoc codesign verify reported warnings; continuing."
             mkdir -p "$BUNDLE_DIR/dmg"
-            rm -f "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+            OUT_DMG="$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+            rm -f "$OUT_DMG"
             STAGE_DIR="/tmp/dmg-stage-fareed"
             TMP_RW_DMG="/tmp/FareedHusseinQuran-rw.dmg"
             MOUNT_PT="/tmp/dmg-mnt-fareed"
+            hdiutil detach "$MOUNT_PT" -force >/dev/null 2>&1 || true
+            chmod -R u+w "$STAGE_DIR" 2>/dev/null || true
             rm -rf "$STAGE_DIR" "$TMP_RW_DMG" "$MOUNT_PT"
             mkdir -p "$STAGE_DIR"
-            ditto "$APP_SRC" "$STAGE_DIR/$(basename "$APP_SRC")"
+            ditto --noextattr --noqtn "$APP_SRC" "$STAGE_DIR/$(basename "$APP_SRC")"
             ln -s /Applications "$STAGE_DIR/Applications"
-            rm -rf src-tauri/target/aarch64-apple-darwin src-tauri/target/x86_64-apple-darwin || true
+            FREE_MB="$(df -m /tmp | awk 'NR==2 {print $4}')"
+            if [ -n "$FREE_MB" ] && [ "$FREE_MB" -lt 5120 ]; then
+              echo "::warning::Low disk space (${FREE_MB} MB free on /tmp); clearing intermediate arch targets."
+              rm -rf src-tauri/target/aarch64-apple-darwin src-tauri/target/x86_64-apple-darwin || true
+            fi
             df -h /tmp "$PWD" || true
             APP_MB="$(du -sm "$STAGE_DIR" | awk '{print $1}')"
             VOL_MB=$(( APP_MB + 128 ))
             if [ "$VOL_MB" -lt 192 ]; then VOL_MB=192; fi
-            echo "Creating macOS DMG with explicit HFS+ size ${VOL_MB}m (stage: ${APP_MB}m)..."
-            if ! hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$STAGE_DIR" -fs HFS+ -size "${VOL_MB}m" -ov -format UDRW "$TMP_RW_DMG"; then
-              echo "::warning::Direct hdiutil -srcfolder failed; retrying via explicit blank volume + ditto..."
+            echo "Creating macOS DMG (${VOL_MB}m, stage: ${APP_MB}m)..."
+            DMG_OK=0
+            for ATTEMPT in 1 2; do
+              rm -f "$TMP_RW_DMG" "$OUT_DMG"
+              if hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$STAGE_DIR" -fs HFS+ -ov -format UDZO -imagekey zlib-level=9 "$OUT_DMG"; then
+                DMG_OK=1
+                break
+              fi
+              sleep 3
+            done
+            if [ "$DMG_OK" -ne 1 ]; then
+              echo "::warning::Direct HFS+ UDZO failed; retrying via explicit writable HFS+ image + ditto..."
               BIG_MB=$(( APP_MB + 256 ))
-              rm -f "$TMP_RW_DMG"
+              rm -f "$TMP_RW_DMG" "$OUT_DMG"
               mkdir -p "$MOUNT_PT"
-              hdiutil create -volname "Fareed Hussein Quran" -fs HFS+ -size "${BIG_MB}m" -ov "$TMP_RW_DMG"
-              hdiutil attach "$TMP_RW_DMG" -mountpoint "$MOUNT_PT" -nobrowse -noverify
-              ditto "$STAGE_DIR" "$MOUNT_PT"
-              sync
-              hdiutil detach "$MOUNT_PT" -force
+              if hdiutil create -volname "Fareed Hussein Quran" -fs HFS+ -size "${BIG_MB}m" -ov "$TMP_RW_DMG" \
+                && hdiutil attach "$TMP_RW_DMG" -mountpoint "$MOUNT_PT" -nobrowse -noverify; then
+                ditto "$STAGE_DIR" "$MOUNT_PT"
+                sync
+                hdiutil detach "$MOUNT_PT" -force || { sleep 3; hdiutil detach "$MOUNT_PT" -force || true; }
+                hdiutil convert "$TMP_RW_DMG" -format UDZO -imagekey zlib-level=9 -ov -o "$OUT_DMG" && DMG_OK=1
+              fi
             fi
-            hdiutil convert "$TMP_RW_DMG" -format UDZO -imagekey zlib-level=9 -ov -o "$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+            if [ "$DMG_OK" -ne 1 ]; then
+              echo "::warning::HFS+ DMG strategies failed; falling back to APFS UDZO..."
+              hdiutil detach "$MOUNT_PT" -force >/dev/null 2>&1 || true
+              rm -f "$TMP_RW_DMG" "$OUT_DMG"
+              hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$STAGE_DIR" -fs APFS -ov -format UDZO "$OUT_DMG"
+            fi
+            chmod -R u+w "$STAGE_DIR" 2>/dev/null || true
             rm -rf "$STAGE_DIR" "$TMP_RW_DMG" "$MOUNT_PT"
           else
             npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}

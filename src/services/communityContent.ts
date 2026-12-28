@@ -1057,10 +1057,16 @@ export async function toggleReelSave(reelId: string, userId: string): Promise<bo
   const saveRef = doc(db, 'reels', reelId, 'saves', userId);
   try {
     return await runTransaction(db, async (tx) => {
-      const saveSnap = await tx.get(saveRef);
+      const [saveSnap, reelSnap] = await Promise.all([tx.get(saveRef), tx.get(reelRef)]);
+      if (!reelSnap.exists()) {
+        throw new Error('المقطع غير موجود.');
+      }
+      const currentSaves = Number(reelSnap.data()?.saveCount || 0);
       if (saveSnap.exists()) {
         tx.delete(saveRef);
-        tx.update(reelRef, { saveCount: increment(-1) });
+        if (currentSaves > 0) {
+          tx.update(reelRef, { saveCount: increment(-1) });
+        }
         return false;
       }
       tx.set(saveRef, { userId, createdAt: Date.now() });
@@ -1134,10 +1140,15 @@ export async function deleteReelComment(reelId: string, commentId: string): Prom
   const commentRef = doc(db, 'reels', reelId, 'comments', commentId);
   try {
     await runTransaction(db, async (tx) => {
-      const snap = await tx.get(commentRef);
+      const [snap, reelSnap] = await Promise.all([tx.get(commentRef), tx.get(reelRef)]);
       if (!snap.exists()) return;
       tx.delete(commentRef);
-      tx.update(reelRef, { commentCount: increment(-1) });
+      if (reelSnap.exists()) {
+        const currentComments = Number(reelSnap.data()?.commentCount || 0);
+        if (currentComments > 0) {
+          tx.update(reelRef, { commentCount: increment(-1) });
+        }
+      }
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `reels/${reelId}/comments/${commentId}`);

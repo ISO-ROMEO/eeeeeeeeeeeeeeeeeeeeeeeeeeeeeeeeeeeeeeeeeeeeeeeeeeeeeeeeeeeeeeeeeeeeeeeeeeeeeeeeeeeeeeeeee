@@ -3,6 +3,7 @@ import {
   Bookmark,
   BookOpen,
   Edit3,
+  ExternalLink,
   Eye,
   EyeOff,
   Heart,
@@ -32,6 +33,9 @@ import {
 } from '../../services/communityContent';
 import { formatArabicClock, toArabicDigits } from '../../utils/arabicNumbers';
 import {
+  buildGoogleDrivePreviewEmbedUrl,
+  buildGoogleDriveViewUrl,
+  extractGoogleDriveFileId,
   getGoogleDrivePlaybackCandidates,
   resolveGoogleDriveThumbnailUrl,
 } from '../../services/googleDriveStore';
@@ -116,12 +120,32 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
   const [heartBursts, setHeartBursts] = useState<Array<{ id: number; x: number; y: number; rot: number }>>([]);
   const [captionExpanded, setCaptionExpanded] = useState(false);
   const [mediaError, setMediaError] = useState(false);
+  const [useDriveEmbed, setUseDriveEmbed] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
   const [sourceIdx, setSourceIdx] = useState(0);
   const [isPortraitVideo, setIsPortraitVideo] = useState(true);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [autoplayMuted, setAutoplayMuted] = useState(false);
+
+  const driveFileId = useMemo(
+    () =>
+      extractGoogleDriveFileId(
+        reel.videoStoragePath?.startsWith('gdrive:') ? reel.videoStoragePath : reel.videoUrl
+      ),
+    [reel.videoStoragePath, reel.videoUrl]
+  );
+
+  const driveEmbedUrl = useMemo(
+    () => (driveFileId ? buildGoogleDrivePreviewEmbedUrl(driveFileId) : ''),
+    [driveFileId]
+  );
+
+  const externalFallbackUrl = useMemo(() => {
+    if (driveFileId) return buildGoogleDriveViewUrl(driveFileId);
+    if (reel.videoUrl && /^https:\/\/.+/i.test(reel.videoUrl.trim())) return reel.videoUrl.trim();
+    return '';
+  }, [driveFileId, reel.videoUrl]);
 
   const videoCandidates = useMemo(() => {
     const raw = reel.videoStoragePath?.startsWith('gdrive:')
@@ -146,6 +170,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
 
   useEffect(() => {
     setSourceIdx(0);
+    setUseDriveEmbed(false);
     setMediaError(!reel.videoUrl && !reel.videoStoragePath);
     setToolsOpen(false);
   }, [reel.id, reel.videoUrl, reel.videoStoragePath]);
@@ -279,6 +304,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
 
   const handleRetryVideo = () => {
     setSourceIdx(0);
+    setUseDriveEmbed(false);
     setMediaError(!reel.videoUrl && !reel.videoStoragePath);
     setBuffering(Boolean(reel.videoUrl || reel.videoStoragePath));
     setRetryToken((n) => n + 1);
@@ -361,14 +387,63 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             <p className="text-xs text-white/80 max-w-[210px] sm:max-w-xs leading-relaxed">
               تعذّر تحميل هذا المقطع حاليًا. تحقق من الاتصال أو من إتاحة المقطع ثم أعد المحاولة.
             </p>
-            <button
-              type="button"
-              onClick={handleRetryVideo}
-              className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 rounded-lg bg-[#0E5A4A] border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-[#126B58] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <RefreshCw className="w-4 h-4 shrink-0" />
-              <span>إعادة المحاولة</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handleRetryVideo}
+                className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 rounded-lg bg-[#0E5A4A] border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-[#126B58] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <RefreshCw className="w-4 h-4 shrink-0" />
+                <span>إعادة المحاولة</span>
+              </button>
+              {externalFallbackUrl && (
+                <a
+                  href={externalFallbackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 rounded-lg bg-white/10 border border-white/25 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-white/20 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  <span>فتح المقطع</span>
+                </a>
+              )}
+            </div>
+          </div>
+        ) : useDriveEmbed && driveEmbedUrl ? (
+          <div className="relative z-10 w-full h-full flex items-center justify-center bg-[#04110E]">
+            {isActive ? (
+              <iframe
+                key={`${reel.id}-embed-${retryToken}`}
+                src={driveEmbedUrl}
+                title={reel.title || 'مقطع من مِشكاة'}
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="w-full h-full border-0 bg-[#04110E]"
+                onLoad={() => setBuffering(false)}
+                onError={() => {
+                  setBuffering(false);
+                  setUseDriveEmbed(false);
+                  setMediaError(true);
+                  if (isActive) {
+                    void reportAppError({
+                      source: 'video_player',
+                      severity: 'high',
+                      error: `تعذّر تشغيل مقطع مِشكاة: ${reel.title || reel.id}`,
+                      stack: `mode=drive_embed reelId=${reel.id} candidates=${videoCandidates.length}`,
+                      userRole: useUserDataStore.getState().user?.role || 'guest',
+                    });
+                  }
+                }}
+              />
+            ) : (
+              <img
+                src={resolvedThumbUrl}
+                alt={reel.title || ''}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain opacity-85"
+              />
+            )}
           </div>
         ) : (
           <video
@@ -378,7 +453,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             poster={resolvedThumbUrl}
             playsInline
             loop={!autoAdvance}
-            muted={muted}
+            muted={muted || autoplayMuted}
             preload={isActive ? 'metadata' : 'none'}
             onLoadedMetadata={handleLoadedMetadata}
             onTimeUpdate={handleTimeUpdate}
@@ -390,20 +465,38 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             onEnded={() => {
               if (autoAdvance) onEndedAdvance();
             }}
-            onError={() => {
+            onError={(e) => {
+              const vidEl = e.currentTarget;
               if (sourceIdx < videoCandidates.length - 1) {
                 setSourceIdx((idx) => idx + 1);
                 setBuffering(true);
                 return;
               }
+              if (driveEmbedUrl && !useDriveEmbed) {
+                setUseDriveEmbed(true);
+                setBuffering(true);
+                return;
+              }
               setBuffering(false);
               setMediaError(true);
-              void reportAppError({
-                source: 'video_player',
-                severity: 'high',
-                error: `تعذّر تشغيل مقطع مِشكاة: ${reel.title || reel.id}`,
-                userRole: useUserDataStore.getState().user?.role || 'guest',
-              });
+              if (isActive) {
+                const mediaErr = vidEl?.error;
+                const sourceKind = driveFileId
+                  ? 'gdrive'
+                  : /^\/?(?:uploads|audio)\//i.test(activeVideoSrc || '')
+                    ? 'local_relative'
+                    : /^https:\/\//i.test(activeVideoSrc || '')
+                      ? 'https_external'
+                      : 'other';
+                const diag = `mode=video source=${sourceKind} errCode=${mediaErr?.code ?? 'none'} netState=${vidEl?.networkState ?? -1} readyState=${vidEl?.readyState ?? -1} candidates=${videoCandidates.length} errMsg=${mediaErr?.message || ''}`;
+                void reportAppError({
+                  source: 'video_player',
+                  severity: 'high',
+                  error: `تعذّر تشغيل مقطع مِشكاة: ${reel.title || reel.id}`,
+                  stack: diag,
+                  userRole: useUserDataStore.getState().user?.role || 'guest',
+                });
+              }
             }}
             className={`relative z-0 w-full h-full cursor-pointer transition-opacity duration-200 ${
               coverMode === 'cover'
@@ -417,29 +510,29 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
           />
         )}
 
-        {/* Measured emerald-ink scrims (fade out during distraction-free Khushoo mode) */}
+        {/* Measured emerald-ink scrims (fade out during distraction-free Khushoo mode or Drive embed) */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#04110E]/85 via-[#04110E]/35 to-transparent transition-opacity duration-200 ${
-            khushooMode ? 'opacity-0' : 'opacity-100'
+            khushooMode || useDriveEmbed ? 'opacity-0' : 'opacity-100'
           }`}
         />
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#04110E]/92 via-[#04110E]/50 to-transparent transition-opacity duration-200 ${
-            khushooMode ? 'opacity-0' : 'opacity-100'
+            khushooMode || useDriveEmbed ? 'opacity-0' : 'opacity-100'
           }`}
         />
 
         {/* Subtle golden buffering spinner */}
-        {buffering && !pausedByUser && !mediaError && isActive && (
+        {buffering && !pausedByUser && !mediaError && !useDriveEmbed && isActive && (
           <div className="pointer-events-none absolute z-10 flex items-center justify-center w-14 h-14 mishkah-spinner rounded-full bg-[#04110E]/65 backdrop-blur-md border border-[#E5BE62]/35">
             <Loader2 className="w-6 h-6 text-[#F3DC99] animate-spin" />
           </div>
         )}
 
         {/* Center play button when paused */}
-        {pausedByUser && !mediaError && (
+        {pausedByUser && !mediaError && !useDriveEmbed && (
           <button
             type="button"
             onClick={() => {
@@ -722,10 +815,12 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
           </div>
         )}
 
-        {/* Bottom Info Overlay */}
+        {/* Bottom Info Overlay (kept non-blocking above Drive embed controls) */}
         <div
-          className={`mishkah-info-overlay absolute z-10 text-white space-y-1 sm:space-y-2 text-start transition-opacity duration-200 ${
-            khushooMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          className={`mishkah-info-overlay absolute z-10 pointer-events-none text-white space-y-1 sm:space-y-2 text-start transition-opacity duration-200 ${
+            useDriveEmbed ? 'mb-14' : ''
+          } ${
+            khushooMode ? 'opacity-0' : 'opacity-100'
           }`}
         >
           <div className="mishkah-info-meta flex items-center gap-2 min-w-0">
@@ -763,7 +858,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             <p
               data-no-stage-tap="true"
               onClick={() => setCaptionExpanded((x) => !x)}
-              className={`mishkah-caption hidden min-[340px]:block text-xs text-white/90 leading-relaxed cursor-pointer ${
+              className={`mishkah-caption pointer-events-auto hidden min-[340px]:block text-xs text-white/90 leading-relaxed cursor-pointer ${
                 captionExpanded ? '' : 'line-clamp-2'
               }`}
             >
@@ -776,7 +871,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenSurah(surahMeta.number)}
-                className="mishkah-surah-btn min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-[#0E5A4A]/85 backdrop-blur-md border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#0E5A4A] transition-colors whitespace-nowrap"
+                className="mishkah-surah-btn pointer-events-auto min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-[#0E5A4A]/85 backdrop-blur-md border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#0E5A4A] transition-colors whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5 text-[#F3DC99]" />
                 <span>
@@ -785,7 +880,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
                 </span>
               </button>
             )}
-            {durSec > 0 && (
+            {durSec > 0 && !useDriveEmbed && (
               <span className="text-xs text-white/75 tabular-nums">
                 {formatArabicClock(curTimeSec, digitsMode)} / {formatArabicClock(durSec, digitsMode)}
               </span>
@@ -799,6 +894,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
         </div>
 
         {/* Scrubbable Progress Bar with generous touch target & live gold thumb */}
+        {!useDriveEmbed && (
         <div
           data-no-sheet-drag="true"
           data-no-stage-tap="true"
@@ -846,6 +942,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             />
           )}
         </div>
+        )}
       </div>
     </div>
   );

@@ -576,7 +576,7 @@ export async function requestServerForcedAlignment(payload: {
       aligned: false,
       code: 'OFFLINE_OR_NO_SERVER',
       message:
-        'يتعذر الاتصال بخدمة المحاذاة الآلية (قد تكون غير متصل بالخادم). يمكنك استخدام الوسم الحيّ أو استيراد ملف توقيت JSON/VTT داخل الاستوديو.',
+        'يتعذر الاتصال بخدمة المحاذاة (قد تكون غير متصل بالخادم). يمكنك استخدام الوسم الحيّ أو استيراد ملف توقيت JSON/VTT داخل الاستوديو.',
     };
   }
 }
@@ -777,66 +777,11 @@ export function refineTimingWithSilenceValleys(
   };
 }
 
-export interface GeminiAlignmentResponse {
-  aligned: boolean;
-  code?: string;
-  message: string;
-  transcript?: string;
-  timing?: RecitationTiming;
-}
-
 /**
- * Calls server-side Gemini speech-to-text & forced alignment endpoint (/api/alignment/gemini).
+ * Generates a copy-ready JSON timing specification template tailored to a surah
+ * (audio or Mishkah video clip) for preparing exact word-level timestamps.
  */
-export async function requestGeminiAlignment(payload: {
-  idToken: string;
-  recitationId: string;
-  surahNumber: number;
-  audioUrl?: string;
-  audioBase64?: string;
-  mimeType?: string;
-  verses: Array<{ id: number; text: string; words: string[] }>;
-}): Promise<GeminiAlignmentResponse> {
-  try {
-    const res = await fetch('/api/alignment/gemini', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${payload.idToken}`,
-      },
-      body: JSON.stringify({
-        recitationId: payload.recitationId,
-        surahNumber: payload.surahNumber,
-        audioUrl: payload.audioUrl,
-        audioBase64: payload.audioBase64,
-        mimeType: payload.mimeType,
-        verses: payload.verses,
-      }),
-    });
-    const data = (await res.json()) as GeminiAlignmentResponse;
-    if (!res.ok) {
-      return {
-        aligned: false,
-        code: data.code || `HTTP_${res.status}`,
-        message: data.message || 'تعذر إتمام المحاذاة الصوتية التلقائية.',
-      };
-    }
-    return data;
-  } catch {
-    return {
-      aligned: false,
-      code: 'OFFLINE_OR_NO_SERVER',
-      message: 'يتعذر الاتصال بالخادم لإجراء المحاذاة الصوتية. يمكنك استخدام التتبع الصوتي الحيّ داخل الاستوديو.',
-    };
-  }
-}
-
-/**
- * Generates a copy-ready prompt tailored to a surah (audio or Mishkah video clip)
- * so the reciter can paste it into any external AI tool along with the audio/video
- * to obtain a clean JSON timing file with exact word/character-sweep timestamps.
- */
-export function buildAiSyncPrompt(params: {
+export function buildTimingTemplate(params: {
   surahNumber: number;
   surahName: string;
   verses: QuranVerse[];
@@ -847,12 +792,12 @@ export function buildAiSyncPrompt(params: {
   const durationNote =
     durationMs && durationMs > 0
       ? `المدة الإجمالية للتسجيل: ${(durationMs / 1000).toFixed(2)} ثانية (${Math.round(durationMs)} مللي ثانية).`
-      : 'استخرج المدة الإجمالية من الملف الصوتي أو الفيديو المرفق بدقة.';
+      : 'حدد المدة الإجمالية من الملف الصوتي أو الفيديو بدقة.';
 
   const contextLine =
     context === 'mishkah'
-      ? 'السياق: مقطع فيديو قرآني قصير (مشكاة / ريلز) — استمع للصوت بدقة وحدد بداية ونهاية كل آية وكل كلمة حتى لو بدأ المقطع من منتصف السورة.'
-      : `السياق: تلاوة كاملة أو جزء من سورة ${surahName} (رقم ${surahNumber}).`;
+      ? 'النوع: مقطع فيديو قرآني قصير (مشكاة / ريلز) — بداية ونهاية كل آية وكل كلمة حتى لو بدأ المقطع من منتصف السورة.'
+      : `النوع: تلاوة كاملة أو جزء من سورة ${surahName} (رقم ${surahNumber}).`;
 
   const verseLines = verses
     .map((v) => {
@@ -863,11 +808,11 @@ export function buildAiSyncPrompt(params: {
     })
     .join('\n');
 
-  return `أنت خبير دقيق في مزامنة التلاوات القرآنية بالمللي ثانية (Forced Alignment).
+  return `قالب توقيت التلاوة القرآنية بالمللي ثانية (JSON)
 ${contextLine}
 ${durationNote}
 
-المطلوب: استمع جيدًا للملف الصوتي أو الفيديو المرفق، ثم أعد لي ملف JSON صالح فقط (بدون أي شرح أو نص قبله أو بعده، وبدون تعليقات) يطابق البنية التالية بدقة عالية على مستوى الآية والكلمة ليظهر التظليل المتحرك حرفًا بحرف أثناء التلاوة:
+البنية المطلوبة لملف JSON (بدون تعليقات أو نصوص إضافية):
 
 {
   "surahNumber": ${surahNumber},
@@ -879,7 +824,7 @@ ${durationNote}
       "startMs": 0,
       "endMs": 4200,
       "confidence": 0.95,
-      "source": "auto_aligned"
+      "source": "manual"
     },
     {
       "id": "seg-ayah-1",
@@ -888,20 +833,20 @@ ${durationNote}
       "startMs": 4300,
       "endMs": 9800,
       "confidence": 0.95,
-      "source": "auto_aligned",
+      "source": "manual",
       "words": [
-        { "wordIndex": 0, "startMs": 4300, "endMs": 5100, "confidence": 0.95, "source": "auto_aligned" },
-        { "wordIndex": 1, "startMs": 5100, "endMs": 6200, "confidence": 0.95, "source": "auto_aligned" }
+        { "wordIndex": 0, "startMs": 4300, "endMs": 5100, "confidence": 0.95, "source": "manual" },
+        { "wordIndex": 1, "startMs": 5100, "endMs": 6200, "confidence": 0.95, "source": "manual" }
       ]
     }
   ]
 }
 
-قواعد صارمة للدقة:
+قواعد التوقيت:
 1. جميع الأزمنة بوحدة المللي ثانية (ms) كأرقام صحيحة متصاعدة بدون تداخل (startMs < endMs).
-2. إذا بدأت التلاوة بالاستعاذة استخدم "kind": "istiazah"، وإذا تضمنت البسملة استخدم "kind": "basmalah"، وكل آية استخدم "kind": "ayah" مع "ayahNumber" المطابق لرقمها.
-3. احرص على أن يغطي حقل "words" كل كلمة في الآية بنفس "wordIndex" (يبدأ من 0)، مع احترام المدود، الوقفات، والسكتات الحقيقية للمقرئ حتى يسير مؤشر القراءة حرفًا بحرف بتناسق كامل.
-4. لا تغيّر أو تحذف أي كلمة من النص القرآني أدناه.
+2. للاستعاذة استخدم "kind": "istiazah"، وللبسملة "kind": "basmalah"، ولكل آية "kind": "ayah" مع "ayahNumber" المطابق لرقمها.
+3. يغطي حقل "words" كل كلمة في الآية بنفس "wordIndex" (يبدأ من 0)، مع مراعاة المدود والوقفات والسكتات.
+4. احتفظ بالنص القرآني كما هو بدون تعديل أو حذف.
 
 نص سورة ${surahName} (${verses.length} آية):
 ${verseLines}`;
@@ -914,7 +859,7 @@ export interface FlexibleTimingParseResult {
 }
 
 /**
- * Parses AI-generated or manually edited JSON timing files flexibly:
+ * Parses external or manually edited JSON timing files flexibly:
  * - Strips markdown ```json ... ``` fences and extra prose surrounding the JSON object/array.
  * - Accepts `{ segments: [...] }`, `{ ayahs: [...] }`, `{ verses: [...] }`, or raw array `[...]`.
  * - Detects seconds instead of milliseconds (e.g. start/end floats < 600 with decimals) and converts cleanly to ms.

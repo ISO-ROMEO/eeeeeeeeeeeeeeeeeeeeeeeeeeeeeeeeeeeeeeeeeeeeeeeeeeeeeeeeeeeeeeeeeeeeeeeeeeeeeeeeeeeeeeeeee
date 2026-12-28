@@ -21,7 +21,7 @@ permissions:
 jobs:
   ios:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,14 +41,23 @@ jobs:
           key: ${{ runner.os }}-spm-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-spm-
-      - name: Select newest installed Xcode & clear stale DerivedData
+      - name: Select newest stable installed Xcode & clear stale DerivedData
         run: |
-          LATEST_XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V | tail -n 1 || true)"
-          if [ -n "$LATEST_XCODE" ]; then
-            echo "Selecting Xcode: $LATEST_XCODE"
-            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          echo "Installed Xcode bundles:"
+          find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V || true
+          LATEST_STABLE="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | grep -viE 'beta|rc' | sort -V | tail -n 1 || true)"
+          LATEST_ANY="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V | tail -n 1 || true)"
+          SELECTED_XCODE="${LATEST_STABLE:-$LATEST_ANY}"
+          if [ -n "$SELECTED_XCODE" ]; then
+            echo "Selecting Xcode: $SELECTED_XCODE"
+            sudo xcode-select -s "$SELECTED_XCODE/Contents/Developer"
           fi
-          xcodebuild -version
+          XCODE_VER_OUT="$(xcodebuild -version)"
+          echo "$XCODE_VER_OUT"
+          XCODE_MAJOR="$(echo "$XCODE_VER_OUT" | awk '/^Xcode / {split($2,a,"."); print a[1]}')"
+          if [ -n "$XCODE_MAJOR" ] && [ "$XCODE_MAJOR" -lt 27 ]; then
+            echo "::warning::Selected Xcode ${XCODE_MAJOR}.x is older than Capacitor 9's recommended Xcode 27+. If archiving fails due to toolchain/SDK mismatch, upgrade the runner image or pin a newer Xcode."
+          fi
           rm -rf ~/Library/Developer/Xcode/DerivedData/*
       - name: Install dependencies
         run: npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
@@ -94,7 +103,7 @@ jobs:
           fi
           npx capacitor-assets generate --ios --assetPath resources --iosProject ios/App || echo "::warning::capacitor-assets failed on iOS; continuing with default Capacitor template assets."
           if ! command -v ffmpeg >/dev/null 2>&1; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg || true
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 perl -e 'alarm 180; exec @ARGV' -- brew install ffmpeg || echo "::warning::ffmpeg install skipped or timed out; continuing without CAF conversion."
           fi
           node scripts/configure-ios-audio.mjs
           npx cap sync ios
@@ -109,7 +118,14 @@ jobs:
           rm -rf build
           APP_VER="$(node -p "require('../../package.json').version || '2.0.0'")"
           echo "Building iOS MARKETING_VERSION=${APP_VER}"
-          xcodebuild -resolvePackageDependencies $XCODE_FLAG -scheme App -skipPackagePluginValidation -skipMacroValidation
+          xcodebuild \
+            -resolvePackageDependencies \
+            $XCODE_FLAG \
+            -scheme App \
+            -destination 'generic/platform=iOS' \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO
           xcodebuild \
             $XCODE_FLAG \
             -scheme App \

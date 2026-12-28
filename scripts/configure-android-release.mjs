@@ -520,6 +520,7 @@ public class MainActivity extends BridgeActivity {
 
         if (bridge != null && bridge.getWebView() != null) {
             bridge.getWebView().getSettings().setGeolocationEnabled(true);
+            bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
         }
     }
 

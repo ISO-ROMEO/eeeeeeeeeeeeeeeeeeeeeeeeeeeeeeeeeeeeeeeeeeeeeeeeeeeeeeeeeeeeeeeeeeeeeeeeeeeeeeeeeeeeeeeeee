@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -113,84 +113,85 @@ import { AppShareSheet } from './components/AppShareSheet';
 import { NotificationPromptSheet } from './components/NotificationPromptSheet';
 import { RecitationUpdateBanner } from './components/RecitationUpdateBanner';
 import { AppUpdateModal } from './components/AppUpdateModal';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import { HomePage } from './pages/HomePage';
 import { MorePage } from './pages/MorePage';
-const NowPlayingPage = React.lazy(() =>
+const NowPlayingPage = lazyWithRetry(() =>
   import('./pages/NowPlayingPage').then((m) => ({ default: m.NowPlayingPage }))
 );
-const ReaderPage = React.lazy(() =>
+const ReaderPage = lazyWithRetry(() =>
   import('./pages/ReaderPage').then((m) => ({ default: m.ReaderPage }))
 );
-const QuranIndexPage = React.lazy(() =>
+const QuranIndexPage = lazyWithRetry(() =>
   import('./pages/QuranIndexPage').then((m) => ({ default: m.QuranIndexPage }))
 );
-const PrayerTimesPage = React.lazy(() =>
+const PrayerTimesPage = lazyWithRetry(() =>
   import('./pages/PrayerTimesPage').then((m) => ({ default: m.PrayerTimesPage }))
 );
-const QiblaPage = React.lazy(() =>
+const QiblaPage = lazyWithRetry(() =>
   import('./pages/PrayerTimesPage').then((m) => ({ default: m.QiblaPage }))
 );
-const MonthlyPrayerPage = React.lazy(() =>
+const MonthlyPrayerPage = lazyWithRetry(() =>
   import('./pages/PrayerTimesPage').then((m) => ({ default: m.MonthlyPrayerPage }))
 );
-const AzkarPage = React.lazy(() =>
+const AzkarPage = lazyWithRetry(() =>
   import('./pages/AzkarPage').then((m) => ({ default: m.AzkarPage }))
 );
-const DuasPage = React.lazy(() =>
+const DuasPage = lazyWithRetry(() =>
   import('./pages/DuasPage').then((m) => ({ default: m.DuasPage }))
 );
-const HadithPage = React.lazy(() =>
+const HadithPage = lazyWithRetry(() =>
   import('./pages/HadithPage').then((m) => ({ default: m.HadithPage }))
 );
-const TafsirPage = React.lazy(() =>
+const TafsirPage = lazyWithRetry(() =>
   import('./pages/TafsirPage').then((m) => ({ default: m.TafsirPage }))
 );
-const BooksPage = React.lazy(() =>
+const BooksPage = lazyWithRetry(() =>
   import('./pages/BooksPage').then((m) => ({ default: m.BooksPage }))
 );
-const RecitersPage = React.lazy(() =>
+const RecitersPage = lazyWithRetry(() =>
   import('./pages/RecitersPage').then((m) => ({ default: m.RecitersPage }))
 );
-const NasheedsPage = React.lazy(() =>
+const NasheedsPage = lazyWithRetry(() =>
   import('./pages/NasheedsPage').then((m) => ({ default: m.NasheedsPage }))
 );
-const IslamiyatPage = React.lazy(() =>
+const IslamiyatPage = lazyWithRetry(() =>
   import('./pages/IslamiyatPage').then((m) => ({ default: m.IslamiyatPage }))
 );
-const TasbeehPage = React.lazy(() =>
+const TasbeehPage = lazyWithRetry(() =>
   import('./pages/TasbeehPage').then((m) => ({ default: m.TasbeehPage }))
 );
-const ReelsPage = React.lazy(() =>
+const ReelsPage = lazyWithRetry(() =>
   import('./pages/ReelsPage').then((m) => ({ default: m.ReelsPage }))
 );
-const SettingsPage = React.lazy(() =>
+const SettingsPage = lazyWithRetry(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
-const AboutPage = React.lazy(() =>
+const AboutPage = lazyWithRetry(() =>
   import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
 );
-const StudioPage = React.lazy(() =>
+const StudioPage = lazyWithRetry(() =>
   import('./pages/StudioPage').then((m) => ({ default: m.StudioPage }))
 );
-const SyncStudioPage = React.lazy(() =>
+const SyncStudioPage = lazyWithRetry(() =>
   import('./pages/SyncStudioPage').then((m) => ({ default: m.SyncStudioPage }))
 );
-const OwnerPage = React.lazy(() =>
+const OwnerPage = lazyWithRetry(() =>
   import('./pages/OwnerPage').then((m) => ({ default: m.OwnerPage }))
 );
-const SharedAyahPage = React.lazy(() =>
+const SharedAyahPage = lazyWithRetry(() =>
   import('./pages/SharedAyahPage').then((m) => ({ default: m.SharedAyahPage }))
 );
-const SharedContentPage = React.lazy(() =>
+const SharedContentPage = lazyWithRetry(() =>
   import('./pages/SharedContentPage').then((m) => ({ default: m.SharedContentPage }))
 );
-const LegalPage = React.lazy(() =>
+const LegalPage = lazyWithRetry(() =>
   import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
 );
-const AuthActionPage = React.lazy(() =>
+const AuthActionPage = lazyWithRetry(() =>
   import('./pages/AuthActionPage').then((m) => ({ default: m.AuthActionPage }))
 );
-const SyncStudioWorkspace = React.lazy(() =>
+const SyncStudioWorkspace = lazyWithRetry(() =>
   import('./components/SyncStudioOverlay').then((m) => ({ default: m.SyncStudioWorkspace }))
 );
 

@@ -321,7 +321,7 @@ export function isGoogleDriveStoragePath(raw?: string | null): boolean {
 export function isGoogleDriveUrl(raw?: string | null): boolean {
   if (!raw || typeof raw !== 'string') return false;
   const trimmed = raw.trim();
-  return /^https:\/\/(?:drive\.google\.com|drive\.usercontent\.google\.com)\//i.test(trimmed);
+  return /^https:\/\/(?:drive\.google\.com|drive\.usercontent\.google\.com|docs\.google\.com)\//i.test(trimmed);
 }
 
 export function isGoogleDriveAudio(urlOrPath?: string | null): boolean {
@@ -346,6 +346,16 @@ export function buildGoogleDriveImageUrl(fileId: string, width = 1080): string {
   const clean = encodeURIComponent(fileId.trim());
   const safeWidth = Math.max(200, Math.min(2048, Math.round(width)));
   return `https://drive.google.com/thumbnail?id=${clean}&sz=w${safeWidth}`;
+}
+
+export function buildGoogleDrivePreviewEmbedUrl(fileId: string): string {
+  const clean = encodeURIComponent(fileId.trim());
+  return `https://drive.google.com/file/d/${clean}/preview`;
+}
+
+export function buildGoogleDriveViewUrl(fileId: string): string {
+  const clean = encodeURIComponent(fileId.trim());
+  return `https://drive.google.com/file/d/${clean}/view`;
 }
 
 export function resolveGoogleDriveThumbnailUrl(rawUrlOrPath?: string | null, width = 1080): string {
@@ -1065,8 +1075,13 @@ async function ensureDriveFolderByName(folderName: string): Promise<string> {
     `${DRIVE_API_BASE}/files?q=${query}&pageSize=1&fields=files(id,name)`
   );
   if (!searchRes.ok) {
+    const txt = await searchRes.text().catch(() => '');
     throw new Error(
-      `تعذّر البحث عن مجلد (${folderName}) على التخزين السحابي (${searchRes.status}).`
+      describeDriveApiError(
+        searchRes.status,
+        txt,
+        `تعذّر البحث عن مجلد (${folderName}) على التخزين السحابي`
+      )
     );
   }
   const data = (await searchRes.json()) as { files?: Array<{ id?: string }> };
@@ -1090,7 +1105,14 @@ async function ensureDriveFolderByName(folderName: string): Promise<string> {
     }),
   });
   if (!createRes.ok) {
-    throw new Error(`تعذّر إنشاء مجلد (${folderName}) على التخزين السحابي (${createRes.status}).`);
+    const txt = await createRes.text().catch(() => '');
+    throw new Error(
+      describeDriveApiError(
+        createRes.status,
+        txt,
+        `تعذّر إنشاء مجلد (${folderName}) على التخزين السحابي`
+      )
+    );
   }
   const created = (await createRes.json()) as { id?: string };
   if (!created.id) {
@@ -1120,9 +1142,31 @@ function invalidateDriveFolderCache(folderName: string): void {
   }
 }
 
+function extractDriveApiErrorReason(responseText: string): string {
+  if (!responseText) return '';
+  try {
+    const parsed = JSON.parse(responseText) as {
+      error?: {
+        message?: string;
+        errors?: Array<{ reason?: string; message?: string }>;
+      };
+    };
+    const reason = parsed?.error?.errors?.[0]?.reason?.trim();
+    if (reason) return reason;
+    const msg = parsed?.error?.message?.trim();
+    if (msg && msg.length <= 120) return msg;
+  } catch {
+    // Non-JSON response body
+  }
+  return '';
+}
+
 function describeDriveApiError(status: number, responseText: string, fallback: string): string {
   const txt = responseText || '';
   if (status === 403) {
+    if (/accessNotConfigured|SERVICE_DISABLED/i.test(txt)) {
+      return 'خدمة التخزين السحابي غير مفعّلة في إعدادات المشروع. فعّلها ثم أعد المحاولة.';
+    }
     if (/storageQuotaExceeded|quotaExceeded/i.test(txt)) {
       return 'مساحة التخزين السحابي ممتلئة. وفّر مساحة ثم أعد المحاولة.';
     }
@@ -1139,10 +1183,11 @@ function describeDriveApiError(status: number, responseText: string, fallback: s
   if (status === 404) {
     return 'المجلد أو الملف غير موجود في الحساب السحابي الحالي. أعد المحاولة ليتم إنشاؤه تلقائيًا.';
   }
+  const detail = extractDriveApiErrorReason(txt);
   if (status === 400) {
-    return `${fallback} — تأكد من سلامة الملف واسم المجلد (400).`;
+    return `${fallback} — تأكد من سلامة الملف واسم المجلد (400${detail ? `: ${detail}` : ''}).`;
   }
-  return `${fallback} (${status}).`;
+  return `${fallback} (${status}${detail ? `: ${detail}` : ''}).`;
 }
 
 async function makeDriveFilePublicReadable(fileId: string): Promise<void> {
