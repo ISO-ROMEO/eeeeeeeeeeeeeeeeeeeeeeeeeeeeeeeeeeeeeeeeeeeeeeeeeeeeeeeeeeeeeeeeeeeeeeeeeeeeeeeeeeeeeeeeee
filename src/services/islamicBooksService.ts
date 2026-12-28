@@ -137,3 +137,26 @@ export async function fetchIslamHouseItemDetail(
   if (!raw || typeof raw !== 'object') return null;
   return normalizeItem(raw as Record<string, unknown>, fallbackType);
 }
+
+let cachedLibrarySnapshot: Partial<Record<IslamicMediaType, IslamicLibraryItem[]>> | null = null;
+
+export async function loadIslamicLibrarySnapshot(
+  mediaType: IslamicMediaType
+): Promise<IslamicLibraryItem[]> {
+  if (!cachedLibrarySnapshot) {
+    try {
+      const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
+      const resp = await fetch(`${base}data/islamic-library-snapshot.json`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!resp.ok) return [];
+      const json = (await resp.json()) as Partial<Record<IslamicMediaType, IslamicLibraryItem[]>>;
+      cachedLibrarySnapshot = json || {};
+    } catch {
+      return [];
+    }
+  }
+  const items = cachedLibrarySnapshot?.[mediaType];
+  return Array.isArray(items) ? items : [];
+}
+

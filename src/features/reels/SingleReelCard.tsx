@@ -341,15 +341,15 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
         className="pointer-events-none absolute inset-0 bg-[#04110E]/45"
       />
 
-      {/* Centered cinema archway frame on desktop, edge-to-edge on mobile */}
+      {/* Centered cinema archway frame on tall desktop, full-width theater stage on mobile/short/keyboard viewports */}
       <div
         ref={frameRef}
         onClick={handleStageClick}
-        className="relative w-full h-full lg:w-auto lg:h-[calc(100%-2.25rem)] lg:aspect-[9/16] lg:max-w-[min(520px,calc(100%-16rem))] xl:max-w-[460px] lg:rounded-lg overflow-hidden bg-[#061310] lg:mishkah-video-frame flex items-center justify-center cursor-pointer touch-manipulation"
+        className="relative mishkah-stage-frame overflow-hidden bg-[#061310] flex items-center justify-center cursor-pointer touch-manipulation"
       >
         {/* Delicate gilded corner filigree on desktop theater frame */}
-        <ArabesqueCorner className="hidden lg:block absolute top-2.5 start-2.5 z-20 text-[#E5BE62]" />
-        <ArabesqueCorner className="hidden lg:block absolute top-2.5 end-2.5 z-20 text-[#E5BE62] -scale-x-100" />
+        <ArabesqueCorner className="mishkah-filigree absolute top-2.5 start-2.5 z-20 text-[#E5BE62]" />
+        <ArabesqueCorner className="mishkah-filigree absolute top-2.5 end-2.5 z-20 text-[#E5BE62] -scale-x-100" />
         {mediaError ? (
           <div className="relative z-10 w-full h-full flex flex-col items-center justify-center text-center ps-4 pe-14 min-[360px]:pe-16 lg:px-6 pt-20 pb-20 sm:pt-24 sm:pb-28 gap-2 sm:gap-3 text-white/90 [@media(max-height:460px)]:gap-1.5 [@media(max-height:460px)]:pt-16 [@media(max-height:460px)]:pb-16">
             <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg bg-[#0E5A4A]/50 border border-[#E5BE62]/35 flex items-center justify-center shrink-0 [@media(max-height:460px)]:hidden">
@@ -384,6 +384,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             onTimeUpdate={handleTimeUpdate}
             onWaiting={() => setBuffering(true)}
             onLoadStart={() => isActive && setBuffering(true)}
+            onLoadedData={() => setBuffering(false)}
             onCanPlay={() => setBuffering(false)}
             onPlaying={() => setBuffering(false)}
             onEnded={() => {
@@ -405,7 +406,13 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               });
             }}
             className={`relative z-0 w-full h-full cursor-pointer transition-opacity duration-200 ${
-              shouldCover ? 'object-cover' : 'object-contain'
+              coverMode === 'cover'
+                ? 'object-cover'
+                : coverMode === 'contain'
+                  ? 'object-contain'
+                  : isPortraitVideo
+                    ? 'object-cover mishkah-video-auto'
+                    : 'object-contain'
             }`}
           />
         )}
@@ -426,7 +433,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
 
         {/* Subtle golden buffering spinner */}
         {buffering && !pausedByUser && !mediaError && isActive && (
-          <div className="pointer-events-none absolute z-10 flex items-center justify-center w-14 h-14 rounded-full bg-[#04110E]/65 backdrop-blur-md border border-[#E5BE62]/35">
+          <div className="pointer-events-none absolute z-10 flex items-center justify-center w-14 h-14 mishkah-spinner rounded-full bg-[#04110E]/65 backdrop-blur-md border border-[#E5BE62]/35">
             <Loader2 className="w-6 h-6 text-[#F3DC99] animate-spin" />
           </div>
         )}
@@ -513,30 +520,30 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
           </button>
         )}
 
-        {/* Bounded, compact End-side Action Rail (never overflows under header even on short pop-up windows) */}
+        {/* Bounded, compact End-side Action Rail (switches cleanly to a compact row on short / keyboard-open windows) */}
         <div
-          className={`absolute end-2 min-[360px]:end-3 top-[max(5.5rem,calc(var(--safe-top)+5rem))] lg:top-4 bottom-8 sm:bottom-10 z-20 flex flex-col justify-end pointer-events-none transition-opacity duration-200 ${
+          className={`mishkah-action-rail absolute end-2 min-[360px]:end-3 z-20 flex flex-col justify-end pointer-events-none transition-opacity duration-200 ${
             khushooMode ? 'opacity-0' : 'opacity-100'
           }`}
         >
           <div
             data-no-stage-tap="true"
-            className="pointer-events-auto max-h-full overflow-y-auto no-scrollbar flex flex-col items-center gap-2 text-white py-1"
+            className="mishkah-action-rail-inner pointer-events-auto max-h-full max-w-full overflow-auto no-scrollbar text-white py-1"
           >
             <button
               type="button"
               onClick={() => onToggleLike(reel)}
               aria-label={liked ? 'إزالة الإعجاب' : 'إعجاب'}
-              className="flex flex-col items-center gap-0.5 cursor-pointer min-w-[40px] shrink-0"
+              className="flex flex-col items-center gap-0.5 cursor-pointer shrink-0"
             >
               <span
-                className={`w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center transition-transform active:scale-90 ${
+                className={`mishkah-action-btn-box w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center transition-transform active:scale-90 ${
                   liked ? 'mishkah-action-jewel-liked' : 'mishkah-action-jewel'
                 }`}
               >
-                <Heart className={`w-4.5 h-4.5 ${liked ? 'fill-current' : ''}`} />
+                <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
               </span>
-              <span className="text-xs font-semibold tabular-nums drop-shadow leading-none">
+              <span className="mishkah-action-count text-xs font-semibold tabular-nums drop-shadow leading-none">
                 {toArabicDigits(Math.max(0, reel.likeCount), digitsMode)}
               </span>
             </button>
@@ -545,12 +552,12 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               type="button"
               onClick={() => onOpenComments(reel)}
               aria-label="التعليقات"
-              className="flex flex-col items-center gap-0.5 cursor-pointer min-w-[40px] shrink-0"
+              className="flex flex-col items-center gap-0.5 cursor-pointer shrink-0"
             >
-              <span className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center">
-                <MessageCircle className="w-4.5 h-4.5" />
+              <span className="mishkah-action-btn-box w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center">
+                <MessageCircle className="w-4 h-4" />
               </span>
-              <span className="text-xs font-semibold tabular-nums drop-shadow leading-none">
+              <span className="mishkah-action-count text-xs font-semibold tabular-nums drop-shadow leading-none">
                 {toArabicDigits(Math.max(0, reel.commentCount), digitsMode)}
               </span>
             </button>
@@ -559,16 +566,16 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               type="button"
               onClick={() => onToggleSave(reel)}
               aria-label={saved ? 'إزالة من المحفوظات' : 'حفظ المقطع'}
-              className="flex flex-col items-center gap-0.5 cursor-pointer min-w-[40px] shrink-0"
+              className="flex flex-col items-center gap-0.5 cursor-pointer shrink-0"
             >
               <span
-                className={`w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center transition-transform active:scale-90 ${
+                className={`mishkah-action-btn-box w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center transition-transform active:scale-90 ${
                   saved ? 'mishkah-action-jewel-saved' : 'mishkah-action-jewel'
                 }`}
               >
-                <Bookmark className={`w-4.5 h-4.5 ${saved ? 'fill-current' : ''}`} />
+                <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
               </span>
-              <span className="text-xs font-semibold tabular-nums drop-shadow leading-none">
+              <span className="mishkah-action-count text-xs font-semibold tabular-nums drop-shadow leading-none">
                 {toArabicDigits(Math.max(0, reel.saveCount), digitsMode)}
               </span>
             </button>
@@ -577,12 +584,12 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               type="button"
               onClick={() => onShare(reel)}
               aria-label="مشاركة المقطع"
-              className="flex flex-col items-center gap-0.5 cursor-pointer min-w-[40px] shrink-0"
+              className="flex flex-col items-center gap-0.5 cursor-pointer shrink-0"
             >
-              <span className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center">
-                <Share2 className="w-4.5 h-4.5" />
+              <span className="mishkah-action-btn-box w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center">
+                <Share2 className="w-4 h-4" />
               </span>
-              <span className="text-xs font-semibold tabular-nums drop-shadow leading-none">
+              <span className="mishkah-action-count text-xs font-semibold tabular-nums drop-shadow leading-none">
                 {toArabicDigits(Math.max(0, reel.shareCount || 0), digitsMode)}
               </span>
             </button>
@@ -602,7 +609,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
                 onToggleMute();
               }}
               aria-label={muted || autoplayMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
-              className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center cursor-pointer shrink-0"
+              className="mishkah-action-btn-box w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center cursor-pointer shrink-0"
             >
               {muted || autoplayMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -612,7 +619,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               onClick={() => setToolsOpen((o) => !o)}
               aria-label={toolsOpen ? 'إغلاق أدوات المشغّل' : 'أدوات المشغّل'}
               aria-expanded={toolsOpen}
-              className={`w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
+              className={`mishkah-action-btn-box w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
                 toolsOpen ? 'mishkah-action-jewel-emerald' : 'mishkah-action-jewel'
               }`}
             >
@@ -717,11 +724,11 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
 
         {/* Bottom Info Overlay */}
         <div
-          className={`absolute start-3 sm:start-4 end-14 min-[360px]:end-16 sm:end-20 bottom-4 sm:bottom-7 z-10 text-white space-y-1 sm:space-y-2 text-start transition-opacity duration-200 ${
+          className={`mishkah-info-overlay absolute z-10 text-white space-y-1 sm:space-y-2 text-start transition-opacity duration-200 ${
             khushooMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="mishkah-info-meta flex items-center gap-2 min-w-0">
             <img
               src={reciterAvatar}
               alt={MISHKAH_APP_DISPLAY_NAME}
@@ -747,7 +754,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
           </div>
 
           {!mediaError && (
-            <h2 className="font-amiri text-base sm:text-xl font-semibold leading-snug line-clamp-2 text-balance">
+            <h2 className="mishkah-info-title font-amiri text-base sm:text-xl font-semibold leading-snug line-clamp-2 text-balance">
               {reel.title}
             </h2>
           )}
@@ -756,7 +763,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             <p
               data-no-stage-tap="true"
               onClick={() => setCaptionExpanded((x) => !x)}
-              className={`hidden min-[340px]:block text-xs text-white/90 leading-relaxed cursor-pointer ${
+              className={`mishkah-caption hidden min-[340px]:block text-xs text-white/90 leading-relaxed cursor-pointer ${
                 captionExpanded ? '' : 'line-clamp-2'
               }`}
             >
@@ -769,7 +776,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenSurah(surahMeta.number)}
-                className="min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-[#0E5A4A]/85 backdrop-blur-md border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#0E5A4A] transition-colors whitespace-nowrap"
+                className="mishkah-surah-btn min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-[#0E5A4A]/85 backdrop-blur-md border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#0E5A4A] transition-colors whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5 text-[#F3DC99]" />
                 <span>

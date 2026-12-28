@@ -798,10 +798,27 @@ export async function fetchYouTubeIslamiyatFeed(options?: {
       };
       const videos = Array.isArray(json.videos) ? json.videos.filter(isIslamicVideoSafe) : [];
       if (videos.length > 0) {
+        let mergedVideos = videos;
+        if (isFull) {
+          const uniqueChannels = new Set(videos.map((v) => v.channelId));
+          if (uniqueChannels.size < VERIFIED_YOUTUBE_CHANNELS.length) {
+            const snap = await loadBundledIslamiyatSnapshot();
+            if (snap?.videos?.length) {
+              const byId = new Map<string, YouTubeVideoItem>();
+              for (const v of videos) byId.set(v.videoId, v);
+              for (const v of snap.videos) {
+                if (!byId.has(v.videoId)) byId.set(v.videoId, v);
+              }
+              mergedVideos = Array.from(byId.values()).sort(
+                (a, b) => (Date.parse(b.publishedAt || '') || 0) - (Date.parse(a.publishedAt || '') || 0)
+              );
+            }
+          }
+        }
         const payload: YouTubeFeedResponse = {
-          videos,
+          videos: mergedVideos,
           syncedAt: json.syncedAt || new Date().toISOString(),
-          totalChannels: json.totalChannels || VERIFIED_YOUTUBE_CHANNELS.length,
+          totalChannels: Math.max(json.totalChannels || 0, VERIFIED_YOUTUBE_CHANNELS.length),
           source: json.source || 'rss',
           fromCache: false,
         };

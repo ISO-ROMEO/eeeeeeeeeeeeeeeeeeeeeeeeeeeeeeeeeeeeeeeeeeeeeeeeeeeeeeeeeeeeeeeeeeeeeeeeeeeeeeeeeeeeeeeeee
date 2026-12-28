@@ -70,7 +70,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
 
   return (
     <div
-      className="fixed inset-x-3 sm:inset-x-auto sm:start-4 sm:w-[390px] bottom-[calc(5.2rem+var(--safe-bottom))] z-40 rounded-lg overflow-hidden toast-3d-card border-2 border-[var(--gold)]/45 p-4 transition-all"
+      className="hide-when-keyboard fixed inset-x-3 sm:inset-x-auto sm:start-4 lg:start-[calc(var(--rail-width)+1rem)] sm:w-[390px] bottom-[calc(var(--bottom-chrome)+var(--miniplayer-height)+var(--nav-pad-bottom)+0.75rem)] lg:bottom-[calc(var(--miniplayer-height)+1rem)] z-40 rounded-lg overflow-hidden toast-3d-card border-2 border-[var(--gold)]/45 p-4 transition-all"
       role="region"
       aria-live="polite"
       aria-label="تحديثات تلاوات جديدة"
@@ -129,16 +129,15 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
                         : `تتوفر ${countLabel} تلاوات جديدة`}
               </h3>
             </div>
-            {!isBusy && (
-              <button
-                type="button"
-                onClick={onDismiss}
-                aria-label="إغلاق إشعار التحديث"
-                className="btn-3d-secondary w-8 h-8 -mt-0.5 -me-0.5 shrink-0 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--danger)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label="إغلاق إشعار التحديث"
+              title="إغلاق"
+              className="btn-3d-secondary w-8 h-8 -mt-0.5 -me-0.5 shrink-0 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--danger)] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           <p className="text-xs text-[var(--ink-2)] leading-relaxed">

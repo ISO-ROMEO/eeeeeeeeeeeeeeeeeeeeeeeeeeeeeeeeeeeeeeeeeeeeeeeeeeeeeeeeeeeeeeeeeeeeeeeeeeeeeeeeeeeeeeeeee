@@ -391,13 +391,13 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                   isPlaying ? 'animate-sanctuary-aura opacity-90' : 'opacity-45'
                 }`}
               />
-              <div className="relative flex items-end justify-center w-60 sm:w-72 -mb-5">
+              <div className="relative flex items-center justify-center w-60 sm:w-68 mb-1">
                 <ReciterPortrait
                   avatarUrl={reciterProfile.avatarUrl}
                   name={reciterProfile.name || 'القارئ فريد حسين'}
-                  imgClassName="w-60 sm:w-72 h-auto max-h-64 sm:max-h-72 object-contain object-bottom select-none"
-                  scrimClassName="from-[var(--canvas)] via-[var(--canvas)]/75 to-transparent"
-                  scrimHeightClassName="h-24"
+                  enable3d
+                  stageClassName="w-full max-w-[260px]"
+                  frameClassName="w-52 sm:w-56"
                 />
               </div>
               <span className="relative z-10 mt-1 text-xs font-semibold tracking-wide text-[var(--gold)] tabular-nums">

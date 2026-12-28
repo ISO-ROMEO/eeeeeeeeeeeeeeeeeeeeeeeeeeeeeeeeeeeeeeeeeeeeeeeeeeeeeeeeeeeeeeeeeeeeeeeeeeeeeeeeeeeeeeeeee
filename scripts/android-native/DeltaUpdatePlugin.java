@@ -83,7 +83,7 @@ public class DeltaUpdatePlugin extends Plugin {
     public void getAppVersionInfo(PluginCall call) {
         Context context = getContext();
         long nativeCode = getInstalledNativeVersionCode(context);
-        String nativeName = "1.3.1";
+        String nativeName = "2.0.0";
         try {
             PackageInfo pi = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
             if (pi.versionName != null) nativeName = pi.versionName;

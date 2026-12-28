@@ -13,7 +13,6 @@ import {
   Film,
   Headphones,
   HeartHandshake,
-  Library,
   Mail,
   Mic,
   Music2,
@@ -54,6 +53,7 @@ import { prefetchRoute } from '../utils/routePrefetch';
 import { MakerSignature } from '../brand';
 import { PWAInstallRow } from '../components/PWAInstallButton';
 import { ReciterPortrait } from '../components/ReciterPortrait';
+import { Library3DIcon } from '../components/icons/Library3DIcon';
 import {
   Button,
   EmptyState,
@@ -142,7 +142,7 @@ export const MorePage: React.FC = () => {
   const worshipShortcuts = [
     { to: '/tafsir', label: 'التفاسير', sub: 'سبعة تفاسير بلا إنترنت', Icon: BookOpen },
     { to: '/hadith', label: 'الأحاديث', sub: 'موسوعة الحديث وشروحه', Icon: ScrollText },
-    { to: '/books', label: 'المكتبة', sub: 'الكتب الدينية والمرئيات', Icon: Library },
+    { to: '/books', label: 'المكتبة', sub: 'كتب وصوتيات ومقالات', Icon: Library3DIcon },
     { to: '/prayer', label: 'المواقيت', sub: 'أوقات الصلاة والأذان', Icon: Clock },
     { to: '/prayer/qibla', label: 'القبلة', sub: 'اتجاه الكعبة المشرّفة', Icon: Navigation },
     { to: '/azkar', label: 'الأذكار', sub: 'الصباح والمساء والنوم', Icon: Compass },
@@ -172,7 +172,7 @@ export const MorePage: React.FC = () => {
         {/* 1. Grand Illuminated Mihrab Masthead */}
         <section
           aria-label="الملف الشخصي وبوابة المحراب"
-          className="sanctuary-lattice relative overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-gradient-to-br from-[var(--sanctuary-bg-start)] via-[var(--sanctuary-surface)] to-[var(--sanctuary-bg-end)] text-[var(--sanctuary-ink)] shadow-[0_24px_56px_-22px_rgba(4,24,18,0.62)]"
+          className="sanctuary-lattice relative overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-[var(--sanctuary-bg-mid)] text-[var(--sanctuary-ink)] shadow-[0_24px_56px_-22px_rgba(4,24,18,0.62)]"
         >
           {/* Gilded horizon hairline */}
           <span
@@ -222,9 +222,9 @@ export const MorePage: React.FC = () => {
             />
           </svg>
 
-          <div className="relative grid grid-cols-1 md:grid-cols-12 items-center gap-6 p-5 sm:p-8 pb-0 md:pb-0">
+          <div className="relative grid grid-cols-1 md:grid-cols-12 items-center gap-6 p-5 sm:p-8">
             {/* Editorial Account & Sanctuary Identity */}
-            <div className="md:col-span-7 flex flex-col justify-between gap-5 pb-2 md:pb-7 min-w-0">
+            <div className="md:col-span-7 flex flex-col justify-between gap-5 min-w-0">
               <div className="space-y-2 text-center md:text-start">
                 <p className="text-xs font-semibold text-[var(--gold-soft)] tracking-wide">
                   {user ? roleLabel : 'مَقام السكينة والخدمات'}
@@ -302,15 +302,13 @@ export const MorePage: React.FC = () => {
             </div>
 
             {/* Sculpted 3D Reciter Medallion */}
-            <div className="md:col-span-5 flex items-end justify-center pt-1 pb-0 overflow-visible">
+            <div className="md:col-span-5 flex items-center justify-center overflow-visible">
               <ReciterPortrait
                 avatarUrl={reciterProfile.avatarUrl}
                 name={reciterProfile.name || 'القارئ فريد حسين'}
                 enable3d
-                stageClassName="w-full max-w-[260px]"
-                imgClassName="block w-52 sm:w-56 md:w-[235px] h-auto max-h-[250px] sm:max-h-[275px] object-contain object-bottom pb-0 select-none"
-                scrimClassName="from-[var(--sanctuary-bg-end)] via-[var(--sanctuary-bg-end)]/55 to-transparent"
-                scrimHeightClassName="h-14"
+                stageClassName="w-full max-w-[230px]"
+                frameClassName="w-44 sm:w-48 md:w-[210px]"
               />
             </div>
           </div>
@@ -392,7 +390,7 @@ export const MorePage: React.FC = () => {
               to="/reels"
               onPointerEnter={() => prefetchRoute('/reels')}
               onTouchStart={() => prefetchRoute('/reels')}
-              className="group relative md:col-span-7 min-h-[210px] rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--gold)_46%,transparent)] flex flex-col justify-between p-5 sm:p-6 transition-transform duration-300 hover:-translate-y-0.5 shadow-[0_18px_40px_-22px_rgba(4,24,18,0.55)]"
+              className="group relative md:col-span-7 min-h-[210px] rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--gold)_46%,transparent)] bg-[var(--sanctuary-bg-end)] flex flex-col justify-between p-5 sm:p-6 transition-transform duration-300 hover:-translate-y-0.5 shadow-[0_18px_40px_-22px_rgba(4,24,18,0.55)]"
             >
               <img
                 src={mishkahArchwayImg}
@@ -440,7 +438,7 @@ export const MorePage: React.FC = () => {
               to="/islamiyat"
               onPointerEnter={() => prefetchRoute('/islamiyat')}
               onTouchStart={() => prefetchRoute('/islamiyat')}
-              className="group relative md:col-span-5 min-h-[210px] rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--primary)_38%,transparent)] flex flex-col justify-between p-5 sm:p-6 transition-transform duration-300 hover:-translate-y-0.5"
+              className="group relative md:col-span-5 min-h-[210px] rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--primary)_38%,transparent)] bg-[var(--sanctuary-bg-end)] flex flex-col justify-between p-5 sm:p-6 transition-transform duration-300 hover:-translate-y-0.5"
             >
               <img
                 src={mishkahBannerWideImg}

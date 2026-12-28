@@ -107,6 +107,19 @@ const QURANIC_DUA_REFS: QuranicDuaRef[] = [
   { id: 'qp_zakariya_1', categoryId: 'prophets', title: 'دعاء زكريا عليه السلام بالذرية الطيبة', surahNumber: 3, ayahStart: 38, ayahEnd: 38, fadl: 'دعاء مأثور لمن يرجو الذرية الصالحة المباركة.' },
   { id: 'qp_zakariya_2', categoryId: 'prophets', title: 'مناجاة زكريا عليه السلام', surahNumber: 21, ayahStart: 89, ayahEnd: 89, fadl: 'دعاء لطيف برجاء جبر الخاطر وعدم البقاء وحيدًا.' },
   { id: 'qp_sulaiman', categoryId: 'prophets', title: 'دعاء سليمان عليه السلام للشكر والعمل الصالح', surahNumber: 27, ayahStart: 19, ayahEnd: 19, fadl: 'استدامة النعمة بالشكر وإدخال الله عبده في رحمته.' },
+  // Additional verified Quranic & Prophets' Duas
+  { id: 'qd_baqarah_128', categoryId: 'quranic', title: 'توبة إبراهيم وإسماعيل عليهما السلام', surahNumber: 2, ayahStart: 128, ayahEnd: 128, fadl: 'طلب التسليم التام لله وتعلّم المناسك وقبول التوبة.' },
+  { id: 'qd_baqarah_201_alt', categoryId: 'quranic', title: 'الاستغفار والتسليم مع عباد الله الصالحين', surahNumber: 3, ayahStart: 53, ayahEnd: 53, fadl: 'إقرار بالإيمان واتباع الرسول ﷺ وطلب الشهادة مع الصالحين.' },
+  { id: 'qd_anbiya_87_short', categoryId: 'quranic', title: 'دعاء الحفظ من القوم الظالمين', surahNumber: 23, ayahStart: 94, ayahEnd: 94, fadl: 'التبرؤ من الظلم والالتجاء إلى الله للنجاة من عاقبته.' },
+  { id: 'qd_nuh_forgive', categoryId: 'prophets', title: 'دعاء نوح عليه السلام بالمغفرة له ولوالديه وللمؤمنين', surahNumber: 71, ayahStart: 28, ayahEnd: 28, fadl: 'دعاء جامع للوالدين ولكل من دخل بيت المؤمن بإيمان.' },
+  { id: 'qd_nuh_ship', categoryId: 'prophets', title: 'دعاء المنزل المبارك', surahNumber: 23, ayahStart: 29, ayahEnd: 29, fadl: 'يُستحب عند دخول منزل جديد أو السكن أو النزول في سفر.' },
+  { id: 'qd_yusuf_end', categoryId: 'prophets', title: 'دعاء يوسف عليه السلام بحسن الخاتمة', surahNumber: 12, ayahStart: 101, ayahEnd: 101, fadl: 'الالتجاء إلى الله وليًا في الدنيا والآخرة وطلب الوفاة على الإسلام.' },
+  { id: 'qd_ibrahim_land', categoryId: 'prophets', title: 'دعاء إبراهيم بأمن البلد وصلاح الرزق', surahNumber: 2, ayahStart: 126, ayahEnd: 126, fadl: 'دعاء بالأمان والاستقرار والبركة في الرزق للأوطان والأهل.' },
+  { id: 'qd_ibrahim_parents', categoryId: 'prophets', title: 'دعاء إبراهيم بحفظ الذرية من الشرك', surahNumber: 14, ayahStart: 35, ayahEnd: 35, fadl: 'دعاء عظيم لتأمين الأهل والذرية وثباتهم على التوحيد.' },
+  { id: 'qd_shuaib_trust', categoryId: 'prophets', title: 'دعاء شعيب عليه السلام بالتوفيق والتوكل', surahNumber: 11, ayahStart: 88, ayahEnd: 88, fadl: 'تذكير بأن الإصلاح والتوفيق بيد الله وحده.' },
+  { id: 'qd_lut_relief', categoryId: 'prophets', title: 'دعاء لوط عليه السلام بالنصرة والنجاة', surahNumber: 29, ayahStart: 30, ayahEnd: 30, fadl: 'طلب العون الإلهي عند اشتداد الفتن والفساد.' },
+  { id: 'qd_falaq_full', categoryId: 'quranic', title: 'سورة الفلق للتحصين من الشرور', surahNumber: 113, ayahStart: 1, ayahEnd: 5, fadl: 'من المعوّذات التي كان النبي ﷺ يتحصّن بها صباحًا ومساءً وقبل النوم.', repeatCount: 3 },
+  { id: 'qd_nas_full', categoryId: 'quranic', title: 'سورة الناس للحفظ من الوسواس', surahNumber: 114, ayahStart: 1, ayahEnd: 6, fadl: 'خاتمة المصحف الشريف وأعظم تحصين من وسوسة الشياطين.', repeatCount: 3 },
 ];
 
 const CATEGORY_LABELS: Record<Exclude<DuaCategoryId, 'all' | 'favorites'>, string> = {

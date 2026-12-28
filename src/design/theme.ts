@@ -172,5 +172,10 @@ export function applySakinaTheme(mode: SakinaThemeMode | ThemeId | string): Reso
   const palette = getSystemBarPalette(resolved, activeImmersiveDark);
   syncDocumentBarMeta(palette.statusBarColor, palette.isDark);
   void syncNativeSystemBars(resolved, activeImmersiveDark);
+  if (typeof window !== 'undefined') {
+    void import('../utils/dynamicAppIcon')
+      .then(({ syncThemeAppIcon }) => syncThemeAppIcon(resolved))
+      .catch(() => {});
+  }
   return resolved;
 }

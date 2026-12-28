@@ -30,6 +30,7 @@ import {
   toggleReelSave,
 } from '../services/communityContent';
 import { getCachedLikedReelIds } from '../utils/deviceId';
+import { getThemeAppIcon } from '../utils/dynamicAppIcon';
 import { toArabicDigits } from '../utils/arabicNumbers';
 import { shareUniversalItem } from '../utils/universalShare';
 import { triggerHaptic } from '../platform';
@@ -330,7 +331,12 @@ export const ReelsPage: React.FC = () => {
               : item
           )
         );
-        showToast('تعذر تسجيل الإعجاب حاليًا.', 'warning');
+        showToast(
+          typeof navigator !== 'undefined' && navigator.onLine === false
+            ? 'أنت غير متصل بالإنترنت — تعذر حفظ الإعجاب.'
+            : 'تعذر تسجيل الإعجاب حاليًا.',
+          'warning'
+        );
       }
     },
     [likedIds, settings.hapticsEnabled, showToast]
@@ -523,7 +529,7 @@ export const ReelsPage: React.FC = () => {
     <div className="fixed inset-0 lg:start-[var(--rail-width)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-10 flex flex-col bg-[#05100D] pb-[calc(var(--bottom-chrome)+var(--safe-bottom))] lg:pb-0">
       {/* Top Floating Bar (auto-hides during distraction-free Khushoo mode) */}
       <header
-        className={`absolute top-0 inset-x-0 z-20 pt-[max(0.5rem,var(--safe-top))] sm:pt-[max(0.75rem,var(--safe-top))] px-2.5 sm:px-3.5 pb-2 sm:pb-3 space-y-1.5 sm:space-y-2 pointer-events-none bg-gradient-to-b from-[#04120E]/92 via-[#04120E]/68 to-transparent transition-opacity duration-200 ${
+        className={`mishkah-header absolute top-0 inset-x-0 z-20 pt-[max(0.5rem,var(--safe-top))] sm:pt-[max(0.75rem,var(--safe-top))] px-2.5 sm:px-3.5 pb-2 sm:pb-3 space-y-1.5 sm:space-y-2 pointer-events-none bg-gradient-to-b from-[#04120E]/92 via-[#04120E]/68 to-transparent transition-opacity duration-200 ${
           khushooMode ? 'opacity-0' : 'opacity-100'
         }`}
       >
@@ -536,7 +542,7 @@ export const ReelsPage: React.FC = () => {
               <h1 className="font-amiri text-xl min-[360px]:text-[23px] font-semibold leading-none text-[#F3DC99] truncate drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
                 مِشكاة
               </h1>
-              <p className="hidden min-[360px]:block text-xs text-white/80 leading-tight mt-0.5 truncate">
+              <p className="mishkah-header-sub hidden min-[360px]:block text-xs text-white/80 leading-tight mt-0.5 truncate">
                 رواق التلاوات المرئية والتأملات
               </p>
             </div>
@@ -544,7 +550,7 @@ export const ReelsPage: React.FC = () => {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {visibleReels.length > 0 && (
-              <div className="hidden sm:flex items-center gap-1 rounded-md bg-[#04120E]/75 backdrop-blur-md border border-[#E5BE62]/30 p-1">
+              <div className="mishkah-sort-bar hidden sm:flex items-center gap-1 rounded-md bg-[#04120E]/75 backdrop-blur-md border border-[#E5BE62]/30 p-1">
                 {([
                   { id: 'newest', label: 'الأحدث' },
                   { id: 'views', label: 'الأكثر مشاهدة' },
@@ -584,7 +590,7 @@ export const ReelsPage: React.FC = () => {
         </div>
 
         {/* Underline gilded category filter ribbon */}
-        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[#E5BE62]/22 pb-0.5">
+        <div className="mishkah-category-bar flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[#E5BE62]/22 pb-0.5">
           {filters.map((f) => {
             const active = filter === f.id;
             return (
@@ -780,7 +786,7 @@ export const ReelsPage: React.FC = () => {
           {/* Scroll-Snap Vertical Feed */}
           <div
             ref={feedRef}
-            className="flex-1 h-full overflow-y-auto snap-y snap-mandatory no-scrollbar lg:pt-24 lg:pb-4"
+            className="mishkah-feed flex-1 h-full overflow-y-auto snap-y snap-mandatory no-scrollbar"
           >
             {visibleReels.map((reel, idx) => (
               <SingleReelCard
@@ -798,7 +804,7 @@ export const ReelsPage: React.FC = () => {
                 saved={savedIds.has(reel.id)}
                 canManage={canManage}
                 digitsMode={settings.digitsMode}
-                reciterAvatar={`${import.meta.env.BASE_URL || '/'}app-icon-512.png`}
+                reciterAvatar={getThemeAppIcon(settings.theme, true)}
                 onToggleMute={() => setMuted((m) => !m)}
                 onCycleCover={handleCycleCover}
                 onCycleSpeed={handleCycleSpeed}
@@ -828,7 +834,7 @@ export const ReelsPage: React.FC = () => {
 
           {/* Desktop Quick Up/Down Navigation Rail */}
           {visibleReels.length > 1 && !khushooMode && (
-            <div className="hidden lg:flex flex-col items-center justify-center gap-3 px-4 z-20 shrink-0">
+            <div className="mishkah-desktop-rail hidden lg:flex flex-col items-center justify-center gap-3 px-4 z-20 shrink-0">
               <button
                 type="button"
                 onClick={() => scrollToReelByOffset(-1)}
@@ -856,7 +862,7 @@ export const ReelsPage: React.FC = () => {
 
           {/* Desktop Companion Details & Controls Panel */}
           {activeReel && !khushooMode && (
-            <aside className="hidden xl:flex flex-col w-80 shrink-0 border-s border-[#E5BE62]/20 bg-[#061612]/94 backdrop-blur-md pt-28 pb-6 px-5 text-white justify-between gap-4 overflow-y-auto no-scrollbar">
+            <aside className="mishkah-companion-aside hidden xl:flex flex-col w-80 shrink-0 border-s border-[#E5BE62]/20 bg-[#061612]/94 backdrop-blur-md pt-28 pb-6 px-5 text-white justify-between gap-4 overflow-y-auto no-scrollbar">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <span className="w-11 h-11 rounded-md border border-[#E5BE62]/50 bg-[#0E5A4A]/60 flex items-center justify-center shrink-0 text-[#F3DC99]">

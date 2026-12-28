@@ -84,7 +84,7 @@ try {
   initializedDb = initializeFirestore(
     app,
     {
-      experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: true,
       localCache: persistentLocalCache({
         tabManager: isNativePlatform()
           ? persistentSingleTabManager({})
@@ -99,7 +99,7 @@ try {
     initializedDb = initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
       },
       databaseId
     );
@@ -125,7 +125,11 @@ async function testConnection(attempt = 1): Promise<void> {
     }
   }
 }
-void testConnection();
+if (typeof window !== 'undefined') {
+  window.setTimeout(() => {
+    void testConnection();
+  }, 1500);
+}
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

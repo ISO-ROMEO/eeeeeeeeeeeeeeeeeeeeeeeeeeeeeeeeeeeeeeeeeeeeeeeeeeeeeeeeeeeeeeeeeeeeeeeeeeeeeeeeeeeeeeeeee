@@ -381,7 +381,7 @@ export async function saveFirebaseAppUpdateConfig(
   const versionCode = Math.max(1, Math.min(9999999, Math.round(Number(input.versionCode || 1))));
   const versionName = String(input.versionName || '').trim().slice(0, 40);
   if (!versionName) {
-    throw new Error('أدخل رقم الإصدار (مثل 1.3.2).');
+    throw new Error('أدخل رقم الإصدار (مثل 2.0.0).');
   }
 
   const payload: FirebaseAppUpdateDoc = {

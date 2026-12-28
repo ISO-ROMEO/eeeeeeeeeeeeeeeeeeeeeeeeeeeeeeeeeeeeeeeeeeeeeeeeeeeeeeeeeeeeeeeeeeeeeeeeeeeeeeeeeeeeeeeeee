@@ -53,7 +53,7 @@ export const AboutPage: React.FC = () => {
 
       <div className="max-w-3xl w-full mx-auto px-4 py-4 space-y-5">
         <Surface variant="elevated" padding="none" className="overflow-hidden border-[color-mix(in_srgb,var(--gold)_34%,var(--line))]">
-          <div className="relative h-72 sm:h-80 w-full overflow-hidden flex items-end justify-center pt-5 bg-gradient-to-b from-[var(--primary)]/10 via-transparent to-transparent">
+          <div className="relative min-h-[20rem] w-full overflow-hidden flex items-center justify-center bg-gradient-to-b from-[var(--primary)]/10 via-transparent to-transparent">
             <span
               aria-hidden="true"
               className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent opacity-80"
@@ -66,20 +66,22 @@ export const AboutPage: React.FC = () => {
                   'radial-gradient(circle, color-mix(in srgb, var(--gold) 20%, transparent) 0%, color-mix(in srgb, var(--primary) 12%, transparent) 45%, transparent 72%)',
               }}
             />
-            <ReciterPortrait
-              avatarUrl={reciterProfile.avatarUrl}
-              name={reciterProfile.name}
-              imgClassName="w-64 sm:w-72 h-auto max-h-68 sm:max-h-72 object-contain object-bottom select-none"
-              scrimClassName="from-[var(--surface)] via-[var(--surface)]/80 to-transparent"
-              scrimHeightClassName="h-28"
-            />
-            <div className="absolute bottom-3 inset-x-5 z-10 text-center sm:text-start">
-              <h2 className="font-amiri text-2xl sm:text-3xl font-bold text-[var(--ink)]">
-                {reciterProfile.name || 'القارئ فريد حسين'}
-              </h2>
-              <p className="text-xs font-semibold text-[var(--primary)]">
-                رواية حفص عن عاصم · طريق الشاطبية
-              </p>
+            <div className="relative z-10 flex flex-col items-center gap-4 px-5 py-6">
+              <ReciterPortrait
+                avatarUrl={reciterProfile.avatarUrl}
+                name={reciterProfile.name}
+                enable3d
+                stageClassName="w-full max-w-[240px]"
+                frameClassName="w-48 sm:w-56"
+              />
+              <div className="text-center space-y-1">
+                <h2 className="font-amiri text-2xl sm:text-3xl font-semibold text-[var(--ink)]">
+                  {reciterProfile.name || 'القارئ فريد حسين'}
+                </h2>
+                <p className="text-xs font-semibold text-[var(--primary)]">
+                  رواية حفص عن عاصم · طريق الشاطبية
+                </p>
+              </div>
             </div>
           </div>
 

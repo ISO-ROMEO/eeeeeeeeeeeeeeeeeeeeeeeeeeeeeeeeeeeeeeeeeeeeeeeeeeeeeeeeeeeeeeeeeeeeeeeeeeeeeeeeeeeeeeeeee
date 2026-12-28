@@ -90,7 +90,7 @@ import {
   getResolvedCityFromPrefs,
   loadStoredPrayerPrefs,
 } from './services/prayerTimes';
-import { syncDynamicAppIcon } from './utils/dynamicAppIcon';
+import { getThemeAppIcon, syncDynamicAppIcon } from './utils/dynamicAppIcon';
 import {
   parseIncomingDeepLinkToRoute,
   parseUniversalShareParams,
@@ -1461,10 +1461,10 @@ function AppContent() {
     [setSleepTimer, clearSleepTimer]
   );
 
-  // Live sync favicon, touch icon, OG image, and PWA manifest with the reciter portrait
+  // Live sync favicon, touch icon, OG image, and PWA manifest with active theme
   useEffect(() => {
-    syncDynamicAppIcon(reciterProfile.avatarUrl, reciterProfile.name);
-  }, [reciterProfile.avatarUrl, reciterProfile.name]);
+    syncDynamicAppIcon(reciterProfile.avatarUrl, reciterProfile.name, false, settings.theme);
+  }, [reciterProfile.avatarUrl, reciterProfile.name, settings.theme]);
 
   // OS Lockscreen Media Session
   useEffect(() => {
@@ -1473,7 +1473,7 @@ function AppContent() {
     const liveArtwork =
       reciterProfile.avatarUrl && /^(https?:\/\/|data:image\/)/i.test(reciterProfile.avatarUrl)
         ? reciterProfile.avatarUrl
-        : `${import.meta.env.BASE_URL || '/'}app-icon-512.png`;
+        : getThemeAppIcon(settings.theme, true);
     const trackTitle = `سورة ${meta?.name || currentRecitation.surahName}`;
     audioEngine.setTrackMeta({
       title: trackTitle,

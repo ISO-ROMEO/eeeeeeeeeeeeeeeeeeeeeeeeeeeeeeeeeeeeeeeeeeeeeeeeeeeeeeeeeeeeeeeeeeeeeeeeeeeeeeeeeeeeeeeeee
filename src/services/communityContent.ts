@@ -1004,14 +1004,20 @@ export async function fetchUserReelInteractionFlags(
   return { likedIds, savedIds };
 }
 
+const inFlightLikeIds = new Set<string>();
+
 /**
  * Device-bound like toggle — works identically for guests and signed-in users
  * so signing in or out on the same device never double-counts likes.
  */
 export async function toggleReelLike(reelId: string, _userId?: string | null): Promise<boolean> {
+  if (inFlightLikeIds.has(reelId)) {
+    return getCachedLikedReelIds().has(reelId);
+  }
   const deviceId = getDeviceId();
   const reelRef = doc(db, 'reels', reelId);
   const likeRef = doc(db, 'reels', reelId, 'likes', deviceId);
+  inFlightLikeIds.add(reelId);
   try {
     const nowLiked = await runTransaction(db, async (tx) => {
       const [likeSnap, reelSnap] = await Promise.all([tx.get(likeRef), tx.get(reelRef)]);
@@ -1041,6 +1047,8 @@ export async function toggleReelLike(reelId: string, _userId?: string | null): P
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `reels/${reelId}/likes/${deviceId}`);
     throw err;
+  } finally {
+    inFlightLikeIds.delete(reelId);
   }
 }
 

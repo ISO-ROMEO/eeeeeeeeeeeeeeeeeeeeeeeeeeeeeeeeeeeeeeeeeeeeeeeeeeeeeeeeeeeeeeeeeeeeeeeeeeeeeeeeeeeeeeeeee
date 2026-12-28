@@ -58,7 +58,7 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
   onJumpBy,
 }) => (
   <div
-    className="fixed bottom-[max(0.75rem,var(--nav-pad-bottom))] lg:bottom-4 start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
+    className="hide-when-keyboard fixed bottom-[max(0.75rem,var(--nav-pad-bottom))] lg:bottom-4 start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
     role="region"
     aria-label="مشغل الأناشيد الإسلامية"
   >

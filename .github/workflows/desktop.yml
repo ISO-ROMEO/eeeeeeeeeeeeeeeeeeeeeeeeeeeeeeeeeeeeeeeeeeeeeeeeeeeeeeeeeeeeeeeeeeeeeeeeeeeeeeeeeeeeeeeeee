@@ -2,6 +2,12 @@ name: Desktop Builds (Windows, macOS & Linux)
 
 on:
   workflow_dispatch:
+    inputs:
+      skip_macos:
+        description: 'Skip macOS DMG build if Apple hosted runners are congested'
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
     paths-ignore:
@@ -17,26 +23,12 @@ concurrency:
 
 jobs:
   build-tauri:
-    timeout-minutes: 35
+    continue-on-error: ${{ matrix.platform == 'macos-15' }}
+    timeout-minutes: 22
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: windows-latest
-            rust_targets: x86_64-pc-windows-msvc
-            tauri_target: x86_64-pc-windows-msvc
-            bundles: nsis
-            artifact_name: windows-installer
-          - platform: macos-15
-            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
-            tauri_target: universal-apple-darwin
-            bundles: dmg
-            artifact_name: macos-installer
-          - platform: ubuntu-latest
-            rust_targets: x86_64-unknown-linux-gnu
-            tauri_target: x86_64-unknown-linux-gnu
-            bundles: appimage
-            artifact_name: linux-installer
+        include: ${{ fromJSON(inputs.skip_macos && '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","artifact_name":"windows-installer"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","artifact_name":"linux-installer"}]' || '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","artifact_name":"windows-installer"},{"platform":"macos-15","rust_targets":"aarch64-apple-darwin,x86_64-apple-darwin","tauri_target":"universal-apple-darwin","bundles":"dmg","artifact_name":"macos-installer"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","artifact_name":"linux-installer"}]') }}
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Enable Windows long paths before checkout
@@ -115,6 +107,7 @@ jobs:
           CI: 'true'
           APPIMAGE_EXTRACT_AND_RUN: '1'
           NO_STRIP: 'true'
+          CARGO_INCREMENTAL: '0'
         run: |
           if [ -n "${CARGO_TARGET_DIR:-}" ]; then
             BUNDLE_DIR="${CARGO_TARGET_DIR}/${{ matrix.tauri_target }}/release/bundle"

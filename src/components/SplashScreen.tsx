@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react';
 import type { AppMakerConfig, ReciterProfile } from '../types';
 import { MakerSignature } from '../brand';
-import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
+import reciterPortrait3dHero from '../assets/images/reciter_portrait_3d_fair_1798430218741.jpg';
 import splashCinemaMihrab from '../assets/images/splash_cinema_mihrab_1798233261693.jpg';
+import { getThemeAppIcon, useActiveResolvedTheme } from '../utils/dynamicAppIcon';
 
 export interface SplashScreenProps {
   onDismiss: () => void;
@@ -123,11 +124,12 @@ const SacredAstrolabeRing: React.FC<{ active: boolean; className?: string }> = (
 );
 
 /**
- * Film-grade 3-act cinematic opening:
- * - Ken Burns slow camera zoom across an illuminated emerald & gold mihrab plate.
- * - Volumetric golden sunbeam sweep & drifting ambient light motes (compositor-only).
+ * Film-grade 3-act cinematic opening that adapts automatically to the active
+ * Sakina theme (Light, Dark, OLED, Sunset, Emerald Garden):
+ * - Theme-matched reciter app icon and live 3D studio hero portrait.
+ * - Ken Burns slow camera zoom across an illuminated mihrab plate.
+ * - Volumetric sunbeam sweep & drifting ambient light motes (compositor-only).
  * - Live traced SVG sacred astrolabe compass framing each act seamlessly.
- * - Ultra-clean cinema chapter timeline & immediate "تخطي" / "ابدأ الاستماع" CTAs.
  */
 export const SplashScreen: React.FC<SplashScreenProps> = ({
   onDismiss,
@@ -136,6 +138,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   isRepeatVisit = false,
   isPreview = false,
 }) => {
+  const resolvedTheme = useActiveResolvedTheme();
+  const isLightTheme =
+    resolvedTheme === 'sakina_light' || resolvedTheme === 'emerald_garden';
+  const themeIconUrl = getThemeAppIcon(resolvedTheme);
+
   const dedicationEnabled =
     makerConfig.dedicationEnabled !== false &&
     Boolean((makerConfig.dedicationText || '').trim());
@@ -253,7 +260,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     reciterProfile?.avatarUrl &&
     /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
       ? reciterProfile.avatarUrl
-      : reciterPortraitCutout;
+      : reciterPortrait3dHero;
 
   const activeStageIndex = stage === 'dedication' ? 0 : stage === 'maker' ? 1 : 2;
   const totalChapters = dedicationEnabled ? 3 : 2;
@@ -262,7 +269,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   return (
     <div
       onClick={handleExit}
-      className={`fixed inset-0 z-layer-splash bg-[var(--sanctuary-bar)] text-[var(--sanctuary-ink)] flex flex-col justify-between overflow-hidden overscroll-none touch-none transition-opacity duration-500 cursor-pointer select-none ${
+      data-splash-theme={resolvedTheme}
+      className={`splash-shell fixed inset-0 z-layer-splash flex flex-col justify-between overflow-hidden overscroll-none touch-none transition-opacity duration-500 cursor-pointer select-none ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       role="region"
@@ -276,45 +284,42 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           loading="eager"
           decoding="async"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center opacity-75 animate-cinema-kenburns"
-          style={{ '--cinema-dur': `${Math.max(7000, totalDurationMs + 1200)}ms` } as React.CSSProperties}
+          className="w-full h-full object-cover object-center animate-cinema-kenburns"
+          style={
+            {
+              opacity: 'var(--splash-mihrab-opacity)',
+              '--cinema-dur': `${Math.max(7000, totalDurationMs + 1200)}ms`,
+            } as React.CSSProperties
+          }
         />
 
-        {/* Deep measured obsidian-emerald cinema scrim for radiant gold typography */}
+        {/* Theme-adapted cinema scrim */}
         <div
           className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 90% 65% at 50% 42%, rgba(5, 16, 13, 0.34) 0%, rgba(5, 16, 13, 0.78) 68%, rgba(3, 10, 8, 0.94) 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-[var(--sanctuary-bar)]/88 via-transparent to-[var(--sanctuary-bar)]/95"
+          style={{ background: 'var(--splash-scrim)' }}
         />
 
-        {/* Volumetric golden sunbeam sweep */}
-        <div className="absolute -inset-y-1/4 -start-1/3 w-2/3 animate-cinema-sunbeam opacity-35">
+        {/* Volumetric theme-tinted sunbeam sweep */}
+        <div className="absolute -inset-y-1/4 -start-1/3 w-2/3 animate-cinema-sunbeam opacity-40">
           <div
             className="w-full h-full"
-            style={{
-              background:
-                'linear-gradient(115deg, transparent 22%, rgba(243, 220, 153, 0.28) 48%, rgba(229, 191, 105, 0.14) 56%, transparent 76%)',
-            }}
+            style={{ background: 'var(--splash-sunbeam)' }}
           />
         </div>
 
-        {/* Floating ambient golden light motes */}
+        {/* Floating ambient light motes */}
         {LIGHT_MOTES.map((m) => (
           <span
             key={m.id}
-            className="absolute rounded-full bg-[var(--reels-gold-soft)] animate-cinema-mote"
+            className="absolute rounded-full animate-cinema-mote"
             style={
               {
                 insetInlineStart: m.start,
                 top: m.top,
                 width: `${m.size}px`,
                 height: `${m.size}px`,
-                boxShadow: '0 0 8px rgba(243, 220, 153, 0.9)',
+                backgroundColor: 'var(--splash-accent-soft)',
+                boxShadow: 'var(--splash-mote-glow)',
                 '--mote-dur': m.dur,
                 '--mote-delay': m.delay,
                 '--mote-drift': m.drift,
@@ -324,20 +329,28 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         ))}
       </div>
 
-      {/* Layer 2: Architectural Cinema Frame & Delicate Corner Diamonds */}
+      {/* Layer 2: Architectural Cinema Frame */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-3 sm:inset-5 rounded-lg border border-[var(--reels-gold)]/28"
+        className="pointer-events-none absolute inset-3 sm:inset-5 rounded-lg border"
+        style={{ borderColor: 'var(--splash-border)' }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-4 sm:inset-6 rounded-lg border border-[var(--reels-gold-soft)]/14"
+        className="pointer-events-none absolute inset-4 sm:inset-6 rounded-lg border"
+        style={{ borderColor: 'var(--splash-border-inner)' }}
       />
 
       {/* Top Cinema Letterhead Bar: Bismillah + Tactile Skip Button */}
-      <header className="relative z-20 w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-6 sm:px-9 pt-[max(1.25rem,calc(var(--safe-top)+0.75rem))]">
+      <header className="relative z-20 w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-6 sm:px-9 pt-[max(1.1rem,calc(var(--safe-top)+0.6rem))]">
         <div className="flex flex-col gap-0.5 min-w-0">
-          <span className="font-quran text-base sm:text-xl text-[var(--reels-gold-soft)] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] animate-soft-reveal truncate">
+          <span
+            className="font-quran text-base sm:text-xl animate-soft-reveal truncate"
+            style={{
+              color: isLightTheme ? 'var(--primary-deep)' : 'var(--splash-accent-soft)',
+              textShadow: 'var(--splash-text-shadow)',
+            }}
+          >
             بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
           </span>
         </div>
@@ -349,7 +362,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             handleExit();
           }}
           aria-label={isPreview ? 'إغلاق المعاينة' : 'تخطي شاشة البداية'}
-          className="group relative min-h-[44px] ps-2.5 pe-4 rounded-full bg-[var(--sanctuary-bar)]/92 hover:bg-[var(--primary-deep)] border border-[var(--reels-gold)]/55 text-[var(--reels-gold-soft)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors shadow-[0_10px_28px_rgba(0,0,0,0.45)] hover:border-[var(--reels-gold-bright)]/80"
+          className="splash-skip-btn group relative min-h-[44px] ps-2.5 pe-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors"
         >
           {/* Live SVG circular progress ring syncing with intro duration */}
           <span className="relative w-7 h-7 flex items-center justify-center shrink-0" aria-hidden="true">
@@ -368,7 +381,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 cy="16"
                 r="13"
                 fill="none"
-                stroke="var(--reels-gold-bright)"
+                stroke="var(--splash-accent)"
                 strokeWidth="2.1"
                 strokeLinecap="round"
                 strokeDasharray="81.68"
@@ -380,30 +393,30 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 }}
               />
             </svg>
-            <ArrowLeft className="w-3.5 h-3.5 absolute text-[var(--reels-gold-bright)] transition-transform group-hover:-translate-x-0.5" />
+            <ArrowLeft className="w-3.5 h-3.5 absolute transition-transform group-hover:-translate-x-0.5" />
           </span>
           <span className="tracking-wide">{isPreview ? 'إغلاق المعاينة' : 'تخطي'}</span>
         </button>
       </header>
 
       {/* Center Cinema Stage: Cross-faded 3 Seamless Acts with Shared Sacred Astrolabe */}
-      <main className="relative z-10 flex-1 w-full max-w-xl mx-auto px-6 flex items-center justify-center">
+      <main className="relative z-10 flex-1 w-full max-w-xl mx-auto px-6 flex items-center justify-center min-h-0">
         {/* Shared luminous astrolabe mandala breathing softly behind all acts */}
         <SacredAstrolabeRing
           active={!exiting}
-          className={`absolute w-[310px] h-[310px] sm:w-[400px] sm:h-[400px] text-[var(--reels-gold)] transition-all duration-1000 ${
+          className={`absolute w-[290px] h-[290px] sm:w-[400px] sm:h-[400px] transition-all duration-1000 ${
             stage === 'reciter'
               ? 'opacity-45 scale-105'
               : stage === 'maker'
                 ? 'opacity-60 scale-95'
                 : 'opacity-30 scale-100'
-          }`}
+          } ${isLightTheme ? 'text-[var(--primary)]/50' : 'text-[var(--reels-gold)]'}`}
         />
 
         {/* ACT 1: Reverent Dedication */}
         <div
           aria-hidden={stage !== 'dedication'}
-          className={`absolute inset-x-4 flex flex-col items-center text-center gap-4 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute inset-x-4 flex flex-col items-center text-center gap-3.5 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             stage === 'dedication'
               ? 'opacity-100 scale-100 translate-y-0'
               : 'opacity-0 scale-95 -translate-y-4 pointer-events-none'
@@ -417,28 +430,57 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             } as React.CSSProperties
           }
         >
-          <p className="text-xs font-medium tracking-widest text-[var(--reels-gold-soft)]/85">
+          <p
+            className="text-xs font-medium tracking-widest"
+            style={{ color: isLightTheme ? 'var(--primary)' : 'var(--splash-accent-soft)' }}
+          >
             صدقةٌ جارية
           </p>
 
-          <div className="relative flex items-end justify-center -mb-4">
-            <img
-              src={portraitSrc}
-              alt={reciterName}
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="w-36 sm:w-44 h-auto max-h-48 object-contain object-bottom drop-shadow-[0_12px_28px_rgba(0,0,0,0.75)] [mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)]"
-            />
+          <div className="portrait-3d-stage relative flex items-center justify-center">
+            <div className="splash-portrait-arch portrait-3d-card relative w-28 sm:w-36 aspect-[3/4] max-h-[28vh] overflow-hidden bg-[var(--sanctuary-bar)]" data-live="true" data-tilting="false">
+              <img
+                src={portraitSrc}
+                alt={reciterName}
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-top"
+              />
+              <div
+                aria-hidden="true"
+                className="portrait-3d-sweep splash-portrait-sheen pointer-events-none absolute inset-y-0 -inset-x-1/2"
+              />
+            </div>
           </div>
 
-          <span className="h-px w-24 bg-gradient-to-r from-transparent via-[var(--reels-gold)] to-transparent animate-gold-rule" aria-hidden="true" />
+          <span
+            className="h-px w-24 animate-gold-rule"
+            style={{
+              background:
+                'linear-gradient(to right, transparent, var(--splash-accent), transparent)',
+            }}
+            aria-hidden="true"
+          />
 
-          <h2 className="font-amiri text-3xl sm:text-5xl font-semibold text-[var(--sanctuary-ink-bright)] leading-snug text-balance drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] animate-ink-write">
+          <h2
+            className="font-amiri text-3xl sm:text-5xl font-semibold leading-snug text-balance animate-ink-write"
+            style={{
+              color: 'var(--splash-ink-strong)',
+              textShadow: 'var(--splash-text-shadow)',
+            }}
+          >
             {dedicationText}
           </h2>
 
-          <span className="h-px w-20 bg-gradient-to-r from-transparent via-[var(--reels-gold)] to-transparent animate-gold-rule" aria-hidden="true" />
+          <span
+            className="h-px w-20 animate-gold-rule"
+            style={{
+              background:
+                'linear-gradient(to right, transparent, var(--splash-accent), transparent)',
+            }}
+            aria-hidden="true"
+          />
 
           {subtextPhraseTimings.length > 0 && (
             <div className="max-w-md w-full pt-1 flex flex-col items-center gap-1.5">
@@ -447,11 +489,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   key={`${idx}-${phrase.text}`}
                   style={
                     {
+                      color: 'var(--splash-ink-muted)',
+                      textShadow: 'var(--splash-text-shadow)',
                       '--ink-write-ms': `${phrase.durationMs}ms`,
                       '--ink-write-delay-ms': `${phrase.delayMs}ms`,
                     } as React.CSSProperties
                   }
-                  className="font-amiri text-base sm:text-lg text-[var(--sanctuary-ink-muted)] leading-relaxed animate-ink-write drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"
+                  className="font-amiri text-base sm:text-lg leading-relaxed animate-ink-write"
                 >
                   {phrase.text}
                 </p>
@@ -460,7 +504,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           )}
         </div>
 
-        {/* ACT 2: Illuminated Maker Signature */}
+        {/* ACT 2: Illuminated Maker Signature with Theme-Matched App Icon */}
         <div
           aria-hidden={stage !== 'maker'}
           className={`absolute inset-x-4 flex flex-col items-center justify-center text-center gap-6 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -471,73 +515,100 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         >
           <div className="relative">
             <div
-              className="absolute -inset-10 rounded-full opacity-55"
-              style={{
-                background: 'radial-gradient(circle, color-mix(in srgb, var(--reels-gold) 48%, transparent) 0%, transparent 66%)',
-              }}
+              className="absolute -inset-10 rounded-full opacity-60"
+              style={{ background: 'var(--splash-halo)' }}
               aria-hidden="true"
             />
             <img
-              src={`${import.meta.env.BASE_URL || '/'}app-icon-512.png`}
+              src={themeIconUrl}
               alt="شعار تطبيق القارئ فريد حسين"
-              className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-lg border border-[var(--reels-gold)]/55 shadow-[0_18px_46px_rgba(0,0,0,0.75)]"
+              className="splash-icon-badge relative w-24 h-24 sm:w-28 sm:h-28 rounded-lg object-cover"
             />
           </div>
 
-          <div className="space-y-2 drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)]">
+          <div className={isLightTheme ? 'space-y-2' : 'space-y-2 splash-maker-shadow'}>
             {stage === 'maker' && (
               <MakerSignature
                 size="xl"
                 animate
                 writeDurationMs={makerWriteMs}
                 label={makerTitle}
-                tone="light"
+                tone={isLightTheme ? 'default' : 'light'}
               />
             )}
           </div>
         </div>
 
-        {/* ACT 3: Grand Hero Reveal */}
+        {/* ACT 3: Grand Hero Reveal with Live 3D Reciter Portrait */}
         <div
           aria-hidden={stage !== 'reciter'}
-          className={`absolute inset-x-4 flex flex-col items-center text-center gap-3 transition-all duration-800 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute inset-x-4 flex flex-col items-center text-center gap-3.5 transition-all duration-800 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             stage === 'reciter'
               ? 'opacity-100 scale-100 translate-y-0'
               : 'opacity-0 scale-95 translate-y-6 pointer-events-none'
           }`}
         >
-          <div className="relative w-full max-w-[300px] sm:max-w-[340px] flex items-end justify-center overflow-hidden">
-            {/* Warm golden halo rising behind the reciter portrait */}
+          <div className="portrait-3d-stage relative w-full flex items-center justify-center">
+            {/* Warm theme-matched halo rising behind the 3D arched portrait */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-4 bottom-0 h-56 rounded-full opacity-50"
-              style={{
-                background:
-                  'radial-gradient(circle, color-mix(in srgb, var(--reels-gold) 42%, transparent) 0%, rgba(14, 90, 74, 0.25) 48%, transparent 74%)',
-              }}
+              className="pointer-events-none absolute w-64 h-64 sm:w-72 sm:h-72 rounded-full opacity-65"
+              style={{ background: 'var(--splash-halo)' }}
             />
-            <img
-              src={portraitSrc}
-              alt={reciterName}
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="relative w-56 sm:w-64 h-auto max-h-72 object-contain object-bottom drop-shadow-[0_16px_42px_rgba(0,0,0,0.85)] [mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)]"
-            />
+            <div
+              className="splash-portrait-arch portrait-3d-card relative w-40 sm:w-52 aspect-[3/4] max-h-[38vh] overflow-hidden bg-[var(--sanctuary-bar)]"
+              data-live="true"
+              data-tilting="false"
+            >
+              <img
+                src={portraitSrc}
+                alt={reciterName}
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-top"
+              />
+              {/* Soft bottom depth vignette to anchor the portrait */}
+              <div
+                aria-hidden="true"
+                className="splash-portrait-vignette pointer-events-none absolute inset-x-0 bottom-0 h-1/3"
+              />
+              {/* Sweeping champagne specular light */}
+              <div
+                aria-hidden="true"
+                className="portrait-3d-sweep splash-portrait-sheen pointer-events-none absolute inset-y-0 -inset-x-1/2"
+              />
+            </div>
           </div>
 
-          <div className="-mt-7 relative z-10 flex flex-col items-center gap-2.5">
-            <h1 className="font-amiri text-4xl sm:text-5xl font-semibold text-[var(--sanctuary-ink-bright)] leading-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)] text-balance">
+          <div className="relative z-10 flex flex-col items-center gap-2">
+            <h1
+              className="font-amiri text-3xl sm:text-5xl font-semibold leading-tight text-balance"
+              style={{
+                color: 'var(--splash-ink-strong)',
+                textShadow: 'var(--splash-text-shadow)',
+              }}
+            >
               {reciterName}
             </h1>
 
-            <div className="flex items-center justify-center gap-2.5 w-44 text-[var(--reels-gold)]" aria-hidden="true">
+            <div
+              className="flex items-center justify-center gap-2.5 w-44"
+              style={{ color: 'var(--splash-accent)' }}
+              aria-hidden="true"
+            >
               <span className="h-px flex-1 bg-gradient-to-l from-current/75 to-transparent" />
               <span className="w-2 h-2 rotate-45 border border-current bg-current/30" />
               <span className="h-px flex-1 bg-gradient-to-r from-current/75 to-transparent" />
             </div>
 
-            <p className="text-sm sm:text-base text-[var(--reels-gold-soft)]/95 font-medium max-w-sm leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+            <p
+              className="text-sm sm:text-base font-medium max-w-sm leading-relaxed"
+              style={{
+                color: isLightTheme ? 'var(--primary)' : 'var(--splash-accent-soft)',
+                textShadow: 'var(--splash-text-shadow)',
+              }}
+            >
               {reciterSubtitle}
             </p>
 
@@ -547,7 +618,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 e.stopPropagation();
                 handleExit();
               }}
-              className="btn-3d-gold mt-3 min-h-[48px] px-8 rounded-md text-sm sm:text-base font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className={`${
+                isLightTheme ? 'btn-3d-emerald' : 'btn-3d-gold'
+              } mt-2 min-h-[46px] px-8 rounded-md text-sm sm:text-base font-semibold inline-flex items-center gap-2 cursor-pointer`}
             >
               <span>{isPreview ? 'إغلاق المعاينة' : 'ابدأ الاستماع'}</span>
               <ArrowLeft className="w-4 h-4" />
@@ -557,30 +630,54 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       </main>
 
       {/* Bottom Cinema Timeline Footer */}
-      <footer className="relative z-20 w-full max-w-md mx-auto px-6 flex flex-col items-center gap-3 pb-[max(1.25rem,calc(var(--safe-bottom)+0.75rem))]">
+      <footer className="relative z-20 w-full max-w-md mx-auto px-6 flex flex-col items-center gap-2.5 pb-[max(1rem,calc(var(--safe-bottom)+0.6rem))]">
         <div
           className={`flex flex-col items-center gap-1 transition-opacity duration-500 ${
             stage === 'reciter' ? 'opacity-100' : 'opacity-0'
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <span className="h-px w-7 bg-gradient-to-l from-[var(--reels-gold)]/70 to-transparent" aria-hidden="true" />
-            <span className="font-signature text-lg sm:text-xl text-[var(--reels-gold-bright)] drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+            <span
+              className="h-px w-7"
+              style={{
+                background:
+                  'linear-gradient(to left, var(--splash-accent), transparent)',
+              }}
+              aria-hidden="true"
+            />
+            <span
+              className="font-signature text-lg sm:text-xl"
+              style={{
+                color: isLightTheme ? 'var(--primary-deep)' : 'var(--splash-accent-soft)',
+                textShadow: 'var(--splash-text-shadow)',
+              }}
+            >
               {makerTitle}
             </span>
-            <span className="h-px w-7 bg-gradient-to-r from-[var(--reels-gold)]/70 to-transparent" aria-hidden="true" />
+            <span
+              className="h-px w-7"
+              style={{
+                background:
+                  'linear-gradient(to right, var(--splash-accent), transparent)',
+              }}
+              aria-hidden="true"
+            />
           </div>
-          <p className="text-xs text-[var(--sanctuary-ink-dim)]">
+          <p className="text-xs" style={{ color: 'var(--splash-ink-muted)' }}>
             {makerConfig.copyrightText}
           </p>
         </div>
 
-        {/* Sleek Cinema Progress Track with Chapter Dots */}
+        {/* Sleek Cinema Progress Track */}
         <div className="w-full max-w-[220px] flex items-center gap-2.5" aria-hidden="true">
-          <div className="flex-1 h-[2.5px] rounded-full bg-[var(--reels-gold-soft)]/18 overflow-hidden">
+          <div
+            className="flex-1 h-[2.5px] rounded-full overflow-hidden"
+            style={{ backgroundColor: 'var(--splash-progress-bg)' }}
+          >
             <div
-              className="h-full bg-gradient-to-l from-[var(--reels-gold-bright)] via-[var(--reels-gold)] to-[var(--sanctuary-accent)] origin-right"
+              className="h-full origin-right"
               style={{
+                background: 'var(--splash-progress-fill)',
                 transform: progressStarted ? 'scaleX(1)' : 'scaleX(0)',
                 transitionProperty: 'transform',
                 transitionDuration: `${totalDurationMs}ms`,
@@ -588,7 +685,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               }}
             />
           </div>
-          <span className="text-xs text-[var(--reels-gold-soft)]/80 tabular-nums shrink-0">
+          <span
+            className="text-xs tabular-nums shrink-0"
+            style={{ color: isLightTheme ? 'var(--primary-deep)' : 'var(--splash-accent-soft)' }}
+          >
             {visibleChapter}/{totalChapters}
           </span>
         </div>

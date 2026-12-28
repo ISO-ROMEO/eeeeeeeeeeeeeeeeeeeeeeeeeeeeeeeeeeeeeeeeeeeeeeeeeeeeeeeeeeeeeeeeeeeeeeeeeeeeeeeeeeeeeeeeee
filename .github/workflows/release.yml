@@ -8,7 +8,7 @@ on:
         required: false
         default: ''
       skip_apple:
-        description: 'Skip macOS & iOS if GitHub macOS runners are congested'
+        description: 'Skip macOS & iOS builds immediately when Apple hosted runners are congested'
         type: boolean
         required: false
         default: false
@@ -45,8 +45,7 @@ jobs:
 
   android:
     name: Android Installer (APK)
-    needs: verify
-    timeout-minutes: 30
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -201,7 +200,7 @@ jobs:
           chmod +x android/gradlew
           mkdir -p release-files
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASS" ]; then
-            (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3072m" ./gradlew assembleRelease --build-cache --parallel --no-daemon)
+            (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx4096m -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=4" ./gradlew assembleRelease --build-cache --parallel --configure-on-demand --no-daemon)
             cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" release-files/FareedHusseinQuran.apk
           else
             echo "::error::Refusing to publish an unsigned/debug APK in a release workflow. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets first."
@@ -230,9 +229,9 @@ jobs:
 
   ios:
     name: iOS Installer (IPA)
-    needs: verify
     if: ${{ !inputs.skip_apple }}
-    timeout-minutes: 30
+    continue-on-error: true
+    timeout-minutes: 20
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -319,7 +318,7 @@ jobs:
             XCODE_FLAG="-workspace App.xcworkspace"
           fi
           rm -rf build
-          APP_VER="$(node -p "require('../../package.json').version || '1.0.0'")"
+          APP_VER="$(node -p "require('../../package.json').version || '2.0.0'")"
           echo "Building iOS MARKETING_VERSION=${APP_VER}"
           xcodebuild -resolvePackageDependencies $XCODE_FLAG -scheme App -skipPackagePluginValidation -skipMacroValidation
           xcodebuild \
@@ -331,6 +330,7 @@ jobs:
             -archivePath "$PWD/build/App.xcarchive" \
             -skipPackagePluginValidation \
             -skipMacroValidation \
+            -jobs "$(sysctl -n hw.ncpu)" \
             archive \
             IPHONEOS_DEPLOYMENT_TARGET=16.0 \
             MARKETING_VERSION="$APP_VER" \
@@ -357,8 +357,8 @@ jobs:
 
   desktop:
     name: Desktop Installer (${{ matrix.label }})
-    needs: verify
-    timeout-minutes: 35
+    continue-on-error: ${{ matrix.platform == 'macos-15' }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -434,6 +434,7 @@ jobs:
           CI: 'true'
           APPIMAGE_EXTRACT_AND_RUN: '1'
           NO_STRIP: 'true'
+          CARGO_INCREMENTAL: '0'
         run: |
           npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
           npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
@@ -545,7 +546,7 @@ jobs:
           elif [ -n "${{ inputs.tag }}" ]; then
             TAG="${{ inputs.tag }}"
           else
-            VER="$(node -p "require('./package.json').version || '1.0.0'")"
+            VER="$(node -p "require('./package.json').version || '2.0.0'")"
             TAG="v${VER}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"

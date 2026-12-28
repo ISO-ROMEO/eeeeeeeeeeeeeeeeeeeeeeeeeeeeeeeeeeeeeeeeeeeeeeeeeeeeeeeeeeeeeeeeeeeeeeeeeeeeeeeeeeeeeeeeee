@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { ChevronUp, Pause, Play, SkipBack } from 'lucide-react';
+import { ChevronUp, Pause, Play, SkipBack, X } from 'lucide-react';
 import type { Recitation, ReciterProfile } from '../../types';
 import { SURAHS_META } from '../../data/quranData';
 import { audioEngine, syncEngine } from '../../engines';
 import { formatArabicClock, toArabicDigits } from '../../utils/arabicNumbers';
-import { useUserDataStore } from '../../stores';
+import { usePlayerStore, useUserDataStore } from '../../stores';
 import reciterPortraitCutout from '../../assets/images/reciter_portrait_cutout.webp';
 
 export interface MiniPlayerProps {
@@ -28,13 +28,22 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const digitsMode = useUserDataStore((s) => s.settings.digitsMode);
+  const miniPlayerDismissed = usePlayerStore((s) => s.miniPlayerDismissed);
+  const setMiniPlayerDismissed = usePlayerStore((s) => s.setMiniPlayerDismissed);
+  const setIsPlaying = usePlayerStore((s) => s.setIsPlaying);
 
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const progressDotRef = useRef<HTMLSpanElement | null>(null);
   const clockRef = useRef<HTMLSpanElement | null>(null);
   const ayahRef = useRef<HTMLSpanElement | null>(null);
 
-  const hidden = !currentRecitation || pathname === '/now';
+  const hidden = !currentRecitation || pathname === '/now' || miniPlayerDismissed;
+
+  const handleClose = () => {
+    audioEngine.pause();
+    setIsPlaying(false);
+    setMiniPlayerDismissed(true);
+  };
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -90,7 +99,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
     <div
       role="region"
       aria-label="المشغّل المصغّر"
-      className="pointer-events-none fixed bottom-[calc(66px+var(--nav-pad-bottom)+0.55rem)] sm:bottom-[calc(64px+var(--nav-pad-bottom)+0.65rem)] lg:bottom-3.5 inset-x-0 px-2.5 sm:px-6 lg:ps-[calc(var(--rail-width)+0.75rem)] lg:pe-4 transition-[padding-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-20"
+      className="hide-when-keyboard pointer-events-none fixed bottom-[calc(66px+var(--nav-pad-bottom)+0.55rem)] sm:bottom-[calc(64px+var(--nav-pad-bottom)+0.65rem)] lg:bottom-3.5 inset-x-0 px-2.5 sm:px-6 lg:ps-[calc(var(--rail-width)+0.75rem)] lg:pe-4 transition-[padding-inline-start,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-20"
     >
       <div className="pointer-events-auto relative max-w-[460px] sm:max-w-[700px] lg:max-w-4xl mx-auto rounded-lg overflow-hidden miniplayer-3d-card">
         {/* Delicate brushed-gold top rim */}
@@ -201,6 +210,16 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
               className="miniplayer-ctrl-btn hidden min-[300px]:flex w-10 h-10 rounded-full text-[var(--ink)] hover:text-[var(--primary)] hover:border-[var(--primary)] items-center justify-center cursor-pointer shrink-0"
             >
               <SkipBack className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="إغلاق المشغّل المصغّر"
+              title="إغلاق"
+              className="miniplayer-ctrl-btn w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] hover:border-[var(--danger)]/45 flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

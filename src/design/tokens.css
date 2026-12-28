@@ -1166,15 +1166,60 @@
   }
 }
 
+@keyframes portrait3dLiveSway {
+  0%, 100% {
+    transform: rotateX(1.2deg) rotateY(-2.4deg) translate3d(0, 0, 0);
+  }
+  25% {
+    transform: rotateX(-1deg) rotateY(1.6deg) translate3d(0, -3px, 0);
+  }
+  50% {
+    transform: rotateX(-1.6deg) rotateY(2.6deg) translate3d(0, -5px, 0);
+  }
+  75% {
+    transform: rotateX(1deg) rotateY(-1.4deg) translate3d(0, -2px, 0);
+  }
+}
+
+@keyframes portrait3dMoteFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 38px) scale(0.85);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(var(--pmote-x, 6px), -18px, 44px) scale(1.15);
+    opacity: 0.92;
+  }
+}
+
+@keyframes portrait3dSheenSweep {
+  0%, 100% {
+    transform: translate3d(-120%, 0, 36px) skewX(-18deg);
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.32;
+  }
+  45% {
+    transform: translate3d(140%, 0, 36px) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
 .portrait-3d-stage {
-  perspective: 1050px;
-  perspective-origin: 50% 42%;
+  perspective: 1100px;
+  perspective-origin: 50% 40%;
 }
 
 .portrait-3d-card {
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.portrait-3d-card[data-live="true"][data-tilting="false"] {
+  animation: portrait3dLiveSway 9.5s ease-in-out infinite;
+  will-change: transform;
 }
 
 .portrait-3d-card[data-tilting="true"] {
@@ -1183,35 +1228,63 @@
 }
 
 .portrait-3d-halo {
-  transform: translate3d(0, 0, -26px) scale(1.06);
+  transform: translate3d(0, 0, -32px) scale(1.1);
   transform-style: preserve-3d;
 }
 
 .portrait-3d-arch {
-  transform: translate3d(0, 0, -10px);
+  transform: translate3d(0, 0, -12px);
   box-shadow:
-    inset 0 22px 44px -18px color-mix(in srgb, var(--primary) 22%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--gold) 52%, transparent),
-    0 24px 48px -22px color-mix(in srgb, var(--ink) 28%, transparent);
+    inset 0 22px 44px -18px color-mix(in srgb, var(--primary) 26%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--gold) 58%, transparent),
+    0 26px 52px -22px color-mix(in srgb, var(--ink) 32%, transparent);
 }
 
 .portrait-3d-figure {
-  transform: translate3d(0, 0, 26px);
+  transform: translate3d(0, 0, 28px);
   animation: portrait3dBreath 6.2s ease-in-out infinite;
+}
+
+.portrait-3d-hero-frame {
+  border-radius: 9999px 9999px 1rem 1rem;
+  border: 2px solid color-mix(in srgb, var(--gold) 68%, transparent);
+  box-shadow:
+    0 22px 44px -16px rgba(4, 24, 18, 0.56),
+    0 0 0 1px color-mix(in srgb, var(--gold-soft) 28%, transparent),
+    0 0 28px -10px color-mix(in srgb, var(--gold) 26%, transparent),
+    inset 0 1px 0 rgba(255, 250, 232, 0.44);
+}
+
+[data-theme-mode="dark"] .portrait-3d-hero-frame {
+  border-color: color-mix(in srgb, var(--gold) 64%, transparent);
+  box-shadow:
+    0 26px 56px -14px rgba(0, 0, 0, 0.84),
+    0 0 0 1px color-mix(in srgb, var(--gold-soft) 32%, transparent),
+    0 0 38px -12px color-mix(in srgb, var(--gold) 34%, transparent),
+    inset 0 1px 0 rgba(255, 244, 214, 0.34);
+}
+
+.portrait-3d-sweep {
+  animation: portrait3dSheenSweep 7.6s ease-in-out infinite;
+}
+
+.portrait-3d-mote {
+  animation: portrait3dMoteFloat var(--pmote-dur, 6s) ease-in-out infinite;
+  animation-delay: var(--pmote-delay, 0s);
 }
 
 .portrait-3d-shadow {
   transform: translate3d(0, 0, 4px);
-  background: radial-gradient(ellipse at 50% 50%, rgba(9, 41, 33, 0.34) 0%, rgba(9, 41, 33, 0.12) 48%, transparent 74%);
-  filter: blur(8px);
+  background: radial-gradient(ellipse at 50% 50%, rgba(9, 41, 33, 0.36) 0%, rgba(9, 41, 33, 0.14) 48%, transparent 74%);
+  filter: blur(10px);
 }
 
 [data-theme-mode="dark"] .portrait-3d-shadow {
-  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 52%, transparent 76%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.3) 52%, transparent 76%);
 }
 
 .portrait-3d-sheen {
-  transform: translate3d(0, 0, 34px);
+  transform: translate3d(0, 0, 36px);
   mix-blend-mode: soft-light;
   transition: opacity 260ms ease;
 }
@@ -1228,25 +1301,36 @@
     drop-shadow(0 -2px 14px color-mix(in srgb, var(--gold) 28%, transparent));
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .portrait-3d-card[data-live="true"][data-tilting="false"],
+  .portrait-3d-figure,
+  .portrait-3d-sweep,
+  .portrait-3d-mote {
+    animation: none !important;
+  }
+}
+
 /* Subtle Islamic architectural lattice texture for MorePage sanctuary */
 .sanctuary-lattice {
+  background-color: var(--sanctuary-bg-mid);
   background-image:
-    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--gold) 18%, transparent) 0%, transparent 45%),
-    radial-gradient(circle at 82% 85%, color-mix(in srgb, var(--primary) 26%, transparent) 0%, transparent 50%),
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--gold) 20%, transparent) 0%, transparent 48%),
+    radial-gradient(circle at 82% 85%, color-mix(in srgb, var(--primary) 24%, transparent) 0%, transparent 52%),
     repeating-linear-gradient(
       45deg,
-      color-mix(in srgb, var(--gold-soft) 5%, transparent) 0px,
-      color-mix(in srgb, var(--gold-soft) 5%, transparent) 1px,
+      color-mix(in srgb, var(--gold-soft) 6%, transparent) 0px,
+      color-mix(in srgb, var(--gold-soft) 6%, transparent) 1px,
       transparent 1px,
       transparent 22px
     ),
     repeating-linear-gradient(
       -45deg,
-      color-mix(in srgb, var(--gold-soft) 5%, transparent) 0px,
-      color-mix(in srgb, var(--gold-soft) 5%, transparent) 1px,
+      color-mix(in srgb, var(--gold-soft) 6%, transparent) 0px,
+      color-mix(in srgb, var(--gold-soft) 6%, transparent) 1px,
       transparent 1px,
       transparent 22px
-    );
+    ),
+    linear-gradient(135deg, var(--sanctuary-bg-start) 0%, var(--sanctuary-surface) 52%, var(--sanctuary-bg-end) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2413,3 +2497,476 @@ body[data-scroll-locked="true"] {
 .z-layer-share { z-index: var(--z-share); }
 .z-layer-toast { z-index: var(--z-toast); }
 .z-layer-modal { z-index: var(--z-modal); }
+
+/* Hide floating bottom chrome (MiniPlayer, BottomNav, update cards, docked players) when on-screen keyboard is open */
+[data-keyboard-open="true"] .hide-when-keyboard {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translate3d(0, 120%, 0) !important;
+}
+
+/* Collapse desktop SideRail and reclaim full width on short viewports (e.g. tablet landscape keyboard or tiny pop-out windows) */
+@media (max-height: 500px) {
+  :root,
+  [data-theme] {
+    --rail-width: 0px !important;
+    --bottom-chrome: 60px;
+  }
+
+  .desktop-side-rail {
+    display: none !important;
+  }
+
+  .responsive-bottom-nav {
+    display: block !important;
+  }
+
+  .responsive-bottom-nav > nav {
+    height: 52px !important;
+  }
+
+  .reels-short-hide {
+    display: none !important;
+  }
+}
+
+/* Even tighter chrome for ultra-short keyboard-open viewports */
+@media (max-height: 360px) {
+  :root,
+  [data-theme] {
+    --bottom-chrome: 0px;
+  }
+
+  .responsive-bottom-nav {
+    display: none !important;
+  }
+
+  .reels-ultra-short-hide {
+    display: none !important;
+  }
+}
+
+/* Ultra-narrow pop-out window polish */
+@media (max-width: 340px) {
+  :root,
+  [data-theme] {
+    --bottom-chrome: 72px;
+  }
+}
+
+[data-keyboard-open="true"] .desktop-side-rail {
+  display: none !important;
+}
+
+[data-keyboard-open="true"] {
+  --rail-width: 0px !important;
+}
+
+/* Mishkah (/reels) responsive theater stage — prevents 9:16 card from shrinking into a narrow sliver on short or keyboard-open viewports */
+.mishkah-feed {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.mishkah-stage-frame {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border-radius: 0;
+}
+
+.mishkah-filigree {
+  display: none;
+}
+
+.mishkah-action-rail {
+  top: max(5.5rem, calc(var(--safe-top) + 5rem));
+  bottom: 2rem;
+}
+
+.mishkah-action-rail-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mishkah-info-overlay {
+  inset-inline-start: 0.75rem;
+  inset-inline-end: 3.75rem;
+  bottom: 1rem;
+}
+
+/* Desktop tall theater archway frame only when height is generous (> 620px) */
+@media (min-width: 1024px) and (min-height: 621px) {
+  .mishkah-feed {
+    padding-top: 6rem;
+    padding-bottom: 1rem;
+  }
+
+  .mishkah-stage-frame {
+    width: auto;
+    height: calc(100% - 2.25rem);
+    min-width: 320px;
+    max-width: min(520px, calc(100% - 10rem));
+    aspect-ratio: 9 / 16;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(229, 191, 105, 0.36);
+    box-shadow:
+      0 30px 72px -14px rgba(0, 0, 0, 0.90),
+      0 0 0 1px rgba(14, 90, 74, 0.25),
+      0 0 42px -16px rgba(229, 191, 105, 0.22);
+  }
+
+  .mishkah-filigree {
+    display: block;
+  }
+
+  .mishkah-action-rail {
+    top: 1rem;
+    bottom: 2.5rem;
+  }
+
+  .mishkah-info-overlay {
+    inset-inline-start: 1rem;
+    inset-inline-end: 5rem;
+    bottom: 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 621px) {
+  .mishkah-stage-frame {
+    max-width: 460px;
+  }
+}
+
+/* Short landscape, tablet split-screen, pop-out window, or preview pane (<= 620px tall) */
+@media (max-height: 620px) {
+  .mishkah-header {
+    padding-top: max(0.35rem, var(--safe-top)) !important;
+    padding-bottom: 0.35rem !important;
+    padding-inline: 0.75rem !important;
+  }
+
+  .mishkah-header > * + * {
+    margin-top: 0.2rem !important;
+  }
+
+  .mishkah-header-sub,
+  .mishkah-sort-bar,
+  .mishkah-desktop-rail,
+  .mishkah-companion-aside {
+    display: none !important;
+  }
+
+  .mishkah-feed {
+    padding-top: 4.5rem !important;
+    padding-bottom: 0 !important;
+  }
+
+  .mishkah-stage-frame {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .mishkah-video-auto {
+    object-fit: contain !important;
+  }
+
+  .mishkah-filigree {
+    display: none !important;
+  }
+
+  .mishkah-action-rail {
+    top: 0.75rem !important;
+    bottom: 1.5rem !important;
+    inset-inline-end: 0.75rem !important;
+  }
+
+  .mishkah-info-overlay {
+    inset-inline-start: 1rem !important;
+    inset-inline-end: 4.25rem !important;
+    bottom: 1.25rem !important;
+    max-width: min(36%, 290px);
+  }
+
+  .mishkah-caption {
+    display: none !important;
+  }
+}
+
+/* Even narrower height (e.g. half-screen / tablet preview <= 460px tall) */
+@media (max-height: 460px) {
+  .mishkah-feed {
+    padding-top: 3.1rem !important;
+  }
+
+  .mishkah-category-bar {
+    display: none !important;
+  }
+
+  .mishkah-action-rail {
+    top: 0.45rem !important;
+    bottom: 1rem !important;
+  }
+
+  .mishkah-action-rail-inner {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.4rem !important;
+    padding: 0.25rem 0.45rem !important;
+    border-radius: 0.75rem;
+    background: rgba(4, 17, 14, 0.72);
+    border: 1px solid rgba(229, 190, 98, 0.28);
+    backdrop-filter: blur(8px);
+  }
+
+  .mishkah-action-count {
+    display: none !important;
+  }
+
+  .mishkah-action-btn-box {
+    width: 2rem !important;
+    height: 2rem !important;
+  }
+
+  .mishkah-info-overlay {
+    max-width: min(44%, 260px);
+    bottom: 1rem !important;
+    inset-inline-start: 0.75rem !important;
+    inset-inline-end: auto !important;
+  }
+
+  .mishkah-spinner {
+    width: 2.5rem !important;
+    height: 2.5rem !important;
+  }
+}
+
+/* Ultra-short keyboard-open state (<= 280px tall) */
+@media (max-height: 280px) {
+  .mishkah-header {
+    padding-top: 0.2rem !important;
+    padding-bottom: 0.2rem !important;
+  }
+
+  .mishkah-feed {
+    padding-top: 2.5rem !important;
+  }
+
+  .mishkah-info-meta,
+  .mishkah-surah-btn {
+    display: none !important;
+  }
+
+  .mishkah-info-title {
+    font-size: 0.875rem !important;
+    line-height: 1.25 !important;
+    -webkit-line-clamp: 1 !important;
+  }
+}
+
+/* When on-screen keyboard is open on touch devices, keep full-width cinema mode with clean side controls */
+[data-keyboard-open="true"] .mishkah-stage-frame {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-keyboard-open="true"] .mishkah-video-auto {
+  object-fit: contain !important;
+}
+
+[data-keyboard-open="true"] .mishkah-filigree,
+[data-keyboard-open="true"] .mishkah-desktop-rail,
+[data-keyboard-open="true"] .mishkah-companion-aside,
+[data-keyboard-open="true"] .mishkah-category-bar,
+[data-keyboard-open="true"] .mishkah-sort-bar,
+[data-keyboard-open="true"] .mishkah-header-sub,
+[data-keyboard-open="true"] .mishkah-caption {
+  display: none !important;
+}
+
+[data-keyboard-open="true"] .mishkah-action-rail-inner {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.375rem !important;
+  padding: 0.25rem 0.4rem !important;
+  border-radius: 0.75rem;
+  background: rgba(4, 17, 14, 0.72);
+  border: 1px solid rgba(229, 190, 98, 0.28);
+}
+
+[data-keyboard-open="true"] .mishkah-action-count {
+  display: none !important;
+}
+
+[data-keyboard-open="true"] .mishkah-action-btn-box {
+  width: 2rem !important;
+  height: 2rem !important;
+}
+
+@media (max-width: 639px) {
+  .mishkah-info-overlay {
+    max-width: none !important;
+  }
+}
+
+/* On narrow phones that are short (e.g. mobile keyboard open), keep title compact and action row tight */
+@media (max-width: 639px) and (max-height: 460px) {
+  .mishkah-info-overlay {
+    bottom: 3.5rem !important;
+    inset-inline-start: 0.75rem !important;
+    inset-inline-end: 0.75rem !important;
+    max-width: calc(100% - 1.5rem) !important;
+  }
+
+  .mishkah-action-rail {
+    top: auto !important;
+    bottom: 0.85rem !important;
+    inset-inline-start: 0.75rem !important;
+    inset-inline-end: 0.75rem !important;
+    align-items: center !important;
+  }
+}
+
+/* =====================================================================
+   Theme-Reactive Cinematic Splash Screen (All 5 Sakina Themes)
+   ===================================================================== */
+.splash-shell {
+  background-color: var(--canvas);
+  color: var(--ink);
+  --splash-accent: var(--gold);
+  --splash-accent-soft: var(--gold-soft);
+  --splash-ink-strong: var(--ink);
+  --splash-ink-muted: var(--ink-2);
+  --splash-mihrab-opacity: 0.22;
+  --splash-border: color-mix(in srgb, var(--gold) 36%, var(--line));
+  --splash-border-inner: color-mix(in srgb, var(--gold) 18%, var(--line));
+  --splash-scrim:
+    radial-gradient(ellipse 92% 68% at 50% 42%, color-mix(in srgb, var(--surface) 78%, transparent) 0%, color-mix(in srgb, var(--canvas) 90%, transparent) 66%, var(--canvas) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--canvas) 88%, transparent) 0%, color-mix(in srgb, var(--canvas) 62%, transparent) 50%, color-mix(in srgb, var(--canvas) 95%, transparent) 100%);
+  --splash-sunbeam: linear-gradient(115deg, transparent 22%, color-mix(in srgb, var(--gold) 24%, transparent) 48%, color-mix(in srgb, var(--primary) 12%, transparent) 58%, transparent 76%);
+  --splash-mote-glow: 0 0 8px color-mix(in srgb, var(--gold) 72%, transparent);
+  --splash-halo: radial-gradient(circle, color-mix(in srgb, var(--gold) 34%, transparent) 0%, color-mix(in srgb, var(--primary) 14%, transparent) 48%, transparent 74%);
+  --splash-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  --splash-progress-bg: color-mix(in srgb, var(--ink) 14%, transparent);
+  --splash-progress-fill: linear-gradient(to left, var(--primary), var(--gold));
+  --splash-frame-shadow: 0 22px 48px -18px color-mix(in srgb, var(--primary-deep) 38%, transparent);
+  --splash-skip-bg: color-mix(in srgb, var(--surface) 92%, transparent);
+  --splash-skip-border: color-mix(in srgb, var(--gold) 52%, var(--line-strong));
+  --splash-skip-ink: var(--primary-deep);
+  --splash-skip-shadow: 0 10px 26px -8px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.splash-shell[data-splash-theme="emerald_garden"] {
+  --splash-mihrab-opacity: 0.24;
+  --splash-halo: radial-gradient(circle, color-mix(in srgb, var(--gold) 30%, transparent) 0%, color-mix(in srgb, var(--primary) 22%, transparent) 48%, transparent 74%);
+}
+
+.splash-shell[data-splash-theme="sakina_dark"],
+.splash-shell[data-splash-theme="sakina_oled"],
+.splash-shell[data-splash-theme="sakina_sunset"] {
+  background-color: var(--sanctuary-bar);
+  color: var(--sanctuary-ink);
+  --splash-accent: var(--reels-gold);
+  --splash-accent-soft: var(--reels-gold-soft);
+  --splash-ink-strong: var(--sanctuary-ink-bright);
+  --splash-ink-muted: var(--sanctuary-ink-muted);
+  --splash-mihrab-opacity: 0.72;
+  --splash-border: color-mix(in srgb, var(--reels-gold) 28%, transparent);
+  --splash-border-inner: color-mix(in srgb, var(--reels-gold-soft) 14%, transparent);
+  --splash-scrim:
+    radial-gradient(ellipse 90% 65% at 50% 42%, rgba(5, 16, 13, 0.34) 0%, rgba(5, 16, 13, 0.78) 68%, rgba(3, 10, 8, 0.94) 100%),
+    linear-gradient(180deg, rgba(5, 16, 13, 0.88) 0%, transparent 48%, rgba(5, 16, 13, 0.95) 100%);
+  --splash-sunbeam: linear-gradient(115deg, transparent 22%, rgba(243, 220, 153, 0.28) 48%, rgba(229, 191, 105, 0.14) 56%, transparent 76%);
+  --splash-mote-glow: 0 0 8px rgba(243, 220, 153, 0.9);
+  --splash-halo: radial-gradient(circle, color-mix(in srgb, var(--reels-gold) 44%, transparent) 0%, rgba(14, 90, 74, 0.25) 48%, transparent 74%);
+  --splash-text-shadow: 0 4px 20px rgba(0, 0, 0, 0.88);
+  --splash-progress-bg: color-mix(in srgb, var(--reels-gold-soft) 18%, transparent);
+  --splash-progress-fill: linear-gradient(to left, var(--reels-gold-bright), var(--reels-gold), var(--sanctuary-accent));
+  --splash-frame-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.85), 0 0 40px -14px color-mix(in srgb, var(--reels-gold) 32%, transparent);
+  --splash-skip-bg: rgba(5, 16, 13, 0.88);
+  --splash-skip-border: color-mix(in srgb, var(--reels-gold) 55%, transparent);
+  --splash-skip-ink: var(--reels-gold-soft);
+  --splash-skip-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.splash-shell[data-splash-theme="sakina_oled"] {
+  background-color: #000000;
+  --splash-mihrab-opacity: 0.34;
+  --splash-scrim:
+    radial-gradient(ellipse 84% 62% at 50% 42%, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.84) 64%, #000000 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, transparent 48%, #000000 100%);
+  --splash-halo: radial-gradient(circle, color-mix(in srgb, var(--primary) 34%, transparent) 0%, color-mix(in srgb, var(--reels-gold) 22%, transparent) 44%, transparent 74%);
+  --splash-skip-bg: rgba(10, 14, 13, 0.92);
+}
+
+.splash-shell[data-splash-theme="sakina_sunset"] {
+  background-color: var(--canvas);
+  --splash-mihrab-opacity: 0.50;
+  --splash-accent: var(--gold);
+  --splash-accent-soft: var(--gold-soft);
+  --splash-scrim:
+    radial-gradient(ellipse 90% 66% at 50% 40%, color-mix(in srgb, var(--primary-deep) 24%, transparent) 0%, color-mix(in srgb, var(--canvas) 82%, transparent) 66%, var(--canvas) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--canvas) 90%, transparent) 0%, rgba(22, 15, 18, 0.25) 48%, var(--canvas) 100%);
+  --splash-sunbeam: linear-gradient(115deg, transparent 22%, color-mix(in srgb, var(--primary) 30%, transparent) 48%, color-mix(in srgb, var(--gold) 18%, transparent) 58%, transparent 76%);
+  --splash-halo: radial-gradient(circle, color-mix(in srgb, var(--primary) 40%, transparent) 0%, color-mix(in srgb, var(--gold) 22%, transparent) 46%, transparent 74%);
+  --splash-progress-fill: linear-gradient(to left, var(--gold-soft), var(--gold), var(--primary));
+  --splash-skip-bg: color-mix(in srgb, var(--surface) 88%, transparent);
+  --splash-skip-border: color-mix(in srgb, var(--gold) 55%, transparent);
+  --splash-skip-ink: var(--gold-soft);
+}
+
+.splash-portrait-arch {
+  border-radius: 9999px 9999px 1rem 1rem;
+  border: 2px solid color-mix(in srgb, var(--splash-accent) 68%, transparent);
+  box-shadow:
+    var(--splash-frame-shadow),
+    0 0 0 4px color-mix(in srgb, var(--surface) 64%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--splash-accent) 34%, transparent),
+    inset 0 1px 0 rgba(255, 250, 232, 0.42);
+}
+
+.splash-icon-badge {
+  border: 1.5px solid color-mix(in srgb, var(--splash-accent) 64%, transparent);
+  box-shadow: var(--splash-frame-shadow);
+}
+
+.splash-skip-btn {
+  background-color: var(--splash-skip-bg);
+  border: 1px solid var(--splash-skip-border);
+  color: var(--splash-skip-ink);
+  box-shadow: var(--splash-skip-shadow);
+}
+
+.splash-skip-btn:hover {
+  border-color: var(--splash-accent);
+}
+
+.splash-portrait-sheen {
+  background: linear-gradient(105deg, transparent 34%, rgba(255, 248, 224, 0.36) 50%, transparent 66%);
+}
+
+.splash-portrait-vignette {
+  background: linear-gradient(to top, rgba(4, 16, 13, 0.48) 0%, transparent 100%);
+}
+
+.splash-maker-shadow {
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.88));
+}
+
+
+

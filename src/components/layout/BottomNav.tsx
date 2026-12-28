@@ -339,7 +339,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const isScrubbing = scrubIndex !== null;
 
   return (
-    <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-30 px-2.5 sm:px-6 pb-[var(--nav-pad-bottom)]">
+    <div className="responsive-bottom-nav hide-when-keyboard lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-30 px-2.5 sm:px-6 pb-[var(--nav-pad-bottom)]">
       <nav
         ref={navRef}
         aria-label="التنقل الرئيسي"

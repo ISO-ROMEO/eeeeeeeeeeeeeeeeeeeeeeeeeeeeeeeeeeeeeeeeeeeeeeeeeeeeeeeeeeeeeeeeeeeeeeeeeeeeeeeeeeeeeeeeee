@@ -16,7 +16,7 @@ function hasFfmpeg() {
   }
 }
 
-function addBackgroundAudioToInfoPlist(plistPath, appVersion = '1.3.1') {
+function addBackgroundAudioToInfoPlist(plistPath, appVersion = '2.0.0') {
   if (!fs.existsSync(plistPath)) return;
   let plist = fs.readFileSync(plistPath, 'utf8');
   let changed = false;
@@ -80,7 +80,7 @@ function addBackgroundAudioToInfoPlist(plistPath, appVersion = '1.3.1') {
     }
   }
 
-  const buildNumber = String(process.env.IOS_BUILD_NUMBER || process.env.GITHUB_RUN_NUMBER || '1301').replace(/[^\d]/g, '') || '1301';
+  const buildNumber = String(process.env.IOS_BUILD_NUMBER || process.env.GITHUB_RUN_NUMBER || '2000').replace(/[^\d]/g, '') || '2000';
   if (plist.includes('<key>CFBundleVersion</key>')) {
     const next = plist.replace(
       /(<key>CFBundleVersion<\/key>\s*<string>)[^<]*(<\/string>)/,
@@ -149,8 +149,8 @@ function main() {
 
   const pkgPath = path.join(root, 'package.json');
   const appVersion = fs.existsSync(pkgPath)
-    ? (JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version || '1.3.1')
-    : '1.3.1';
+    ? (JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version || '2.0.0')
+    : '2.0.0';
   addBackgroundAudioToInfoPlist(path.join(iosAppDir, 'Info.plist'), appVersion);
 
   // Register copied audio files into Xcode Copy Bundle Resources phase (classic pbxproj only)

@@ -10,7 +10,6 @@ import {
   Headphones,
   HeartHandshake,
   Home,
-  Library,
   LogIn,
   Menu,
   Mic,
@@ -28,6 +27,7 @@ import type { AppMakerConfig, Recitation, ReciterProfile, UserProfile } from '..
 import { SURAHS_META } from '../../data/quranData';
 import { triggerHaptic } from '../../platform';
 import { prefetchRoute } from '../../utils/routePrefetch';
+import { Library3DIcon } from '../icons/Library3DIcon';
 
 export interface SideRailProps {
   reciterProfile: ReciterProfile;
@@ -147,7 +147,7 @@ export const SideRail: React.FC<SideRailProps> = ({
       {
         to: '/books',
         label: 'المكتبة والكتب',
-        Icon: Library,
+        Icon: Library3DIcon,
         match: (path: string) => path.startsWith('/books'),
       },
       {
@@ -296,7 +296,7 @@ export const SideRail: React.FC<SideRailProps> = ({
       aria-label="شريط التنقل المكتبي"
       data-reels={isReels ? 'true' : undefined}
       data-collapsed={collapsed ? 'true' : undefined}
-      className={`hidden lg:flex fixed top-3 bottom-3 start-3 z-30 flex-col justify-between rounded-lg py-4 select-none overflow-hidden transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`desktop-side-rail hidden lg:flex fixed top-3 bottom-3 start-3 z-30 flex-col justify-between rounded-lg py-4 select-none overflow-hidden transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         collapsed ? 'w-[74px] px-2' : 'w-[256px] px-3.5'
       } ${isReels ? 'nav-sanctuary-rail-reels' : 'nav-sanctuary-rail'}`}
     >
@@ -325,34 +325,78 @@ export const SideRail: React.FC<SideRailProps> = ({
         >
           <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? 'justify-center' : ''}`}>
             <span
-              className={`relative w-10 h-10 rounded-md flex items-center justify-center shrink-0 font-amiri text-xl font-bold border shadow-[var(--shadow-sm)] ${
+              className={`relative w-11 h-11 rounded-md shrink-0 overflow-hidden flex items-center justify-center ${
                 isReels
-                  ? 'bg-[var(--reels-gold)]/15 border-[var(--reels-gold)]/55 text-[var(--reels-gold-bright)]'
-                  : 'bg-[var(--primary-tint)] border-[var(--line-strong)] text-[var(--primary)]'
+                  ? 'nav-sanctuary-lens-reels text-[var(--reels-on-gold)]'
+                  : 'nav-sanctuary-lens text-[var(--nav-active-ink)]'
               }`}
               aria-hidden="true"
             >
               <svg
-                viewBox="0 0 40 40"
+                viewBox="0 0 48 48"
                 fill="none"
-                className="pointer-events-none absolute inset-0 w-full h-full opacity-40"
+                className="pointer-events-none select-none absolute inset-0 w-full h-full"
+                aria-hidden="true"
               >
-                <rect x="8" y="8" width="24" height="24" rx="2" stroke="currentColor" strokeWidth="1" />
+                {/* Delicate 8-pointed Rub el-Hizb geometric filigree */}
                 <rect
-                  x="8"
-                  y="8"
-                  width="24"
-                  height="24"
-                  rx="2"
-                  transform="rotate(45 20 20)"
+                  x="10.5"
+                  y="10.5"
+                  width="27"
+                  height="27"
+                  rx="2.5"
                   stroke="currentColor"
+                  strokeOpacity="0.28"
                   strokeWidth="1"
                 />
+                <rect
+                  x="10.5"
+                  y="10.5"
+                  width="27"
+                  height="27"
+                  rx="2.5"
+                  transform="rotate(45 24 24)"
+                  stroke="currentColor"
+                  strokeOpacity="0.24"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="17"
+                  stroke="currentColor"
+                  strokeOpacity="0.34"
+                  strokeWidth="0.9"
+                />
+                {/* Top & bottom cardinal diamond accents */}
+                <rect
+                  x="22.5"
+                  y="4.4"
+                  width="3"
+                  height="3"
+                  transform="rotate(45 24 5.9)"
+                  fill="currentColor"
+                  fillOpacity="0.68"
+                />
+                <rect
+                  x="22.5"
+                  y="40.6"
+                  width="3"
+                  height="3"
+                  transform="rotate(45 24 42.1)"
+                  fill="currentColor"
+                  fillOpacity="0.52"
+                />
               </svg>
-              <span className="relative z-10">ف</span>
               <span
-                className={`absolute -top-[3px] inset-x-0 mx-auto w-1.5 h-1.5 rotate-45 ${
-                  isReels ? 'bg-[var(--reels-gold-bright)]' : 'bg-[var(--gold)]'
+                className="relative font-amiri text-[27px] font-semibold leading-none -mt-1"
+                style={{ fontFeatureSettings: '"liga" 1, "calt" 1' }}
+              >
+                ف
+              </span>
+              <span
+                className={`pointer-events-none absolute inset-0 rounded-md ring-1 ring-inset ${
+                  isReels ? 'ring-[var(--reels-ink)]/35' : 'ring-[var(--gold-soft)]/35'
                 }`}
               />
             </span>
@@ -585,10 +629,28 @@ export const SideRail: React.FC<SideRailProps> = ({
                   aria-label={label}
                   className={linkClass(active)}
                 >
-                  <Icon
-                    className="w-[19px] h-[19px] shrink-0"
-                    strokeWidth={active ? 2.2 : 1.75}
-                  />
+                  <span
+                    className={`relative shrink-0 nav-icon-3d ${
+                      isReels
+                        ? active
+                          ? 'nav-icon-3d-active-reels'
+                          : 'nav-icon-3d-reels'
+                        : active
+                          ? 'nav-icon-3d-active'
+                          : ''
+                    }`}
+                  >
+                    {to === '/books' ? (
+                      <Icon className="w-[20px] h-[20px] nav-icon-svg-3d-active" />
+                    ) : (
+                      <Icon
+                        className={`w-[16px] h-[16px] ${
+                          active ? 'nav-icon-svg-3d-active' : 'nav-icon-svg-3d'
+                        }`}
+                        strokeWidth={active ? 2.3 : 1.9}
+                      />
+                    )}
+                  </span>
                   {!collapsed && (
                     <span className="text-[13.5px] whitespace-nowrap truncate">{label}</span>
                   )}

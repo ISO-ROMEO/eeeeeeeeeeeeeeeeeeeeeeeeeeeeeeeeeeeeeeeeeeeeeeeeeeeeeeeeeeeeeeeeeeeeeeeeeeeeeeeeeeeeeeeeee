@@ -46,8 +46,8 @@ const SAMPLE_MANIFEST = `<manifest xmlns:android="http://schemas.android.com/apk
 
 describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon Pipeline', () => {
   it('monotonically increments versionCode, locks appId, enables Universal ABI/MultiDex and V1+V2+V3 signing', () => {
-    expect(computeVersionCode({ GITHUB_RUN_NUMBER: '7' })).toBe(1007);
-    expect(computeVersionCode({ GITHUB_RUN_NUMBER: '8' })).toBe(1008);
+    expect(computeVersionCode({ GITHUB_RUN_NUMBER: '7' })).toBe(2007);
+    expect(computeVersionCode({ GITHUB_RUN_NUMBER: '8' })).toBe(2008);
     expect(computeVersionCode({ ANDROID_VERSION_CODE: '2500' })).toBe(2500);
 
     const patched = patchBuildGradle(SAMPLE_GRADLE, {

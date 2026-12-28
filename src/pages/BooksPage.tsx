@@ -5,7 +5,9 @@ import {
   Check,
   Download,
   ExternalLink,
+  FileText,
   Film,
+  Headphones,
   Loader2,
   Search,
   Share2,
@@ -16,8 +18,11 @@ import {
 import {
   fetchIslamHouseItemDetail,
   fetchIslamHouseList,
+  loadIslamicLibrarySnapshot,
   type IslamicLibraryItem,
+  type IslamicMediaType,
 } from '../services/islamicBooksService';
+import { Library3DIcon } from '../components/icons/Library3DIcon';
 import {
   cacheBookFileLocally,
   deleteSavedBook,
@@ -33,7 +38,22 @@ import { sanitizeSafeHttpsUrl, shareUniversalItem } from '../utils/universalShar
 import { Button, Chip, EmptyState, ScreenHeader, Sheet, Surface } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
 
-type LibraryTab = 'books' | 'videos' | 'saved';
+type LibraryTab = IslamicMediaType | 'saved';
+
+const TAB_LABELS: Record<LibraryTab, string> = {
+  books: 'الكتب الدينية',
+  audios: 'الصوتيات',
+  articles: 'المقالات',
+  videos: 'دروس ومرئيات',
+  saved: 'المحفوظات',
+};
+
+function getItemKindLabel(type: IslamicLibraryItem['type']): string {
+  if (type === 'video') return 'درس مرئي';
+  if (type === 'audio') return 'صوتيات';
+  if (type === 'article') return 'مقال';
+  return 'كتاب';
+}
 
 export const BooksPage: React.FC = () => {
   const showToast = useUiStore((s) => s.showToast);
@@ -45,6 +65,7 @@ export const BooksPage: React.FC = () => {
   const [items, setItems] = useState<IslamicLibraryItem[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -76,28 +97,48 @@ export const BooksPage: React.FC = () => {
     };
   }, [offlineBlobUrl]);
 
-  const loadRemote = useCallback(async (tab: 'books' | 'videos', nextPage: number, append: boolean) => {
+  const loadRemote = useCallback(async (tab: IslamicMediaType, nextPage: number, append: boolean) => {
     setLoading(true);
     setErrorMsg(null);
+    let hasSeed = append;
+    if (!append && nextPage === 1) {
+      const snap = await loadIslamicLibrarySnapshot(tab);
+      if (snap.length > 0) {
+        setItems(snap);
+        setTotalItems(snap.length);
+        hasSeed = true;
+      }
+    }
     try {
-      const res = await fetchIslamHouseList(tab, nextPage, 20);
-      setItems((prev) => (append ? [...prev, ...res.items] : res.items));
+      const res = await fetchIslamHouseList(tab, nextPage, 24);
+      setItems((prev) => {
+        if (!append) return res.items;
+        const seen = new Set(prev.map((x) => x.id));
+        const merged = [...prev];
+        for (const item of res.items) {
+          if (!seen.has(item.id)) merged.push(item);
+        }
+        return merged;
+      });
       setPage(nextPage);
       setTotalPages(Math.max(1, res.totalPages));
+      setTotalItems(res.totalItems || res.items.length);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'تعذّر تحميل محتوى المكتبة حاليًا. تحقق من الاتصال أو تصفح المحفوظات دون إنترنت.'
-      );
-      if (!append) setItems([]);
+      if (!hasSeed) {
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : 'تعذّر تحميل محتوى المكتبة حاليًا. تحقق من الاتصال أو تصفح المحفوظات دون إنترنت.'
+        );
+        setItems([]);
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'books' || activeTab === 'videos') {
+    if (activeTab !== 'saved') {
       void loadRemote(activeTab, 1, false);
     }
   }, [activeTab, loadRemote]);
@@ -251,30 +292,41 @@ export const BooksPage: React.FC = () => {
       <ScreenHeader title="المكتبة الإسلامية والمرئيات" backTo="/more" />
 
       <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 pb-16 space-y-4">
+        {/* Compact 3D Library Intro Banner */}
+        <Surface variant="default" padding="md" className="flex items-center gap-3.5">
+          <span className="w-12 h-12 rounded-lg bg-[var(--primary-tint)] border border-[var(--line-strong)] flex items-center justify-center shrink-0">
+            <Library3DIcon className="w-9 h-9" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-amiri text-xl font-bold text-[var(--ink)] leading-tight">
+              مكتبة إسلام هاوس الشاملة
+            </h2>
+            <p className="text-xs text-[var(--ink-2)] mt-0.5 tabular-nums">
+              {activeTab !== 'saved' && totalItems > 0
+                ? `${toArabicDigits(totalItems, settings.digitsMode)} مادة موثقة في قسم «${TAB_LABELS[activeTab]}»`
+                : 'كتب PDF وصوتيات ومقالات ودروس مرئية موثقة تعمل فورًا عبر الإنترنت ومن المحفوظات'}
+            </p>
+          </div>
+        </Surface>
+
         {/* Tabs */}
         <div
           className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
           role="tablist"
           aria-label="أقسام المكتبة الإسلامية"
         >
-          <Chip
-            active={activeTab === 'books'}
-            onClick={() => {
-              triggerHaptic('light', settings.hapticsEnabled);
-              setActiveTab('books');
-            }}
-          >
-            الكتب الدينية
-          </Chip>
-          <Chip
-            active={activeTab === 'videos'}
-            onClick={() => {
-              triggerHaptic('light', settings.hapticsEnabled);
-              setActiveTab('videos');
-            }}
-          >
-            دروس ومرئيات
-          </Chip>
+          {(['books', 'audios', 'articles', 'videos'] as const).map((tabId) => (
+            <Chip
+              key={tabId}
+              active={activeTab === tabId}
+              onClick={() => {
+                triggerHaptic('light', settings.hapticsEnabled);
+                setActiveTab(tabId);
+              }}
+            >
+              {TAB_LABELS[tabId]}
+            </Chip>
+          ))}
           <Chip
             active={activeTab === 'saved'}
             onClick={() => {
@@ -327,7 +379,7 @@ export const BooksPage: React.FC = () => {
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-semibold text-[var(--primary)]">
-                        {book.type === 'video' ? 'درس مرئي' : 'كتاب إسلامي'}
+                        {getItemKindLabel(book.type)}
                       </span>
                       {book.cachedLocally && (
                         <>
@@ -401,7 +453,7 @@ export const BooksPage: React.FC = () => {
           <Surface variant="default" padding="lg" className="text-center space-y-2">
             <Loader2 className="w-6 h-6 text-[var(--primary)] animate-spin mx-auto" />
             <p className="text-sm font-medium text-[var(--ink-2)]">
-              جارٍ تحميل {activeTab === 'books' ? 'الكتب الإسلامية' : 'الدروس والمرئيات'}...
+              جارٍ تحميل {TAB_LABELS[activeTab]}...
             </p>
           </Surface>
         ) : errorMsg ? (
@@ -440,10 +492,14 @@ export const BooksPage: React.FC = () => {
                           <span className="inline-flex items-center gap-1 font-semibold text-[var(--primary)]">
                             {item.type === 'video' ? (
                               <Film className="w-3.5 h-3.5" />
+                            ) : item.type === 'audio' ? (
+                              <Headphones className="w-3.5 h-3.5" />
+                            ) : item.type === 'article' ? (
+                              <FileText className="w-3.5 h-3.5" />
                             ) : (
                               <BookOpen className="w-3.5 h-3.5" />
                             )}
-                            {item.type === 'video' ? 'درس مرئي' : 'كتاب'}
+                            {getItemKindLabel(item.type)}
                           </span>
                           {firstAtt?.extensionType && (
                             <>

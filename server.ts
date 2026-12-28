@@ -1423,6 +1423,32 @@ async function startServer() {
     videos: ServerYouTubeVideo[];
   } | null = null;
   let lastForceRefreshAt = 0;
+  let bundledIslamiyatSnapshotCache: ServerYouTubeVideo[] | null = null;
+
+  function loadBundledIslamiyatSnapshotServer(): ServerYouTubeVideo[] {
+    if (bundledIslamiyatSnapshotCache) return bundledIslamiyatSnapshotCache;
+    try {
+      const snapPath = path.resolve(process.cwd(), 'public', 'data', 'islamiyat-feed.json');
+      if (!fs.existsSync(snapPath)) return [];
+      const raw = JSON.parse(fs.readFileSync(snapPath, 'utf8')) as {
+        videos?: ServerYouTubeVideo[];
+      };
+      const list = Array.isArray(raw?.videos)
+        ? raw.videos.filter(
+            (v) =>
+              v &&
+              typeof v.videoId === 'string' &&
+              ISLAMIYAT_CHANNEL_ALLOWLIST.has(v.channelId) &&
+              typeof v.title === 'string' &&
+              v.title.trim().length > 0
+          )
+        : [];
+      bundledIslamiyatSnapshotCache = list;
+      return list;
+    } catch {
+      return [];
+    }
+  }
 
   async function fetchSingleChannelRss(channelId: string, force = false): Promise<ServerYouTubeVideo[]> {
     const cached = channelFeedCache.get(channelId);
@@ -1539,6 +1565,13 @@ async function startServer() {
     for (const v of all) {
       if (!dedup.has(v.videoId)) dedup.set(v.videoId, v);
     }
+    const targetSet = new Set(targetIds);
+    const snapshotFallback = loadBundledIslamiyatSnapshotServer();
+    for (const v of snapshotFallback) {
+      if (targetSet.has(v.channelId) && !dedup.has(v.videoId)) {
+        dedup.set(v.videoId, v);
+      }
+    }
     const merged = Array.from(dedup.values()).sort((a, b) => {
       const ta = Date.parse(a.publishedAt) || 0;
       const tb = Date.parse(b.publishedAt) || 0;
@@ -1573,7 +1606,11 @@ async function startServer() {
       return res.status(400).json({ error: 'معرّف القناة غير صالح أو غير مدرج ضمن القنوات الإسلامية المعتمدة.' });
     }
     const force = req.query.force === '1' || req.query.force === 'true';
-    const videos = await fetchSingleChannelRss(channelId, force && Date.now() - lastForceRefreshAt >= FORCE_REFRESH_COOLDOWN_MS);
+    const liveVideos = await fetchSingleChannelRss(channelId, force && Date.now() - lastForceRefreshAt >= FORCE_REFRESH_COOLDOWN_MS);
+    const videos =
+      liveVideos.length > 0
+        ? liveVideos
+        : loadBundledIslamiyatSnapshotServer().filter((v) => v.channelId === channelId);
     res.setHeader('Cache-Control', 'no-store');
     return res.json({
       channelId,
@@ -2269,7 +2306,7 @@ async function startServer() {
       .trim()
       .replace(/^v/i, '')
       .replace(/[^0-9A-Za-z._-]/g, '');
-    return cleaned.slice(0, 32) || '1.3.1';
+    return cleaned.slice(0, 32) || '2.0.0';
   }
 
   function versionToCodeFallback(versionName: string): number {
@@ -2280,7 +2317,7 @@ async function startServer() {
     if (parts.length === 2 && parts.every((n) => Number.isFinite(n) && n >= 0)) {
       return parts[0] * 1000 + parts[1] * 100;
     }
-    return 1301;
+    return 2000;
   }
 
   function buildVersionedAssetFilename(platform: UpdatePlatformKey, versionName: string): string {
@@ -2303,9 +2340,9 @@ async function startServer() {
     try {
       const pkgRaw = fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8');
       const pkg = JSON.parse(pkgRaw) as { version?: string };
-      return sanitizeVersionToken(pkg.version || '1.3.1');
+      return sanitizeVersionToken(pkg.version || '2.0.0');
     } catch {
-      return '1.3.1';
+      return '2.0.0';
     }
   }
 
@@ -2343,8 +2380,10 @@ async function startServer() {
     }
 
     const baseDl = `https://github.com/${APP_RELEASES_REPO}/releases/latest/download`;
-    let versionName = readLocalAppVersion();
-    let versionCode = versionToCodeFallback(versionName);
+    const localVersionName = readLocalAppVersion();
+    const localVersionCode = versionToCodeFallback(localVersionName);
+    let versionName = localVersionName;
+    let versionCode = localVersionCode;
     let minNativeVersionCode = versionCode;
     let publishedAt: string | null = null;
     let releaseNotes = '';
@@ -2382,12 +2421,17 @@ async function startServer() {
             fullNativeApk?: { sizeBytes?: number };
           };
         };
-        if (m.versionName) versionName = sanitizeVersionToken(m.versionName);
+        if (m.versionName) {
+          const candidateVer = sanitizeVersionToken(m.versionName);
+          if (versionToCodeFallback(candidateVer) >= versionCode) {
+            versionName = candidateVer;
+          }
+        }
         if (typeof m.versionCode === 'number' && Number.isFinite(m.versionCode)) {
-          versionCode = Math.round(m.versionCode);
+          versionCode = Math.max(versionCode, Math.round(m.versionCode));
         }
         if (typeof m.minNativeVersionCode === 'number' && Number.isFinite(m.minNativeVersionCode)) {
-          minNativeVersionCode = Math.round(m.minNativeVersionCode);
+          minNativeVersionCode = Math.max(localVersionCode, Math.round(m.minNativeVersionCode));
         }
         if (m.builtAt) publishedAt = String(m.builtAt);
         if (m.updateStrategy?.deltaUiOnly?.estimatedBytes) {
@@ -2412,7 +2456,7 @@ async function startServer() {
       const apiRes = await fetch(`https://api.github.com/repos/${APP_RELEASES_REPO}/releases/latest`, {
         headers: {
           Accept: 'application/vnd.github+json',
-          'User-Agent': 'FareedHusseinQuran-UpdateProxy/1.3',
+          'User-Agent': 'FareedHusseinQuran-UpdateProxy/2.0.0',
         },
         signal: AbortSignal.timeout(8000),
       });
@@ -2424,8 +2468,12 @@ async function startServer() {
           assets?: Array<{ name?: string; size?: number; browser_download_url?: string }>;
         };
         if (rel.tag_name) {
-          versionName = sanitizeVersionToken(rel.tag_name);
-          versionCode = Math.max(versionCode, versionToCodeFallback(versionName));
+          const candidateVer = sanitizeVersionToken(rel.tag_name);
+          const candidateCode = versionToCodeFallback(candidateVer);
+          if (candidateCode >= versionCode) {
+            versionName = candidateVer;
+            versionCode = Math.max(versionCode, candidateCode);
+          }
         }
         if (rel.published_at) publishedAt = String(rel.published_at);
         if (rel.body) releaseNotes = String(rel.body).trim().slice(0, 1200);
@@ -2457,7 +2505,7 @@ async function startServer() {
     // 3. Always try fetching remote update-manifest.json for exact versionCode & sha256
     try {
       const mRes = await fetch(`${baseDl}/update-manifest.json`, {
-        headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/1.3' },
+        headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/2.0.0' },
         signal: AbortSignal.timeout(6000),
       });
       if (mRes.ok) {
@@ -2471,12 +2519,17 @@ async function startServer() {
             fullNativeApk?: { sizeBytes?: number };
           };
         };
-        if (m.versionName) versionName = sanitizeVersionToken(m.versionName);
+        if (m.versionName) {
+          const candidateVer = sanitizeVersionToken(m.versionName);
+          if (versionToCodeFallback(candidateVer) >= versionCode) {
+            versionName = candidateVer;
+          }
+        }
         if (typeof m.versionCode === 'number' && Number.isFinite(m.versionCode)) {
           versionCode = Math.max(versionCode, Math.round(m.versionCode));
         }
         if (typeof m.minNativeVersionCode === 'number' && Number.isFinite(m.minNativeVersionCode)) {
-          minNativeVersionCode = Math.round(m.minNativeVersionCode);
+          minNativeVersionCode = Math.max(localVersionCode, Math.round(m.minNativeVersionCode));
         }
         if (m.builtAt && !publishedAt) publishedAt = String(m.builtAt);
         if (m.updateStrategy?.deltaUiOnly?.estimatedBytes) {
@@ -2545,7 +2598,7 @@ async function startServer() {
 
       // Try streaming with versioned Content-Disposition filename so browsers never rename to duplicates
       const upstream = await fetch(upstreamUrl, {
-        headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/1.3' },
+        headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/2.0.0' },
         redirect: 'follow',
         signal: AbortSignal.timeout(25000),
       });

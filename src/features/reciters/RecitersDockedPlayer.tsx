@@ -47,7 +47,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
   onJumpBy,
 }) => (
   <div
-    className="fixed bottom-[max(0.75rem,var(--nav-pad-bottom))] lg:bottom-4 start-2.5 end-2.5 sm:start-3 sm:end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
+    className="hide-when-keyboard fixed bottom-[max(0.75rem,var(--nav-pad-bottom))] lg:bottom-4 start-2.5 end-2.5 sm:start-3 sm:end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
     role="region"
     aria-label="مشغل القُرّاء المباشر"
   >

@@ -25,6 +25,7 @@ interface PlayerStoreState {
   deepLinkAyah: number | null;
   resolvedAudioUrl: string;
   isPlaying: boolean;
+  miniPlayerDismissed: boolean;
   durationSec: number;
   currentTimeSec: number;
   sleepTimer: SleepTimerState;
@@ -39,6 +40,7 @@ interface PlayerStoreState {
   setDeepLinkAyah: (ayah: number | null) => void;
   setResolvedAudioUrl: (url: string) => void;
   setIsPlaying: (playing: boolean) => void;
+  setMiniPlayerDismissed: (dismissed: boolean) => void;
   setDurationSec: (sec: number) => void;
   setCurrentTimeSec: (sec: number) => void;
   setSleepTimer: (timer: SleepTimerState) => void;
@@ -70,6 +72,7 @@ export const usePlayerStore = create<PlayerStoreState>((set) => ({
   deepLinkAyah: null,
   resolvedAudioUrl: '',
   isPlaying: false,
+  miniPlayerDismissed: false,
   durationSec: 0,
   currentTimeSec: 0,
   sleepTimer: DEFAULT_SLEEP_TIMER,
@@ -83,10 +86,16 @@ export const usePlayerStore = create<PlayerStoreState>((set) => ({
     persistSelectedAdhanVoiceId(selectedAdhanVoiceId);
     set({ selectedAdhanVoiceId });
   },
-  setSelectedSurahNumber: (selectedSurahNumber) => set({ selectedSurahNumber }),
+  setSelectedSurahNumber: (selectedSurahNumber) =>
+    set({ selectedSurahNumber, miniPlayerDismissed: false }),
   setDeepLinkAyah: (deepLinkAyah) => set({ deepLinkAyah }),
   setResolvedAudioUrl: (resolvedAudioUrl) => set({ resolvedAudioUrl }),
-  setIsPlaying: (isPlaying) => set({ isPlaying }),
+  setIsPlaying: (isPlaying) =>
+    set((s) => ({
+      isPlaying,
+      miniPlayerDismissed: isPlaying ? false : s.miniPlayerDismissed,
+    })),
+  setMiniPlayerDismissed: (miniPlayerDismissed) => set({ miniPlayerDismissed }),
   setDurationSec: (durationSec) => set({ durationSec }),
   setCurrentTimeSec: (currentTimeSec) => set({ currentTimeSec }),
   setSleepTimer: (sleepTimer) => set({ sleepTimer }),

@@ -26,7 +26,7 @@ export function patchBuildGradle(gradleContent, options) {
   if (!Number.isInteger(versionCode) || versionCode < 1) {
     throw new Error(`Invalid Android versionCode: ${versionCode}`);
   }
-  const safeVersionName = String(versionName || '1.3.1').replace(/[^0-9A-Za-z._-]/g, '');
+  const safeVersionName = String(versionName || '2.0.0').replace(/[^0-9A-Za-z._-]/g, '');
 
   let next = gradleContent;
 
@@ -717,8 +717,8 @@ export function computeVersionCode(env = process.env) {
   const explicit = Number(env.ANDROID_VERSION_CODE);
   if (Number.isInteger(explicit) && explicit > 1) return explicit;
   const runNumber = Number(env.GITHUB_RUN_NUMBER);
-  if (Number.isInteger(runNumber) && runNumber > 0) return 1000 + runNumber;
-  return 1301;
+  if (Number.isInteger(runNumber) && runNumber > 0) return 2000 + runNumber;
+  return 2000;
 }
 
 function main() {

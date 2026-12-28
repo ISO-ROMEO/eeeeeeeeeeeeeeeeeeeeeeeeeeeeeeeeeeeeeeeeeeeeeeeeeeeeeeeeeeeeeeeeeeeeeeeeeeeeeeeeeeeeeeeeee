@@ -21,7 +21,7 @@ permissions:
 jobs:
   ios:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,7 +107,7 @@ jobs:
             XCODE_FLAG="-workspace App.xcworkspace"
           fi
           rm -rf build
-          APP_VER="$(node -p "require('../../package.json').version || '1.0.0'")"
+          APP_VER="$(node -p "require('../../package.json').version || '2.0.0'")"
           echo "Building iOS MARKETING_VERSION=${APP_VER}"
           xcodebuild -resolvePackageDependencies $XCODE_FLAG -scheme App -skipPackagePluginValidation -skipMacroValidation
           xcodebuild \
@@ -119,6 +119,7 @@ jobs:
             -archivePath "$PWD/build/App.xcarchive" \
             -skipPackagePluginValidation \
             -skipMacroValidation \
+            -jobs "$(sysctl -n hw.ncpu)" \
             archive \
             IPHONEOS_DEPLOYMENT_TARGET=16.0 \
             MARKETING_VERSION="$APP_VER" \

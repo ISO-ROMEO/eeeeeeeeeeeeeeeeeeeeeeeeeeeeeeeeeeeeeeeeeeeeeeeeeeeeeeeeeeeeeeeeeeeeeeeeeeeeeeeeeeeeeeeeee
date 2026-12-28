@@ -12,6 +12,7 @@ import { AdhanControlBar } from '../AdhanControlBar';
 import { LocalSyncFloatingBar } from '../LocalSyncFloatingBar';
 import { IslamiyatMiniPlayer } from '../IslamiyatMiniPlayer';
 import { RouteTransition } from './RouteTransition';
+import { useKeyboardOpen } from '../../utils/useKeyboardOpen';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -47,6 +48,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   onNextSurah,
 }) => {
   const { pathname } = useLocation();
+  useKeyboardOpen();
   const activeTheme = useUserDataStore((s) => s.settings.theme);
   const isReelsRoute = pathname.startsWith('/reels');
   const isNowPlayingRoute = pathname === '/now';
@@ -135,7 +137,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {!isReelsRoute && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed bottom-[var(--safe-bottom)] inset-x-0 h-3 z-10 bg-gradient-to-t from-[var(--canvas)] to-transparent transform-gpu"
+          className="hide-when-keyboard pointer-events-none fixed bottom-[var(--safe-bottom)] inset-x-0 h-3 z-10 bg-gradient-to-t from-[var(--canvas)] to-transparent transform-gpu"
         />
       )}
 

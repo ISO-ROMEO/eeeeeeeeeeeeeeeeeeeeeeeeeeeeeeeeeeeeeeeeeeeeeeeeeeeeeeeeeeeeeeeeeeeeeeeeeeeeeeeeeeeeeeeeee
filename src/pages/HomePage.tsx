@@ -475,15 +475,13 @@ export const HomePage: React.FC<HomePageProps> = ({
         />
 
         <div className="relative grid grid-cols-1 md:grid-cols-12 items-stretch">
-          <div className="relative md:col-span-5 flex items-end justify-center px-4 pt-5 pb-0 overflow-visible bg-[var(--surface-2)]/50">
+          <div className="relative md:col-span-5 flex items-center justify-center px-4 py-6 overflow-visible bg-[var(--surface-2)]/50">
             <ReciterPortrait
               avatarUrl={reciterProfile.avatarUrl}
               name={reciterProfile.name || 'القارئ فريد حسين'}
               enable3d
-              stageClassName="w-full max-w-[320px]"
-              imgClassName="block w-60 sm:w-68 md:w-[300px] h-auto max-h-[320px] sm:max-h-[355px] md:max-h-[385px] object-contain object-bottom pb-0 select-none"
-              scrimClassName="from-[var(--surface)] via-[var(--surface)]/75 to-transparent"
-              scrimHeightClassName="h-20"
+              stageClassName="w-full max-w-[270px]"
+              frameClassName="w-52 sm:w-56 md:w-[244px]"
             />
           </div>
 
@@ -623,7 +621,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             onPointerEnter={() => prefetchRoute('/reels')}
             onTouchStart={() => prefetchRoute('/reels')}
             onFocus={() => prefetchRoute('/reels')}
-            className="group relative md:col-span-7 min-h-[196px] rounded-lg overflow-hidden border border-[var(--line-strong)] hover:border-[var(--gold)] flex flex-col justify-between p-5 transition-colors duration-150 shadow-[var(--shadow-md)]"
+            className="group relative md:col-span-7 min-h-[196px] rounded-lg overflow-hidden bg-[var(--sanctuary-bg-end)] border border-[var(--line-strong)] hover:border-[var(--gold)] flex flex-col justify-between p-5 transition-colors duration-150 shadow-[var(--shadow-md)]"
           >
             <img
               src={mishkahArchwayImg}
@@ -671,7 +669,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             onPointerEnter={() => prefetchRoute('/islamiyat')}
             onTouchStart={() => prefetchRoute('/islamiyat')}
             onFocus={() => prefetchRoute('/islamiyat')}
-            className="group relative md:col-span-5 min-h-[196px] rounded-lg overflow-hidden border border-[var(--line-strong)] hover:border-[var(--gold)] flex flex-col justify-between p-5 transition-colors duration-150 shadow-[var(--shadow-md)]"
+            className="group relative md:col-span-5 min-h-[196px] rounded-lg overflow-hidden bg-[var(--sanctuary-bg-end)] border border-[var(--line-strong)] hover:border-[var(--gold)] flex flex-col justify-between p-5 transition-colors duration-150 shadow-[var(--shadow-md)]"
           >
             <img
               src={mishkahBannerWideImg}
