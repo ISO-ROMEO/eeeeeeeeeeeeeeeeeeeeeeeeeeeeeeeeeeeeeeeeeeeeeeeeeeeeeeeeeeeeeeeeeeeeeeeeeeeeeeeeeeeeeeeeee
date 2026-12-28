@@ -14,12 +14,12 @@ export const SAKINA_THEME_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
+  { id: 'emerald', label: 'روضة', description: 'المظهر الرئيسي — أوراق زمردية ناعمة ومريحة' },
   { id: 'system', label: 'تلقائي', description: 'يتبع مظهر النظام تلقائيًا' },
   { id: 'light', label: 'نهاري', description: 'رق دافئ مريح للقراءة الطويلة' },
   { id: 'dark', label: 'ليلي', description: 'حبر داكن هادئ للإضاءة الخافتة' },
   { id: 'oled', label: 'داكن OLED', description: 'أسود خالص لتوفير البطارية ليلاً' },
   { id: 'sunset', label: 'غسق', description: 'دفء الشفق الهادئ قبل العشاء' },
-  { id: 'emerald', label: 'روضة', description: 'أوراق زمردية ناعمة ومريحة' },
 ];
 
 export const THEME_META_COLOR: Record<ResolvedSakinaTheme, string> = {
@@ -61,8 +61,9 @@ export function mapLegacyThemeToSakina(
     case 'dawn_manuscript':
     case 'light':
     case 'sakina_light':
-    default:
       return 'light';
+    default:
+      return 'emerald';
   }
 }
 
@@ -80,9 +81,10 @@ export function resolveThemeFromMode(
       prefersDark ??
       (typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-    return sysDark ? 'sakina_dark' : 'sakina_light';
+    return sysDark ? 'sakina_dark' : 'emerald_garden';
   }
-  return 'sakina_light';
+  if (normalized === 'light') return 'sakina_light';
+  return 'emerald_garden';
 }
 
 export function isDarkResolvedTheme(theme: ResolvedSakinaTheme): boolean {

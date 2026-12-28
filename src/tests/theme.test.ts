@@ -48,7 +48,7 @@ describe('Sakina theme system and stores', () => {
 
   it('resolves system theme according to prefersDark and identifies dark themes', () => {
     expect(resolveThemeFromMode('system', true)).toBe('sakina_dark');
-    expect(resolveThemeFromMode('system', false)).toBe('sakina_light');
+    expect(resolveThemeFromMode('system', false)).toBe('emerald_garden');
     expect(isDarkResolvedTheme('sakina_dark')).toBe(true);
     expect(isDarkResolvedTheme('sakina_oled')).toBe(true);
     expect(isDarkResolvedTheme('sakina_sunset')).toBe(true);

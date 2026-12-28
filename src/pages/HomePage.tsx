@@ -475,13 +475,15 @@ export const HomePage: React.FC<HomePageProps> = ({
         />
 
         <div className="relative grid grid-cols-1 md:grid-cols-12 items-stretch">
-          <div className="relative md:col-span-5 flex items-center justify-center px-4 py-6 overflow-visible bg-[var(--surface-2)]/50">
+          <div className="relative md:col-span-5 flex items-end justify-center px-4 pt-6 overflow-hidden">
             <ReciterPortrait
               avatarUrl={reciterProfile.avatarUrl}
               name={reciterProfile.name || 'القارئ فريد حسين'}
-              enable3d
-              stageClassName="w-full max-w-[270px]"
-              frameClassName="w-52 sm:w-56 md:w-[244px]"
+              enable3d={false}
+              imgClassName="w-60 sm:w-64 md:w-72 h-auto max-h-[300px] object-contain object-bottom select-none"
+              fadeToSurface
+              fadeTarget="surface"
+              scrimHeightClassName="h-12"
             />
           </div>
 

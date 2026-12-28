@@ -14,7 +14,7 @@ const LEGACY_KEYS = {
 
 export const DEFAULT_SETTINGS: SettingsState = {
   version: 2,
-  theme: 'light',
+  theme: 'emerald',
   fontSizeScale: 1,
   readingMode: 'mushaf',
   digitsMode: 'arabic',

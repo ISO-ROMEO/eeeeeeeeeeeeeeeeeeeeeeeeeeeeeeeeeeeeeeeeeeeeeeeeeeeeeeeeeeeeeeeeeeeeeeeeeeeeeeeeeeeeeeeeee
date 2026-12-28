@@ -119,7 +119,7 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
     expect(patchAndroidManifest(manifest)).toBe(manifest);
 
     const styles = patchAndroidStyles('', false);
-    expect(styles).toContain('#EDE7DA');
+    expect(styles).toContain('#E4ECE5');
     expect(patchAndroidStyles(styles, false)).toBe(styles);
   });
 

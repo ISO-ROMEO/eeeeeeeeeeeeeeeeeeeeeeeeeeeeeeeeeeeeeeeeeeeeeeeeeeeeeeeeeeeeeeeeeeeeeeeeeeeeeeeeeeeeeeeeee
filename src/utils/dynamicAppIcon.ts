@@ -77,7 +77,7 @@ export function getActiveResolvedTheme(): ResolvedSakinaTheme {
   const prefersDark =
     typeof window !== 'undefined' &&
     Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  return prefersDark ? 'sakina_dark' : 'sakina_light';
+  return prefersDark ? 'sakina_dark' : 'emerald_garden';
 }
 
 /**

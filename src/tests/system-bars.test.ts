@@ -51,8 +51,8 @@ describe('System bars (status bar & navigation bar) identity sync', () => {
 </resources>`;
 
     const light = patchAndroidStyles(sample, false);
-    expect(light).toContain('<item name="android:statusBarColor">#EDE7DA</item>');
-    expect(light).toContain('<item name="android:navigationBarColor">#EDE7DA</item>');
+    expect(light).toContain('<item name="android:statusBarColor">#E4ECE5</item>');
+    expect(light).toContain('<item name="android:navigationBarColor">#E4ECE5</item>');
     expect(light).toContain('<item name="android:windowLightStatusBar">true</item>');
     expect(light).toContain('android:windowLightNavigationBar" tools:targetApi="27">true</item>');
     expect(light).toContain('android:navigationBarDividerColor" tools:targetApi="28">@android:color/transparent</item>');
@@ -94,8 +94,8 @@ describe('System bars (status bar & navigation bar) identity sync', () => {
     expect(tokens).toContain('--sanctuary-bar: #05100D;');
 
     const viteCfg = fs.readFileSync(path.join(root, 'vite.config.ts'), 'utf8');
-    expect(viteCfg).toContain("theme_color: '#EDE7DA'");
-    expect(viteCfg).toContain("background_color: '#EDE7DA'");
+    expect(viteCfg).toContain("theme_color: '#E4ECE5'");
+    expect(viteCfg).toContain("background_color: '#E4ECE5'");
 
     const iosScript = fs.readFileSync(path.join(root, 'scripts/configure-ios-audio.mjs'), 'utf8');
     expect(iosScript).toContain('UIViewControllerBasedStatusBarAppearance');
