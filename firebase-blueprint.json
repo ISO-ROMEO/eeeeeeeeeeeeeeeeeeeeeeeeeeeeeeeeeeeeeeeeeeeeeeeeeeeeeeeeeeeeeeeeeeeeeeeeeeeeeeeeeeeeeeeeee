@@ -276,13 +276,16 @@
     },
     "ReelComment": {
       "title": "ReelComment",
-      "description": "Listener comment on a Mishkah reel",
+      "description": "Listener, reader, or reply comment on a Mishkah reel with atomic like counter",
       "type": "object",
       "properties": {
         "authorUid": { "type": "string" },
         "authorName": { "type": "string", "maxLength": 120 },
         "authorPhotoURL": { "type": "string", "maxLength": 1024 },
-        "authorRole": { "type": "string", "enum": ["owner", "reader", "listener"] },
+        "authorRole": { "type": "string", "enum": ["reader", "listener"] },
+        "parentCommentId": { "type": "string", "maxLength": 128 },
+        "replyToName": { "type": "string", "maxLength": 120 },
+        "likeCount": { "type": "number" },
         "text": { "type": "string", "minLength": 1, "maxLength": 600 },
         "createdAt": { "type": "number" }
       },
@@ -362,7 +365,8 @@
     "/tasbeehPhrases/{phraseId}": { "schema": "TasbeehPhrase", "description": "Custom Tasbeeh phrases managed by Owner/Reader" },
     "/azkarCustom/{dhikrId}": { "schema": "CustomDhikr", "description": "Custom Azkar items managed by Owner/Reader" },
     "/reels/{reelId}": { "schema": "Reel", "description": "Mishkah vertical reels with protected device-bound engagement counters" },
-    "/reels/{reelId}/comments/{commentId}": { "schema": "ReelComment", "description": "Comments on Mishkah reels" },
+    "/reels/{reelId}/comments/{commentId}": { "schema": "ReelComment", "description": "Comments and replies on Mishkah reels" },
+    "/reels/{reelId}/comments/{commentId}/likes/{userId}": { "schema": "ReelInteraction", "description": "Per-user likes on Mishkah reel comments" },
     "/reels/{reelId}/likes/{userId}": { "schema": "ReelInteraction", "description": "Per-device or per-user likes for Mishkah reels" },
     "/reels/{reelId}/views/{deviceId}": { "schema": "ReelDeviceMarker", "description": "Per-device unique view markers for Mishkah reels" },
     "/reels/{reelId}/shares/{deviceId}": { "schema": "ReelDeviceMarker", "description": "Per-device unique share markers for Mishkah reels" },

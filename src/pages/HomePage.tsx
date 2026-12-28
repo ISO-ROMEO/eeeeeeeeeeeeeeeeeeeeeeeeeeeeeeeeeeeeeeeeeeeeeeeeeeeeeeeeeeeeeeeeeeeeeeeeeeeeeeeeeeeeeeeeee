@@ -9,7 +9,6 @@ import {
   Clock,
   Compass,
   Crown,
-  ExternalLink,
   Film,
   HardDrive,
   Headphones,
@@ -801,14 +800,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             subtitle="السيرة الذاتية والقنوات الرسمية"
             leading={<Award className="w-5 h-5 text-[var(--primary)]" />}
             onClick={() => navigate('/about')}
-          />
-          <ListRow
-            title="معرض الصور وصفحة التنزيل"
-            subtitle="استعرض صور التطبيق لجميع الأجهزة وروابط التحميل"
-            leading={<ExternalLink className="w-5 h-5 text-[var(--gold)]" />}
-            onClick={() => {
-              window.location.href = `${import.meta.env.BASE_URL || '/'}download.html#gallery`;
-            }}
           />
           {isReader && (
             <ListRow

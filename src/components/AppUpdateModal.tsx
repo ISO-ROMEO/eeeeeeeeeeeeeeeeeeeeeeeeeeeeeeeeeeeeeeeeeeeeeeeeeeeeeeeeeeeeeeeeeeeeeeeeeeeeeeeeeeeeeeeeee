@@ -14,6 +14,7 @@ import {
   canRequestInstallPackages,
   downloadAndInstallFullApk,
   formatMegabytes,
+  getInstalledVersionInfo,
   installLightweightDeltaUpdate,
   isAppUpdateCheckApplicable,
   isDeltaUpdaterSupported,
@@ -38,6 +39,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
   const [needsPermission, setNeedsPermission] = useState(false);
   const [installDone, setInstallDone] = useState(false);
   const [errorText, setErrorText] = useState('');
+  const [installedVersionName, setInstalledVersionName] = useState(APP_VERSION_NAME);
 
   const nativeAndroid = isDeltaUpdaterSupported();
   const isMandatory = Boolean(evaluation?.mandatory);
@@ -50,6 +52,11 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
     setStatusMessage('');
     setErrorText('');
     setInstallDone(false);
+    void getInstalledVersionInfo()
+      .then((info) => {
+        if (info?.effectiveVersionName) setInstalledVersionName(info.effectiveVersionName);
+      })
+      .catch(() => {});
     if (nativeAndroid && isFullApk) {
       void canRequestInstallPackages().then((allowed) => {
         setNeedsPermission(!allowed);
@@ -77,7 +84,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
 
   const sizeBytes = isFullApk ? evaluation.fullApkBytes : evaluation.deltaBytes;
   const versionedApkName = buildVersionedFilename('android', evaluation.latestVersionName);
-  const downloadPageUrl = `${import.meta.env.BASE_URL || '/'}download.html`;
+  const directApkUrl = evaluation.fullApkUrl || '';
 
   const handleOpenPermission = async () => {
     setErrorText('');
@@ -93,8 +100,8 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
     setStatusMessage('');
 
     if (!nativeAndroid) {
-      if (isFullApk) {
-        window.location.href = `/api/app-update/download/android`;
+      if (isFullApk && directApkUrl) {
+        window.location.href = directApkUrl;
       } else {
         window.location.reload();
       }
@@ -180,7 +187,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
                   إصدار جديد متاح
                 </h2>
                 <p className="mt-0.5 text-xs text-[var(--gold-soft)] tabular-nums" dir="ltr">
-                  v{APP_VERSION_NAME} → v{evaluation.latestVersionName}
+                  v{installedVersionName} → v{evaluation.latestVersionName}
                 </p>
               </div>
             </div>
@@ -304,7 +311,9 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
                           ? 'تنزيل وتثبيت التحديث الآن'
                           : 'تحديث وإعادة تشغيل تلقائية'
                         : isFullApk
-                          ? 'فتح صفحة التنزيل'
+                          ? directApkUrl
+                            ? `تنزيل ${versionedApkName}`
+                            : 'تحديث الحزمة غير متاح'
                           : 'تحديث التطبيق الآن'}
                     </span>
                   </>
@@ -313,13 +322,19 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
             )}
 
             <div className="flex items-center justify-between gap-2 pt-0.5">
-              <a
-                href={downloadPageUrl}
-                className="inline-flex min-h-[40px] items-center gap-1.5 px-2 text-xs font-semibold text-[var(--primary)] hover:underline"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span>صفحة التنزيل المباشر</span>
-              </a>
+              {directApkUrl && isFullApk ? (
+                <a
+                  href={directApkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 px-2 text-xs font-semibold text-[var(--primary)] hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>{`تنزيل ${versionedApkName}`}</span>
+                </a>
+              ) : (
+                <span />
+              )}
 
               {!isMandatory && !busy && (
                 <button

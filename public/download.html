@@ -1465,6 +1465,47 @@
     .lightbox-btn:hover {
       background: rgba(224, 180, 90, 0.25);
     }
+
+    .deep-link-banner {
+      padding: 14px 0 0;
+    }
+
+    .deep-link-banner[hidden] {
+      display: none !important;
+    }
+
+    .deep-link-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--accent-soft);
+      background: var(--surface-card);
+      box-shadow: 0 10px 28px rgba(13, 31, 24, 0.14);
+    }
+
+    .deep-link-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .deep-link-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .deep-link-sub {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
   </style>
 </head>
 <body>
@@ -1500,6 +1541,20 @@
     </header>
 
     <main id="top">
+      <section class="deep-link-banner" id="deepLinkBanner" hidden aria-label="فتح الرابط داخل التطبيق">
+        <div class="container">
+          <div class="deep-link-card">
+            <div class="deep-link-copy">
+              <p class="deep-link-title" id="deepLinkTitle">تمت مشاركة محتوى من تطبيق القارئ فريد حسين</p>
+              <p class="deep-link-sub">إذا كان التطبيق مثبّتًا لديك، اضغط للفتح داخله مباشرةً — أو حمّل أحدث نسخة أدناه.</p>
+            </div>
+            <a href="#" id="openInAppBtn" class="btn btn-primary" style="min-height:42px;padding:0 20px;font-size:0.9rem;">
+              <span>فتح داخل التطبيق</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== HERO ==================== -->
       <section class="hero">
         <div class="container hero-grid">
@@ -2445,27 +2500,27 @@
         android: {
           file: versionedName('android', currentVersion),
           label: 'تنزيل لأندرويد (APK)',
-          url: LATEST_DL + '/FareedHusseinQuran.apk'
+          url: LATEST_DL + '/' + versionedName('android', currentVersion)
         },
         ios: {
           file: versionedName('ios', currentVersion),
           label: 'تنزيل لآيفون (IPA)',
-          url: LATEST_DL + '/FareedHusseinQuran.ipa'
+          url: LATEST_DL + '/' + versionedName('ios', currentVersion)
         },
         windows: {
           file: versionedName('windows', currentVersion),
           label: 'تنزيل لويندوز (EXE)',
-          url: LATEST_DL + '/FareedHusseinQuran-Setup.exe'
+          url: LATEST_DL + '/' + versionedName('windows', currentVersion)
         },
         macos: {
           file: versionedName('macos', currentVersion),
           label: 'تنزيل لماك (DMG)',
-          url: LATEST_DL + '/FareedHusseinQuran.dmg'
+          url: LATEST_DL + '/' + versionedName('macos', currentVersion)
         },
         linux: {
           file: versionedName('linux', currentVersion),
           label: 'تنزيل للينكس (AppImage)',
-          url: LATEST_DL + '/FareedHusseinQuran.AppImage'
+          url: LATEST_DL + '/' + versionedName('linux', currentVersion)
         }
       };
 
@@ -2685,6 +2740,72 @@
           if (g) openGuide(g);
         });
       });
+
+      // 6.5) Deep-link handoff: detect shared app query params & open the installed app directly
+      (function handleSharedDeepLink() {
+        if (!window.location || !window.location.search) return;
+        var sp;
+        try { sp = new URLSearchParams(window.location.search); } catch (_) { return; }
+        var shareType = (sp.get('type') || sp.get('share') || '').trim().toLowerCase();
+        var surah = sp.get('surah');
+        var ayah = sp.get('ayah');
+        var itemId = sp.get('id');
+        var hasDeepLink = Boolean(shareType || (surah && ayah) || sp.get('reel'));
+        if (!hasDeepLink) return;
+
+        var APP_SCHEME = 'com.isoromeo.faridhussain.reader';
+        var pathPart = 'shared?' + sp.toString();
+        var label = 'تمت مشاركة محتوى من تطبيق القارئ فريد حسين';
+        if (shareType === 'reel' || sp.get('reel')) {
+          var rid = itemId || sp.get('reel') || '';
+          pathPart = rid ? 'reels?id=' + encodeURIComponent(rid) : 'reels';
+          label = 'تمت مشاركة مقطع مِشكاة — افتحه داخل التطبيق';
+        } else if ((!shareType || shareType === 'ayah') && surah && ayah) {
+          var sNum = parseInt(surah, 10);
+          var aNum = parseInt(ayah, 10);
+          if (sNum >= 1 && sNum <= 114 && aNum >= 1 && aNum <= 286) {
+            pathPart = 'ayah/' + sNum + '/' + aNum;
+            label = 'تمت مشاركة آية كريمة — افتحها داخل التطبيق';
+          }
+        } else if (shareType === 'surah' && surah) {
+          label = 'تمت مشاركة سورة كريمة — افتحها داخل التطبيق';
+        } else if (shareType === 'video' || shareType === 'islamiyat') {
+          label = 'تمت مشاركة درس مرئي — افتحه داخل التطبيق';
+        } else if (shareType === 'nasheed') {
+          label = 'تمت مشاركة نشيد إسلامي — استمع إليه داخل التطبيق';
+        } else if (shareType === 'dua' || shareType === 'azkar') {
+          label = 'تمت مشاركة ذكر أو دعاء — افتحه داخل التطبيق';
+        }
+
+        var schemeUrl = APP_SCHEME + '://' + pathPart;
+        var ua = navigator.userAgent || '';
+        var isAndroid = /Android/i.test(ua);
+        var isIos = /iPhone|iPad|iPod/i.test(ua);
+        var targetUrl = schemeUrl;
+        if (isAndroid) {
+          var fallback = encodeURIComponent(window.location.href);
+          targetUrl = 'intent://' + pathPart + '#Intent;scheme=' + APP_SCHEME + ';package=' + APP_SCHEME + ';S.browser_fallback_url=' + fallback + ';end';
+        }
+
+        var banner = document.getElementById('deepLinkBanner');
+        var titleEl = document.getElementById('deepLinkTitle');
+        var openBtn = document.getElementById('openInAppBtn');
+        if (titleEl) titleEl.textContent = label;
+        if (openBtn) openBtn.setAttribute('href', targetUrl);
+        if (banner) banner.hidden = false;
+
+        if (isAndroid || isIos) {
+          var attemptKey = 'fh_dl_opened_' + pathPart.slice(0, 64);
+          var alreadyTried = false;
+          try { alreadyTried = window.sessionStorage.getItem(attemptKey) === '1'; } catch (_) {}
+          if (!alreadyTried) {
+            try { window.sessionStorage.setItem(attemptKey, '1'); } catch (_) {}
+            setTimeout(function () {
+              window.location.href = targetUrl;
+            }, 180);
+          }
+        }
+      })();
 
       // 7) Live release metadata check (proxy first, safe fallback second)
       var MIN_RELEASE_VERSION = '2.0.0';

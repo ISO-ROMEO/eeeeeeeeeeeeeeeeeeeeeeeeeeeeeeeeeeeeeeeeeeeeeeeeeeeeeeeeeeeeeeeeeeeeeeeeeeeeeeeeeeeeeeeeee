@@ -2131,7 +2131,7 @@ async function startServer() {
           builtAt?: string;
           updateStrategy?: {
             deltaUiOnly?: { estimatedBytes?: number; sha256?: string };
-            fullNativeApk?: { sizeBytes?: number };
+            fullNativeApk?: { sizeBytes?: number; sha256?: string };
           };
         };
         if (m.versionName) {
@@ -2156,6 +2156,9 @@ async function startServer() {
         }
         if (m.updateStrategy?.fullNativeApk?.sizeBytes) {
           assetMap.android.sizeBytes = Math.round(m.updateStrategy.fullNativeApk.sizeBytes);
+        }
+        if (m.updateStrategy?.fullNativeApk?.sha256) {
+          assetMap.android.sha256 = String(m.updateStrategy.fullNativeApk.sha256).trim().toLowerCase();
         }
         source = 'local-manifest';
         break;
@@ -2229,7 +2232,7 @@ async function startServer() {
           builtAt?: string;
           updateStrategy?: {
             deltaUiOnly?: { estimatedBytes?: number; sha256?: string };
-            fullNativeApk?: { sizeBytes?: number };
+            fullNativeApk?: { sizeBytes?: number; sha256?: string };
           };
         };
         if (m.versionName) {
@@ -2253,6 +2256,9 @@ async function startServer() {
         }
         if (m.updateStrategy?.fullNativeApk?.sizeBytes && assetMap.android.sizeBytes === 0) {
           assetMap.android.sizeBytes = Math.round(m.updateStrategy.fullNativeApk.sizeBytes);
+        }
+        if (m.updateStrategy?.fullNativeApk?.sha256) {
+          assetMap.android.sha256 = String(m.updateStrategy.fullNativeApk.sha256).trim().toLowerCase();
         }
       }
     } catch {

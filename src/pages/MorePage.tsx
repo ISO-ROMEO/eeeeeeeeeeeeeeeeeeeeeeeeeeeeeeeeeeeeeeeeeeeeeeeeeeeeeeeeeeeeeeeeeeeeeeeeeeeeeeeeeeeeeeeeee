@@ -662,14 +662,6 @@ export const MorePage: React.FC = () => {
             leading={<Settings className="w-5 h-5 text-[var(--primary)]" />}
             onClick={() => navigate('/settings')}
           />
-          <ListRow
-            title="معرض الصور وصفحة التنزيل الرسمية"
-            subtitle="استعرض صور التطبيق لجميع الأجهزة وروابط التحميل"
-            leading={<ExternalLink className="w-5 h-5 text-[var(--gold)]" />}
-            onClick={() => {
-              window.location.href = `${import.meta.env.BASE_URL || '/'}download.html#gallery`;
-            }}
-          />
           <PWAInstallRow />
         </ListGroup>
 

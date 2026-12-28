@@ -45,9 +45,12 @@ import {
 import { SyncCalibrationSheet } from '../components/SyncCalibrationSheet';
 import { requestAndSaveCurrentLocation } from '../services/permissions';
 import {
+  buildVersionedFilename,
+  canRequestInstallPackages,
   checkForLightweightUpdate,
   downloadAndInstallFullApk,
   formatMegabytes,
+  getInstalledVersionInfo,
   installLightweightDeltaUpdate,
   isAppUpdateCheckApplicable,
   isDeltaUpdaterSupported,
@@ -82,12 +85,15 @@ export const SettingsPage: React.FC = () => {
   const [installingUpdate, setInstallingUpdate] = useState(false);
   const [updateEval, setUpdateEval] = useState<UpdateEvaluation | null>(null);
   const [updateProgress, setUpdateProgress] = useState<DeltaProgressEvent | null>(null);
+  const [installedVersion, setInstalledVersion] = useState<string>('');
+  const [canInstallUnknown, setCanInstallUnknown] = useState<boolean | null>(null);
 
   const recitations = usePlayerStore((s) => s.recitations);
   const makerConfig = usePlayerStore((s) => s.makerConfig);
   const bundledCount = recitations.filter((r) => r.isBundled).length;
   const ownerFont = getLegalFontOption(makerConfig.readingFontFamily || 'amiri_quran');
   const showNativeUpdater = isAppUpdateCheckApplicable();
+  const isAndroidNative = isDeltaUpdaterSupported();
 
   const activeThemeMode = mapLegacyThemeToSakina(settings.theme);
 
@@ -109,6 +115,28 @@ export const SettingsPage: React.FC = () => {
   useEffect(() => {
     void getNotificationPermissionState().then(setNotifPermission).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!showNativeUpdater) return;
+    const refreshUpdaterState = () => {
+      void getInstalledVersionInfo()
+        .then((info) => {
+          if (info?.effectiveVersionName) setInstalledVersion(info.effectiveVersionName);
+        })
+        .catch(() => {});
+      if (isAndroidNative) {
+        void canRequestInstallPackages()
+          .then((allowed) => setCanInstallUnknown(allowed))
+          .catch(() => {});
+      }
+    };
+    refreshUpdaterState();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') refreshUpdaterState();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [showNativeUpdater, isAndroidNative]);
 
   const syncNotificationsIfGranted = async (overrides?: {
     notifAdhan?: boolean;
@@ -618,16 +646,47 @@ export const SettingsPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
                 <RefreshCw className={`w-4 h-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
-                <span>التحديث الخفيف داخل التطبيق</span>
+                <span>التحديثات وإذن التثبيت</span>
               </div>
-              <span className="text-xs text-[var(--ink-2)]">
-                {toArabicDigits('3–4', settings.digitsMode)} م.ب بدلاً من تنزيل التطبيق كاملاً
+              <span className="text-xs text-[var(--ink-2)] tabular-nums" dir="ltr">
+                {installedVersion ? `v${installedVersion}` : `${toArabicDigits('3–4', settings.digitsMode)} م.ب`}
               </span>
             </div>
 
             <p className="text-xs text-[var(--ink-2)] leading-relaxed">
               يتحقق التطبيق تلقائيًا من التحديثات الجديدة ويرسل لك إشعارًا فوريًا عند صدور أي نسخة أحدث، مع إمكانية التنزيل والتثبيت وإعادة التشغيل التلقائي مباشرة من داخل التطبيق.
             </p>
+
+            {isAndroidNative && canInstallUnknown !== null && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] p-3 text-xs">
+                <div className="space-y-0.5 min-w-0">
+                  <p className="font-semibold text-[var(--ink)]">
+                    السماح بتثبيت التطبيقات للتحديث
+                  </p>
+                  <p className={canInstallUnknown ? 'text-[var(--primary)]' : 'text-[var(--ink-2)]'}>
+                    {canInstallUnknown
+                      ? 'مفعّل — يمكن للتطبيق تثبيت التحديثات مباشرة'
+                      : 'غير مفعّل — اسمح للتطبيق بتثبيت التحديثات من إعدادات الجهاز'}
+                  </p>
+                </div>
+                <Button
+                  variant={canInstallUnknown ? 'ghost' : 'primary'}
+                  size="sm"
+                  icon={<Shield className="w-4 h-4" />}
+                  onClick={async () => {
+                    const opened = await openInstallPermissionSettings();
+                    if (!opened) {
+                      showToast(
+                        'تعذّر فتح شاشة الأذونات تلقائيًا. فعّل «تثبيت التطبيقات غير المعروفة» من إعدادات الهاتف.',
+                        'warning'
+                      );
+                    }
+                  }}
+                >
+                  {canInstallUnknown ? 'إدارة الإذن' : 'تفعيل الإذن الآن'}
+                </Button>
+              </div>
+            )}
 
             {updateEval && (
               <div className="rounded-sm bg-[var(--surface-2)] border border-[var(--line)] p-3 space-y-2 text-xs">
@@ -664,7 +723,7 @@ export const SettingsPage: React.FC = () => {
                 )}
                 {updateEval.status === 'full_apk_required' && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {isDeltaUpdaterSupported() ? (
+                    {isDeltaUpdaterSupported() && updateEval.fullApkSha256 ? (
                       <Button
                         variant="primary"
                         size="sm"
@@ -673,13 +732,19 @@ export const SettingsPage: React.FC = () => {
                       >
                         تنزيل وتثبيت التحديث مباشرة
                       </Button>
-                    ) : (
+                    ) : updateEval.fullApkUrl ? (
                       <a
-                        href={`${import.meta.env.BASE_URL || '/'}download.html`}
+                        href={updateEval.fullApkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-[var(--primary)] font-semibold underline"
                       >
-                        فتح صفحة التنزيل المباشر
+                        {`تنزيل ${buildVersionedFilename('android', updateEval.latestVersionName)}`}
                       </a>
+                    ) : (
+                      <span className="text-[var(--ink-2)]">
+                        لا يتوفر رابط تنزيل مباشر لهذا الإصدار حاليًا.
+                      </span>
                     )}
                   </div>
                 )}
@@ -693,7 +758,7 @@ export const SettingsPage: React.FC = () => {
               icon={<RefreshCw className="w-4 h-4" />}
               onClick={handleCheckUpdate}
             >
-              التحقق من وجود تحديث خفيف
+              التحقق من وجود تحديث الآن
             </Button>
           </Surface>
         )}

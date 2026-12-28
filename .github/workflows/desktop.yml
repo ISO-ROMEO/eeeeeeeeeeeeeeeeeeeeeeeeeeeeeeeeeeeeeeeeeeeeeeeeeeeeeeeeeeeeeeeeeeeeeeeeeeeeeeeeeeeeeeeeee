@@ -184,6 +184,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p bundle-out
+          APP_VER="$(node -p "require('./package.json').version || '2.0.0'")"
           if [ -n "${CARGO_TARGET_DIR:-}" ]; then
             BUNDLE_DIR="${CARGO_TARGET_DIR}/${{ matrix.tauri_target }}/release/bundle"
           else
@@ -199,21 +200,21 @@ jobs:
               echo "::error::No .exe installer found under $BUNDLE_DIR"
               exit 1
             fi
-            cp "$SRC" bundle-out/FareedHusseinQuran-Setup.exe
+            cp "$SRC" "bundle-out/FareedHusseinQuran-Setup-v${APP_VER}.exe"
           elif [ "${{ matrix.platform }}" = "macos-15" ]; then
             SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.dmg" | head -n 1)"
             if [ -z "$SRC" ]; then
               echo "::error::No .dmg installer found under $BUNDLE_DIR"
               exit 1
             fi
-            cp "$SRC" bundle-out/FareedHusseinQuran.dmg
+            cp "$SRC" "bundle-out/FareedHusseinQuran-v${APP_VER}.dmg"
           else
             SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.AppImage" | head -n 1)"
             if [ -z "$SRC" ]; then
               echo "::error::No .AppImage installer found under $BUNDLE_DIR"
               exit 1
             fi
-            cp "$SRC" bundle-out/FareedHusseinQuran.AppImage
+            cp "$SRC" "bundle-out/FareedHusseinQuran-v${APP_VER}.AppImage"
           fi
           ls -lh bundle-out/
       - uses: actions/upload-artifact@v4

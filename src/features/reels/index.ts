@@ -10,4 +10,4 @@ export { RubElHizbCrest, ArabesqueCorner } from './MishkahOrnaments';
 export { SingleReelCard } from './SingleReelCard';
 export type { SingleReelCardProps } from './SingleReelCard';
 export { ReelCommentsSheet } from './ReelCommentsSheet';
-export type { ReelCommentsSheetProps } from './ReelCommentsSheet';
+export type { CommentReplyTarget, ReelCommentsSheetProps } from './ReelCommentsSheet';

@@ -353,12 +353,52 @@ service cloud.firestore {
           && isValidId(commentId)
           && exists(/databases/$(database)/documents/reels/$(reelId))
           && request.resource.data.keys().hasAll(['authorUid', 'authorName', 'text', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['authorUid', 'authorName', 'authorPhotoURL', 'authorRole', 'parentCommentId', 'replyToName', 'likeCount', 'text', 'createdAt'])
           && request.resource.data.authorUid == request.auth.uid
           && request.resource.data.authorName is string && request.resource.data.authorName.size() >= 1 && request.resource.data.authorName.size() <= 120
+          && (!('authorPhotoURL' in request.resource.data) || request.resource.data.authorPhotoURL == null || (request.resource.data.authorPhotoURL is string && request.resource.data.authorPhotoURL.size() <= 1024))
+          && (!('authorRole' in request.resource.data) || request.resource.data.authorRole == 'listener' || (request.resource.data.authorRole == 'reader' && isReader()))
+          && (!('parentCommentId' in request.resource.data) || request.resource.data.parentCommentId == null || (isValidId(request.resource.data.parentCommentId) && exists(/databases/$(database)/documents/reels/$(reelId)/comments/$(request.resource.data.parentCommentId))))
+          && (!('replyToName' in request.resource.data) || request.resource.data.replyToName == null || (request.resource.data.replyToName is string && request.resource.data.replyToName.size() <= 120))
+          && (!('likeCount' in request.resource.data) || (request.resource.data.likeCount is int && request.resource.data.likeCount == 0))
           && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
           && request.resource.data.createdAt is number;
-        allow update: if false;
+        allow update: if isSignedIn() && isVerifiedIfEmailProvider()
+          && isValidId(reelId)
+          && isValidId(commentId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+          && request.resource.data.likeCount is int
+          && request.resource.data.likeCount >= 0
+          && (
+            (
+              ((!('likeCount' in resource.data) && request.resource.data.likeCount == 1)
+                || (('likeCount' in resource.data) && resource.data.likeCount is int && request.resource.data.likeCount == resource.data.likeCount + 1))
+              && !exists(/databases/$(database)/documents/reels/$(reelId)/comments/$(commentId)/likes/$(request.auth.uid))
+              && existsAfter(/databases/$(database)/documents/reels/$(reelId)/comments/$(commentId)/likes/$(request.auth.uid))
+            )
+            || (
+              ('likeCount' in resource.data) && resource.data.likeCount is int && request.resource.data.likeCount == resource.data.likeCount - 1
+              && exists(/databases/$(database)/documents/reels/$(reelId)/comments/$(commentId)/likes/$(request.auth.uid))
+              && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/comments/$(commentId)/likes/$(request.auth.uid))
+            )
+          );
         allow delete: if isSignedIn() && (resource.data.authorUid == request.auth.uid || isOwnerOrReader());
+
+        match /likes/{userId} {
+          allow get: if isSignedIn() && request.auth.uid == userId && isValidId(reelId) && isValidId(commentId);
+          allow list: if false;
+          allow create: if isSignedIn() && isVerifiedIfEmailProvider()
+            && request.auth.uid == userId
+            && isValidId(reelId)
+            && isValidId(commentId)
+            && exists(/databases/$(database)/documents/reels/$(reelId)/comments/$(commentId))
+            && request.resource.data.keys().hasAll(['userId', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['userId', 'createdAt'])
+            && request.resource.data.userId == userId
+            && request.resource.data.createdAt is number;
+          allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(reelId) && isValidId(commentId);
+          allow update: if false;
+        }
       }
 
       match /views/{deviceId} {

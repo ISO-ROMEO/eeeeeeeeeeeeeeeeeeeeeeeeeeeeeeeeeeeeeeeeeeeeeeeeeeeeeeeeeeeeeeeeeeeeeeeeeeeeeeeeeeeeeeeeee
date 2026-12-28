@@ -426,6 +426,9 @@ export interface ReelComment {
   authorName: string;
   authorPhotoURL?: string | null;
   authorRole?: UserRole;
+  parentCommentId?: string | null;
+  replyToName?: string | null;
+  likeCount?: number;
   text: string;
   createdAt: number;
 }

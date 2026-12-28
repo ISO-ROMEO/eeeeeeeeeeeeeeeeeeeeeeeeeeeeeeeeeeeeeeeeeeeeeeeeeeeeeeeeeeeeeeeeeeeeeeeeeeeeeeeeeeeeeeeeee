@@ -319,7 +319,16 @@ public class DeltaUpdatePlugin extends Plugin {
 
         Context context = getContext();
         new Thread(() -> {
-            File zipFile = new File(context.getCacheDir(), "delta_update_pkg.zip");
+            File cacheDir = context.getCacheDir();
+            File[] cachedFiles = cacheDir.listFiles();
+            if (cachedFiles != null) {
+                for (File f : cachedFiles) {
+                    if (f.getName().startsWith("delta_update") && f.getName().endsWith(".zip")) {
+                        f.delete();
+                    }
+                }
+            }
+            File zipFile = new File(cacheDir, "delta_update_pkg.zip");
             File stagingDir = new File(context.getFilesDir(), OTA_DIR_NAME + "_staging");
             File liveDir = new File(context.getFilesDir(), OTA_DIR_NAME);
             File backupDir = new File(context.getFilesDir(), OTA_DIR_NAME + "_backup");

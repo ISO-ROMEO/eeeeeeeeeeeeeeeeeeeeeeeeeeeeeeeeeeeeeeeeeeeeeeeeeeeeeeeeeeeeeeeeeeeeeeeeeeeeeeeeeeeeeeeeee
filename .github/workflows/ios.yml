@@ -62,6 +62,8 @@ jobs:
       - name: Install dependencies
         run: npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
       - name: Build web assets
+        env:
+          CAPACITOR_BUILD: 'true'
         run: npm run build
       - name: Prepare Capacitor iOS project (Swift Package Manager)
         env:
@@ -117,7 +119,8 @@ jobs:
           fi
           rm -rf build
           APP_VER="$(node -p "require('../../package.json').version || '2.0.0'")"
-          echo "Building iOS MARKETING_VERSION=${APP_VER}"
+          APP_VER_CODE="$(node -e "import('./../../scripts/set-version.mjs').then(m=>console.log(m.versionToCode('$APP_VER')))")"
+          echo "Building iOS MARKETING_VERSION=${APP_VER} CURRENT_PROJECT_VERSION=${APP_VER_CODE}"
           xcodebuild \
             -resolvePackageDependencies \
             $XCODE_FLAG \
@@ -139,6 +142,7 @@ jobs:
             archive \
             IPHONEOS_DEPLOYMENT_TARGET=16.0 \
             MARKETING_VERSION="$APP_VER" \
+            CURRENT_PROJECT_VERSION="$APP_VER_CODE" \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -153,9 +157,9 @@ jobs:
             echo "::error::No .app bundle found in App.xcarchive"
             exit 1
           fi
-          (cd build && zip -ry FareedHusseinQuran.ipa Payload)
+          (cd build && zip -ry "FareedHusseinQuran-v${APP_VER}.ipa" Payload)
       - uses: actions/upload-artifact@v4
         with:
           name: ios-ipa
-          path: ios/App/build/FareedHusseinQuran.ipa
+          path: ios/App/build/FareedHusseinQuran-v*.ipa
           if-no-files-found: error

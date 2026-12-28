@@ -125,7 +125,10 @@ describe('Adhan Fajr-only guard, silent Azkar, mistake-tolerant sync & delta upd
     const evalNative = evaluateAppUpdate(current, { ...manifest, minNativeVersionCode: 1007 });
     expect(evalNative.status).toBe('full_apk_required');
 
-    const evalSame = evaluateAppUpdate({ ...current, effectiveVersionCode: 1008 }, manifest);
+    const evalSame = evaluateAppUpdate(
+      { ...current, effectiveVersionCode: 1008, effectiveVersionName: '1.0.2' },
+      manifest
+    );
     expect(evalSame.status).toBe('up_to_date');
 
     expect(fs.existsSync(path.join(root, 'scripts/android-native/DeltaUpdatePlugin.java'))).toBe(true);

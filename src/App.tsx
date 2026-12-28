@@ -898,6 +898,10 @@ function AppContent() {
     }
 
     if (isFirestoreAudioUrl(currentRecitation.audioUrl)) {
+      // Clear any previous surah audio immediately while the new surah resolves
+      audioEngine.loadTrack('');
+      setResolvedAudioUrl('');
+      setDurationSec(currentRecitation.duration || 0);
       resolvePlayableFirestoreAudioUrl(currentRecitation.audioUrl, {
         chunkCount: currentRecitation.audioChunkCount,
         mimeType: currentRecitation.audioMimeType,
@@ -918,6 +922,8 @@ function AppContent() {
           if (!active) return;
           setResolvedAudioUrl('');
           setIsPlaying(false);
+          setDurationSec(0);
+          audioEngine.loadTrack('');
           showToast('تعذّر تحميل ملف التلاوة من السحابة. تحقق من الاتصال وحاول مجددًا.', 'danger');
         });
 
@@ -926,6 +932,10 @@ function AppContent() {
       };
     }
 
+    // Clear any previous surah audio immediately while resolving cached/remote audio
+    audioEngine.loadTrack('');
+    setResolvedAudioUrl('');
+    setDurationSec(currentRecitation.duration || 0);
     getCachedAudioUrl(currentRecitation.audioUrl)
       .then((url) => {
         if (!active) {
@@ -964,6 +974,8 @@ function AppContent() {
         if (!active) return;
         setResolvedAudioUrl('');
         setIsPlaying(false);
+        setDurationSec(0);
+        audioEngine.loadTrack('');
       });
 
     return () => {
@@ -1317,16 +1329,27 @@ function AppContent() {
         if (autoPlay && targetRec?.audioUrl && /^\/?(?:audio|uploads)\//i.test(targetRec.audioUrl) && !isOffline) {
           // Load and kick off playback synchronously inside the user click gesture
           pendingAutoPlayRef.current = false;
-          audioEngine.loadTrack(targetRec.audioUrl, {
+          const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+          const isBundledLocal = /^\/?audio\/recitations\//i.test(targetRec.audioUrl);
+          const cleanRel = targetRec.audioUrl.replace(/^\/+/, '');
+          const resolvedLocal =
+            isBundledLocal && base ? `${base}/${cleanRel}` : targetRec.audioUrl;
+          audioEngine.loadTrack(resolvedLocal, {
             autoPlay: true,
             durationHintSec: targetRec.duration || 0,
+            fallbackUrls:
+              resolvedLocal !== targetRec.audioUrl ? [targetRec.audioUrl] : [],
           });
+        } else {
+          // Immediately unload previous surah audio so it never keeps playing under the new surah
+          audioEngine.loadTrack('');
+          setResolvedAudioUrl('');
+          setIsPlaying(false);
         }
-      } else if (autoPlay) {
+      } else if (autoPlay && targetRec?.audioUrl) {
         if (resolvedAudioUrl) {
           void audioEngine.play();
         } else if (
-          targetRec?.audioUrl &&
           !isFirestoreAudioUrl(targetRec.audioUrl) &&
           !extractGoogleDriveFileId(targetRec.audioUrl)
         ) {

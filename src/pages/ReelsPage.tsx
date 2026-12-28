@@ -21,11 +21,13 @@ import {
   addReelComment,
   deleteReel,
   deleteReelComment,
+  fetchUserLikedCommentIds,
   fetchUserReelInteractionFlags,
   getReelCategoryLabel,
   recordReelShare,
   subscribeToReelComments,
   subscribeToReels,
+  toggleCommentLike,
   toggleReelLike,
   toggleReelSave,
 } from '../services/communityContent';
@@ -45,6 +47,7 @@ import {
   RubElHizbCrest,
   SANCTUARY_REFLECTIONS,
   SingleReelCard,
+  type CommentReplyTarget,
   type SanctuaryReflection,
 } from '../features/reels';
 
@@ -159,6 +162,8 @@ export const ReelsPage: React.FC = () => {
   const [comments, setComments] = useState<ReelComment[]>([]);
   const [commentText, setCommentText] = useState('');
   const [postingComment, setPostingComment] = useState(false);
+  const [likedCommentIds, setLikedCommentIds] = useState<Set<string>>(new Set());
+  const [replyTarget, setReplyTarget] = useState<CommentReplyTarget | null>(null);
 
   const feedRef = useRef<HTMLDivElement | null>(null);
   const jumpedRef = useRef(false);
@@ -266,10 +271,28 @@ export const ReelsPage: React.FC = () => {
   useEffect(() => {
     if (!commentsReel) {
       setComments([]);
+      setLikedCommentIds(new Set());
+      setReplyTarget(null);
       return;
     }
     return subscribeToReelComments(commentsReel.id, setComments);
   }, [commentsReel]);
+
+  const commentIdsKey = useMemo(() => comments.map((c) => c.id).join(','), [comments]);
+
+  useEffect(() => {
+    if (!commentsReel || !user?.uid || !commentIdsKey) {
+      setLikedCommentIds(new Set());
+      return;
+    }
+    let active = true;
+    fetchUserLikedCommentIds(commentsReel.id, commentIdsKey.split(','), user.uid).then((ids) => {
+      if (active) setLikedCommentIds(ids);
+    });
+    return () => {
+      active = false;
+    };
+  }, [commentsReel, user?.uid, commentIdsKey]);
 
   const scrollToReelByOffset = useCallback(
     (delta: number) => {
@@ -506,15 +529,65 @@ export const ReelsPage: React.FC = () => {
     if (!commentText.trim()) return;
     setPostingComment(true);
     try {
-      await addReelComment(commentsReel.id, commentText, user);
+      await addReelComment(commentsReel.id, commentText, user, replyTarget);
       setCommentText('');
-      showToast('تم نشر تعليقك.', 'success');
+      setReplyTarget(null);
+      showToast(replyTarget ? 'تم نشر ردك.' : 'تم نشر تعليقك.', 'success');
     } catch {
       showToast('تعذر نشر التعليق حاليًا.', 'danger');
     } finally {
       setPostingComment(false);
     }
   };
+
+  const handleToggleCommentLike = useCallback(
+    async (reelId: string, comment: ReelComment) => {
+      if (!requireAuth() || !user) return;
+      triggerHaptic('light', settings.hapticsEnabled);
+      const wasLiked = likedCommentIds.has(comment.id);
+      const delta = wasLiked ? -1 : 1;
+      setLikedCommentIds((prev) => {
+        const next = new Set(prev);
+        if (wasLiked) next.delete(comment.id);
+        else next.add(comment.id);
+        return next;
+      });
+      setComments((prev) =>
+        prev.map((item) =>
+          item.id === comment.id
+            ? { ...item, likeCount: Math.max(0, (item.likeCount || 0) + delta) }
+            : item
+        )
+      );
+      try {
+        await toggleCommentLike(reelId, comment.id, user.uid);
+      } catch {
+        setLikedCommentIds((prev) => {
+          const next = new Set(prev);
+          if (wasLiked) next.add(comment.id);
+          else next.delete(comment.id);
+          return next;
+        });
+        setComments((prev) =>
+          prev.map((item) =>
+            item.id === comment.id
+              ? { ...item, likeCount: Math.max(0, (item.likeCount || 0) - delta) }
+              : item
+          )
+        );
+        showToast('تعذر تسجيل التفاعل حاليًا.', 'warning');
+      }
+    },
+    [requireAuth, user, likedCommentIds, settings.hapticsEnabled, showToast]
+  );
+
+  const handleSelectReplyTarget = useCallback(
+    (target: CommentReplyTarget | null) => {
+      if (target && !requireAuth()) return;
+      setReplyTarget(target);
+    },
+    [requireAuth]
+  );
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget || !user) return;
@@ -999,7 +1072,12 @@ export const ReelsPage: React.FC = () => {
         user={user}
         canManage={canManage}
         digitsMode={settings.digitsMode}
-        onClose={() => setCommentsReel(null)}
+        likedCommentIds={likedCommentIds}
+        replyTarget={replyTarget}
+        onClose={() => {
+          setCommentsReel(null);
+          setReplyTarget(null);
+        }}
         onChangeCommentText={setCommentText}
         onPostComment={handlePostComment}
         onDeleteComment={(reelId, commentId) => {
@@ -1007,6 +1085,10 @@ export const ReelsPage: React.FC = () => {
             showToast('تعذر حذف التعليق حاليًا.', 'danger');
           });
         }}
+        onToggleLikeComment={(reelId, comment) => {
+          void handleToggleCommentLike(reelId, comment);
+        }}
+        onSelectReplyTarget={handleSelectReplyTarget}
       />
 
       {/* Upload / Metadata-Only Edit Sheet */}

@@ -83,13 +83,30 @@ function withVerifiedBuiltInTiming(item: Recitation): Recitation {
 }
 
 /**
+ * Detects a corrupted/mismatched recitation record where a surah other than 76 (Al-Insan)
+ * erroneously points to the bundled Surah 76 audio file or shares its exact SHA-256 hash.
+ */
+export function isMismatchedBundledSurah76Audio(item?: Partial<Recitation> | null): boolean {
+  if (!item || typeof item.surahNumber !== 'number' || item.surahNumber === 76) return false;
+  const url = String(item.audioUrl || '').trim();
+  if (/audio\/recitations\/surah-076\.mp3(?:[?#]|$)/i.test(url)) return true;
+  if (item.sha256 && item.sha256.trim().toLowerCase() === SURAH_076_SHA256) return true;
+  return false;
+}
+
+/**
  * Merges cloud recitations from Firestore with built-in bundled recitations.
  * - Published cloud entries override bundled entries ONLY when they carry a valid playable URL.
- * - Invalid/broken cloud entries are safely skipped so bundled Surah 76 stays playable offline & online.
+ * - Invalid/broken or mismatched cloud entries (e.g. another surah pointing to Surah 76 audio) are safely skipped.
  */
 export function mergeRecitations(cloudList: Recitation[]): Recitation[] {
   const validCloud = cloudList
-    .filter((item) => item && (item.status === 'draft' || isPlayableRecitationUrl(item.audioUrl)))
+    .filter(
+      (item) =>
+        item &&
+        !isMismatchedBundledSurah76Audio(item) &&
+        (item.status === 'draft' || isPlayableRecitationUrl(item.audioUrl))
+    )
     .map(withVerifiedBuiltInTiming);
   const cloudPublishedSurahs = new Set<number>();
   for (const item of validCloud) {

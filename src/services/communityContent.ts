@@ -1084,7 +1084,7 @@ export function subscribeToReelComments(
   onData: (comments: ReelComment[]) => void
 ): () => void {
   const path = `reels/${reelId}/comments`;
-  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(120));
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(200));
   return onSnapshot(
     q,
     (snap) => {
@@ -1093,6 +1093,9 @@ export function subscribeToReelComments(
         return {
           ...raw,
           id: d.id,
+          parentCommentId: raw.parentCommentId || null,
+          replyToName: raw.replyToName || null,
+          likeCount: typeof raw.likeCount === 'number' && raw.likeCount >= 0 ? raw.likeCount : 0,
         };
       });
       onData(list);
@@ -1107,32 +1110,110 @@ export function subscribeToReelComments(
 export async function addReelComment(
   reelId: string,
   text: string,
-  author: UserProfile
+  author: UserProfile,
+  replyTo?: { parentCommentId: string; replyToName: string } | null
 ): Promise<string> {
   const cleanText = text.trim().slice(0, 600);
   if (!cleanText) throw new Error('اكتب تعليقًا أولًا.');
   const commentId = `cm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const reelRef = doc(db, 'reels', reelId);
   const commentRef = doc(db, 'reels', reelId, 'comments', commentId);
+  // Only the Reciter (Farid's account, role === 'reader') receives the 'reader' badge on comments.
+  // Owner and all other signed-in users post without an admin/management badge.
+  const commentRole: 'reader' | 'listener' = author.role === 'reader' ? 'reader' : 'listener';
+  const cleanParentId = replyTo?.parentCommentId?.trim() || null;
+  const cleanReplyName = cleanParentId
+    ? (replyTo?.replyToName || '').trim().slice(0, 120) || null
+    : null;
 
   try {
     await runTransaction(db, async (tx) => {
       const reelSnap = await tx.get(reelRef);
       if (!reelSnap.exists()) throw new Error('المقطع غير موجود.');
-      tx.set(commentRef, {
+      const payload: Record<string, unknown> = {
         authorUid: author.uid,
         authorName: (author.displayName || author.email?.split('@')[0] || 'مستمع كريم').trim().slice(0, 120),
         authorPhotoURL: author.photoURL || null,
-        authorRole: author.role || 'listener',
+        authorRole: commentRole,
+        likeCount: 0,
         text: cleanText,
         createdAt: Date.now(),
-      });
+      };
+      if (cleanParentId) {
+        payload.parentCommentId = cleanParentId;
+        if (cleanReplyName) {
+          payload.replyToName = cleanReplyName;
+        }
+      }
+      tx.set(commentRef, payload);
       tx.update(reelRef, { commentCount: increment(1) });
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `reels/${reelId}/comments/${commentId}`);
   }
   return commentId;
+}
+
+export async function fetchUserLikedCommentIds(
+  reelId: string,
+  commentIds: string[],
+  userId?: string | null
+): Promise<Set<string>> {
+  const liked = new Set<string>();
+  if (!reelId || !userId || commentIds.length === 0) return liked;
+  const slice = commentIds.slice(0, 80);
+  await Promise.all(
+    slice.map(async (commentId) => {
+      try {
+        const snap = await getDoc(doc(db, 'reels', reelId, 'comments', commentId, 'likes', userId));
+        if (snap.exists()) liked.add(commentId);
+      } catch {
+        // Ignore single-item failures when offline
+      }
+    })
+  );
+  return liked;
+}
+
+const inFlightCommentLikes = new Set<string>();
+
+/**
+ * Toggles a signed-in user's heart/reaction on any reel comment or reply atomically.
+ */
+export async function toggleCommentLike(
+  reelId: string,
+  commentId: string,
+  userId: string
+): Promise<boolean> {
+  const key = `${reelId}:${commentId}`;
+  if (inFlightCommentLikes.has(key)) return false;
+  const commentRef = doc(db, 'reels', reelId, 'comments', commentId);
+  const likeRef = doc(db, 'reels', reelId, 'comments', commentId, 'likes', userId);
+  inFlightCommentLikes.add(key);
+  try {
+    return await runTransaction(db, async (tx) => {
+      const [likeSnap, commentSnap] = await Promise.all([tx.get(likeRef), tx.get(commentRef)]);
+      if (!commentSnap.exists()) {
+        throw new Error('التعليق غير موجود.');
+      }
+      const currentLikes = Number(commentSnap.data()?.likeCount || 0);
+      if (likeSnap.exists()) {
+        tx.delete(likeRef);
+        if (currentLikes > 0) {
+          tx.update(commentRef, { likeCount: increment(-1) });
+        }
+        return false;
+      }
+      tx.set(likeRef, { userId, createdAt: Date.now() });
+      tx.update(commentRef, { likeCount: increment(1) });
+      return true;
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `reels/${reelId}/comments/${commentId}/likes/${userId}`);
+    throw err;
+  } finally {
+    inFlightCommentLikes.delete(key);
+  }
 }
 
 export async function deleteReelComment(reelId: string, commentId: string): Promise<void> {

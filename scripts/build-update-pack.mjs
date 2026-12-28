@@ -43,6 +43,7 @@ export function buildUpdateManifest({
   deltaSha256 = '',
   fullApkName = 'FareedHusseinQuran-release.apk',
   fullApkSizeBytes = 0,
+  fullApkSha256 = '',
 } = {}) {
   const pkgPath = path.join(rootDir, 'package.json');
   const pkg = fs.existsSync(pkgPath)
@@ -74,9 +75,20 @@ export function buildUpdateManifest({
     }
   }
 
+  const isBrowserOnlyAsset = (rel) =>
+    rel === 'download.html' ||
+    rel.startsWith('assets/images/gallery/') ||
+    rel.startsWith('assets/images/showcase/') ||
+    rel.startsWith('assets/images/screens/');
+
   const allDistFiles = walkFiles(distDir);
   const webOnlyBytes = allDistFiles
-    .filter((f) => !f.rel.startsWith('audio/') && !f.rel.startsWith('assets/aistudio/'))
+    .filter(
+      (f) =>
+        !f.rel.startsWith('audio/') &&
+        !f.rel.startsWith('assets/aistudio/') &&
+        !isBrowserOnlyAsset(f.rel)
+    )
     .reduce((sum, f) => sum + f.size, 0);
   const audioBytes = allDistFiles
     .filter((f) => f.rel.startsWith('audio/'))
@@ -96,12 +108,20 @@ export function buildUpdateManifest({
         artifact: deltaZipName,
         estimatedBytes: deltaSizeBytes || webOnlyBytes,
         sha256: deltaSha256,
-        excludes: ['audio/**', 'assets/aistudio/**'],
-        note: 'Lightweight web/content update pack for UI, Quran text, Azkar, and feature updates without re-downloading bundled MP3 audio.',
+        excludes: [
+          'audio/**',
+          'assets/aistudio/**',
+          'download.html',
+          'assets/images/gallery/**',
+          'assets/images/showcase/**',
+          'assets/images/screens/**',
+        ],
+        note: 'Lightweight web/content update pack for UI, Quran text, Azkar, and feature updates without re-downloading bundled MP3 audio or browser-only gallery assets.',
       },
       fullNativeApk: {
         artifact: fullApkName,
         sizeBytes: fullApkSizeBytes,
+        sha256: fullApkSha256,
         requiresSameSigningKey: true,
         note: signedForInPlaceUpdate
           ? 'Signed with persistent project keystore — installs directly over previous signed versions without uninstalling.'
@@ -135,6 +155,13 @@ function tryCreateDeltaZip(distDir, outputZipPath) {
         'audio/**/*',
         'assets/aistudio/*',
         'assets/aistudio/**/*',
+        'download.html',
+        'assets/images/gallery/*',
+        'assets/images/gallery/**/*',
+        'assets/images/showcase/*',
+        'assets/images/showcase/**/*',
+        'assets/images/screens/*',
+        'assets/images/screens/**/*',
       ],
       { cwd: distDir, stdio: 'ignore' }
     );
@@ -165,30 +192,56 @@ function main() {
     (fs.existsSync(path.join(rootDir, 'android/app/release.keystore')) &&
       Boolean(process.env.KEYSTORE_PASS));
 
+  const pkgPath = path.join(rootDir, 'package.json');
+  const pkg = fs.existsSync(pkgPath)
+    ? JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
+    : { version: '2.0.0' };
+  const safeVersion = String(pkg.version || '2.0.0')
+    .trim()
+    .replace(/^v/i, '')
+    .replace(/[^0-9A-Za-z._-]/g, '') || '2.0.0';
+
+  const versionedApk = path.join(outDir, `FareedHusseinQuran-v${safeVersion}.apk`);
+  const anyVersionedApk = fs
+    .readdirSync(outDir)
+    .find((f) => /^FareedHusseinQuran-v.+\.apk$/i.test(f));
   const primaryApk = path.join(outDir, 'FareedHusseinQuran.apk');
   const releaseApk = path.join(outDir, 'FareedHusseinQuran-release.apk');
   const debugApk = path.join(outDir, 'FareedHusseinQuran-debug.apk');
-  const activeApk = fs.existsSync(primaryApk)
-    ? primaryApk
-    : fs.existsSync(releaseApk)
-      ? releaseApk
-      : fs.existsSync(debugApk)
-        ? debugApk
-        : null;
+  const activeApk = fs.existsSync(versionedApk)
+    ? versionedApk
+    : anyVersionedApk
+      ? path.join(outDir, anyVersionedApk)
+      : fs.existsSync(primaryApk)
+        ? primaryApk
+        : fs.existsSync(releaseApk)
+          ? releaseApk
+          : fs.existsSync(debugApk)
+            ? debugApk
+            : null;
 
-  const deltaZipPath = path.join(outDir, 'FareedHusseinQuran-delta-web.zip');
+  const deltaZipName = `FareedHusseinQuran-delta-web-v${safeVersion}.zip`;
+  const deltaZipPath = path.join(outDir, deltaZipName);
+  // Replace any older delta zips so only the single latest update pack remains
+  for (const f of fs.readdirSync(outDir)) {
+    if (/^FareedHusseinQuran-delta-web.*\.zip$/i.test(f) && f !== deltaZipName) {
+      fs.rmSync(path.join(outDir, f), { force: true });
+    }
+  }
   const zipRes = tryCreateDeltaZip(distDir, deltaZipPath);
+  const fullApkSha256 = activeApk ? sha256File(activeApk) : '';
 
   const manifest = buildUpdateManifest({
     rootDir,
     distDir,
     env: process.env,
     signedForInPlaceUpdate,
-    deltaZipName: 'FareedHusseinQuran-delta-web.zip',
+    deltaZipName,
     deltaSizeBytes: zipRes.sizeBytes,
     deltaSha256: zipRes.sha256,
-    fullApkName: activeApk ? path.basename(activeApk) : 'FareedHusseinQuran.apk',
+    fullApkName: activeApk ? path.basename(activeApk) : `FareedHusseinQuran-v${safeVersion}.apk`,
     fullApkSizeBytes: activeApk ? fs.statSync(activeApk).size : 0,
+    fullApkSha256,
   });
 
   fs.writeFileSync(

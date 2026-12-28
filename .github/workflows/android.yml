@@ -50,6 +50,8 @@ jobs:
             node scripts/generate-assets.mjs --portrait /tmp/reciter-latest-icon
           fi
       - name: Build web assets
+        env:
+          CAPACITOR_BUILD: 'true'
         run: npm run build
       - name: Accept Android SDK licenses & install required Android SDK platforms
         run: |
@@ -206,17 +208,22 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p artifacts/apk artifacts/aab artifacts/ota
+          APP_VER="$(node -p "require('./package.json').version || '2.0.0'")"
+          APK_NAME="FareedHusseinQuran-v${APP_VER}.apk"
+          AAB_NAME="FareedHusseinQuran-v${APP_VER}.aab"
           SIGNED_STATUS="debug"
           if ls android/app/build/outputs/apk/release/*.apk >/dev/null 2>&1; then
-            cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" artifacts/apk/FareedHusseinQuran.apk
+            cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" "artifacts/apk/${APK_NAME}"
             SIGNED_STATUS="release"
           elif ls android/app/build/outputs/apk/debug/*.apk >/dev/null 2>&1; then
-            cp "$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)" artifacts/apk/FareedHusseinQuran.apk
+            cp "$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)" "artifacts/apk/${APK_NAME}"
           fi
           if ls android/app/build/outputs/bundle/release/*.aab >/dev/null 2>&1; then
-            cp "$(ls android/app/build/outputs/bundle/release/*.aab | head -n 1)" artifacts/aab/FareedHusseinQuran.aab
+            cp "$(ls android/app/build/outputs/bundle/release/*.aab | head -n 1)" "artifacts/aab/${AAB_NAME}"
           fi
+          cp -f "artifacts/apk/${APK_NAME}" "artifacts/ota/${APK_NAME}" 2>/dev/null || true
           node scripts/build-update-pack.mjs --out artifacts/ota
+          rm -f "artifacts/ota/${APK_NAME}"
           SHA_INFO=""
           if [ -f android/app/release.keystore ] && [ -n "$KEYSTORE_PASS" ]; then
             CLEAN_KS_PASS="$(printf '%s' "$KEYSTORE_PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
@@ -235,19 +242,19 @@ jobs:
               echo "- **Firebase Console SHA Fingerprints (for Google Sign-In on \`com.isoromeo.faridhussain.reader\`):**"
               echo "$SHA_INFO" | sed 's/^[[:space:]]*/  - /'
             fi
-            echo "- **APK Download:** Contains only \`FareedHusseinQuran.apk\`"
+            echo "- **APK Download:** Contains only \`${APK_NAME}\`"
             ls -lh artifacts/apk/ | tail -n +2 | sed 's/^/  - /'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: artifacts/apk/FareedHusseinQuran.apk
+          path: artifacts/apk/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: hashFiles('artifacts/aab/*.aab') != ''
         with:
           name: android-aab-store
-          path: artifacts/aab/FareedHusseinQuran.aab
+          path: artifacts/aab/*.aab
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:

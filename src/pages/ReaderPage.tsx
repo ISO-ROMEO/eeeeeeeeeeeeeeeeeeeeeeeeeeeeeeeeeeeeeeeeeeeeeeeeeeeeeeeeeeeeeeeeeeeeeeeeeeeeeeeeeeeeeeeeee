@@ -74,6 +74,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
   const deepLinkAyah = usePlayerStore((s) => s.deepLinkAyah);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const setDeepLinkAyah = usePlayerStore((s) => s.setDeepLinkAyah);
+  const setSelectedSurahNumber = usePlayerStore((s) => s.setSelectedSurahNumber);
   const readingFontCss = useMemo(
     () => getLegalFontOption(makerConfig.readingFontFamily || 'amiri_quran').cssFamily,
     [makerConfig.readingFontFamily]
@@ -130,6 +131,15 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
   const shouldHighlightWords = Boolean(
     isCurrentPlayingSurah && wordTrackingEnabled && timingSource !== null
   );
+
+  // When navigating directly to /read/:surah while idle (e.g. from Tafsir, bookmarks, or links),
+  // keep selectedSurahNumber aligned so MiniPlayer never lingers showing Surah 76 under another surah.
+  useEffect(() => {
+    const state = usePlayerStore.getState();
+    if (!state.isPlaying && state.selectedSurahNumber !== surahNumber) {
+      setSelectedSurahNumber(surahNumber);
+    }
+  }, [surahNumber, setSelectedSurahNumber]);
 
   const bookmarkedAyahSet = useMemo(() => {
     const set = new Set<number>();

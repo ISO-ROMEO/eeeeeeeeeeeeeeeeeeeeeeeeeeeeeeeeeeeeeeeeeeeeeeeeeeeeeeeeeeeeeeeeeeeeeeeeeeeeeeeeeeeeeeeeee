@@ -118,4 +118,24 @@ describe('Security, Unified RBAC Rules & Cross-Device Tombstone Sync', () => {
     expect(reelCardSrc).toContain('MISHKAH_APP_DISPLAY_NAME');
     expect(reelCardSrc).not.toContain('{reel.authorName}');
   });
+
+  it('restricts comment badge strictly to reader (Farid) without الإدارة and allows signed-in replies & likes', () => {
+    const firestoreRules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
+    const communitySrc = fs.readFileSync(path.join(root, 'src/services/communityContent.ts'), 'utf8');
+    const commentsSheetSrc = fs.readFileSync(path.join(root, 'src/features/reels/ReelCommentsSheet.tsx'), 'utf8');
+
+    expect(commentsSheetSrc).not.toContain('الإدارة');
+    expect(commentsSheetSrc).toContain("cm.authorRole === 'reader'");
+    expect(commentsSheetSrc).toContain('القارئ');
+    expect(commentsSheetSrc).toContain('onToggleLikeComment');
+    expect(commentsSheetSrc).toContain('onSelectReplyTarget');
+
+    expect(communitySrc).toContain("const commentRole: 'reader' | 'listener' = author.role === 'reader' ? 'reader' : 'listener'");
+    expect(communitySrc).toContain('export async function toggleCommentLike');
+    expect(communitySrc).toContain('parentCommentId');
+
+    expect(firestoreRules).toContain("request.resource.data.authorRole == 'reader' && isReader()");
+    expect(firestoreRules).toContain('match /likes/{userId}');
+    expect(firestoreRules).toContain("affectedKeys().hasOnly(['likeCount'])");
+  });
 });

@@ -16,7 +16,8 @@
     "audit:a11y": "node scripts/audit-a11y.mjs",
     "test": "vitest run",
     "verify:quran": "node scripts/verify-quran.mjs",
-    "generate:assets": "node scripts/generate-assets.mjs"
+    "generate:assets": "node scripts/generate-assets.mjs",
+    "version:set": "node scripts/set-version.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",

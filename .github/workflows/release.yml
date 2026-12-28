@@ -3,8 +3,12 @@ name: Full Multi-Platform Release
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: 'App version to build & publish (e.g. 2.1.0 — updates Android, iOS, Desktop, Web & filenames)'
+        required: false
+        default: ''
       tag:
-        description: 'Release tag (leave empty to use package.json version)'
+        description: 'Release tag override (optional, defaults to v<version>)'
         required: false
         default: ''
       skip_apple:
@@ -23,8 +27,48 @@ permissions:
   contents: write
 
 jobs:
+  resolve_version:
+    name: Resolve Unified App Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      version_code: ${{ steps.ver.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            package.json
+            scripts/set-version.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: ver
+        name: Compute version, tag & monotonic versionCode
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            RAW_VER="$INPUT_VERSION"
+          elif [ "$IS_TAG" = "true" ]; then
+            RAW_VER="$REF_NAME"
+          elif [ -n "$INPUT_TAG" ]; then
+            RAW_VER="$INPUT_TAG"
+          else
+            RAW_VER="$(node -p "require('./package.json').version || '2.0.0'")"
+          fi
+          node scripts/set-version.mjs "$RAW_VER" --dry-run --github-output
+          if [ -n "$INPUT_TAG" ] && [ -n "$INPUT_VERSION" ]; then
+            echo "tag=${INPUT_TAG}" >> "$GITHUB_OUTPUT"
+          fi
+
   verify:
     name: Verify Quran Data, Tests & Build
+    needs: [resolve_version]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,12 +83,16 @@ jobs:
           key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
-      - run: |
+      - env:
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+        run: |
+          node scripts/set-version.mjs "$APP_VER"
           npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
           npm run verify:quran && npm run check:contrast && npm run lint:design && npm run lint && npm test && npm run build
 
   android:
     name: Android Installer (APK)
+    needs: [resolve_version]
     timeout-minutes: 25
     runs-on: ubuntu-latest
     steps:
@@ -69,6 +117,8 @@ jobs:
           cache-read-only: false
       - env:
           CI: 'true'
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          ANDROID_VERSION_CODE: ${{ needs.resolve_version.outputs.version_code }}
           RECITER_ICON_URL: ${{ vars.RECITER_ICON_URL || secrets.RECITER_ICON_URL }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -77,13 +127,14 @@ jobs:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          node scripts/set-version.mjs "$APP_VER"
           npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
           if [ -n "$RECITER_ICON_URL" ]; then
             sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
             curl -fsSL "$RECITER_ICON_URL" -o /tmp/reciter-latest-icon
             node scripts/generate-assets.mjs --portrait /tmp/reciter-latest-icon
           fi
-          npm run build
+          CAPACITOR_BUILD=true npm run build
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMANAGER" ]; then
@@ -199,27 +250,51 @@ jobs:
           npx cap sync android
           chmod +x android/gradlew
           mkdir -p release-files
+          APK_NAME="FareedHusseinQuran-v${APP_VER}.apk"
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASS" ]; then
             (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx4096m -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=4" ./gradlew assembleRelease --build-cache --parallel --configure-on-demand --no-daemon)
-            cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" release-files/FareedHusseinQuran.apk
+            cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" "release-files/${APK_NAME}"
           else
             echo "::error::Refusing to publish an unsigned/debug APK in a release workflow. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets first."
             exit 1
           fi
           SHA_INFO=""
+          SHA256_FP=""
           if [ -f android/app/release.keystore ] && [ -n "$KEYSTORE_PASS" ]; then
             CLEAN_KS_PASS="$(printf '%s' "$KEYSTORE_PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-            SHA_INFO="$(keytool -list -v -keystore android/app/release.keystore -storepass "$CLEAN_KS_PASS" 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
-          elif [ -f "$HOME/.android/debug.keystore" ]; then
-            SHA_INFO="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
+            KEYTOOL_OUT="$(keytool -list -v -keystore android/app/release.keystore -storepass "$CLEAN_KS_PASS" 2>/dev/null || true)"
+            SHA_INFO="$(printf '%s\n' "$KEYTOOL_OUT" | grep -E 'SHA1:|SHA256:' | head -n 2 || true)"
+            SHA256_FP="$(printf '%s\n' "$KEYTOOL_OUT" | sed -n 's/.*SHA256:[[:space:]]*\([0-9A-Fa-f:]\{95\}\).*/\1/p' | head -n 1 | tr 'a-f' 'A-F')"
+          fi
+          if [ -n "$SHA256_FP" ]; then
+            node -e '
+              const fs = require("node:fs");
+              const fp = process.argv[1];
+              const doc = [
+                {
+                  relation: ["delegate_permission/common.handle_all_urls"],
+                  target: {
+                    namespace: "android_app",
+                    package_name: "com.isoromeo.faridhussain.reader",
+                    sha256_cert_fingerprints: [fp]
+                  }
+                }
+              ];
+              fs.writeFileSync("release-files/assetlinks.json", JSON.stringify(doc, null, 2) + "\n", "utf8");
+              console.log("Generated assetlinks.json with real release SHA-256:", fp);
+            ' "$SHA256_FP"
           fi
           if [ -n "$SHA_INFO" ]; then
             {
-              echo "### Android Firebase Google Sign-In Fingerprints (\`com.isoromeo.faridhussain.reader\`)"
+              echo "### Android Firebase & App Links Fingerprints (\`com.isoromeo.faridhussain.reader\`)"
               echo "$SHA_INFO" | sed 's/^[[:space:]]*/- /'
+              echo "- Versioned APK: \`${APK_NAME}\` (versionCode \`${ANDROID_VERSION_CODE}\`)"
+              if [ -n "$SHA256_FP" ]; then
+                echo "- For zero-prompt HTTPS App Links on \`https://iso-romeo.github.io\`, copy \`assetlinks.json\` to \`ISO-ROMEO/iso-romeo.github.io/.well-known/assetlinks.json\`."
+              fi
             } >> "$GITHUB_STEP_SUMMARY"
           fi
-          node scripts/build-update-pack.mjs --out release-files || true
+          node scripts/build-update-pack.mjs --out release-files
           ls -lh release-files/
       - uses: actions/upload-artifact@v4
         with:
@@ -229,6 +304,7 @@ jobs:
 
   ios:
     name: iOS Installer (IPA)
+    needs: [resolve_version]
     if: ${{ !inputs.skip_apple }}
     continue-on-error: true
     timeout-minutes: 30
@@ -271,9 +347,12 @@ jobs:
           fi
           rm -rf ~/Library/Developer/Xcode/DerivedData/*
       - name: Install dependencies & build web bundle
+        env:
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
         run: |
+          node scripts/set-version.mjs "$APP_VER"
           npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
-          npm run build
+          CAPACITOR_BUILD=true npm run build
       - name: Prepare Capacitor iOS project
         env:
           CI: 'true'
@@ -320,6 +399,9 @@ jobs:
           npx cap sync ios
       - name: Build & Package Installable IPA
         working-directory: ios/App
+        env:
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          APP_VER_CODE: ${{ needs.resolve_version.outputs.version_code }}
         run: |
           ls -la
           XCODE_FLAG="-project App.xcodeproj"
@@ -327,8 +409,7 @@ jobs:
             XCODE_FLAG="-workspace App.xcworkspace"
           fi
           rm -rf build
-          APP_VER="$(node -p "require('../../package.json').version || '2.0.0'")"
-          echo "Building iOS MARKETING_VERSION=${APP_VER}"
+          echo "Building iOS MARKETING_VERSION=${APP_VER} CURRENT_PROJECT_VERSION=${APP_VER_CODE}"
           xcodebuild \
             -resolvePackageDependencies \
             $XCODE_FLAG \
@@ -350,6 +431,7 @@ jobs:
             archive \
             IPHONEOS_DEPLOYMENT_TARGET=16.0 \
             MARKETING_VERSION="$APP_VER" \
+            CURRENT_PROJECT_VERSION="$APP_VER_CODE" \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -363,16 +445,18 @@ jobs:
             echo "::error::No .app bundle found in App.xcarchive"
             exit 1
           fi
-          (cd build && zip -ry ../../../release-files/FareedHusseinQuran.ipa Payload)
+          IPA_NAME="FareedHusseinQuran-v${APP_VER}.ipa"
+          (cd build && zip -ry "../../../release-files/${IPA_NAME}" Payload)
           ls -lh ../../release-files/
       - uses: actions/upload-artifact@v4
         with:
           name: release-ios
-          path: release-files/FareedHusseinQuran.ipa
+          path: release-files/FareedHusseinQuran-v*.ipa
           if-no-files-found: error
 
   desktop:
     name: Desktop Installer (${{ matrix.label }})
+    needs: [resolve_version]
     continue-on-error: ${{ matrix.platform == 'macos-15' }}
     timeout-minutes: 35
     strategy:
@@ -448,11 +532,13 @@ jobs:
       - shell: bash
         env:
           CI: 'true'
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
           TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
           APPIMAGE_EXTRACT_AND_RUN: '1'
           NO_STRIP: 'true'
           CARGO_INCREMENTAL: '0'
         run: |
+          node scripts/set-version.mjs "$APP_VER"
           npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
           npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
           if [ -n "${CARGO_TARGET_DIR:-}" ]; then
@@ -537,21 +623,21 @@ jobs:
               echo "::error::No .exe installer found under $BUNDLE_DIR"
               exit 1
             fi
-            cp "$SRC" release-files/FareedHusseinQuran-Setup.exe
+            cp "$SRC" "release-files/FareedHusseinQuran-Setup-v${APP_VER}.exe"
           elif [ "${{ matrix.platform }}" = "macos-15" ]; then
             SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.dmg" | head -n 1)"
             if [ -z "$SRC" ]; then
               echo "::error::No .dmg installer found under $BUNDLE_DIR"
               exit 1
             fi
-            cp "$SRC" release-files/FareedHusseinQuran.dmg
+            cp "$SRC" "release-files/FareedHusseinQuran-v${APP_VER}.dmg"
           else
             SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.AppImage" | head -n 1)"
             if [ -z "$SRC" ]; then
               echo "::error::No .AppImage installer found under $BUNDLE_DIR"
               exit 1
             fi
-            cp "$SRC" release-files/FareedHusseinQuran.AppImage
+            cp "$SRC" "release-files/FareedHusseinQuran-v${APP_VER}.AppImage"
           fi
           ls -lh release-files/
       - uses: actions/upload-artifact@v4
@@ -562,7 +648,7 @@ jobs:
 
   publish-release:
     name: Publish Installers Only & 3D Download Page
-    needs: [verify, android, ios, desktop]
+    needs: [resolve_version, verify, android, ios, desktop]
     if: ${{ always() && needs.verify.result == 'success' && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.desktop.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
@@ -571,25 +657,26 @@ jobs:
           fetch-depth: 1
           sparse-checkout: |
             package.json
+            scripts/set-version.mjs
             public/download.html
+            public/.well-known
             public/app-icon-512.png
             public/pwa-192x192.png
             public/assets/images/screens
             public/assets/images/showcase
             public/assets/images/gallery
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - id: resolve_tag
-        name: Resolve release tag dynamically
+        name: Resolve release tag & version dynamically
+        env:
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          RESOLVED_TAG: ${{ needs.resolve_version.outputs.tag }}
         run: |
-          if [ "${{ startsWith(github.ref, 'refs/tags/') }}" = "true" ]; then
-            TAG="${{ github.ref_name }}"
-          elif [ -n "${{ inputs.tag }}" ]; then
-            TAG="${{ inputs.tag }}"
-          else
-            VER="$(node -p "require('./package.json').version || '2.0.0'")"
-            TAG="v${VER}"
-          fi
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "Resolved release tag: ${TAG}"
+          echo "version=${APP_VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${RESOLVED_TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release version: ${APP_VER}, tag: ${RESOLVED_TAG}"
       - uses: actions/download-artifact@v4
         with:
           path: all-release-files
@@ -597,11 +684,12 @@ jobs:
       - name: Collect installers and OTA update manifest
         run: |
           mkdir -p installers-only
-          find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" -o -name "update-manifest.json" -o -name "FareedHusseinQuran-delta-web.zip" \) -exec cp -f {} installers-only/ \;
+          find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" -o -name "update-manifest.json" -o -iname "FareedHusseinQuran-delta-web*.zip" \) -exec cp -f {} installers-only/ \;
           echo "=== Verified release packages ==="
           ls -lh installers-only/
           {
             echo "### Published Release Status"
+            echo "- Version: \`${{ steps.resolve_tag.outputs.version }}\`"
             echo "- Tag: \`${{ steps.resolve_tag.outputs.tag }}\`"
             echo "- Android job: \`${{ needs.android.result }}\`"
             echo "- iOS job: \`${{ needs.ios.result }}\`"
@@ -627,13 +715,15 @@ jobs:
           PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
           RELEASE_TAG: ${{ steps.resolve_tag.outputs.tag }}
+          APP_VER: ${{ steps.resolve_tag.outputs.version }}
         run: |
           if [ -z "$PUBLIC_RELEASES_TOKEN" ]; then
             echo "PUBLIC_RELEASES_TOKEN not configured; skipping public mirror to ${PUBLIC_RELEASES_REPO}."
             exit 0
           fi
+          node scripts/set-version.mjs "$APP_VER"
           rm -rf /tmp/public-download-site
-          mkdir -p /tmp/public-download-site/assets/images
+          mkdir -p /tmp/public-download-site/assets/images /tmp/public-download-site/.well-known
           BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           BUILD_EPOCH="$(date -u +%s)000"
           sed -e "s|__RELEASES_REPO__|${PUBLIC_RELEASES_REPO}|g" -e "s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" public/download.html > /tmp/public-download-site/index.html
@@ -642,7 +732,13 @@ jobs:
           [ -d public/assets/images/screens ] && cp -r public/assets/images/screens /tmp/public-download-site/assets/images/screens || true
           [ -d public/assets/images/showcase ] && cp -r public/assets/images/showcase /tmp/public-download-site/assets/images/showcase || true
           [ -d public/assets/images/gallery ] && cp -r public/assets/images/gallery /tmp/public-download-site/assets/images/gallery || true
-          printf '{"builtAt":"%s","epochMs":%s,"tag":"%s","source":"github-release"}\n' "$BUILD_TS" "$BUILD_EPOCH" "$RELEASE_TAG" > /tmp/public-download-site/build-info.json
+          if [ -f all-release-files/assetlinks.json ]; then
+            cp -f all-release-files/assetlinks.json /tmp/public-download-site/.well-known/assetlinks.json
+          elif [ -f public/.well-known/assetlinks.json ]; then
+            cp -f public/.well-known/assetlinks.json /tmp/public-download-site/.well-known/assetlinks.json
+          fi
+          [ -f public/.well-known/apple-app-site-association ] && cp -f public/.well-known/apple-app-site-association /tmp/public-download-site/.well-known/apple-app-site-association || true
+          printf '{"builtAt":"%s","epochMs":%s,"version":"%s","tag":"%s","source":"github-release"}\n' "$BUILD_TS" "$BUILD_EPOCH" "$APP_VER" "$RELEASE_TAG" > /tmp/public-download-site/build-info.json
           touch /tmp/public-download-site/.nojekyll
           (
             cd /tmp/public-download-site
@@ -700,7 +796,7 @@ jobs:
               const uploadBase = release.upload_url.replace(/\{.*$/, "");
               const existing = Array.isArray(release.assets) ? release.assets : [];
               const dir = "installers-only";
-              const allowed = /\.(apk|ipa|exe|dmg|appimage)$|^update-manifest\.json$|^FareedHusseinQuran-delta-web\.zip$/i;
+              const allowed = /\.(apk|ipa|exe|dmg|appimage)$|^update-manifest\.json$|^FareedHusseinQuran-delta-web.*\.zip$/i;
               const fetchWithRetry = async (url, options, label, attempts = 3) => {
                 let lastErr;
                 for (let i = 1; i <= attempts; i++) {
@@ -721,17 +817,20 @@ jobs:
                 }
                 throw lastErr || new Error(`${label} failed after ${attempts} attempts`);
               };
-              // Remove any legacy non-release assets (keeping installers + OTA update pack)
+              const currentFiles = fs
+                .readdirSync(dir)
+                .filter((f) => allowed.test(f) && fs.statSync(path.join(dir, f)).isFile());
+              const currentFileSet = new Set(currentFiles);
+
+              // Remove ANY asset in this release that is not part of the current latest version
               for (const old of existing) {
-                if (!allowed.test(old.name || "")) {
-                  const del = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers }, `Delete ${old.name}`);
-                  if (del.ok || del.status === 404) console.log(`Removed legacy non-release asset: ${old.name}`);
+                if (!currentFileSet.has(old.name || "")) {
+                  const del = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers }, `Delete superseded asset ${old.name}`);
+                  if (del.ok || del.status === 404) console.log(`Removed superseded/legacy asset: ${old.name}`);
                 }
               }
-              for (const file of fs.readdirSync(dir)) {
-                if (!allowed.test(file)) continue;
+              for (const file of currentFiles) {
                 const full = path.join(dir, file);
-                if (!fs.statSync(full).isFile()) continue;
                 const old = existing.find((a) => a.name === file);
                 if (old) {
                   const del = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers }, `Delete existing ${file}`);
@@ -747,6 +846,19 @@ jobs:
                 }, `Upload ${file}`);
                 if (!up.ok) await failWithHint(`Upload ${file} failed`, up);
                 console.log(`Mirrored ${file} (${data.length} bytes) to ${repo}@${tag}`);
+              }
+
+              // Replace older releases on the public releases repo so ONLY the single latest update release exists
+              const listRes = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases?per_page=100`, { headers }, "List public releases");
+              if (listRes.ok) {
+                const allReleases = await listRes.json();
+                for (const rel of Array.isArray(allReleases) ? allReleases : []) {
+                  if (rel.id === release.id || rel.tag_name === tag) continue;
+                  const delRel = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/${rel.id}`, { method: "DELETE", headers }, `Delete old release ${rel.tag_name}`);
+                  if (delRel.ok || delRel.status === 404) {
+                    console.log(`Replaced & removed old release: ${rel.tag_name}`);
+                  }
+                }
               }
             })().catch((err) => { console.error(err); process.exit(1); });
           '

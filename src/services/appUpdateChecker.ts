@@ -2,11 +2,32 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 
+export const PUBLIC_RELEASES_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
 export const PUBLIC_RELEASES_BASE_URL =
-  'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/latest/download';
+  `https://github.com/${PUBLIC_RELEASES_REPO}/releases/latest/download`;
+export const PUBLIC_RELEASES_API_URL =
+  `https://api.github.com/repos/${PUBLIC_RELEASES_REPO}/releases/latest`;
 
-export const APP_VERSION_NAME = '2.0.0';
+export const APP_VERSION_NAME =
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__.trim()
+    ? __APP_VERSION__.trim()
+    : '2.0.0';
 export const APP_VERSION_CODE_BASELINE = 2000;
+
+export function compareSemver(a: string, b: string): number {
+  const pa = String(a || '0.0.0').replace(/^v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').replace(/^v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+function semverToVersionCode(version: string): number {
+  const parts = String(version || '2.0.0').replace(/^v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
+  return Math.max(APP_VERSION_CODE_BASELINE, (parts[0] || 2) * 1000 + (parts[1] || 0) * 100 + (parts[2] || 0));
+}
 
 const LAST_NOTIFIED_UPDATE_KEY = 'fh_last_notified_app_update_v1';
 
@@ -70,6 +91,7 @@ export interface FirebaseAppUpdateDoc {
   deltaSha256?: string;
   deltaBytes?: number;
   fullApkUrl?: string;
+  fullApkSha256?: string;
   fullApkBytes?: number;
   releaseNotes?: string;
   mandatory?: boolean;
@@ -94,6 +116,7 @@ export interface UpdateManifest {
     fullNativeApk?: {
       artifact: string;
       sizeBytes?: number;
+      sha256?: string;
     };
   };
 }
@@ -121,10 +144,11 @@ export interface UpdateEvaluation {
   deltaUrl: string;
   deltaSha256: string;
   fullApkUrl: string;
+  fullApkSha256: string;
   fullApkBytes: number;
   releaseNotes?: string;
   mandatory?: boolean;
-  source?: 'firebase' | 'proxy' | 'manifest';
+  source?: 'firebase' | 'proxy' | 'manifest' | 'github-api';
   message: string;
 }
 
@@ -166,6 +190,7 @@ interface DeltaUpdatePluginInterface {
   }): Promise<{ ok: boolean; versionCode: number; versionName: string }>;
   downloadAndInstallApk(options: {
     downloadUrl: string;
+    sha256: string;
     versionCode: number;
     versionName: string;
   }): Promise<{ ok: boolean; needsPermission?: boolean; restarted?: boolean }>;
@@ -228,6 +253,7 @@ export function evaluateAppUpdate(
   const minNativeCode = manifest.minNativeVersionCode ?? APP_VERSION_CODE_BASELINE;
   const effectiveCurrentCode =
     current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
+  const effectiveCurrentVer = current.effectiveVersionName || APP_VERSION_NAME;
 
   const baseEval: Omit<UpdateEvaluation, 'status' | 'message'> = {
     latestVersionCode: manifest.versionCode,
@@ -236,11 +262,17 @@ export function evaluateAppUpdate(
     deltaUrl: `${cleanBase}/${deltaArtifact}`,
     deltaSha256: manifest.updateStrategy?.deltaUiOnly?.sha256 || '',
     fullApkUrl: `${cleanBase}/${fullArtifact}`,
+    fullApkSha256: String(manifest.updateStrategy?.fullNativeApk?.sha256 || '').trim().toLowerCase(),
     fullApkBytes,
     source: 'manifest',
   };
 
-  if (manifest.versionCode <= effectiveCurrentCode) {
+  const hasNewerVersion =
+    manifest.versionCode > effectiveCurrentCode ||
+    (manifest.versionCode === effectiveCurrentCode &&
+      compareSemver(manifest.versionName, effectiveCurrentVer) > 0);
+
+  if (!hasNewerVersion) {
     return {
       ...baseEval,
       status: 'up_to_date',
@@ -271,29 +303,38 @@ export function evaluateFirebaseAppUpdate(
 ): UpdateEvaluation {
   const effectiveCurrentCode =
     current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
+  const effectiveCurrentVer = current.effectiveVersionName || APP_VERSION_NAME;
+  const safeRemoteVer = String(remote.versionName || APP_VERSION_NAME).trim().slice(0, 40);
   const deltaUrl =
     sanitizeHttpsUrl(remote.deltaUrl) ||
-    `${PUBLIC_RELEASES_BASE_URL}/FareedHusseinQuran-delta-web.zip`;
+    `${PUBLIC_RELEASES_BASE_URL}/${buildVersionedFilename('delta', safeRemoteVer)}`;
   const fullApkUrl =
-    sanitizeHttpsUrl(remote.fullApkUrl) || `${PUBLIC_RELEASES_BASE_URL}/FareedHusseinQuran.apk`;
+    sanitizeHttpsUrl(remote.fullApkUrl) ||
+    `${PUBLIC_RELEASES_BASE_URL}/${buildVersionedFilename('android', safeRemoteVer)}`;
   const deltaBytes = Number(remote.deltaBytes || 0);
   const fullApkBytes = Number(remote.fullApkBytes || 0);
   const minNativeCode = remote.minNativeVersionCode ?? APP_VERSION_CODE_BASELINE;
 
   const baseEval: Omit<UpdateEvaluation, 'status' | 'message'> = {
     latestVersionCode: Math.round(remote.versionCode),
-    latestVersionName: String(remote.versionName || APP_VERSION_NAME).trim().slice(0, 40),
+    latestVersionName: safeRemoteVer,
     deltaBytes: Number.isFinite(deltaBytes) && deltaBytes > 0 ? deltaBytes : 0,
     deltaUrl,
     deltaSha256: String(remote.deltaSha256 || '').trim().slice(0, 128),
     fullApkUrl,
+    fullApkSha256: String(remote.fullApkSha256 || '').trim().toLowerCase().slice(0, 128),
     fullApkBytes: Number.isFinite(fullApkBytes) && fullApkBytes > 0 ? fullApkBytes : 0,
     releaseNotes: remote.releaseNotes ? String(remote.releaseNotes).trim().slice(0, 800) : undefined,
     mandatory: Boolean(remote.mandatory),
     source: 'firebase',
   };
 
-  if (baseEval.latestVersionCode <= effectiveCurrentCode) {
+  const hasNewerVersion =
+    baseEval.latestVersionCode > effectiveCurrentCode ||
+    (baseEval.latestVersionCode === effectiveCurrentCode &&
+      compareSemver(baseEval.latestVersionName, effectiveCurrentVer) > 0);
+
+  if (!hasNewerVersion) {
     return {
       ...baseEval,
       status: 'up_to_date',
@@ -356,6 +397,8 @@ export async function fetchFirebaseAppUpdateConfig(): Promise<FirebaseAppUpdateD
       deltaSha256: typeof data.deltaSha256 === 'string' ? data.deltaSha256.trim().slice(0, 128) : '',
       deltaBytes: typeof data.deltaBytes === 'number' && data.deltaBytes >= 0 ? data.deltaBytes : 0,
       fullApkUrl: sanitizeHttpsUrl(data.fullApkUrl),
+      fullApkSha256:
+        typeof data.fullApkSha256 === 'string' ? data.fullApkSha256.trim().toLowerCase().slice(0, 128) : '',
       fullApkBytes:
         typeof data.fullApkBytes === 'number' && data.fullApkBytes >= 0 ? data.fullApkBytes : 0,
       releaseNotes:
@@ -397,6 +440,7 @@ export async function saveFirebaseAppUpdateConfig(
         ? Math.min(500_000_000, Math.round(input.deltaBytes))
         : 0,
     fullApkUrl: sanitizeHttpsUrl(input.fullApkUrl),
+    fullApkSha256: String(input.fullApkSha256 || '').trim().toLowerCase().slice(0, 128),
     fullApkBytes:
       typeof input.fullApkBytes === 'number' &&
       Number.isFinite(input.fullApkBytes) &&
@@ -425,11 +469,13 @@ async function fetchServerUpdateProxy(): Promise<{
   minNativeVersionCode?: number;
   releaseNotes?: string;
   assets?: {
-    android?: { sizeBytes?: number; upstreamUrl?: string; downloadUrl?: string; filename?: string };
+    android?: { sizeBytes?: number; sha256?: string; upstreamUrl?: string; downloadUrl?: string; filename?: string };
     delta?: { sizeBytes?: number; sha256?: string; upstreamUrl?: string; downloadUrl?: string; filename?: string };
   };
 } | null> {
   if (typeof window === 'undefined') return null;
+  // Relative /api/* does not exist inside Capacitor Android or Tauri localhost WebViews
+  if (isDeltaUpdaterSupported() || isTauriDesktopRuntime()) return null;
   try {
     const res = await fetch(`/api/app-update/latest?t=${Date.now()}`, {
       cache: 'no-store',
@@ -441,6 +487,99 @@ async function fetchServerUpdateProxy(): Promise<{
       return null;
     }
     return data;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchDirectReleaseFromApi(current: AppVersionInfo): Promise<UpdateEvaluation | null> {
+  try {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    const res = await fetch(`${PUBLIC_RELEASES_API_URL}?t=${Date.now()}`, {
+      cache: 'no-store',
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: controller?.signal,
+    }).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+    if (!res.ok) return null;
+    const rel = (await res.json()) as {
+      tag_name?: string;
+      body?: string;
+      assets?: Array<{ name?: string; size?: number; browser_download_url?: string }>;
+    };
+    const latestName = String(rel.tag_name || '').trim().replace(/^v/i, '').slice(0, 40);
+    if (!latestName) return null;
+    const latestCode = semverToVersionCode(latestName);
+    const effectiveCurrentVer = current.effectiveVersionName || APP_VERSION_NAME;
+    const effectiveCurrentCode =
+      current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
+
+    let fullApkUrl = `${PUBLIC_RELEASES_BASE_URL}/${buildVersionedFilename('android', latestName)}`;
+    let fullApkBytes = 0;
+    let deltaUrl = '';
+    let deltaBytes = 0;
+    let manifestUrl = '';
+    if (Array.isArray(rel.assets)) {
+      for (const asset of rel.assets) {
+        const lower = String(asset.name || '').toLowerCase();
+        const dl = sanitizeHttpsUrl(asset.browser_download_url);
+        if (!dl) continue;
+        if (lower.endsWith('.apk')) {
+          fullApkUrl = dl;
+          fullApkBytes = typeof asset.size === 'number' && asset.size > 0 ? Math.round(asset.size) : 0;
+        } else if (lower.includes('delta-web') && lower.endsWith('.zip')) {
+          deltaUrl = dl;
+          deltaBytes = typeof asset.size === 'number' && asset.size > 0 ? Math.round(asset.size) : 0;
+        } else if (lower === 'update-manifest.json') {
+          manifestUrl = dl;
+        }
+      }
+    }
+
+    // If this release contains update-manifest.json, fetch it for exact SHA-256 & minNativeVersionCode
+    if (manifestUrl) {
+      try {
+        const mRes = await fetch(`${manifestUrl}?t=${Date.now()}`, { cache: 'no-store' });
+        if (mRes.ok) {
+          const m = (await mRes.json()) as UpdateManifest;
+          if (m && Number.isFinite(m.versionCode)) {
+            const evaluated = evaluateAppUpdate(current, m);
+            return {
+              ...evaluated,
+              fullApkUrl: fullApkUrl || evaluated.fullApkUrl,
+              fullApkBytes: fullApkBytes || evaluated.fullApkBytes,
+              deltaUrl: deltaUrl || evaluated.deltaUrl,
+              deltaBytes: deltaBytes || evaluated.deltaBytes,
+              releaseNotes: rel.body ? String(rel.body).trim().slice(0, 800) : undefined,
+              source: 'manifest',
+            };
+          }
+        }
+      } catch {
+        // Fallback to release metadata below
+      }
+    }
+
+    const hasNewer =
+      compareSemver(latestName, effectiveCurrentVer) > 0 || latestCode > effectiveCurrentCode;
+    return {
+      status: !hasNewer ? 'up_to_date' : 'full_apk_required',
+      latestVersionCode: latestCode,
+      latestVersionName: latestName,
+      deltaBytes,
+      deltaUrl,
+      deltaSha256: '',
+      fullApkUrl,
+      fullApkSha256: '',
+      fullApkBytes,
+      releaseNotes: rel.body ? String(rel.body).trim().slice(0, 800) : undefined,
+      source: 'github-api',
+      message: !hasNewer
+        ? 'أنت تستخدم أحدث نسخة متاحة بالفعل.'
+        : `يتوفر إصدار جديد (${latestName}) جاهز للتنزيل والتحديث.`,
+    };
   } catch {
     return null;
   }
@@ -465,6 +604,7 @@ export async function checkForLightweightUpdate(): Promise<{
         deltaUrl: '',
         deltaSha256: '',
         fullApkUrl: '',
+        fullApkSha256: '',
         fullApkBytes: 0,
         source: 'manifest',
         message: 'هذه النسخة تتحدث تلقائيًا عند تحديث الصفحة.',
@@ -473,6 +613,7 @@ export async function checkForLightweightUpdate(): Promise<{
   }
   const effectiveCurrentCode =
     current.effectiveVersionCode > 0 ? current.effectiveVersionCode : APP_VERSION_CODE_BASELINE;
+  const effectiveCurrentVer = current.effectiveVersionName || APP_VERSION_NAME;
 
   // 1. Check Firebase Firestore live update channel first (supports owner mandatory flag & custom notes)
   const firebaseDoc = await fetchFirebaseAppUpdateConfig();
@@ -488,7 +629,7 @@ export async function checkForLightweightUpdate(): Promise<{
     }
   }
 
-  // 2. Check our server-side Express proxy (works reliably on web, PWA, desktop & Android with ZERO CORS errors)
+  // 2. Check our server-side Express proxy (web origin only; skipped on Capacitor Android / Tauri desktop)
   const proxyData = await fetchServerUpdateProxy();
   if (proxyData) {
     const latestCode = Math.round(Number(proxyData.versionCode));
@@ -500,20 +641,24 @@ export async function checkForLightweightUpdate(): Promise<{
     const deltaBytes = Number(proxyData.assets?.delta?.sizeBytes || 0);
     const deltaSha256 = String(proxyData.assets?.delta?.sha256 || '').trim();
     const fullApkBytes = Number(proxyData.assets?.android?.sizeBytes || 0);
+    const fullApkSha256 = String(proxyData.assets?.android?.sha256 || '').trim().toLowerCase();
     const isNative = isDeltaUpdaterSupported();
     const originBase = typeof window !== 'undefined' ? window.location.origin : '';
     const fullApkUrl = isNative
       ? sanitizeHttpsUrl(proxyData.assets?.android?.upstreamUrl) ||
-        `${PUBLIC_RELEASES_BASE_URL}/FareedHusseinQuran.apk`
+        `${PUBLIC_RELEASES_BASE_URL}/${buildVersionedFilename('android', latestName)}`
       : `${originBase}/api/app-update/download/android`;
     const deltaUrl = isNative
       ? sanitizeHttpsUrl(proxyData.assets?.delta?.upstreamUrl) ||
-        `${PUBLIC_RELEASES_BASE_URL}/FareedHusseinQuran-delta-web.zip`
+        `${PUBLIC_RELEASES_BASE_URL}/${buildVersionedFilename('delta', latestName)}`
       : `${originBase}/api/app-update/download/delta`;
 
     let status: UpdateEvaluation['status'] = 'up_to_date';
     let message = 'أنت تستخدم أحدث نسخة متاحة بالفعل.';
-    if (latestCode > effectiveCurrentCode) {
+    if (
+      latestCode > effectiveCurrentCode ||
+      (latestCode === effectiveCurrentCode && compareSemver(latestName, effectiveCurrentVer) > 0)
+    ) {
       if (current.nativeVersionCode > 0 && current.nativeVersionCode < minNativeCode) {
         status = 'full_apk_required';
         message = `يتوفر إصدار جديد (${latestName}) يتطلب تنزيل الحزمة الكاملة لتحديث المكونات الأساسية.`;
@@ -533,6 +678,7 @@ export async function checkForLightweightUpdate(): Promise<{
       deltaUrl,
       deltaSha256,
       fullApkUrl,
+      fullApkSha256,
       fullApkBytes: Number.isFinite(fullApkBytes) && fullApkBytes > 0 ? fullApkBytes : 0,
       releaseNotes: proxyData.releaseNotes ? String(proxyData.releaseNotes).trim().slice(0, 800) : undefined,
       source: 'proxy',
@@ -545,35 +691,41 @@ export async function checkForLightweightUpdate(): Promise<{
     return { ok: true, current, evaluation: firebaseEval || proxyEval };
   }
 
-  // 3. Direct release manifest fallback on native Android (bypasses web CORS)
-  if (isDeltaUpdaterSupported()) {
-    const candidates = [`${PUBLIC_RELEASES_BASE_URL}/update-manifest.json?t=${Date.now()}`];
-    for (const url of candidates) {
-      try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) continue;
+  // 3. Direct release manifest & Releases API check (works on native Android & Tauri Desktop)
+  if (isDeltaUpdaterSupported() || isTauriDesktopRuntime()) {
+    try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 7000) : null;
+      const res = await fetch(`${PUBLIC_RELEASES_BASE_URL}/update-manifest.json?t=${Date.now()}`, {
+        cache: 'no-store',
+        signal: controller?.signal,
+      }).finally(() => {
+        if (timer) clearTimeout(timer);
+      });
+      if (res.ok) {
         const manifest = (await res.json()) as UpdateManifest;
-        if (!manifest || !Number.isFinite(manifest.versionCode)) continue;
-        const manifestEval = evaluateAppUpdate(current, manifest);
-        if (manifestEval.status !== 'up_to_date') {
-          return {
-            ok: true,
-            current,
-            evaluation: manifestEval,
-          };
+        if (manifest && Number.isFinite(manifest.versionCode)) {
+          const manifestEval = evaluateAppUpdate(current, manifest);
+          if (manifestEval.status !== 'up_to_date') {
+            return { ok: true, current, evaluation: manifestEval };
+          }
+          return { ok: true, current, evaluation: firebaseEval || manifestEval };
         }
-        return {
-          ok: true,
-          current,
-          evaluation: firebaseEval || manifestEval,
-        };
-      } catch {
-        // Try next candidate
       }
+    } catch {
+      // Fall through to Releases API
+    }
+
+    const apiEval = await fetchDirectReleaseFromApi(current);
+    if (apiEval) {
+      if (apiEval.status !== 'up_to_date') {
+        return { ok: true, current, evaluation: apiEval };
+      }
+      return { ok: true, current, evaluation: firebaseEval || apiEval };
     }
   }
 
-  // If Firebase responded with up_to_date even when proxy/releases weren't reachable, succeed cleanly!
+  // If Firebase responded with up_to_date even when releases endpoint wasn't reachable, succeed cleanly!
   if (firebaseEval) {
     return {
       ok: true,
@@ -646,11 +798,11 @@ export async function restartInstalledApp(): Promise<boolean> {
 export async function downloadAndInstallFullApk(
   evaluation: UpdateEvaluation,
   onProgress?: (event: DeltaProgressEvent) => void
-): Promise<{ ok: boolean; needsPermission?: boolean; message: string }> {
+): Promise<{ ok: boolean; needsPermission?: boolean; missingSha256?: boolean; message: string }> {
   if (!isDeltaUpdaterSupported()) {
     return {
       ok: false,
-      message: 'التثبيت المباشر مخصص لتطبيق أندرويد. يمكنك تنزيل الحزمة من صفحة التنزيل.',
+      message: 'التثبيت المباشر مخصص لتطبيق أندرويد. يمكنك تنزيل الحزمة مباشرةً من المتصفح.',
     };
   }
   const allowed = await canRequestInstallPackages();
@@ -661,6 +813,14 @@ export async function downloadAndInstallFullApk(
       message: 'اسمح للتطبيق أولًا بتثبيت التطبيقات من هذا المصدر لإتمام التحديث تلقائيًا.',
     };
   }
+  const apkSha = String(evaluation.fullApkSha256 || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(apkSha)) {
+    return {
+      ok: false,
+      missingSha256: true,
+      message: 'هذا الإصدار لا يحتوي على بصمة تحقق مرفقة للتثبيت الداخلي — استخدم زر التنزيل المباشر للحزمة لتثبيتها.',
+    };
+  }
 
   let sub: { remove: () => Promise<void> } | null = null;
   try {
@@ -669,6 +829,7 @@ export async function downloadAndInstallFullApk(
     }
     const res = await DeltaUpdate.downloadAndInstallApk({
       downloadUrl: evaluation.fullApkUrl,
+      sha256: apkSha,
       versionCode: evaluation.latestVersionCode,
       versionName: evaluation.latestVersionName,
     });

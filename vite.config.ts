@@ -156,9 +156,23 @@ export default defineConfig(() => {
   const rawBase = process.env.VITE_BASE_PATH || '/';
   const basePath = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
   let resolvedOutDir = path.resolve(import.meta.dirname, 'dist');
+  let appVersion = '2.0.0';
+  try {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')
+    );
+    if (pkg && typeof pkg.version === 'string' && pkg.version.trim()) {
+      appVersion = pkg.version.trim();
+    }
+  } catch {
+    // keep fallback
+  }
 
   return {
     base: basePath,
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -325,6 +339,20 @@ export default defineConfig(() => {
           const scratchAssetsDir = path.join(resolvedOutDir, 'assets', 'aistudio');
           if (fs.existsSync(scratchAssetsDir)) {
             fs.rmSync(scratchAssetsDir, { recursive: true, force: true });
+          }
+          // Photo gallery & official download page are strictly browser-only — never bundle them inside native apps
+          const isNativeAppBuild =
+            process.env.CAPACITOR_BUILD === 'true' || Boolean(process.env.TAURI_ENV_PLATFORM);
+          if (isNativeAppBuild) {
+            if (fs.existsSync(distDownloadHtml)) {
+              fs.rmSync(distDownloadHtml, { force: true });
+            }
+            for (const dirName of ['gallery', 'showcase', 'screens']) {
+              const target = path.join(resolvedOutDir, 'assets', 'images', dirName);
+              if (fs.existsSync(target)) {
+                fs.rmSync(target, { recursive: true, force: true });
+              }
+            }
           }
         },
       },
