@@ -22,7 +22,12 @@ import {
   getCachedStorageBytes,
 } from '../services/audioCache';
 import { loadStoredPrayerPrefs } from '../services/prayerTimes';
-import { planRollingNotifications } from '../services/notificationPlanner';
+import {
+  getNotificationPermissionState,
+  notifySystemEvent,
+  planRollingNotifications,
+  type NotificationPermissionState,
+} from '../services/notificationPlanner';
 import {
   refreshCurrentUserProfile,
   resendCurrentUserVerification,
@@ -51,6 +56,7 @@ import {
   type UpdateEvaluation,
 } from '../services/appUpdateChecker';
 import { getLegalFontOption } from '../services/legalConfig';
+import { normalizeReaderMode } from '../features/reader/readerPrefs';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
 
 export const SettingsPage: React.FC = () => {
@@ -66,6 +72,8 @@ export const SettingsPage: React.FC = () => {
 
   const [cachedBytes, setCachedBytes] = useState(0);
   const [notifBusy, setNotifBusy] = useState(false);
+  const [notifTestBusy, setNotifTestBusy] = useState(false);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermissionState>('prompt');
   const [locBusy, setLocBusy] = useState(false);
   const [calibOpen, setCalibOpen] = useState(false);
   const [btOpen, setBtOpen] = useState(false);
@@ -98,6 +106,30 @@ export const SettingsPage: React.FC = () => {
     showToast('تم تفريغ ذاكرة السور المحفوظة بنجاح', 'success');
   };
 
+  useEffect(() => {
+    void getNotificationPermissionState().then(setNotifPermission).catch(() => {});
+  }, []);
+
+  const syncNotificationsIfGranted = async (overrides?: {
+    notifAdhan?: boolean;
+    notifAzkarMorning?: boolean;
+    notifAzkarEvening?: boolean;
+  }) => {
+    const state = await getNotificationPermissionState();
+    setNotifPermission(state);
+    if (state !== 'granted') return;
+    const prefs = loadStoredPrayerPrefs();
+    const nextAdhan = overrides?.notifAdhan ?? settings.notifAdhan;
+    const nextMorning = overrides?.notifAzkarMorning ?? settings.notifAzkarMorning;
+    const nextEvening = overrides?.notifAzkarEvening ?? settings.notifAzkarEvening;
+    await planRollingNotifications({
+      enabledPrayers: nextAdhan ? prefs.enabledPrayers : {},
+      azkarMorning: nextMorning,
+      azkarEvening: nextEvening,
+      days: 7,
+    });
+  };
+
   const handleScheduleNotifications = async () => {
     setNotifBusy(true);
     try {
@@ -108,9 +140,30 @@ export const SettingsPage: React.FC = () => {
         azkarEvening: settings.notifAzkarEvening,
         days: 7,
       });
+      setNotifPermission(await getNotificationPermissionState());
       showToast(res.message, res.granted ? 'success' : 'warning');
     } finally {
       setNotifBusy(false);
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    setNotifTestBusy(true);
+    try {
+      const delivered = await notifySystemEvent(
+        'تنبيه تجريبي · سكينة',
+        'تنبيهات القارئ فريد حسين تعمل بنجاح وتم حفظ هذا التنبيه في سجلك.',
+        { tag: 'fareed-test-notification' }
+      );
+      setNotifPermission(await getNotificationPermissionState());
+      showToast(
+        delivered
+          ? 'تم إرسال التنبيه التجريبي وحفظه في سجل التنبيهات.'
+          : 'تم تسجيل التنبيه في السجل. فعّل إذن الإشعارات ليظهر على شاشة الجهاز.',
+        delivered ? 'success' : 'info'
+      );
+    } finally {
+      setNotifTestBusy(false);
     }
   };
 
@@ -203,10 +256,7 @@ export const SettingsPage: React.FC = () => {
     return `${toArabicDigits(mb, settings.digitsMode)} ميجابايت`;
   };
 
-  const readingModeValue =
-    settings.readingMode === 'pages' || settings.readingMode === 'ayah'
-      ? settings.readingMode
-      : 'flow';
+  const readingModeValue = normalizeReaderMode(settings.readingMode);
 
   return (
     <div className="min-h-dvh flex flex-col overflow-x-clip">
@@ -382,18 +432,47 @@ export const SettingsPage: React.FC = () => {
 
         {/* 4. Notifications */}
         <Surface variant="default" padding="md" className="space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
-            <Bell className="w-4 h-4" />
-            <span>الإشعارات والتنبيهات</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
+              <Bell className="w-4 h-4" />
+              <span>الإشعارات والتنبيهات</span>
+            </div>
+            <span
+              className={`text-xs font-semibold ${
+                notifPermission === 'granted'
+                  ? 'text-[var(--primary)]'
+                  : notifPermission === 'denied'
+                    ? 'text-[var(--danger)]'
+                    : 'text-[var(--ink-2)]'
+              }`}
+            >
+              {notifPermission === 'granted'
+                ? 'مفعّلة على الجهاز'
+                : notifPermission === 'denied'
+                  ? 'محظورة من المتصفح'
+                  : notifPermission === 'unsupported'
+                    ? 'السجل الداخلي متاح'
+                    : 'بانتظار التفعيل'}
+            </span>
           </div>
+
+          {notifPermission === 'denied' && (
+            <p className="text-xs text-[var(--danger)] bg-[var(--danger-tint)] border border-[var(--danger)] rounded-md px-3 py-2 leading-relaxed">
+              إشعارات المتصفح مرفوضة حاليًا. افتح إعدادات الموقع في المتصفح واسمح بالإشعارات ليصلك الأذان وتذكير الأذكار في موعدهما.
+            </p>
+          )}
 
           <ListGroup>
             <ListRow
               title="تنبيهات مواقيت الصلاة"
+              subtitle="تُحدَّث الجدولة تلقائيًا عند التغيير"
               trailing={
                 <Switch
                   checked={settings.notifAdhan}
-                  onChange={(v) => updateSettings({ notifAdhan: v })}
+                  onChange={(v) => {
+                    updateSettings({ notifAdhan: v });
+                    void syncNotificationsIfGranted({ notifAdhan: v });
+                  }}
                   ariaLabel="تنبيهات مواقيت الصلاة"
                 />
               }
@@ -404,7 +483,10 @@ export const SettingsPage: React.FC = () => {
               trailing={
                 <Switch
                   checked={settings.notifAzkarMorning}
-                  onChange={(v) => updateSettings({ notifAzkarMorning: v })}
+                  onChange={(v) => {
+                    updateSettings({ notifAzkarMorning: v });
+                    void syncNotificationsIfGranted({ notifAzkarMorning: v });
+                  }}
                   ariaLabel="تذكير أذكار الصباح"
                 />
               }
@@ -415,7 +497,10 @@ export const SettingsPage: React.FC = () => {
               trailing={
                 <Switch
                   checked={settings.notifAzkarEvening}
-                  onChange={(v) => updateSettings({ notifAzkarEvening: v })}
+                  onChange={(v) => {
+                    updateSettings({ notifAzkarEvening: v });
+                    void syncNotificationsIfGranted({ notifAzkarEvening: v });
+                  }}
                   ariaLabel="تذكير أذكار المساء"
                 />
               }
@@ -449,9 +534,20 @@ export const SettingsPage: React.FC = () => {
               icon={<Bell className="w-4 h-4" />}
               onClick={handleScheduleNotifications}
             >
-              {notifBusy ? 'جاري التحديث...' : 'جدولة التنبيهات (٧ أيام)'}
+              {notifBusy
+                ? 'جاري التحديث...'
+                : `جدولة التنبيهات (${toArabicDigits(7, settings.digitsMode)} أيام)`}
             </Button>
           </div>
+          <Button
+            variant="ghost"
+            fullWidth
+            loading={notifTestBusy}
+            icon={<Check className="w-4 h-4" />}
+            onClick={handleSendTestNotification}
+          >
+            إرسال تنبيه تجريبي وحفظه في السجل
+          </Button>
         </Surface>
 
         {/* 5. Collapsible Bluetooth Sync Calibration */}
@@ -519,12 +615,14 @@ export const SettingsPage: React.FC = () => {
         {/* 6.5 Lightweight In-Place Delta Updates (Native/Desktop apps only) */}
         {showNativeUpdater && (
           <Surface variant="default" padding="md" className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
                 <RefreshCw className={`w-4 h-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
                 <span>التحديث الخفيف داخل التطبيق</span>
               </div>
-              <span className="text-xs text-[var(--ink-2)]">٣–٤ م.ب بدلاً من تنزيل التطبيق كاملاً</span>
+              <span className="text-xs text-[var(--ink-2)]">
+                {toArabicDigits('3–4', settings.digitsMode)} م.ب بدلاً من تنزيل التطبيق كاملاً
+              </span>
             </div>
 
             <p className="text-xs text-[var(--ink-2)] leading-relaxed">
@@ -609,7 +707,7 @@ export const SettingsPage: React.FC = () => {
 
           {user ? (
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-3 p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)]">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-[var(--ink)] truncate">
                     {user.displayName || 'مستخدم مسجّل'}

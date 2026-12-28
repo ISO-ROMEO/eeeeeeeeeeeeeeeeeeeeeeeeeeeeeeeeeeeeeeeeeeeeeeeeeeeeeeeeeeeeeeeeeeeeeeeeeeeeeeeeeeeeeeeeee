@@ -521,7 +521,7 @@ export const AzkarPage: React.FC = () => {
               </div>
             </div>
 
-            <p className="font-amiri text-2xl sm:text-[26px] leading-[2.15] text-[var(--ink)] text-center py-3">
+            <p className="font-amiri text-2xl sm:text-[26px] leading-[2.15] text-[var(--ink)] text-center py-3 allow-select">
               {current.text}
             </p>
 
@@ -651,7 +651,7 @@ export const AzkarPage: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 rounded-lg btn-3d-primary flex items-center justify-center shrink-0 pointer-events-none">
-                <BookOpen className="w-6 h-6 text-[#F3DC99]" />
+                <BookOpen className="w-6 h-6 text-[var(--on-primary)]" />
               </div>
               <div className="min-w-0">
                 <h2 className="font-amiri text-xl font-bold text-[var(--ink)]">

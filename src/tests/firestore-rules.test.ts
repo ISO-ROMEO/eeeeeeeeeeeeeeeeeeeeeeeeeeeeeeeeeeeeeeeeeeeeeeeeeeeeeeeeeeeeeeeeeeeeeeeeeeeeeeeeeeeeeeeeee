@@ -89,5 +89,33 @@ describe('Security, Unified RBAC Rules & Cross-Device Tombstone Sync', () => {
     expect(metaFnSlice).not.toContain('likeCount:');
     expect(metaFnSlice).not.toContain('saveCount:');
     expect(metaFnSlice).not.toContain('commentCount:');
+    expect(metaFnSlice).not.toContain('shareCount:');
+  });
+
+  it('enforces device-bound guest views/likes/shares and locks Mishkah reel author name to the app brand', () => {
+    const firestoreRules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
+    const communitySrc = fs.readFileSync(path.join(root, 'src/services/communityContent.ts'), 'utf8');
+    const reelsPageSrc = fs.readFileSync(path.join(root, 'src/pages/ReelsPage.tsx'), 'utf8');
+    const reelCardSrc = fs.readFileSync(path.join(root, 'src/features/reels/SingleReelCard.tsx'), 'utf8');
+
+    // No unguarded public viewCount increment remains
+    expect(firestoreRules).not.toContain("|| isReelCounterDelta('viewCount', 1)");
+    expect(firestoreRules).toContain('function isValidDeviceKey(k)');
+    expect(firestoreRules).toContain('match /views/{deviceId}');
+    expect(firestoreRules).toContain('match /shares/{deviceId}');
+    expect(firestoreRules).toContain("isReelActorDeltaCheck('viewCount', 'lastViewActor', 1)");
+    expect(firestoreRules).toContain("isReelActorDeltaCheck('shareCount', 'lastShareActor', 1)");
+    expect(firestoreRules).toContain("isReelActorDeltaCheck('likeCount', 'lastLikeActor', 1)");
+    expect(firestoreRules).toContain("isReelActorDeltaCheck('likeCount', 'lastLikeActor', -1)");
+    expect(firestoreRules).toContain("hasAny(['shareCount', 'lastViewActor', 'lastLikeActor', 'lastShareActor'])");
+
+    // Brand-only author display in Mishkah
+    expect(communitySrc).toContain("export const MISHKAH_APP_DISPLAY_NAME = 'القارئ فريد حسين'");
+    expect(communitySrc).toContain('authorName: MISHKAH_APP_DISPLAY_NAME');
+    expect(communitySrc).not.toContain('authorName: input.author.displayName');
+    expect(reelsPageSrc).not.toContain('requireAuth(\n      () => handleToggleLike');
+    expect(reelsPageSrc).toContain('recordReelShare');
+    expect(reelCardSrc).toContain('MISHKAH_APP_DISPLAY_NAME');
+    expect(reelCardSrc).not.toContain('{reel.authorName}');
   });
 });

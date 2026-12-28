@@ -411,6 +411,7 @@ export interface ReelItem {
   status: 'published' | 'draft';
   viewCount: number;
   likeCount: number;
+  shareCount?: number;
   saveCount: number;
   commentCount: number;
   authorUid: string;

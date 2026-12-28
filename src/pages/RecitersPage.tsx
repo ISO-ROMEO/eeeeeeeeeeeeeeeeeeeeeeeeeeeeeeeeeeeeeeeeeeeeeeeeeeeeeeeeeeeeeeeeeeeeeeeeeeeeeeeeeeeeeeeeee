@@ -759,7 +759,7 @@ export const RecitersPage: React.FC = () => {
                         key={saved.url}
                         padding="sm"
                         className={`flex items-center justify-between gap-2.5 ${
-                          isCurrent ? 'border-[var(--primary)] bg-[var(--primary-tint)]/35' : ''
+                          isCurrent ? 'border-[var(--primary)] bg-[var(--primary-tint)]' : ''
                         }`}
                       >
                         <button

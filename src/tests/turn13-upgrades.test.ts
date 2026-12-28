@@ -56,8 +56,8 @@ describe('Turn 13 upgrades', () => {
     expect(html).not.toMatch(/github/i);
     expect(html).not.toMatch(/جيت\s*ه[ا]?ب/);
     expect(html).toContain('/api/app-update/latest');
-    expect(html).toContain('FareedHusseinQuran-v1.3.24.apk');
-    expect(html).toContain('FareedHusseinQuran-Setup-v1.3.24.exe');
+    expect(html).toContain('FareedHusseinQuran-v2.0.0.apk');
+    expect(html).toContain('FareedHusseinQuran-Setup-v2.0.0.exe');
     expect(html).toContain('__BUILD_TIMESTAMP__');
   });
 

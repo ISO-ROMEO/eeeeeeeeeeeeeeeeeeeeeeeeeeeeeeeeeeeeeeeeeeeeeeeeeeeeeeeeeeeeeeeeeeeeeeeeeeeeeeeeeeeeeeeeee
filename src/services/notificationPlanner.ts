@@ -97,13 +97,33 @@ export interface AdhanNotificationCallbacks {
 let actionsRegistered = false;
 let webSnoozeTimerId: number | null = null;
 
+export const NOTIFICATION_INBOX_UPDATED_EVENT = 'fareed:notification-inbox-updated';
+
+function emitInboxUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(NOTIFICATION_INBOX_UPDATED_EVENT));
+  }
+}
+
 export function loadNotificationInbox(): NotificationInboxItem[] {
   try {
     const raw = localStorage.getItem(INBOX_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as NotificationInboxItem[]) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as NotificationInboxItem[]) : [];
   } catch {
     return [];
   }
+}
+
+function saveNotificationInbox(items: NotificationInboxItem[]): NotificationInboxItem[] {
+  try {
+    localStorage.setItem(INBOX_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // ignore storage errors
+  }
+  emitInboxUpdated();
+  return items;
 }
 
 export function pushInboxNotification(title: string, body: string): NotificationInboxItem[] {
@@ -115,23 +135,46 @@ export function pushInboxNotification(title: string, body: string): Notification
     createdAt: Date.now(),
     read: false,
   };
-  const next = [item, ...current].slice(0, 25);
-  try {
-    localStorage.setItem(INBOX_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage errors
-  }
-  return next;
+  return saveNotificationInbox([item, ...current].slice(0, 30));
 }
 
 export function markInboxAllRead(): NotificationInboxItem[] {
-  const next = loadNotificationInbox().map((i) => ({ ...i, read: true }));
+  return saveNotificationInbox(loadNotificationInbox().map((i) => ({ ...i, read: true })));
+}
+
+export function markInboxItemRead(id: string): NotificationInboxItem[] {
+  return saveNotificationInbox(
+    loadNotificationInbox().map((i) => (i.id === id ? { ...i, read: true } : i))
+  );
+}
+
+export function deleteInboxNotification(id: string): NotificationInboxItem[] {
+  return saveNotificationInbox(loadNotificationInbox().filter((i) => i.id !== id));
+}
+
+export function clearNotificationInbox(): NotificationInboxItem[] {
+  return saveNotificationInbox([]);
+}
+
+export function formatRelativeNotificationTime(epochMs: number): string {
+  if (!epochMs || !Number.isFinite(epochMs)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - epochMs) / 1000));
+  if (diffSec < 60) return 'الآن';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `منذ ${diffMin} د`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `منذ ${diffHr} س`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return 'أمس';
+  if (diffDay < 7) return `منذ ${diffDay} أيام`;
   try {
-    localStorage.setItem(INBOX_STORAGE_KEY, JSON.stringify(next));
+    return new Date(epochMs).toLocaleDateString('ar-EG', {
+      month: 'short',
+      day: 'numeric',
+    });
   } catch {
-    // ignore
+    return '';
   }
-  return next;
 }
 
 export const PRAYER_LABELS: Record<Exclude<PrayerNameKey, 'sunrise'>, string> = {

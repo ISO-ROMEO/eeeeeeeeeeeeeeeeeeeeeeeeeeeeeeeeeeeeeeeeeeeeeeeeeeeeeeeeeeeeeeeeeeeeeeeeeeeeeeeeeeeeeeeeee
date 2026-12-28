@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Flame,
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Target,
   Undo2,
   Volume2,
   VolumeX,
@@ -28,6 +30,7 @@ import {
   Button,
   IconButton,
   ScreenHeader,
+  Sheet,
   Surface,
 } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
@@ -35,39 +38,151 @@ import { useUiStore, useUserDataStore } from '../stores';
 const LIFETIME_KEY = 'fareed_lifetime_tasbeeh';
 const DAILY_KEY = 'fareed_daily_tasbeeh_v2';
 const CUSTOM_TARGET_KEY = 'fareed_tasbeeh_custom_target_v1';
+const SESSION_KEY = 'fareed_tasbeeh_session_v1';
+const DAILY_GOAL_KEY = 'fareed_tasbeeh_daily_goal_v1';
+const STREAK_KEY = 'fareed_tasbeeh_streak_v1';
+
+type TargetMode = '33' | '99' | '100' | '1000' | 'open' | 'custom';
 
 interface DailyCounter {
   date: string;
   total: number;
 }
 
-function getTodayKey(): string {
+interface TasbeehSession {
+  phraseId: string;
+  count: number;
+  rounds: number;
+  targetMode: TargetMode;
+}
+
+interface TasbeehStreak {
+  lastDate: string;
+  days: number;
+}
+
+const VALID_TARGET_MODES = new Set<TargetMode>(['33', '99', '100', '1000', 'open', 'custom']);
+const DAILY_GOAL_PRESETS = [100, 300, 500, 1000];
+
+function getDateKey(offsetDays = 0): string {
   const d = new Date();
+  if (offsetDays !== 0) {
+    d.setDate(d.getDate() + offsetDays);
+  }
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function loadDailyCounter(): DailyCounter {
-  const today = getTodayKey();
+  const today = getDateKey();
   try {
     const raw = localStorage.getItem(DAILY_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as DailyCounter;
-      if (parsed.date === today && Number.isFinite(parsed.total)) {
-        return parsed;
+      const parsed = JSON.parse(raw) as Partial<DailyCounter>;
+      if (parsed.date === today && typeof parsed.total === 'number' && Number.isFinite(parsed.total)) {
+        return { date: today, total: Math.max(0, Math.floor(parsed.total)) };
       }
     }
   } catch {
-    // ignore
+    // ignore storage errors
   }
   return { date: today, total: 0 };
 }
 
 function saveDailyCounter(total: number): void {
   try {
-    localStorage.setItem(DAILY_KEY, JSON.stringify({ date: getTodayKey(), total }));
+    localStorage.setItem(DAILY_KEY, JSON.stringify({ date: getDateKey(), total: Math.max(0, Math.floor(total)) }));
   } catch {
-    // ignore
+    // ignore storage errors
   }
+}
+
+function loadSession(): TasbeehSession {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<TasbeehSession>;
+      const phraseId =
+        typeof parsed.phraseId === 'string' && parsed.phraseId.trim()
+          ? parsed.phraseId
+          : BUILT_IN_TASBEEH_PHRASES[0].id;
+      const count =
+        typeof parsed.count === 'number' && Number.isFinite(parsed.count)
+          ? Math.max(0, Math.floor(parsed.count))
+          : 0;
+      const rounds =
+        typeof parsed.rounds === 'number' && Number.isFinite(parsed.rounds)
+          ? Math.max(0, Math.floor(parsed.rounds))
+          : 0;
+      const targetMode =
+        parsed.targetMode && VALID_TARGET_MODES.has(parsed.targetMode)
+          ? parsed.targetMode
+          : '33';
+      return { phraseId, count, rounds, targetMode };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return {
+    phraseId: BUILT_IN_TASBEEH_PHRASES[0].id,
+    count: 0,
+    rounds: 0,
+    targetMode: '33',
+  };
+}
+
+function saveSession(session: TasbeehSession): void {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadDailyGoal(): number {
+  try {
+    const n = Number(localStorage.getItem(DAILY_GOAL_KEY) || 300);
+    return Number.isInteger(n) && n >= 10 && n <= 100000 ? n : 300;
+  } catch {
+    return 300;
+  }
+}
+
+function loadStreak(): TasbeehStreak {
+  const today = getDateKey();
+  const yesterday = getDateKey(-1);
+  try {
+    const raw = localStorage.getItem(STREAK_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<TasbeehStreak>;
+      if (
+        typeof parsed.lastDate === 'string' &&
+        typeof parsed.days === 'number' &&
+        Number.isFinite(parsed.days) &&
+        parsed.days >= 0
+      ) {
+        if (parsed.lastDate === today || parsed.lastDate === yesterday) {
+          return { lastDate: parsed.lastDate, days: Math.floor(parsed.days) };
+        }
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { lastDate: '', days: 0 };
+}
+
+function bumpStreakOnActivity(current: TasbeehStreak): TasbeehStreak {
+  const today = getDateKey();
+  const yesterday = getDateKey(-1);
+  if (current.lastDate === today) return current;
+  const nextDays = current.lastDate === yesterday ? current.days + 1 : 1;
+  const next: TasbeehStreak = { lastDate: today, days: nextDays };
+  try {
+    localStorage.setItem(STREAK_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+  return next;
 }
 
 export const TasbeehPage: React.FC = () => {
@@ -78,13 +193,14 @@ export const TasbeehPage: React.FC = () => {
 
   const canManage = user?.role === 'owner' || user?.role === 'reader';
 
+  const initialSession = useMemo(() => loadSession(), []);
   const [cloudPhrases, setCloudPhrases] = useState<TasbeehPhrase[]>([]);
-  const [selectedPhraseId, setSelectedPhraseId] = useState<string>(BUILT_IN_TASBEEH_PHRASES[0].id);
-  const [count, setCount] = useState(0);
-  const [rounds, setRounds] = useState(0);
+  const [selectedPhraseId, setSelectedPhraseId] = useState<string>(initialSession.phraseId);
+  const [count, setCount] = useState<number>(initialSession.count);
+  const [rounds, setRounds] = useState<number>(initialSession.rounds);
   const [pulse, setPulse] = useState(false);
 
-  const [targetMode, setTargetMode] = useState<'33' | '99' | '100' | '1000' | 'open' | 'custom'>('33');
+  const [targetMode, setTargetMode] = useState<TargetMode>(initialSession.targetMode);
   const [customTarget, setCustomTarget] = useState<number>(() => {
     try {
       const n = Number(localStorage.getItem(CUSTOM_TARGET_KEY) || 50);
@@ -96,9 +212,15 @@ export const TasbeehPage: React.FC = () => {
   const [customTargetDraft, setCustomTargetDraft] = useState(String(customTarget));
   const [customTargetSheetOpen, setCustomTargetSheetOpen] = useState(false);
 
+  const [dailyGoal, setDailyGoal] = useState<number>(() => loadDailyGoal());
+  const [goalSheetOpen, setGoalSheetOpen] = useState(false);
+  const [goalDraft, setGoalDraft] = useState(String(dailyGoal));
+  const [streak, setStreak] = useState<TasbeehStreak>(() => loadStreak());
+
   const [lifetime, setLifetime] = useState<number>(() => {
     try {
-      return Number(localStorage.getItem(LIFETIME_KEY) || 0);
+      const n = Number(localStorage.getItem(LIFETIME_KEY) || 0);
+      return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
     } catch {
       return 0;
     }
@@ -118,10 +240,15 @@ export const TasbeehPage: React.FC = () => {
   const [formCategory, setFormCategory] = useState<TasbeehCategory>('custom');
   const [savingPhrase, setSavingPhrase] = useState(false);
   const pulseTimerRef = useRef<number | null>(null);
+  const goalToastDateRef = useRef<string>('');
 
   useEffect(() => {
     return subscribeToTasbeehPhrases(setCloudPhrases);
   }, []);
+
+  useEffect(() => {
+    saveSession({ phraseId: selectedPhraseId, count, rounds, targetMode });
+  }, [selectedPhraseId, count, rounds, targetMode]);
 
   useEffect(() => {
     return () => {
@@ -135,6 +262,8 @@ export const TasbeehPage: React.FC = () => {
     const activeCloud = cloudPhrases.filter((p) => p.enabled !== false);
     return [...activeCloud, ...BUILT_IN_TASBEEH_PHRASES];
   }, [cloudPhrases]);
+
+  const quickPhrases = useMemo(() => BUILT_IN_TASBEEH_PHRASES.slice(0, 4), []);
 
   const filteredPickerPhrases = useMemo(() => {
     if (phraseCategoryFilter === 'all') return allPhrases;
@@ -155,10 +284,34 @@ export const TasbeehPage: React.FC = () => {
   const progressPct =
     numericTarget !== null ? Math.min(100, (count / Math.max(1, numericTarget)) * 100) : 0;
 
+  const dailyProgressPct = Math.min(100, (dailyTotal / Math.max(1, dailyGoal)) * 100);
+  const dailyGoalReached = dailyTotal >= dailyGoal;
+
   const soundProfile = settings.masbahaSoundProfile || 'wood_bead';
   const soundVolume = settings.masbahaSoundVolume ?? 0.75;
   const activeSoundMeta =
     TAP_SOUND_PROFILES.find((s) => s.id === soundProfile) || TAP_SOUND_PROFILES[0];
+
+  const handleSelectPhrase = (phrase: TasbeehPhrase) => {
+    setSelectedPhraseId(phrase.id);
+    setCount(0);
+    setRounds(0);
+    if (phrase.defaultTarget) {
+      setCustomTarget(phrase.defaultTarget);
+      setCustomTargetDraft(String(phrase.defaultTarget));
+      if (
+        phrase.defaultTarget === 33 ||
+        phrase.defaultTarget === 99 ||
+        phrase.defaultTarget === 100 ||
+        phrase.defaultTarget === 1000
+      ) {
+        setTargetMode(String(phrase.defaultTarget) as TargetMode);
+      } else {
+        setTargetMode('custom');
+      }
+    }
+    triggerHaptic('light', settings.hapticsEnabled);
+  };
 
   const handleTap = () => {
     setPulse(true);
@@ -168,7 +321,7 @@ export const TasbeehPage: React.FC = () => {
     pulseTimerRef.current = window.setTimeout(() => {
       pulseTimerRef.current = null;
       setPulse(false);
-    }, 120);
+    }, 115);
 
     let nextCount = count + 1;
     let hitTarget = false;
@@ -187,12 +340,23 @@ export const TasbeehPage: React.FC = () => {
     try {
       localStorage.setItem(LIFETIME_KEY, String(nextLifetime));
     } catch {
-      // ignore
+      // ignore storage errors
     }
 
     const nextDaily = dailyTotal + 1;
     setDailyTotal(nextDaily);
     saveDailyCounter(nextDaily);
+
+    const nextStreak = bumpStreakOnActivity(streak);
+    if (nextStreak !== streak) {
+      setStreak(nextStreak);
+    }
+
+    const today = getDateKey();
+    if (dailyTotal < dailyGoal && nextDaily >= dailyGoal && goalToastDateRef.current !== today) {
+      goalToastDateRef.current = today;
+      showToast('تقبّل الله طاعتك — أتممت ورد التسبيح اليومي!', 'success');
+    }
 
     if (settings.masbahaSoundEnabled) {
       if (hitTarget) {
@@ -206,13 +370,17 @@ export const TasbeehPage: React.FC = () => {
 
   const handleUndo = () => {
     if (count <= 0) return;
+    const hitPreviousRound = numericTarget !== null && count === numericTarget;
     setCount((c) => Math.max(0, c - 1));
+    if (hitPreviousRound) {
+      setRounds((r) => Math.max(0, r - 1));
+    }
     const nextLifetime = Math.max(0, lifetime - 1);
     setLifetime(nextLifetime);
     try {
       localStorage.setItem(LIFETIME_KEY, String(nextLifetime));
     } catch {
-      // ignore
+      // ignore storage errors
     }
     const nextDaily = Math.max(0, dailyTotal - 1);
     setDailyTotal(nextDaily);
@@ -221,9 +389,11 @@ export const TasbeehPage: React.FC = () => {
   };
 
   const handleReset = () => {
+    if (count === 0 && rounds === 0) return;
     setCount(0);
     setRounds(0);
     triggerHaptic('light', settings.hapticsEnabled);
+    showToast('تم تصفير الجلسة الحالية مع حفظ الإجمالي واليومي', 'info');
   };
 
   const handleApplyCustomTarget = () => {
@@ -239,10 +409,27 @@ export const TasbeehPage: React.FC = () => {
     try {
       localStorage.setItem(CUSTOM_TARGET_KEY, String(parsed));
     } catch {
-      // ignore
+      // ignore storage errors
     }
     setCustomTargetSheetOpen(false);
     showToast(`تم ضبط الهدف المخصص على ${toArabicDigits(parsed, settings.digitsMode)}`, 'success');
+  };
+
+  const handleApplyDailyGoal = (goalValue?: number) => {
+    const parsed = Math.round(goalValue ?? Number(goalDraft));
+    if (!Number.isFinite(parsed) || parsed < 10 || parsed > 100000) {
+      showToast('أدخل هدفًا يوميًا بين ١٠ و ١٠٠٠٠٠', 'warning');
+      return;
+    }
+    setDailyGoal(parsed);
+    setGoalDraft(String(parsed));
+    try {
+      localStorage.setItem(DAILY_GOAL_KEY, String(parsed));
+    } catch {
+      // ignore storage errors
+    }
+    setGoalSheetOpen(false);
+    showToast(`تم تحديد الورد اليومي: ${toArabicDigits(parsed, settings.digitsMode)} تسبيحة`, 'success');
   };
 
   const openPhraseForm = (phrase?: TasbeehPhrase) => {
@@ -349,8 +536,65 @@ export const TasbeehPage: React.FC = () => {
       />
 
       <div className="flex-1 max-w-xl w-full mx-auto px-4 py-4 flex flex-col justify-between gap-4 text-center">
-        {/* Target Preset Strip (includes User Custom Count) */}
+        {/* Daily Goal & Streak Progress Bar */}
+        <button
+          type="button"
+          onClick={() => {
+            setGoalDraft(String(dailyGoal));
+            setGoalSheetOpen(true);
+          }}
+          className="w-full text-start rounded-lg bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line-strong)] px-4 py-3 space-y-2 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)]">
+              <Target className="w-4 h-4 text-[var(--primary)]" />
+              الورد اليومي
+              <span className="text-[var(--ink-2)] font-medium tabular-nums">
+                · {toArabicDigits(dailyTotal, settings.digitsMode)} / {toArabicDigits(dailyGoal, settings.digitsMode)}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold text-[var(--gold)] tabular-nums">
+              {streak.days > 0 && (
+                <>
+                  <Flame className="w-3.5 h-3.5" />
+                  {toArabicDigits(streak.days, settings.digitsMode)} يوم
+                </>
+              )}
+              {streak.days === 0 && (dailyGoalReached ? 'مكتمل' : 'تعديل الهدف')}
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-[width] duration-200 ${
+                dailyGoalReached ? 'bg-[var(--success)]' : 'bg-[var(--primary)]'
+              }`}
+              style={{ width: `${dailyProgressPct}%` }}
+            />
+          </div>
+        </button>
+
+        {/* Target Preset Strip & Quick Phrase Switcher */}
         <div className="space-y-2.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 justify-start sm:justify-center">
+            {quickPhrases.map((p) => {
+              const selected = p.id === currentPhrase.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleSelectPhrase(p)}
+                  className={`min-h-[36px] px-3 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-[var(--primary-tint)] text-[var(--primary)] border-[var(--line-strong)]'
+                      : 'bg-[var(--surface)] text-[var(--ink-2)] border-[var(--line)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {p.text.split(' ').slice(0, 2).join(' ')}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             {(
               [
@@ -414,7 +658,7 @@ export const TasbeehPage: React.FC = () => {
 
         {/* Main Interactive Tap Canvas */}
         <div
-          className="azkar-card-3d rounded-lg p-5 sm:p-6 flex-1 min-h-[330px] flex flex-col items-center justify-center gap-5 cursor-pointer select-none relative overflow-hidden"
+          className="azkar-card-3d rounded-lg p-5 sm:p-6 flex-1 min-h-[320px] flex flex-col items-center justify-center gap-5 cursor-pointer select-none relative overflow-hidden"
           onClick={handleTap}
           role="button"
           tabIndex={0}
@@ -436,7 +680,7 @@ export const TasbeehPage: React.FC = () => {
 
           {/* Animated SVG Progress Ring + Counter */}
           <div
-            className={`relative w-44 h-44 flex items-center justify-center transition-transform duration-100 ${
+            className={`relative w-44 h-44 flex items-center justify-center transition-transform duration-100 transform-gpu ${
               pulse ? 'scale-95' : 'scale-100'
             }`}
           >
@@ -466,7 +710,7 @@ export const TasbeehPage: React.FC = () => {
             </svg>
 
             <div
-              className={`absolute inset-4 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all ${
+              className={`absolute inset-4 rounded-full flex flex-col items-center justify-center gap-0.5 transition-transform duration-100 ${
                 reachedTarget
                   ? 'btn-3d-gold'
                   : 'tasbeeh-bead-3d text-[var(--primary)]'
@@ -538,23 +782,7 @@ export const TasbeehPage: React.FC = () => {
         phrases={filteredPickerPhrases}
         selectedPhraseId={currentPhrase.id}
         onSelectPhrase={(p) => {
-          setSelectedPhraseId(p.id);
-          setCount(0);
-          setRounds(0);
-          if (p.defaultTarget) {
-            setCustomTarget(p.defaultTarget);
-            setCustomTargetDraft(String(p.defaultTarget));
-            if (
-              p.defaultTarget === 33 ||
-              p.defaultTarget === 99 ||
-              p.defaultTarget === 100 ||
-              p.defaultTarget === 1000
-            ) {
-              setTargetMode(String(p.defaultTarget) as '33' | '99' | '100' | '1000');
-            } else {
-              setTargetMode('custom');
-            }
-          }
+          handleSelectPhrase(p);
           setPickerOpen(false);
         }}
         onOpenManage={() => {
@@ -573,6 +801,58 @@ export const TasbeehPage: React.FC = () => {
         digitsMode={settings.digitsMode}
         onApply={handleApplyCustomTarget}
       />
+
+      {/* Daily Goal Sheet */}
+      <Sheet
+        open={goalSheetOpen}
+        onClose={() => setGoalSheetOpen(false)}
+        title="ضبط الورد اليومي للتسبيح"
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {DAILY_GOAL_PRESETS.map((preset) => {
+              const active = dailyGoal === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => handleApplyDailyGoal(preset)}
+                  className={`min-h-[44px] rounded-md text-xs font-semibold tabular-nums cursor-pointer ${
+                    active ? 'btn-3d-primary' : 'btn-3d-secondary'
+                  }`}
+                >
+                  {toArabicDigits(preset, settings.digitsMode)}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="tasbeeh-daily-goal" className="block text-xs font-semibold text-[var(--ink-2)]">
+              أو أدخل عددًا مخصصًا (١٠ - ١٠٠٠٠٠)
+            </label>
+            <input
+              id="tasbeeh-daily-goal"
+              type="number"
+              inputMode="numeric"
+              min={10}
+              max={100000}
+              value={goalDraft}
+              onChange={(e) => setGoalDraft(e.target.value)}
+              className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] tabular-nums"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button variant="primary" className="flex-1" onClick={() => handleApplyDailyGoal()}>
+              حفظ الهدف
+            </Button>
+            <Button variant="secondary" onClick={() => setGoalSheetOpen(false)}>
+              إلغاء
+            </Button>
+          </div>
+        </div>
+      </Sheet>
 
       {/* Sound Picker Sheet */}
       <TapSoundSheet

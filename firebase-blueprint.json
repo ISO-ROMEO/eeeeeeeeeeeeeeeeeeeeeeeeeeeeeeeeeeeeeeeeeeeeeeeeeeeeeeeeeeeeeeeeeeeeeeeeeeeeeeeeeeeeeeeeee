@@ -260,8 +260,12 @@
         "status": { "type": "string", "enum": ["published", "draft"] },
         "viewCount": { "type": "number" },
         "likeCount": { "type": "number" },
+        "shareCount": { "type": "number" },
         "saveCount": { "type": "number" },
         "commentCount": { "type": "number" },
+        "lastViewActor": { "type": "string", "maxLength": 52, "pattern": "^dev_[a-zA-Z0-9]+$" },
+        "lastLikeActor": { "type": "string", "maxLength": 52, "pattern": "^dev_[a-zA-Z0-9]+$" },
+        "lastShareActor": { "type": "string", "maxLength": 52, "pattern": "^dev_[a-zA-Z0-9]+$" },
         "authorUid": { "type": "string" },
         "authorName": { "type": "string", "maxLength": 120 },
         "authorRole": { "type": "string", "enum": ["owner", "reader"] },
@@ -286,13 +290,23 @@
     },
     "ReelInteraction": {
       "title": "ReelInteraction",
-      "description": "Per-user like or save marker for a Mishkah reel",
+      "description": "Per-user or per-device like/save marker for a Mishkah reel",
       "type": "object",
       "properties": {
-        "userId": { "type": "string" },
+        "userId": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "number" }
       },
       "required": ["userId", "createdAt"]
+    },
+    "ReelDeviceMarker": {
+      "title": "ReelDeviceMarker",
+      "description": "Per-device deduplication marker for Mishkah views and shares (no sign-in required)",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 20, "maxLength": 52, "pattern": "^dev_[a-zA-Z0-9]+$" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["deviceId", "createdAt"]
     },
     "RecitationAudioChunk": {
       "title": "RecitationAudioChunk",
@@ -347,9 +361,11 @@
     "/adhanVoices/{voiceId}": { "schema": "AdhanVoice", "description": "Curated and owner-uploaded Adhan voices" },
     "/tasbeehPhrases/{phraseId}": { "schema": "TasbeehPhrase", "description": "Custom Tasbeeh phrases managed by Owner/Reader" },
     "/azkarCustom/{dhikrId}": { "schema": "CustomDhikr", "description": "Custom Azkar items managed by Owner/Reader" },
-    "/reels/{reelId}": { "schema": "Reel", "description": "Mishkah vertical reels with protected engagement counters" },
+    "/reels/{reelId}": { "schema": "Reel", "description": "Mishkah vertical reels with protected device-bound engagement counters" },
     "/reels/{reelId}/comments/{commentId}": { "schema": "ReelComment", "description": "Comments on Mishkah reels" },
-    "/reels/{reelId}/likes/{userId}": { "schema": "ReelInteraction", "description": "Per-user likes for Mishkah reels" },
+    "/reels/{reelId}/likes/{userId}": { "schema": "ReelInteraction", "description": "Per-device or per-user likes for Mishkah reels" },
+    "/reels/{reelId}/views/{deviceId}": { "schema": "ReelDeviceMarker", "description": "Per-device unique view markers for Mishkah reels" },
+    "/reels/{reelId}/shares/{deviceId}": { "schema": "ReelDeviceMarker", "description": "Per-device unique share markers for Mishkah reels" },
     "/reels/{reelId}/saves/{userId}": { "schema": "ReelInteraction", "description": "Per-user saved reels for Mishkah" }
   }
 }

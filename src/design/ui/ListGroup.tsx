@@ -19,7 +19,7 @@ export const ListGroup: React.FC<ListGroupProps> = ({
           {title}
         </h3>
       )}
-      <div className="w-full max-w-full min-w-0 rounded-md bg-[var(--surface)] border border-[var(--line)] overflow-hidden divide-y divide-[var(--line)]">
+      <div className="w-full max-w-full min-w-0 rounded-md bg-[var(--surface)] border border-[var(--line-strong)] shadow-[var(--shadow-sm)] overflow-hidden divide-y divide-[var(--line)]">
         {children}
       </div>
     </section>

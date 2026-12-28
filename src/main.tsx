@@ -53,7 +53,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   document.addEventListener(
     'contextmenu',
     (e) => {
-      if (!isEditableTarget(e.target)) {
+      if (e.target instanceof HTMLImageElement || !isEditableTarget(e.target)) {
         e.preventDefault();
       }
     },

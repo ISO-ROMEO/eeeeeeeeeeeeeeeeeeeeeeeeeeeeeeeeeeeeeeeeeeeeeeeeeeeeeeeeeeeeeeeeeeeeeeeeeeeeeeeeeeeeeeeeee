@@ -25,13 +25,18 @@ import mishkahArchwayImg from '../../assets/images/mishkah_archway_frame_1798233
 import type { ReelItem } from '../../types';
 import { getSurahMeta } from '../../data/quranData';
 import { audioEngine } from '../../engines';
-import { getReelCategoryLabel, incrementReelView } from '../../services/communityContent';
+import {
+  MISHKAH_APP_DISPLAY_NAME,
+  getReelCategoryLabel,
+  incrementReelView,
+} from '../../services/communityContent';
 import { formatArabicClock, toArabicDigits } from '../../utils/arabicNumbers';
 import {
   getGoogleDrivePlaybackCandidates,
   resolveGoogleDriveThumbnailUrl,
 } from '../../services/googleDriveStore';
 import { reportAppError } from '../../services/errorReporter';
+import { triggerHaptic } from '../../platform';
 import { useUserDataStore } from '../../stores';
 import { ArabesqueCorner } from './MishkahOrnaments';
 
@@ -97,16 +102,18 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
   onRegisterHandle,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const viewedRef = useRef(false);
   const lastTapRef = useRef<number>(0);
   const tapTimerRef = useRef<number | null>(null);
-  const burstTimerRef = useRef<number | null>(null);
+  const burstSeqRef = useRef<number>(0);
+  const burstTimersRef = useRef<number[]>([]);
 
   const [pausedByUser, setPausedByUser] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [curTimeSec, setCurTimeSec] = useState(0);
   const [durSec, setDurSec] = useState(reel.durationSec || 0);
-  const [heartBurst, setHeartBurst] = useState(false);
+  const [heartBursts, setHeartBursts] = useState<Array<{ id: number; x: number; y: number; rot: number }>>([]);
   const [captionExpanded, setCaptionExpanded] = useState(false);
   const [mediaError, setMediaError] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
@@ -153,7 +160,8 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
   useEffect(() => {
     return () => {
       clearPendingTap();
-      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+      burstTimersRef.current.forEach((t) => window.clearTimeout(t));
+      burstTimersRef.current = [];
     };
   }, [clearPendingTap]);
 
@@ -218,26 +226,56 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
     return () => window.clearTimeout(timer);
   }, [isActive, reel.id, reel.status]);
 
-  const handleStageTap = () => {
+  const spawnHeartBurstAt = useCallback((clientX: number, clientY: number) => {
+    const frame = frameRef.current;
+    let x = 0;
+    let y = 0;
+    if (frame) {
+      const rect = frame.getBoundingClientRect();
+      x = Math.max(48, Math.min(rect.width - 48, clientX - rect.left));
+      y = Math.max(56, Math.min(rect.height - 64, clientY - rect.top));
+    }
+    const id = ++burstSeqRef.current;
+    const rot = Math.round((Math.random() - 0.5) * 26);
+    setHeartBursts((prev) => [...prev.slice(-5), { id, x, y, rot }]);
+    triggerHaptic('light', useUserDataStore.getState().settings.hapticsEnabled);
+    const timer = window.setTimeout(() => {
+      setHeartBursts((prev) => prev.filter((item) => item.id !== id));
+      burstTimersRef.current = burstTimersRef.current.filter((t) => t !== timer);
+    }, 820);
+    burstTimersRef.current.push(timer);
+  }, []);
+
+  const handleStageTap = useCallback((clientX: number, clientY: number) => {
     const now = Date.now();
-    if (now - lastTapRef.current < 260) {
+    if (now - lastTapRef.current < 300) {
       clearPendingTap();
       lastTapRef.current = 0;
-      setHeartBurst(true);
-      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
-      burstTimerRef.current = window.setTimeout(() => setHeartBurst(false), 740);
+      spawnHeartBurstAt(clientX, clientY);
       if (!liked) onToggleLike(reel);
       return;
     }
     lastTapRef.current = now;
     clearPendingTap();
     tapTimerRef.current = window.setTimeout(() => {
-      if (lastTapRef.current === now) {
+      if (lastTapRef.current === now && !mediaError) {
         setPausedByUser((p) => !p);
       }
       tapTimerRef.current = null;
-    }, 260);
-  };
+    }, 300);
+  }, [clearPendingTap, liked, mediaError, onToggleLike, reel, spawnHeartBurstAt]);
+
+  const handleStageClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, input, textarea, select, [data-no-stage-tap]')) {
+      return;
+    }
+    if (toolsOpen) {
+      setToolsOpen(false);
+      return;
+    }
+    handleStageTap(e.clientX, e.clientY);
+  }, [handleStageTap, toolsOpen]);
 
   const handleRetryVideo = () => {
     setSourceIdx(0);
@@ -304,7 +342,11 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
       />
 
       {/* Centered cinema archway frame on desktop, edge-to-edge on mobile */}
-      <div className="relative w-full h-full lg:w-auto lg:h-[calc(100%-2.25rem)] lg:aspect-[9/16] lg:max-w-[min(520px,calc(100%-16rem))] xl:max-w-[460px] lg:rounded-lg overflow-hidden bg-[#061310] lg:mishkah-video-frame flex items-center justify-center">
+      <div
+        ref={frameRef}
+        onClick={handleStageClick}
+        className="relative w-full h-full lg:w-auto lg:h-[calc(100%-2.25rem)] lg:aspect-[9/16] lg:max-w-[min(520px,calc(100%-16rem))] xl:max-w-[460px] lg:rounded-lg overflow-hidden bg-[#061310] lg:mishkah-video-frame flex items-center justify-center cursor-pointer touch-manipulation"
+      >
         {/* Delicate gilded corner filigree on desktop theater frame */}
         <ArabesqueCorner className="hidden lg:block absolute top-2.5 start-2.5 z-20 text-[#E5BE62]" />
         <ArabesqueCorner className="hidden lg:block absolute top-2.5 end-2.5 z-20 text-[#E5BE62] -scale-x-100" />
@@ -361,13 +403,6 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
                 error: `تعذّر تشغيل مقطع مِشكاة: ${reel.title || reel.id}`,
                 userRole: useUserDataStore.getState().user?.role || 'guest',
               });
-            }}
-            onClick={() => {
-              if (toolsOpen) {
-                setToolsOpen(false);
-                return;
-              }
-              handleStageTap();
             }}
             className={`relative z-0 w-full h-full cursor-pointer transition-opacity duration-200 ${
               shouldCover ? 'object-cover' : 'object-contain'
@@ -430,15 +465,40 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
           </button>
         )}
 
-        {/* Double-tap spring heart burst */}
-        {heartBurst && (
-          <div className="pointer-events-none absolute z-20 animate-mishkah-heart">
-            <Heart
-              className="w-24 h-24 drop-shadow-2xl"
-              style={{ color: '#D6645F', fill: '#D6645F' }}
+        {/* Double-tap spring heart bursts positioned at exact tap coordinates */}
+        {heartBursts.map((burst) => (
+          <React.Fragment key={burst.id}>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute z-20 w-24 h-24 rounded-full border-2 border-[#E5BE62]/85 animate-mishkah-heart-ring"
+              style={{
+                left: burst.x,
+                top: burst.y,
+                boxShadow: '0 0 24px rgba(229, 190, 98, 0.48)',
+              }}
             />
-          </div>
-        )}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute z-20 animate-mishkah-heart"
+              style={
+                {
+                  left: burst.x,
+                  top: burst.y,
+                  '--burst-rot': `${burst.rot}deg`,
+                } as React.CSSProperties
+              }
+            >
+              <Heart
+                className="w-24 h-24"
+                style={{
+                  color: '#E55C63',
+                  fill: '#E55C63',
+                  filter: 'drop-shadow(0 12px 28px rgba(229, 92, 99, 0.55)) drop-shadow(0 0 12px rgba(245, 223, 160, 0.45))',
+                }}
+              />
+            </span>
+          </React.Fragment>
+        ))}
 
         {/* Khushoo Mode restore control */}
         {khushooMode && (
@@ -459,7 +519,10 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             khushooMode ? 'opacity-0' : 'opacity-100'
           }`}
         >
-          <div className="pointer-events-auto max-h-full overflow-y-auto no-scrollbar flex flex-col items-center gap-2 text-white py-1">
+          <div
+            data-no-stage-tap="true"
+            className="pointer-events-auto max-h-full overflow-y-auto no-scrollbar flex flex-col items-center gap-2 text-white py-1"
+          >
             <button
               type="button"
               onClick={() => onToggleLike(reel)}
@@ -519,8 +582,8 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               <span className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center">
                 <Share2 className="w-4.5 h-4.5" />
               </span>
-              <span className="hidden min-[360px]:block text-xs font-semibold drop-shadow leading-none">
-                مشاركة
+              <span className="text-xs font-semibold tabular-nums drop-shadow leading-none">
+                {toArabicDigits(Math.max(0, reel.shareCount || 0), digitsMode)}
               </span>
             </button>
 
@@ -564,7 +627,10 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
 
         {/* Expandable Glassmorphic Secondary Controls Tray */}
         {toolsOpen && !khushooMode && (
-          <div className="absolute end-14 min-[360px]:end-16 bottom-12 sm:bottom-14 z-30 w-52 max-w-[calc(100%-4.5rem)] rounded-lg bg-[#041410]/95 backdrop-blur-xl border border-[#E5BE62]/40 p-2 text-white shadow-2xl space-y-1 max-h-[calc(100%-8.5rem)] overflow-y-auto no-scrollbar">
+          <div
+            data-no-stage-tap="true"
+            className="absolute end-14 min-[360px]:end-16 bottom-12 sm:bottom-14 z-30 w-52 max-w-[calc(100%-4.5rem)] rounded-lg bg-[#041410]/96 backdrop-blur-md border border-[#E5BE62]/40 p-2 text-white shadow-2xl space-y-1 max-h-[calc(100%-8.5rem)] overflow-y-auto no-scrollbar"
+          >
             <button
               type="button"
               onClick={onCycleSpeed}
@@ -658,12 +724,12 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <img
               src={reciterAvatar}
-              alt={reel.authorName}
+              alt={MISHKAH_APP_DISPLAY_NAME}
               referrerPolicy="no-referrer"
               className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg object-cover border border-[#E5BE62]/55 shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-semibold truncate">{reel.authorName}</div>
+              <div className="text-xs sm:text-sm font-semibold truncate">{MISHKAH_APP_DISPLAY_NAME}</div>
               <div className="flex items-center gap-1 text-xs text-white/80 flex-wrap truncate">
                 <span className="truncate">{getReelCategoryLabel(reel.category)}</span>
                 <span aria-hidden="true">·</span>
@@ -688,6 +754,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
 
           {reel.caption && !mediaError && (
             <p
+              data-no-stage-tap="true"
               onClick={() => setCaptionExpanded((x) => !x)}
               className={`hidden min-[340px]:block text-xs text-white/90 leading-relaxed cursor-pointer ${
                 captionExpanded ? '' : 'line-clamp-2'
@@ -727,12 +794,13 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
         {/* Scrubbable Progress Bar with generous touch target & live gold thumb */}
         <div
           data-no-sheet-drag="true"
+          data-no-stage-tap="true"
           className={`absolute inset-x-0 bottom-0 h-9 flex items-end z-20 transition-opacity duration-200 ${
             khushooMode && !isScrubbing ? 'opacity-45' : 'opacity-100'
           }`}
         >
           {isScrubbing && durSec > 0 && (
-            <div className="pointer-events-none absolute -top-6 start-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#04110E]/92 border border-[#E5BE62]/55 text-[#F3DC99] text-xs font-semibold tabular-nums whitespace-nowrap shadow-lg">
+            <div className="pointer-events-none absolute -top-6 inset-x-0 mx-auto w-fit px-3 py-1 rounded-full bg-[#04110E]/92 border border-[#E5BE62]/55 text-[#F3DC99] text-xs font-semibold tabular-nums whitespace-nowrap shadow-lg">
               {formatArabicClock(curTimeSec, digitsMode)} / {formatArabicClock(durSec, digitsMode)}
             </div>
           )}
@@ -747,7 +815,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             >
               <span
                 aria-hidden="true"
-                className={`absolute end-0 top-1/2 -translate-y-1/2 translate-x-1/2 rounded-full bg-[#FFF7DC] border-2 border-[#C8992E] shadow-[0_0_12px_rgba(243,220,153,0.9)] transition-all duration-150 ${
+                className={`absolute end-0 top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-[#FFF7DC] border-2 border-[#C8992E] shadow-[0_0_12px_rgba(243,220,153,0.9)] transition-all duration-150 ${
                   isScrubbing ? 'w-5 h-5 opacity-100 scale-100' : 'w-3 h-3 opacity-80 scale-75'
                 }`}
               />

@@ -112,7 +112,7 @@ export const AppShareSheet: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-layer-share flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[color-mix(in_srgb,var(--ink)_55%,transparent)] backdrop-blur-md"
+      className="fixed inset-0 z-layer-share flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[color-mix(in_srgb,var(--ink)_55%,transparent)]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sakina-share-title"
@@ -128,17 +128,11 @@ export const AppShareSheet: React.FC = () => {
           className="h-1 w-full bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent"
         />
 
-        {/* Ambient emerald sheen */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -start-16 w-48 h-48 rounded-full bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] blur-3xl"
-        />
-
         <div className="relative p-5 sm:p-6 space-y-4">
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-lg bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-[var(--gold-soft)] flex items-center justify-center shrink-0 shadow-md">
+              <div className="w-11 h-11 rounded-lg bg-[var(--nav-active-bg-mid)] border border-[var(--nav-active-border)] text-[var(--gold-soft)] flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]">
                 <Share2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">

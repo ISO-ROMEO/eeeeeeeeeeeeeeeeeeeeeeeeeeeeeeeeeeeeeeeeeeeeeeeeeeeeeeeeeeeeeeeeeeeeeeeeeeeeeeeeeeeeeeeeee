@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.3.1)'
+        description: 'Release tag (leave empty to use package.json version)'
         required: false
-        default: 'v1.3.1'
+        default: ''
       skip_apple:
         description: 'Skip macOS & iOS if GitHub macOS runners are congested'
         type: boolean
@@ -28,12 +28,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
       - run: |
-          npm install --legacy-peer-deps
-          npm run verify:quran && npm run check:contrast && npm run lint && npm test && npm run build
+          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
+          npm run verify:quran && npm run check:contrast && npm run lint:design && npm run lint && npm test && npm run build
 
   android:
     name: Android Installer (APK)
@@ -42,13 +50,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - env:
           CI: 'true'
           RECITER_ICON_URL: ${{ vars.RECITER_ICON_URL || secrets.RECITER_ICON_URL }}
@@ -59,9 +78,9 @@ jobs:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          npm install --legacy-peer-deps
+          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
           if [ -n "$RECITER_ICON_URL" ]; then
-            sudo apt-get update && sudo apt-get install -y imagemagick
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
             curl -fsSL "$RECITER_ICON_URL" -o /tmp/reciter-latest-icon
             node scripts/generate-assets.mjs --portrait /tmp/reciter-latest-icon
           fi
@@ -71,12 +90,21 @@ jobs:
           if [ -x "$SDKMANAGER" ]; then
             set +o pipefail
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platforms;android-35" "build-tools;35.0.0" || true
-            "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" || "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" || true
+            MISSING=()
+            [ -d "$SDK_ROOT/platforms/android-36" ] || MISSING+=("platforms;android-36")
+            [ -d "$SDK_ROOT/build-tools/36.0.0" ] || MISSING+=("build-tools;36.0.0")
+            [ -d "$SDK_ROOT/platforms/android-35" ] || MISSING+=("platforms;android-35")
+            [ -d "$SDK_ROOT/build-tools/35.0.0" ] || MISSING+=("build-tools;35.0.0")
+            if [ "${#MISSING[@]}" -gt 0 ]; then
+              "$SDKMANAGER" "${MISSING[@]}" || true
+            fi
+            if [ ! -d "$SDK_ROOT/platforms/android-37" ] && [ ! -d "$SDK_ROOT/platforms/android-37.0" ]; then
+              "$SDKMANAGER" "platforms;android-37" || true
+            fi
           fi
           echo "Installed Android SDK platforms:"
           ls -la "$SDK_ROOT/platforms" || true
-          npm install --no-save --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/android@^9.2.0 @capacitor/assets@^4.0.0
+          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/android@^9.2.0 @capacitor/assets@^4.0.0
           rm -rf android
           npx cap add android
           if [ -n "$GOOGLE_SERVICES_JSON" ] || [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
@@ -173,7 +201,7 @@ jobs:
           chmod +x android/gradlew
           mkdir -p release-files
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASS" ]; then
-            (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3072m" ./gradlew assembleRelease --no-daemon)
+            (cd android && GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3072m" ./gradlew assembleRelease --build-cache --parallel --no-daemon)
             cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" release-files/FareedHusseinQuran.apk
           else
             echo "::error::Refusing to publish an unsigned/debug APK in a release workflow. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets first."
@@ -208,9 +236,23 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-spm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
       - name: Select newest installed Xcode & clear stale DerivedData
         run: |
           LATEST_XCODE="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V | tail -n 1 || true)"
@@ -222,14 +264,14 @@ jobs:
           rm -rf ~/Library/Developer/Xcode/DerivedData/*
       - name: Install dependencies & build web bundle
         run: |
-          npm install --legacy-peer-deps
+          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
           npm run build
       - name: Prepare Capacitor iOS project
         env:
           CI: 'true'
           GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/ios@^9.2.0 @capacitor/assets@^4.0.0
+          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/ios@^9.2.0 @capacitor/assets@^4.0.0
           rm -rf ios
           npx cap add ios
           if [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
@@ -277,6 +319,8 @@ jobs:
             XCODE_FLAG="-workspace App.xcworkspace"
           fi
           rm -rf build
+          APP_VER="$(node -p "require('../../package.json').version || '1.0.0'")"
+          echo "Building iOS MARKETING_VERSION=${APP_VER}"
           xcodebuild -resolvePackageDependencies $XCODE_FLAG -scheme App -skipPackagePluginValidation -skipMacroValidation
           xcodebuild \
             $XCODE_FLAG \
@@ -289,7 +333,7 @@ jobs:
             -skipMacroValidation \
             archive \
             IPHONEOS_DEPLOYMENT_TARGET=16.0 \
-            MARKETING_VERSION=1.3.1 \
+            MARKETING_VERSION="$APP_VER" \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -328,14 +372,22 @@ jobs:
           git config --system core.longpaths true
           try { Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -Type DWord -Force } catch { Write-Warning $_ }
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
       - if: matrix.platform == 'ubuntu-latest'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev libglib2.0-dev libgdk-pixbuf-2.0-dev libpango1.0-dev libcairo2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev curl wget file
-          sudo apt-get install -y libfuse2t64 || sudo apt-get install -y libfuse2
+          sudo apt-get install -y --no-install-recommends build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev libglib2.0-dev libgdk-pixbuf-2.0-dev libpango1.0-dev libcairo2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev curl wget file
+          sudo apt-get install -y --no-install-recommends libfuse2t64 || sudo apt-get install -y --no-install-recommends libfuse2
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust_targets }}
@@ -350,6 +402,11 @@ jobs:
             mkdir -p /c/t
             echo "CARGO_TARGET_DIR=C:/t" >> "$GITHUB_ENV"
           fi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+          key: ${{ matrix.tauri_target }}
+          cache-on-failure: true
       - name: Verify Tauri desktop PNG icons are 8-bit RGBA
         shell: bash
         run: |
@@ -378,8 +435,8 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           NO_STRIP: 'true'
         run: |
-          npm install --legacy-peer-deps
-          npm install --no-save --legacy-peer-deps @tauri-apps/cli@^2
+          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
+          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
           if [ -n "${CARGO_TARGET_DIR:-}" ]; then
             BUNDLE_DIR="${CARGO_TARGET_DIR}/${{ matrix.tauri_target }}/release/bundle"
           else
@@ -468,12 +525,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           sparse-checkout: |
+            package.json
             public/download.html
             public/app-icon-512.png
+            public/pwa-192x192.png
             public/assets/images/download-hero.jpg
             public/assets/images/download-mobile.jpg
             public/assets/images/download-desktop.jpg
+            public/assets/images/screens
+            public/assets/images/showcase
+            public/assets/images/promo
+      - id: resolve_tag
+        name: Resolve release tag dynamically
+        run: |
+          if [ "${{ startsWith(github.ref, 'refs/tags/') }}" = "true" ]; then
+            TAG="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            VER="$(node -p "require('./package.json').version || '1.0.0'")"
+            TAG="v${VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: ${TAG}"
       - uses: actions/download-artifact@v4
         with:
           path: all-release-files
@@ -486,6 +562,7 @@ jobs:
           ls -lh installers-only/
           {
             echo "### Published Release Status"
+            echo "- Tag: \`${{ steps.resolve_tag.outputs.tag }}\`"
             echo "- Android job: \`${{ needs.android.result }}\`"
             echo "- iOS job: \`${{ needs.ios.result }}\`"
             echo "- Desktop matrix job: \`${{ needs.desktop.result }}\`"
@@ -500,7 +577,7 @@ jobs:
       - name: Publish GitHub Release (Installers Only)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.3.1' }}
+          tag_name: ${{ steps.resolve_tag.outputs.tag }}
           files: installers-only/*
           fail_on_unmatched_files: false
           make_latest: "true"
@@ -509,7 +586,7 @@ jobs:
         env:
           PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag || 'v1.3.1' }}
+          RELEASE_TAG: ${{ steps.resolve_tag.outputs.tag }}
         run: |
           if [ -z "$PUBLIC_RELEASES_TOKEN" ]; then
             echo "PUBLIC_RELEASES_TOKEN not configured; skipping public mirror to ${PUBLIC_RELEASES_REPO}."
@@ -521,9 +598,13 @@ jobs:
           BUILD_EPOCH="$(date -u +%s)000"
           sed -e "s|__RELEASES_REPO__|${PUBLIC_RELEASES_REPO}|g" -e "s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" public/download.html > /tmp/public-download-site/index.html
           [ -f public/app-icon-512.png ] && cp public/app-icon-512.png /tmp/public-download-site/app-icon-512.png || true
+          [ -f public/pwa-192x192.png ] && cp public/pwa-192x192.png /tmp/public-download-site/pwa-192x192.png || true
           for img in download-hero.jpg download-mobile.jpg download-desktop.jpg; do
             [ -f "public/assets/images/$img" ] && cp "public/assets/images/$img" "/tmp/public-download-site/assets/images/$img" || true
           done
+          [ -d public/assets/images/screens ] && cp -r public/assets/images/screens /tmp/public-download-site/assets/images/screens || true
+          [ -d public/assets/images/showcase ] && cp -r public/assets/images/showcase /tmp/public-download-site/assets/images/showcase || true
+          [ -d public/assets/images/promo ] && cp -r public/assets/images/promo /tmp/public-download-site/assets/images/promo || true
           printf '{"builtAt":"%s","epochMs":%s,"tag":"%s","source":"github-release"}\n' "$BUILD_TS" "$BUILD_EPOCH" "$RELEASE_TAG" > /tmp/public-download-site/build-info.json
           touch /tmp/public-download-site/.nojekyll
           (

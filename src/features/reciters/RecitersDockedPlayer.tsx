@@ -51,7 +51,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
     role="region"
     aria-label="مشغل القُرّاء المباشر"
   >
-    <div className="max-w-3xl mx-auto rounded-md bg-[var(--surface)]/95 backdrop-blur-xl border border-[var(--line-strong)] shadow-[var(--shadow-lg)] px-3 sm:px-4 py-2.5 sm:py-3 space-y-2">
+    <div className="max-w-3xl mx-auto rounded-md bg-[var(--surface)]/96 backdrop-blur-md transform-gpu border border-[var(--line-strong)] shadow-[var(--shadow-lg)] px-3 sm:px-4 py-2.5 sm:py-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">

@@ -8,6 +8,7 @@ import {
   Heart,
   MessageCircle,
   Plus,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import type {
@@ -98,10 +99,11 @@ export const ContentStudioManager: React.FC = () => {
         (acc, r) => ({
           views: acc.views + (r.viewCount || 0),
           likes: acc.likes + (r.likeCount || 0),
+          shares: acc.shares + (r.shareCount || 0),
           saves: acc.saves + (r.saveCount || 0),
           comments: acc.comments + (r.commentCount || 0),
         }),
-        { views: 0, likes: 0, saves: 0, comments: 0 }
+        { views: 0, likes: 0, shares: 0, saves: 0, comments: 0 }
       ),
     [reels]
   );
@@ -213,7 +215,7 @@ export const ContentStudioManager: React.FC = () => {
 
       {section === 'reels' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             <Surface variant="inset" padding="sm" className="text-center space-y-0.5">
               <Eye className="w-4 h-4 text-[var(--primary)] mx-auto" />
               <div className="text-sm font-semibold text-[var(--ink)] tabular-nums">
@@ -229,13 +231,20 @@ export const ContentStudioManager: React.FC = () => {
               <div className="text-xs text-[var(--ink-2)]">إعجابات</div>
             </Surface>
             <Surface variant="inset" padding="sm" className="text-center space-y-0.5">
+              <Share2 className="w-4 h-4 text-[var(--primary)] mx-auto" />
+              <div className="text-sm font-semibold text-[var(--ink)] tabular-nums">
+                {toArabicDigits(reelStats.shares, settings.digitsMode)}
+              </div>
+              <div className="text-xs text-[var(--ink-2)]">مشاركات</div>
+            </Surface>
+            <Surface variant="inset" padding="sm" className="text-center space-y-0.5">
               <Bookmark className="w-4 h-4 text-[var(--gold)] mx-auto" />
               <div className="text-sm font-semibold text-[var(--ink)] tabular-nums">
                 {toArabicDigits(reelStats.saves, settings.digitsMode)}
               </div>
               <div className="text-xs text-[var(--ink-2)]">محفوظات</div>
             </Surface>
-            <Surface variant="inset" padding="sm" className="text-center space-y-0.5">
+            <Surface variant="inset" padding="sm" className="text-center space-y-0.5 col-span-2 sm:col-span-1">
               <MessageCircle className="w-4 h-4 text-[var(--primary)] mx-auto" />
               <div className="text-sm font-semibold text-[var(--ink)] tabular-nums">
                 {toArabicDigits(reelStats.comments, settings.digitsMode)}
@@ -281,7 +290,7 @@ export const ContentStudioManager: React.FC = () => {
                   } · ${toArabicDigits(r.viewCount, settings.digitsMode)} مشاهدة · ${toArabicDigits(
                     r.likeCount,
                     settings.digitsMode
-                  )} إعجاب`}
+                  )} إعجاب · ${toArabicDigits(r.shareCount || 0, settings.digitsMode)} مشاركة`}
                   trailing={
                     <div className="flex items-center gap-1">
                       <IconButton

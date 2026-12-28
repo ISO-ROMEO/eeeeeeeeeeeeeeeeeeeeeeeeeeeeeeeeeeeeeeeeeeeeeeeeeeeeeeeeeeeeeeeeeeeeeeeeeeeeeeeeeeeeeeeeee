@@ -20,15 +20,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
       - name: Update app icon from latest reciter portrait (optional)
         env:
           RECITER_ICON_URL: ${{ vars.RECITER_ICON_URL || secrets.RECITER_ICON_URL }}
@@ -40,15 +51,24 @@ jobs:
           fi
       - name: Build web assets
         run: npm run build
-      - name: Accept Android SDK licenses & install Android SDK 35/36/37
+      - name: Accept Android SDK licenses & install required Android SDK platforms
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMANAGER" ]; then
             set +o pipefail
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platforms;android-35" "build-tools;35.0.0" || true
-            "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" || "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" || true
+            MISSING=()
+            [ -d "$SDK_ROOT/platforms/android-36" ] || MISSING+=("platforms;android-36")
+            [ -d "$SDK_ROOT/build-tools/36.0.0" ] || MISSING+=("build-tools;36.0.0")
+            [ -d "$SDK_ROOT/platforms/android-35" ] || MISSING+=("platforms;android-35")
+            [ -d "$SDK_ROOT/build-tools/35.0.0" ] || MISSING+=("build-tools;35.0.0")
+            if [ "${#MISSING[@]}" -gt 0 ]; then
+              "$SDKMANAGER" "${MISSING[@]}" || true
+            fi
+            if [ ! -d "$SDK_ROOT/platforms/android-37" ] && [ ! -d "$SDK_ROOT/platforms/android-37.0" ]; then
+              "$SDKMANAGER" "platforms;android-37" || true
+            fi
           fi
           echo "Installed Android SDK platforms:"
           ls -la "$SDK_ROOT/platforms" || true
@@ -62,7 +82,7 @@ jobs:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/android@^9.2.0 @capacitor/assets@^4.0.0
+          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/android@^9.2.0 @capacitor/assets@^4.0.0
           rm -rf android
           npx cap add android
           if [ -n "$GOOGLE_SERVICES_JSON" ] || [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
@@ -175,10 +195,10 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASS" ]; then
-            ./gradlew assembleRelease bundleRelease --no-daemon
+            ./gradlew assembleRelease bundleRelease --build-cache --parallel --no-daemon
           else
             echo "::warning::ANDROID_KEYSTORE_BASE64 secrets are not configured. Debug APK builds use a random runner keystore per run, which blocks installing future APKs over older ones without uninstalling."
-            ./gradlew assembleDebug --no-daemon
+            ./gradlew assembleDebug --build-cache --parallel --no-daemon
           fi
       - name: Collect Single APK Installer (and optional Play Store AAB / OTA Pack separately)
         env:

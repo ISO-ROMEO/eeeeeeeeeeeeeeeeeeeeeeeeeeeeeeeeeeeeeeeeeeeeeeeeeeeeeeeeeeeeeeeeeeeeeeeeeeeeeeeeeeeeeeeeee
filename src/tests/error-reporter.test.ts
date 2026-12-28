@@ -72,11 +72,11 @@ describe('errorReporter sanitizers and rules', () => {
       stackSnippet: 'at ReaderPage',
       route: '/read/18',
       platform: 'capacitor-android',
-      appVersion: '1.3.24',
+      appVersion: '2.0.0',
       userRole: 'listener',
       createdAt: 1735340000000,
     });
-    expect(formatted).toContain('1.3.24');
+    expect(formatted).toContain('2.0.0');
     expect(formatted).toContain('حرج');
     expect(formatted).toContain('/read/18');
     expect(formatted).toContain('تعذّر عرض الصفحة');

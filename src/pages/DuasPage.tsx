@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   BookOpen,
   Check,
   Copy,
   Heart,
   RotateCcw,
+  ScrollText,
   Search,
   Share2,
   Sparkles,
@@ -24,7 +25,7 @@ import { tapSoundEngine } from '../services/tapSoundEngine';
 import { triggerHaptic } from '../platform';
 import { normalizeArabicForSearch, toArabicDigits } from '../utils/arabicNumbers';
 import { shareUniversalItem } from '../utils/universalShare';
-import { Chip, EmptyState, ScreenHeader, Surface } from '../design/ui';
+import { Button, Chip, EmptyState, ScreenHeader, Surface } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
 
 type FontScale = 'sm' | 'md' | 'lg';
@@ -36,6 +37,24 @@ const FONT_SCALE_CLASS: Record<FontScale, string> = {
 };
 
 const FONT_SCALE_KEY = 'fh_dua_font_scale_v1';
+const DAILY_COUNTS_KEY = 'fh_dua_daily_counts_v1';
+
+interface StoredDailyDuaCounts {
+  date: string;
+  counts: Record<string, number>;
+}
+
+function getTodayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getDayOfYear(): number {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  const diff = now.getTime() - start.getTime();
+  return Math.floor(diff / 86_400_000);
+}
 
 function loadFontScale(): FontScale {
   if (typeof window === 'undefined') return 'md';
@@ -48,6 +67,40 @@ function loadFontScale(): FontScale {
   return 'md';
 }
 
+function loadDailyCounts(): Record<string, number> {
+  if (typeof window === 'undefined') return {};
+  const today = getTodayKey();
+  try {
+    const raw = window.localStorage.getItem(DAILY_COUNTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<StoredDailyDuaCounts>;
+    if (parsed.date === today && parsed.counts && typeof parsed.counts === 'object') {
+      const cleaned: Record<string, number> = {};
+      for (const [k, v] of Object.entries(parsed.counts)) {
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+          cleaned[k] = Math.floor(v);
+        }
+      }
+      return cleaned;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+function saveDailyCounts(counts: Record<string, number>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      DAILY_COUNTS_KEY,
+      JSON.stringify({ date: getTodayKey(), counts })
+    );
+  } catch {
+    // ignore
+  }
+}
+
 export const DuasPage: React.FC = () => {
   const navigate = useNavigate();
   const showToast = useUiStore((s) => s.showToast);
@@ -58,7 +111,7 @@ export const DuasPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<DuaCategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [favorites, setFavorites] = useState<string[]>(() => loadFavoriteDuaIds());
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [counts, setCounts] = useState<Record<string, number>>(() => loadDailyCounts());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [fontScale, setFontScale] = useState<FontScale>(() => loadFontScale());
 
@@ -79,6 +132,10 @@ export const DuasPage: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    saveDailyCounts(counts);
+  }, [counts]);
+
   const handleFontScale = (scale: FontScale) => {
     setFontScale(scale);
     try {
@@ -89,6 +146,12 @@ export const DuasPage: React.FC = () => {
   };
 
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
+
+  const dailyDua = useMemo(() => {
+    if (duas.length === 0) return null;
+    const idx = getDayOfYear() % duas.length;
+    return duas[idx];
+  }, [duas]);
 
   const toggleFavorite = (id: string) => {
     triggerHaptic('light', settings.hapticsEnabled);
@@ -120,7 +183,17 @@ export const DuasPage: React.FC = () => {
 
   const resetCount = (id: string) => {
     triggerHaptic('light', settings.hapticsEnabled);
-    setCounts((prev) => ({ ...prev, [id]: 0 }));
+    setCounts((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const resetAllToday = () => {
+    triggerHaptic('light', settings.hapticsEnabled);
+    setCounts({});
+    showToast('تم تصفير عدادات أدعية اليوم', 'info');
   };
 
   const handleCopy = async (dua: DuaItem) => {
@@ -194,6 +267,8 @@ export const DuasPage: React.FC = () => {
     [duas, counts]
   );
 
+  const hasAnyCount = useMemo(() => Object.keys(counts).length > 0, [counts]);
+
   const activeCategoryMeta = DUA_CATEGORIES.find((c) => c.id === selectedCategory);
 
   return (
@@ -224,6 +299,65 @@ export const DuasPage: React.FC = () => {
       />
 
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+        {/* Daily Featured Dua Card */}
+        {dailyDua && selectedCategory === 'all' && !searchQuery.trim() && (
+          <section
+            aria-label="دعاء اليوم"
+            className="azkar-card-3d rounded-lg p-5 space-y-3 relative overflow-hidden"
+          >
+            <div
+              className="absolute top-0 inset-x-8 h-[2px] bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent opacity-75"
+              aria-hidden="true"
+            />
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-1.5 text-[var(--gold)] font-semibold">
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span>دعاء اليوم</span>
+                <span aria-hidden="true" className="text-[var(--ink-2)]">·</span>
+                <span className="text-[var(--primary)]">{dailyDua.categoryLabel}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => toggleFavorite(dailyDua.id)}
+                aria-label={favoriteSet.has(dailyDua.id) ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+                className={`w-8 h-8 rounded-full flex items-center justify-center border cursor-pointer transition-colors ${
+                  favoriteSet.has(dailyDua.id)
+                    ? 'bg-[var(--danger-tint)] border-[var(--danger)]/40 text-[var(--danger)]'
+                    : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)]'
+                }`}
+              >
+                <Heart className="w-4 h-4" fill={favoriteSet.has(dailyDua.id) ? 'currentColor' : 'none'} />
+              </button>
+            </div>
+            <p dir="rtl" className={`font-amiri text-[var(--ink)] text-justify allow-select ${FONT_SCALE_CLASS[fontScale]}`}>
+              {dailyDua.text}
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">
+              <span className="text-xs font-medium text-[var(--ink-2)]">
+                {dailyDua.source}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Copy className="w-3.5 h-3.5" />}
+                  onClick={() => void handleCopy(dailyDua)}
+                >
+                  نسخ
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Share2 className="w-3.5 h-3.5" />}
+                  onClick={() => void handleShare(dailyDua)}
+                >
+                  مشاركة
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Compact Summary */}
         <Surface variant="elevated" padding="md" className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
@@ -234,7 +368,7 @@ export const DuasPage: React.FC = () => {
               {activeCategoryMeta?.description}
             </p>
           </div>
-          <div className="flex items-center gap-4 text-xs tabular-nums shrink-0">
+          <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums shrink-0">
             <div className="text-center">
               <div className="font-amiri text-lg font-bold text-[var(--primary)]">
                 {toArabicDigits(duas.length, settings.digitsMode)}
@@ -258,6 +392,16 @@ export const DuasPage: React.FC = () => {
                   <div className="text-[var(--ink-2)]">قرأته اليوم</div>
                 </div>
               </>
+            )}
+            {hasAnyCount && (
+              <button
+                type="button"
+                onClick={resetAllToday}
+                className="min-h-[34px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs font-medium text-[var(--ink-2)] hover:text-[var(--ink)] inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                تصفير اليوم
+              </button>
             )}
           </div>
         </Surface>
@@ -343,6 +487,10 @@ export const DuasPage: React.FC = () => {
               const currentCount = counts[dua.id] ?? 0;
               const isDone = currentCount >= dua.repeatCount;
               const isCopied = copiedId === dua.id;
+              const repeatPct =
+                dua.repeatCount > 1
+                  ? Math.min(100, (currentCount / dua.repeatCount) * 100)
+                  : 0;
 
               return (
                 <Surface
@@ -350,7 +498,7 @@ export const DuasPage: React.FC = () => {
                   variant="default"
                   padding="md"
                   className={`space-y-3.5 transition-colors ${
-                    isDone ? 'border-[var(--primary)] bg-[var(--primary-tint)]/30' : ''
+                    isDone ? 'border-[var(--primary)] bg-[var(--primary-tint)]' : ''
                   }`}
                 >
                   {/* Header Meta */}
@@ -394,7 +542,7 @@ export const DuasPage: React.FC = () => {
                   {/* Vocalized Dua Text */}
                   <p
                     dir="rtl"
-                    className={`font-amiri text-[var(--ink)] text-justify ${FONT_SCALE_CLASS[fontScale]}`}
+                    className={`font-amiri text-[var(--ink)] text-justify allow-select ${FONT_SCALE_CLASS[fontScale]}`}
                   >
                     {dua.text}
                   </p>
@@ -410,13 +558,25 @@ export const DuasPage: React.FC = () => {
                     </p>
                   </div>
 
+                  {/* Subtle progress bar for multi-repeat duas */}
+                  {dua.repeatCount > 1 && currentCount > 0 && (
+                    <div className="h-1.5 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-150 ${
+                          isDone ? 'bg-[var(--success)]' : 'bg-[var(--primary)]'
+                        }`}
+                        style={{ width: `${repeatPct}%` }}
+                      />
+                    </div>
+                  )}
+
                   {/* Action Bar */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleCountTap(dua)}
-                        className={`min-h-[38px] px-4 rounded-full text-xs font-semibold inline-flex items-center gap-2 border transition-all active:scale-95 cursor-pointer tabular-nums ${
+                        className={`min-h-[38px] px-4 rounded-full text-xs font-semibold inline-flex items-center gap-2 border transition-transform active:scale-95 cursor-pointer tabular-nums ${
                           isDone
                             ? 'bg-[var(--primary)] text-[var(--on-primary)] border-transparent'
                             : 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--primary)]'
@@ -477,6 +637,27 @@ export const DuasPage: React.FC = () => {
             })}
           </div>
         )}
+
+        {/* Calm Cross-Link to Hadith Library */}
+        <Link
+          to="/hadith"
+          className="flex items-center justify-between gap-3 rounded-lg bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line-strong)] p-4 transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-md bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
+              <ScrollText className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-amiri text-lg font-semibold text-[var(--ink)] leading-snug">
+                مكتبة الأحاديث النبوية الشريفة
+              </p>
+              <p className="text-xs text-[var(--ink-2)] truncate">
+                أحاديث صحيحة منتقاة من الصحيحين والأربعين النووية مع الفوائد التربوية
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold text-[var(--primary)] shrink-0">تصفّح</span>
+        </Link>
       </div>
     </div>
   );

@@ -244,6 +244,24 @@ service cloud.firestore {
         && data.status in ['published', 'draft'];
     }
 
+    function isValidDeviceKey(k) {
+      return k is string && k.size() >= 20 && k.size() <= 52 && k.matches('^dev_[a-zA-Z0-9]+$');
+    }
+
+    function isValidDeviceMarker(data, expectedKey) {
+      return data.keys().hasAll(['deviceId', 'createdAt'])
+        && data.keys().hasOnly(['deviceId', 'createdAt'])
+        && data.deviceId == expectedKey
+        && data.createdAt is number && data.createdAt >= 0;
+    }
+
+    function isValidDeviceLikeMarker(data, expectedKey) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && data.userId == expectedKey
+        && data.createdAt is number && data.createdAt >= 0;
+    }
+
     function isValidReelCreate(data) {
       return isValidReelMeta(data)
         && data.keys().hasAll(['authorUid', 'authorName', 'authorRole', 'viewCount', 'likeCount', 'saveCount', 'commentCount', 'createdAt', 'updatedAt'])
@@ -252,6 +270,7 @@ service cloud.firestore {
         && data.authorRole in ['owner', 'reader']
         && data.viewCount == 0
         && data.likeCount == 0
+        && (!('shareCount' in data) || data.shareCount == 0)
         && data.saveCount == 0
         && data.commentCount == 0
         && data.createdAt is number
@@ -262,12 +281,24 @@ service cloud.firestore {
       return isOwnerOrReader()
         && isValidReelMeta(request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['viewCount', 'likeCount', 'saveCount', 'commentCount', 'authorUid', 'createdAt'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['shareCount', 'lastViewActor', 'lastLikeActor', 'lastShareActor'])
         && request.resource.data.authorUid == resource.data.authorUid
         && request.resource.data.createdAt == resource.data.createdAt;
     }
 
     function isReelCounterDelta(fieldName, delta) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([fieldName])
+        && request.resource.data[fieldName] is int
+        && request.resource.data[fieldName] >= 0
+        && (
+          (!(fieldName in resource.data) && delta == 1 && request.resource.data[fieldName] == 1)
+          || ((fieldName in resource.data) && resource.data[fieldName] is int && request.resource.data[fieldName] == resource.data[fieldName] + delta)
+        );
+    }
+
+    function isReelActorDeltaCheck(fieldName, actorField, delta) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([fieldName, actorField])
+        && isValidDeviceKey(request.resource.data[actorField])
         && request.resource.data[fieldName] is int
         && request.resource.data[fieldName] >= 0
         && (
@@ -295,7 +326,18 @@ service cloud.firestore {
       allow create: if isOwnerOrReader() && isValidId(reelId) && isValidReelCreate(request.resource.data);
       allow update: if isValidId(reelId) && (
         isReelMetaEditOnly()
-        || isReelCounterDelta('viewCount', 1)
+        || (isReelActorDeltaCheck('viewCount', 'lastViewActor', 1)
+            && !exists(/databases/$(database)/documents/reels/$(reelId)/views/$(request.resource.data.lastViewActor))
+            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/views/$(request.resource.data.lastViewActor)))
+        || (isReelActorDeltaCheck('shareCount', 'lastShareActor', 1)
+            && !exists(/databases/$(database)/documents/reels/$(reelId)/shares/$(request.resource.data.lastShareActor))
+            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/shares/$(request.resource.data.lastShareActor)))
+        || (isReelActorDeltaCheck('likeCount', 'lastLikeActor', 1)
+            && !exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.resource.data.lastLikeActor))
+            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.resource.data.lastLikeActor)))
+        || (isReelActorDeltaCheck('likeCount', 'lastLikeActor', -1)
+            && exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.resource.data.lastLikeActor))
+            && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.resource.data.lastLikeActor)))
         || (isSignedIn() && isReelCounterDelta('likeCount', 1) && !exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)) && existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)))
         || (isSignedIn() && isReelCounterDelta('likeCount', -1) && exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)) && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)))
         || (isSignedIn() && isReelCounterDelta('saveCount', 1) && !exists(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)) && existsAfter(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)))
@@ -319,10 +361,30 @@ service cloud.firestore {
         allow delete: if isSignedIn() && (resource.data.authorUid == request.auth.uid || isOwnerOrReader());
       }
 
+      match /views/{deviceId} {
+        allow get: if isValidId(reelId) && isValidDeviceKey(deviceId);
+        allow list: if false;
+        allow create: if isValidId(reelId) && isValidDeviceKey(deviceId) && isValidDeviceMarker(request.resource.data, deviceId) && exists(/databases/$(database)/documents/reels/$(reelId));
+        allow update: if false;
+        allow delete: if isOwnerOrReader() && isValidId(reelId) && isValidDeviceKey(deviceId);
+      }
+
+      match /shares/{deviceId} {
+        allow get: if isValidId(reelId) && isValidDeviceKey(deviceId);
+        allow list: if false;
+        allow create: if isValidId(reelId) && isValidDeviceKey(deviceId) && isValidDeviceMarker(request.resource.data, deviceId) && exists(/databases/$(database)/documents/reels/$(reelId));
+        allow update: if false;
+        allow delete: if isOwnerOrReader() && isValidId(reelId) && isValidDeviceKey(deviceId);
+      }
+
       match /likes/{userId} {
-        allow read: if isSignedIn() && request.auth.uid == userId;
-        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(reelId) && exists(/databases/$(database)/documents/reels/$(reelId)) && request.resource.data.userId == userId;
-        allow delete: if isSignedIn() && request.auth.uid == userId;
+        allow get: if isValidId(reelId) && ((isSignedIn() && request.auth.uid == userId) || isValidDeviceKey(userId));
+        allow list: if false;
+        allow create: if isValidId(reelId) && (
+          (isSignedIn() && request.auth.uid == userId && request.resource.data.userId == userId)
+          || (isValidDeviceKey(userId) && isValidDeviceLikeMarker(request.resource.data, userId))
+        ) && exists(/databases/$(database)/documents/reels/$(reelId));
+        allow delete: if isValidId(reelId) && ((isSignedIn() && request.auth.uid == userId) || isValidDeviceKey(userId));
         allow update: if false;
       }
 

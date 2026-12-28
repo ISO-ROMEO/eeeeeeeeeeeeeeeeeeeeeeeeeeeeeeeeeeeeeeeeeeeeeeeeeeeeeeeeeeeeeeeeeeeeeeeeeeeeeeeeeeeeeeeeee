@@ -323,10 +323,10 @@ export function patchAndroidManifest(manifestContent) {
 /**
  * Pure patcher for `android/app/src/main/res/values/styles.xml` and `values-night/styles.xml`.
  * Keeps the native launch window, status bar, and 3-button/gesture navigation bar matched
- * to Sakina's light (#F8F5EE) and dark (#111412) identity from frame 0 before WebView paints.
+ * to Sakina's light (#EDE7DA) and dark (#0D1110) identity from frame 0 before WebView paints.
  */
 export function patchAndroidStyles(stylesContent, isNight = false) {
-  const bgColor = isNight ? '#111412' : '#F8F5EE';
+  const bgColor = isNight ? '#0D1110' : '#EDE7DA';
   const lightBars = isNight ? 'false' : 'true';
   const styleItems = [
     `        <item name="android:windowBackground">${bgColor}</item>`,
@@ -579,7 +579,7 @@ public class MainActivity extends BridgeActivity {
             SharedPreferences prefs = getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
             int uiNight = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
             boolean systemIsDark = (uiNight == Configuration.UI_MODE_NIGHT_YES);
-            String defaultHex = systemIsDark ? "#111412" : "#F8F5EE";
+            String defaultHex = systemIsDark ? "#0D1110" : "#EDE7DA";
             String statusHex = prefs.getString("sys_bar_status_color", defaultHex);
             String navHex = prefs.getString("sys_bar_nav_color", statusHex);
             boolean isDark = prefs.contains("sys_bar_is_dark")
@@ -730,7 +730,7 @@ function main() {
   }
 
   const versionCode = computeVersionCode(process.env);
-  const versionName = pkg.version || '1.3.24';
+  const versionName = pkg.version || '2.0.0';
   const ksPath = path.join(root, 'android/app/release.keystore');
   const enableReleaseSigning = fs.existsSync(ksPath) && Boolean(process.env.KEYSTORE_PASS);
 

@@ -8,7 +8,6 @@ import {
   useNavigate,
 } from 'react-router';
 import { onAuthStateChanged } from 'firebase/auth';
-import { Loader2 } from 'lucide-react';
 import type { SettingsState } from './types';
 import {
   auth,
@@ -105,7 +104,6 @@ import {
   useUiStore,
   useUserDataStore,
 } from './stores';
-import { SplashScreen } from './components/SplashScreen';
 import { OnboardingSheet, type TourRole } from './components/OnboardingSheet';
 import { SleepOverlay } from './components/SleepOverlay';
 import { AuthSheet } from './components/AuthSheet';
@@ -115,10 +113,8 @@ import { AppShareSheet } from './components/AppShareSheet';
 import { NotificationPromptSheet } from './components/NotificationPromptSheet';
 import { RecitationUpdateBanner } from './components/RecitationUpdateBanner';
 import { AppUpdateModal } from './components/AppUpdateModal';
-
-const HomePage = React.lazy(() =>
-  import('./pages/HomePage').then((m) => ({ default: m.HomePage }))
-);
+import { HomePage } from './pages/HomePage';
+import { MorePage } from './pages/MorePage';
 const NowPlayingPage = React.lazy(() =>
   import('./pages/NowPlayingPage').then((m) => ({ default: m.NowPlayingPage }))
 );
@@ -143,6 +139,15 @@ const AzkarPage = React.lazy(() =>
 const DuasPage = React.lazy(() =>
   import('./pages/DuasPage').then((m) => ({ default: m.DuasPage }))
 );
+const HadithPage = React.lazy(() =>
+  import('./pages/HadithPage').then((m) => ({ default: m.HadithPage }))
+);
+const TafsirPage = React.lazy(() =>
+  import('./pages/TafsirPage').then((m) => ({ default: m.TafsirPage }))
+);
+const BooksPage = React.lazy(() =>
+  import('./pages/BooksPage').then((m) => ({ default: m.BooksPage }))
+);
 const RecitersPage = React.lazy(() =>
   import('./pages/RecitersPage').then((m) => ({ default: m.RecitersPage }))
 );
@@ -157,9 +162,6 @@ const TasbeehPage = React.lazy(() =>
 );
 const ReelsPage = React.lazy(() =>
   import('./pages/ReelsPage').then((m) => ({ default: m.ReelsPage }))
-);
-const MorePage = React.lazy(() =>
-  import('./pages/MorePage').then((m) => ({ default: m.MorePage }))
 );
 const SettingsPage = React.lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
@@ -192,7 +194,6 @@ const SyncStudioWorkspace = React.lazy(() =>
   import('./components/SyncStudioOverlay').then((m) => ({ default: m.SyncStudioWorkspace }))
 );
 
-const INTRO_SEEN_KEY = 'fareed_intro_seen_v2';
 const NOTIF_PROMPT_DISMISSED_KEY = 'fareed_notif_prompt_dismissed_at_v1';
 
 function AppContent() {
@@ -248,31 +249,12 @@ function AppContent() {
   const setSyncModalRec = useUiStore((s) => s.setSyncModalRecitation);
   const setOnboardingOpen = useUiStore((s) => s.setOnboardingOpen);
 
-  const [showSplash, setShowSplash] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    const p = window.location.pathname;
-    if (
-      p !== '/' &&
-      p !== '/index.html'
-    )
-      return false;
-    const params = new URLSearchParams(window.location.search);
-    if (p.startsWith('/reels') && params.get('id')) return false;
-    if (parseUniversalShareParams(params) !== null) return false;
-    return true;
-  });
+  const showSplash = false;
   const [roleTourOverride, setRoleTourOverride] = useState<TourRole | null>(null);
   const [notifPromptOpen, setNotifPromptOpen] = useState(false);
   const [appUpdateModal, setAppUpdateModal] = useState<UpdateEvaluation | null>(null);
   const notifCheckedRef = useRef(false);
   const appUpdateCheckedRef = useRef(false);
-  const [isRepeatVisit] = useState<boolean>(() => {
-    try {
-      return Boolean(localStorage.getItem(INTRO_SEEN_KEY) || localStorage.getItem('fareed_intro_seen_v1'));
-    } catch {
-      return false;
-    }
-  });
   const [isOffline, setIsOffline] = useState(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -413,10 +395,31 @@ function AppContent() {
           );
         }
       }
-    }, Capacitor.isNativePlatform() ? 1200 : 2800);
+    }, Capacitor.isNativePlatform() ? 4500 : 10000);
 
     return () => window.clearTimeout(timer);
   }, [showSplash, updateSettings, showToast]);
+
+  // Preload only the two lightest core tabs during idle time to keep RAM lean;
+  // all other routes prefetch on user intent (hover/touch/focus) via routePrefetch.
+  useEffect(() => {
+    const prefetchCore = () => {
+      void import('./pages/QuranIndexPage');
+      void import('./pages/NowPlayingPage');
+    };
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(prefetchCore, { timeout: 2600 });
+      return () => {
+        win.cancelIdleCallback?.(id);
+      };
+    }
+    const timer = window.setTimeout(prefetchCore, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Startup check forcing update notifications on native/desktop apps only (web updates on refresh)
   useEffect(() => {
@@ -1515,23 +1518,6 @@ function AppContent() {
     />
   );
 
-  if (showSplash) {
-    return (
-      <SplashScreen
-        makerConfig={makerConfig}
-        reciterProfile={reciterProfile}
-        isRepeatVisit={isRepeatVisit && settings.introShortAfterFirst}
-        onDismiss={() => {
-          try {
-            localStorage.setItem(INTRO_SEEN_KEY, '1');
-          } catch {
-            // ignore
-          }
-          setShowSplash(false);
-        }}
-      />
-    );
-  }
 
   return (
     <>
@@ -1564,9 +1550,11 @@ function AppContent() {
         >
           <Suspense
             fallback={
-              <div className="py-20 flex items-center justify-center gap-2 text-xs font-semibold text-[var(--ink-2)]">
-                <Loader2 className="w-5 h-5 animate-spin text-[var(--primary)]" />
-                <span>جاري الفتح...</span>
+              <div className="min-h-[55vh] flex items-center justify-center" aria-live="polite">
+                <div
+                  className="w-7 h-7 rounded-full border-2 border-[var(--line-strong)] border-t-[var(--primary)] animate-spin"
+                  aria-label="جارٍ التحميل"
+                />
               </div>
             }
           >
@@ -1606,6 +1594,9 @@ function AppContent() {
               <Route path="/azkar" element={<AzkarPage />} />
               <Route path="/azkar/:categoryId" element={<AzkarPage />} />
               <Route path="/duas" element={<DuasPage />} />
+              <Route path="/hadith" element={<HadithPage />} />
+              <Route path="/tafsir" element={<TafsirPage />} />
+              <Route path="/books" element={<BooksPage />} />
               <Route path="/reciters" element={<RecitersPage />} />
               <Route path="/nasheeds" element={<NasheedsPage />} />
               <Route path="/islamiyat" element={<IslamiyatPage />} />

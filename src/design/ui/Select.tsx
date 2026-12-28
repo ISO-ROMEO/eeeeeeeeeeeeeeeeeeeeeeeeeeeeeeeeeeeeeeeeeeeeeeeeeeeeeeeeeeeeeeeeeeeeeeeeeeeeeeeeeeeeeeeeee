@@ -274,7 +274,7 @@ export function Select<T extends string = string>({
               }}
             >
               <div
-                className="fixed inset-0 bg-[#051410]/58 backdrop-blur-[4px] touch-none"
+                className="fixed inset-0 bg-black/60 touch-none"
                 style={backdropStyle}
                 onClick={triggerAnimatedClose}
                 onTouchMove={(e) => e.preventDefault()}

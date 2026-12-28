@@ -16,17 +16,20 @@ import mishkahBannerImg from '../assets/images/mishkah_banner_wide_1798233264093
 import type { ReelCategory, ReelComment, ReelItem } from '../types';
 import { SURAHS_META, getSurahMeta, getSurahVerses } from '../data/quranData';
 import {
+  MISHKAH_APP_DISPLAY_NAME,
   REEL_CATEGORY_META,
   addReelComment,
   deleteReel,
   deleteReelComment,
   fetchUserReelInteractionFlags,
   getReelCategoryLabel,
+  recordReelShare,
   subscribeToReelComments,
   subscribeToReels,
   toggleReelLike,
   toggleReelSave,
 } from '../services/communityContent';
+import { getCachedLikedReelIds } from '../utils/deviceId';
 import { toArabicDigits } from '../utils/arabicNumbers';
 import { shareUniversalItem } from '../utils/universalShare';
 import { triggerHaptic } from '../platform';
@@ -142,7 +145,7 @@ export const ReelsPage: React.FC = () => {
   });
 
   const [activeId, setActiveId] = useState<string>('');
-  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
+  const [likedIds, setLikedIds] = useState<Set<string>>(() => getCachedLikedReelIds());
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -173,15 +176,14 @@ export const ReelsPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!user?.uid || allReels.length === 0) {
-      setLikedIds(new Set());
+    if (allReels.length === 0) {
       setSavedIds(new Set());
       return;
     }
     let active = true;
     fetchUserReelInteractionFlags(
       allReels.map((r) => r.id),
-      user.uid
+      user?.uid || null
     ).then(({ likedIds: l, savedIds: s }) => {
       if (!active) return;
       setLikedIds(l);
@@ -296,17 +298,24 @@ export const ReelsPage: React.FC = () => {
 
   const handleToggleLike = useCallback(
     async (reel: ReelItem) => {
-      if (!requireAuth() || !user) return;
       triggerHaptic('light', settings.hapticsEnabled);
       const wasLiked = likedIds.has(reel.id);
+      const delta = wasLiked ? -1 : 1;
       setLikedIds((prev) => {
         const next = new Set(prev);
         if (wasLiked) next.delete(reel.id);
         else next.add(reel.id);
         return next;
       });
+      setAllReels((prev) =>
+        prev.map((item) =>
+          item.id === reel.id
+            ? { ...item, likeCount: Math.max(0, (item.likeCount || 0) + delta) }
+            : item
+        )
+      );
       try {
-        await toggleReelLike(reel.id, user.uid);
+        await toggleReelLike(reel.id);
       } catch {
         setLikedIds((prev) => {
           const next = new Set(prev);
@@ -314,10 +323,17 @@ export const ReelsPage: React.FC = () => {
           else next.delete(reel.id);
           return next;
         });
+        setAllReels((prev) =>
+          prev.map((item) =>
+            item.id === reel.id
+              ? { ...item, likeCount: Math.max(0, (item.likeCount || 0) - delta) }
+              : item
+          )
+        );
         showToast('تعذر تسجيل الإعجاب حاليًا.', 'warning');
       }
     },
-    [requireAuth, user, likedIds, settings.hapticsEnabled, showToast]
+    [likedIds, settings.hapticsEnabled, showToast]
   );
 
   const handleToggleSave = useCallback(
@@ -353,10 +369,23 @@ export const ReelsPage: React.FC = () => {
         type: 'reel',
         id: reel.id,
         title: reel.title,
-        author: reel.authorName,
+        author: MISHKAH_APP_DISPLAY_NAME,
       });
-      if (res === 'copied') {
-        showToast('تم نسخ رابط المقطع للمشاركة.', 'success');
+      if (res === 'shared' || res === 'copied') {
+        if (res === 'copied') {
+          showToast('تم نسخ رابط المقطع للمشاركة.', 'success');
+        }
+        void recordReelShare(reel.id).then((counted) => {
+          if (counted) {
+            setAllReels((prev) =>
+              prev.map((item) =>
+                item.id === reel.id
+                  ? { ...item, shareCount: (item.shareCount || 0) + 1 }
+                  : item
+              )
+            );
+          }
+        });
       } else if (res === 'failed') {
         showToast('تعذّرت مشاركة المقطع حاليًا.', 'warning');
       }
@@ -366,7 +395,7 @@ export const ReelsPage: React.FC = () => {
 
   const handleCopyCaption = useCallback(
     async (reel: ReelItem) => {
-      const content = [reel.title, reel.caption, `— ${reel.authorName} (مِشكاة)`]
+      const content = [reel.title, reel.caption, `— ${MISHKAH_APP_DISPLAY_NAME} (مِشكاة)`]
         .filter(Boolean)
         .join('\n\n');
       try {
@@ -827,19 +856,23 @@ export const ReelsPage: React.FC = () => {
 
           {/* Desktop Companion Details & Controls Panel */}
           {activeReel && !khushooMode && (
-            <aside className="hidden xl:flex flex-col w-80 shrink-0 border-s border-[#E5BE62]/20 bg-[#061612]/92 backdrop-blur-lg pt-28 pb-6 px-5 text-white justify-between gap-4 overflow-y-auto no-scrollbar">
+            <aside className="hidden xl:flex flex-col w-80 shrink-0 border-s border-[#E5BE62]/20 bg-[#061612]/94 backdrop-blur-md pt-28 pb-6 px-5 text-white justify-between gap-4 overflow-y-auto no-scrollbar">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <span className="w-11 h-11 rounded-md border border-[#E5BE62]/50 bg-[#0E5A4A]/60 flex items-center justify-center shrink-0 text-[#F3DC99]">
                     <RubElHizbCrest className="w-6 h-6" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold truncate">{activeReel.authorName}</div>
-                    <div className="text-xs text-white/70 flex items-center gap-1.5">
+                    <div className="text-sm font-semibold truncate">{MISHKAH_APP_DISPLAY_NAME}</div>
+                    <div className="text-xs text-white/70 flex flex-wrap items-center gap-1.5">
                       <span>{getReelCategoryLabel(activeReel.category)}</span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">
                         {toArabicDigits(Math.max(0, activeReel.viewCount), settings.digitsMode)} مشاهدة
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {toArabicDigits(Math.max(0, activeReel.shareCount || 0), settings.digitsMode)} مشاركة
                       </span>
                     </div>
                   </div>

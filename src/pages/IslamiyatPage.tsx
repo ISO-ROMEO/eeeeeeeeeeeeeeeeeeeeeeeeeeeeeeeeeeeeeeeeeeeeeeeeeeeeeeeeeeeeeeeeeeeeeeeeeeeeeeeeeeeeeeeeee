@@ -995,7 +995,7 @@ export const IslamiyatPage: React.FC = () => {
       className="min-h-dvh flex flex-col bg-[var(--canvas)] text-[var(--ink)] pb-10"
     >
       {/* ===================== Sticky YouTube-Style Top Header ===================== */}
-      <header className="sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--line)]">
+      <header className="sticky top-0 z-30 bg-[var(--glass)] border-b border-[var(--line-strong)]">
         <div className="h-16 px-3 sm:px-4 flex items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
@@ -1190,13 +1190,13 @@ export const IslamiyatPage: React.FC = () => {
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] bg-[var(--surface)] border-e border-[var(--line)] h-full shadow-2xl flex flex-col">
+          <aside className="relative w-72 max-w-[85vw] bg-[var(--surface)] border-e border-[var(--line-strong)] h-full shadow-2xl flex flex-col">
             <div className="h-14 px-4 border-b border-[var(--line)] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-7 h-5 rounded-md bg-gradient-to-br from-[var(--primary)] to-[var(--primary-deep)] border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] text-[var(--gold-soft)] flex items-center justify-center">
+                <span className="w-7 h-5 rounded-md bg-[var(--nav-active-bg-mid)] border border-[var(--nav-active-border)] text-[var(--gold-soft)] flex items-center justify-center">
                   <Play className="w-3 h-3 fill-current ms-0.5" />
                 </span>
                 <span className="font-amiri text-lg font-semibold">إسلاميات</span>

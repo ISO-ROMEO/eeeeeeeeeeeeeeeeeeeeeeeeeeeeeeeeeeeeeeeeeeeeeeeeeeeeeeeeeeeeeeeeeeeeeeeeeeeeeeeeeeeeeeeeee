@@ -94,7 +94,7 @@ export const Sheet: React.FC<SheetProps> = ({
       }}
     >
       <div
-        className="fixed inset-0 bg-[#051410]/58 backdrop-blur-[4px] touch-none"
+        className="fixed inset-0 bg-black/60 touch-none"
         style={backdropStyle}
         onClick={triggerAnimatedClose}
         onTouchMove={(e) => e.preventDefault()}
@@ -129,7 +129,7 @@ export const Sheet: React.FC<SheetProps> = ({
         </div>
 
         {footer ? (
-          <div className="px-5 py-3 border-t border-[var(--line)] bg-[var(--surface)]/90 backdrop-blur-sm pb-safe shrink-0">
+          <div className="px-5 py-3 border-t border-[var(--line-strong)] bg-[var(--surface)] pb-safe shrink-0">
             {footer}
           </div>
         ) : (

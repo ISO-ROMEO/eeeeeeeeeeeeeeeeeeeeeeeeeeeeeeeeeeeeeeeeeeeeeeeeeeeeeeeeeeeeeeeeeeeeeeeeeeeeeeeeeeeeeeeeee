@@ -1023,7 +1023,7 @@ export const NasheedsPage: React.FC = () => {
                         key={track.url}
                         padding="sm"
                         className={`rounded-lg flex items-center justify-between gap-2.5 ${
-                          isCurrent ? 'border-[var(--gold)]/60 bg-[var(--primary-tint)]/35' : ''
+                          isCurrent ? 'border-[var(--primary)] bg-[var(--primary-tint)]' : ''
                         }`}
                       >
                         <button

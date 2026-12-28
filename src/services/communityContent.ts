@@ -35,6 +35,17 @@ import type {
   TasbeehPhrase,
   UserProfile,
 } from '../types';
+import {
+  getCachedLikedReelIds,
+  getDeviceId,
+  hasCachedReelShare,
+  hasCachedReelView,
+  markCachedReelShare,
+  markCachedReelView,
+  setCachedReelLike,
+} from '../utils/deviceId';
+
+export const MISHKAH_APP_DISPLAY_NAME = 'القارئ فريد حسين';
 
 export const BUILT_IN_TASBEEH_PHRASES: TasbeehPhrase[] = [
   // تسبيح وحمد
@@ -597,10 +608,12 @@ export function subscribeToReels(
           status: raw.status === 'draft' ? 'draft' : 'published',
           viewCount: typeof raw.viewCount === 'number' ? raw.viewCount : 0,
           likeCount: typeof raw.likeCount === 'number' ? raw.likeCount : 0,
+          shareCount: typeof raw.shareCount === 'number' ? raw.shareCount : 0,
           saveCount: typeof raw.saveCount === 'number' ? raw.saveCount : 0,
           commentCount: typeof raw.commentCount === 'number' ? raw.commentCount : 0,
           authorUid: raw.authorUid || '',
-          authorName: raw.authorName || 'القارئ فريد حسين',
+          // Always show the official app brand name on Mishkah reels, never the uploader's personal account name
+          authorName: MISHKAH_APP_DISPLAY_NAME,
           authorRole: raw.authorRole === 'owner' ? 'owner' : 'reader',
           createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
           updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
@@ -720,10 +733,11 @@ export async function createReel(input: CreateReelInput): Promise<string> {
     status: input.status,
     viewCount: 0,
     likeCount: 0,
+    shareCount: 0,
     saveCount: 0,
     commentCount: 0,
     authorUid: input.author.uid,
-    authorName: (input.author.displayName || 'القارئ فريد حسين').trim().slice(0, 120),
+    authorName: MISHKAH_APP_DISPLAY_NAME,
     authorRole: input.author.role === 'owner' ? 'owner' : 'reader',
     createdAt: now,
     updatedAt: now,
@@ -861,22 +875,118 @@ export async function deleteReel(reel: ReelItem, actorUid: string): Promise<void
   });
 }
 
-export async function incrementReelView(reelId: string): Promise<void> {
-  try {
-    await updateDoc(doc(db, 'reels', reelId), {
-      viewCount: increment(1),
-    });
-  } catch {
-    // Non-blocking when offline
+const inFlightViewIds = new Set<string>();
+const inFlightShareIds = new Set<string>();
+
+/**
+ * Counts a single unique view per device using an atomic transaction guarded by
+ * `reels/{reelId}/views/{deviceId}`. Works with zero sign-in and prevents duplicate views.
+ */
+export async function incrementReelView(reelId: string): Promise<boolean> {
+  if (!reelId || hasCachedReelView(reelId) || inFlightViewIds.has(reelId)) {
+    return false;
   }
+  const deviceId = getDeviceId();
+  const reelRef = doc(db, 'reels', reelId);
+  const viewRef = doc(db, 'reels', reelId, 'views', deviceId);
+
+  inFlightViewIds.add(reelId);
+  try {
+    const counted = await runTransaction(db, async (tx) => {
+      const [viewSnap, reelSnap] = await Promise.all([tx.get(viewRef), tx.get(reelRef)]);
+      if (!reelSnap.exists()) return false;
+      if (viewSnap.exists()) {
+        markCachedReelView(reelId);
+        return false;
+      }
+      tx.set(viewRef, { deviceId, createdAt: Date.now() });
+      tx.update(reelRef, {
+        viewCount: increment(1),
+        lastViewActor: deviceId,
+      });
+      return true;
+    });
+    if (counted) {
+      markCachedReelView(reelId);
+    }
+    return counted;
+  } catch {
+    // Non-blocking when offline or transient failure; do NOT mark cached so it can retry later
+    return false;
+  } finally {
+    inFlightViewIds.delete(reelId);
+  }
+}
+
+/**
+ * Counts a single unique share per device using an atomic transaction guarded by
+ * `reels/{reelId}/shares/{deviceId}`. Works with zero sign-in and prevents inflation on retries.
+ */
+export async function recordReelShare(reelId: string): Promise<boolean> {
+  if (!reelId || hasCachedReelShare(reelId) || inFlightShareIds.has(reelId)) {
+    return false;
+  }
+  const deviceId = getDeviceId();
+  const reelRef = doc(db, 'reels', reelId);
+  const shareRef = doc(db, 'reels', reelId, 'shares', deviceId);
+
+  inFlightShareIds.add(reelId);
+  try {
+    const counted = await runTransaction(db, async (tx) => {
+      const [shareSnap, reelSnap] = await Promise.all([tx.get(shareRef), tx.get(reelRef)]);
+      if (!reelSnap.exists()) return false;
+      if (shareSnap.exists()) {
+        markCachedReelShare(reelId);
+        return false;
+      }
+      tx.set(shareRef, { deviceId, createdAt: Date.now() });
+      tx.update(reelRef, {
+        shareCount: increment(1),
+        lastShareActor: deviceId,
+      });
+      return true;
+    });
+    if (counted) {
+      markCachedReelShare(reelId);
+    }
+    return counted;
+  } catch {
+    return false;
+  } finally {
+    inFlightShareIds.delete(reelId);
+  }
+}
+
+export async function fetchDeviceReelLikedIds(reelIds: string[]): Promise<Set<string>> {
+  const likedIds = new Set<string>(getCachedLikedReelIds());
+  if (reelIds.length === 0) return likedIds;
+  const deviceId = getDeviceId();
+  const slice = reelIds.slice(0, 40);
+  await Promise.all(
+    slice.map(async (id) => {
+      try {
+        const snap = await getDoc(doc(db, 'reels', id, 'likes', deviceId));
+        if (snap.exists()) {
+          likedIds.add(id);
+          setCachedReelLike(id, true);
+        } else {
+          likedIds.delete(id);
+          setCachedReelLike(id, false);
+        }
+      } catch {
+        // Keep cached state when offline
+      }
+    })
+  );
+  return likedIds;
 }
 
 export async function fetchUserReelInteractionFlags(
   reelIds: string[],
-  userId: string
+  userId?: string | null
 ): Promise<{ likedIds: Set<string>; savedIds: Set<string> }> {
-  const likedIds = new Set<string>();
   const savedIds = new Set<string>();
+  const likedIds = await fetchDeviceReelLikedIds(reelIds);
   if (!userId || reelIds.length === 0) return { likedIds, savedIds };
 
   // Bounded checks for visible feed (<= 40 reels)
@@ -884,11 +994,7 @@ export async function fetchUserReelInteractionFlags(
   await Promise.all(
     slice.map(async (id) => {
       try {
-        const [likeSnap, saveSnap] = await Promise.all([
-          getDoc(doc(db, 'reels', id, 'likes', userId)),
-          getDoc(doc(db, 'reels', id, 'saves', userId)),
-        ]);
-        if (likeSnap.exists()) likedIds.add(id);
+        const saveSnap = await getDoc(doc(db, 'reels', id, 'saves', userId));
         if (saveSnap.exists()) savedIds.add(id);
       } catch {
         // ignore single-item failures
@@ -898,23 +1004,42 @@ export async function fetchUserReelInteractionFlags(
   return { likedIds, savedIds };
 }
 
-export async function toggleReelLike(reelId: string, userId: string): Promise<boolean> {
+/**
+ * Device-bound like toggle — works identically for guests and signed-in users
+ * so signing in or out on the same device never double-counts likes.
+ */
+export async function toggleReelLike(reelId: string, _userId?: string | null): Promise<boolean> {
+  const deviceId = getDeviceId();
   const reelRef = doc(db, 'reels', reelId);
-  const likeRef = doc(db, 'reels', reelId, 'likes', userId);
+  const likeRef = doc(db, 'reels', reelId, 'likes', deviceId);
   try {
-    return await runTransaction(db, async (tx) => {
-      const likeSnap = await tx.get(likeRef);
+    const nowLiked = await runTransaction(db, async (tx) => {
+      const [likeSnap, reelSnap] = await Promise.all([tx.get(likeRef), tx.get(reelRef)]);
+      if (!reelSnap.exists()) {
+        throw new Error('المقطع غير موجود.');
+      }
+      const currentLikes = Number(reelSnap.data()?.likeCount || 0);
       if (likeSnap.exists()) {
         tx.delete(likeRef);
-        tx.update(reelRef, { likeCount: increment(-1) });
+        if (currentLikes > 0) {
+          tx.update(reelRef, {
+            likeCount: increment(-1),
+            lastLikeActor: deviceId,
+          });
+        }
         return false;
       }
-      tx.set(likeRef, { userId, createdAt: Date.now() });
-      tx.update(reelRef, { likeCount: increment(1) });
+      tx.set(likeRef, { userId: deviceId, createdAt: Date.now() });
+      tx.update(reelRef, {
+        likeCount: increment(1),
+        lastLikeActor: deviceId,
+      });
       return true;
     });
+    setCachedReelLike(reelId, nowLiked);
+    return nowLiked;
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `reels/${reelId}/likes/${userId}`);
+    handleFirestoreError(err, OperationType.WRITE, `reels/${reelId}/likes/${deviceId}`);
     throw err;
   }
 }

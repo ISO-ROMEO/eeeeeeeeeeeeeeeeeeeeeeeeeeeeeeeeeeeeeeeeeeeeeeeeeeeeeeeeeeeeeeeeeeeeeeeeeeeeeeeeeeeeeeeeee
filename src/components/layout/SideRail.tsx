@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import {
+  BookMarked,
   BookOpen,
   Clock,
   Compass,
@@ -9,6 +10,7 @@ import {
   Headphones,
   HeartHandshake,
   Home,
+  Library,
   LogIn,
   Menu,
   Mic,
@@ -17,6 +19,7 @@ import {
   PanelRightOpen,
   Pause,
   Play,
+  ScrollText,
   Settings,
   Sparkles,
   Tv,
@@ -24,6 +27,7 @@ import {
 import type { AppMakerConfig, Recitation, ReciterProfile, UserProfile } from '../../types';
 import { SURAHS_META } from '../../data/quranData';
 import { triggerHaptic } from '../../platform';
+import { prefetchRoute } from '../../utils/routePrefetch';
 
 export interface SideRailProps {
   reciterProfile: ReciterProfile;
@@ -133,6 +137,24 @@ export const SideRail: React.FC<SideRailProps> = ({
         label: 'الأدعية',
         Icon: HeartHandshake,
         match: (path: string) => path.startsWith('/duas'),
+      },
+      {
+        to: '/tafsir',
+        label: 'التفاسير',
+        Icon: BookMarked,
+        match: (path: string) => path.startsWith('/tafsir'),
+      },
+      {
+        to: '/books',
+        label: 'المكتبة والكتب',
+        Icon: Library,
+        match: (path: string) => path.startsWith('/books'),
+      },
+      {
+        to: '/hadith',
+        label: 'الأحاديث النبوية',
+        Icon: ScrollText,
+        match: (path: string) => path.startsWith('/hadith'),
       },
       {
         to: '/tasbeeh',
@@ -262,10 +284,10 @@ export const SideRail: React.FC<SideRailProps> = ({
     } ${
       active
         ? isReels
-          ? 'text-[var(--reels-on-gold)] font-semibold'
-          : 'text-[var(--on-primary)] font-semibold'
+          ? `text-[var(--reels-on-gold)] font-semibold ${!indicatorReady ? 'nav-sanctuary-lens-reels' : ''}`
+          : `text-[var(--nav-active-ink)] font-semibold ${!indicatorReady ? 'nav-tab-active-fallback' : ''}`
         : isReels
-          ? 'text-[var(--reels-ink)]/78 hover:text-[var(--reels-ink)] hover:bg-[var(--reels-ink)]/[0.08] font-medium'
+          ? 'text-[var(--reels-ink)]/85 hover:text-[var(--reels-ink)] hover:bg-[var(--reels-ink)]/[0.08] font-medium'
           : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--primary-tint)]/55 font-medium'
     }`;
 
@@ -400,7 +422,7 @@ export const SideRail: React.FC<SideRailProps> = ({
           {!collapsed && (
             <p
               className={`px-3 mb-1.5 text-xs font-medium ${
-                isReels ? 'text-[var(--reels-ink)]/45' : 'text-[var(--ink-2)]/80'
+                isReels ? 'text-[var(--reels-ink)]/65' : 'text-[var(--ink-2)]'
               }`}
             >
               الأقسام الرئيسية
@@ -419,6 +441,9 @@ export const SideRail: React.FC<SideRailProps> = ({
                   }}
                   to={to}
                   title={collapsed ? `${label} (${shortcut})` : shortcut}
+                  onPointerEnter={() => prefetchRoute(to)}
+                  onTouchStart={() => prefetchRoute(to)}
+                  onFocus={() => prefetchRoute(to)}
                   onClick={() => triggerHaptic('light', hapticsEnabled)}
                   aria-current={active ? 'page' : undefined}
                   aria-label={label}
@@ -534,7 +559,7 @@ export const SideRail: React.FC<SideRailProps> = ({
           {!collapsed && (
             <p
               className={`px-3 mb-1.5 text-xs font-medium ${
-                isReels ? 'text-[var(--reels-ink)]/45' : 'text-[var(--ink-2)]/80'
+                isReels ? 'text-[var(--reels-ink)]/65' : 'text-[var(--ink-2)]'
               }`}
             >
               المكتبات الإسلامية
@@ -552,6 +577,9 @@ export const SideRail: React.FC<SideRailProps> = ({
                   }}
                   to={to}
                   title={collapsed ? label : undefined}
+                  onPointerEnter={() => prefetchRoute(to)}
+                  onTouchStart={() => prefetchRoute(to)}
+                  onFocus={() => prefetchRoute(to)}
                   onClick={() => triggerHaptic('light', hapticsEnabled)}
                   aria-current={active ? 'page' : undefined}
                   aria-label={label}

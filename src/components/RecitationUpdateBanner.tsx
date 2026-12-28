@@ -84,12 +84,12 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
       <div className="flex items-start gap-3.5">
         {/* Sculpted 3D Medallion Icon */}
         <div
-          className={`w-12 h-12 shrink-0 rounded-lg flex items-center justify-center border border-[var(--gold-soft)]/65 shadow-[var(--shadow-md)] ${
+          className={`w-12 h-12 shrink-0 rounded-lg flex items-center justify-center border border-[var(--gold-soft)]/65 shadow-[var(--shadow-sm)] ${
             allDone
-              ? 'bg-gradient-to-b from-[var(--success)] to-[var(--primary-deep)] text-[var(--on-primary)]'
+              ? 'bg-[var(--success)] text-[var(--on-primary)]'
               : hasFailure
-                ? 'bg-gradient-to-b from-[var(--danger)] to-[var(--danger)] text-[var(--on-primary)]'
-                : 'bg-gradient-to-b from-[var(--primary)] via-[var(--primary-deep)] to-[var(--primary-deep)] text-[var(--gold-soft)]'
+                ? 'bg-[var(--danger)] text-[var(--nav-active-ink)]'
+                : 'bg-[var(--nav-active-bg-mid)] text-[var(--gold-soft)]'
           }`}
         >
           {allDone ? (

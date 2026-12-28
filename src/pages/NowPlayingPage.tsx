@@ -340,7 +340,7 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
           <button
             type="button"
             onClick={() => setSurahPickerOpen(true)}
-            className="min-h-[42px] px-3.5 rounded-full bg-[var(--surface)]/80 backdrop-blur-md border border-[var(--gold)]/40 hover:border-[var(--primary)] flex items-center gap-2 text-center transition-colors cursor-pointer min-w-0 shadow-xs"
+            className="min-h-[42px] px-3.5 rounded-full bg-[var(--surface)] border border-[var(--line-strong)] hover:border-[var(--primary)] flex items-center gap-2 text-center transition-colors cursor-pointer min-w-0 shadow-[var(--shadow-sm)]"
             aria-label="اختيار سورة أخرى"
           >
             <span className="min-w-0 flex flex-col leading-tight">

@@ -632,7 +632,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
 
               <article
                 ref={containerRef}
-                className="font-quran text-center py-4"
+                className="font-quran text-center py-4 allow-select"
                 style={{
                   fontFamily: readingFontCss,
                   fontSize: `calc(1.65rem * ${settings.fontSizeScale})`,
@@ -804,7 +804,7 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
               {/* Quran Text Block with Direct DOM Live Sync */}
               <article
                 ref={containerRef}
-                className="font-quran text-justify"
+                className="font-quran text-justify allow-select"
                 style={{
                   fontFamily: readingFontCss,
                   fontSize: `calc(1.42rem * ${settings.fontSizeScale})`,

@@ -201,7 +201,7 @@ export const AdhanControlBar: React.FC = () => {
     >
       {/* Decorative Islamic Corner Glows & Filigree Geometry */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-24 start-1/2 -translate-x-1/2 w-[560px] h-[560px] rounded-full bg-[radial-gradient(circle,rgba(229,191,105,0.20)_0%,rgba(24,139,114,0.12)_45%,transparent_72%)] blur-2xl" />
+        <div className="absolute -top-24 inset-x-0 mx-auto w-[560px] h-[560px] rounded-full bg-[radial-gradient(circle,rgba(229,191,105,0.20)_0%,rgba(24,139,114,0.12)_45%,transparent_72%)] blur-2xl" />
         <div className="absolute -bottom-32 inset-x-0 h-80 bg-[radial-gradient(ellipse_at_bottom,rgba(229,191,105,0.12)_0%,transparent_70%)]" />
         <svg
           className="absolute top-6 end-6 w-28 h-28 text-[var(--sanctuary-gold)]/20"
@@ -327,7 +327,7 @@ export const AdhanControlBar: React.FC = () => {
 
       {/* Bottom Sculpted 3D Control Deck */}
       <footer className="relative z-10 px-4 sm:px-6 pb-[max(1.75rem,var(--nav-pad-bottom))] pt-2 max-w-xl mx-auto w-full">
-        <div className="rounded-lg border border-[var(--sanctuary-gold)]/40 bg-[linear-gradient(180deg,rgba(19,61,50,0.92)_0%,rgba(9,33,27,0.96)_100%)] backdrop-blur-xl shadow-[0_-18px_46px_rgba(0,0,0,0.48),inset_0_1.5px_0_rgba(243,220,153,0.32)] p-4 sm:p-5 space-y-4">
+        <div className="rounded-lg border border-[var(--sanctuary-gold)]/40 bg-[linear-gradient(180deg,rgba(19,61,50,0.94)_0%,rgba(9,33,27,0.97)_100%)] backdrop-blur-md transform-gpu shadow-[0_-18px_46px_rgba(0,0,0,0.48),inset_0_1.5px_0_rgba(243,220,153,0.32)] p-4 sm:p-5 space-y-4">
           {/* Scrubbable 3D Progress Track */}
           <div className="space-y-1">
             {state.durationSec > 0 ? (

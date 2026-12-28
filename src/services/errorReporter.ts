@@ -226,7 +226,7 @@ export async function reportAppError(params: {
 
   const severity = params.severity || classifyErrorSeverity(params.source, message);
   const platform = String(getPlatformKind()).slice(0, 40);
-  const appVersion = String(APP_VERSION_NAME || '1.3.24').slice(0, 40);
+  const appVersion = String(APP_VERSION_NAME || '2.0.0').slice(0, 40);
   const userRole: 'guest' | UserRole = params.userRole || 'guest';
 
   const report: ErrorReportRecord = {

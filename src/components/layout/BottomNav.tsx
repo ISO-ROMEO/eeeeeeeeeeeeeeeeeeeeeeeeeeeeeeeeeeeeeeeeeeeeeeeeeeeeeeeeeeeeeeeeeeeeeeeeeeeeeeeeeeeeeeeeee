@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import { BookOpen, Clock, Compass, Film, Home, Menu } from 'lucide-react';
 import { triggerHaptic } from '../../platform';
+import { prefetchRoute } from '../../utils/routePrefetch';
 
 export interface BottomNavProps {
   hapticsEnabled?: boolean;
@@ -240,7 +241,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     });
     ro.observe(trackEl);
 
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) syncToIndex(scrubIndex !== null ? scrubIndex : activeIndex, true);
+      }).catch(() => {});
+    }
+
     return () => {
+      cancelled = true;
       ro.disconnect();
       stopAnim();
     };
@@ -381,11 +390,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           onPointerLeave={() => setHoveredIndex(null)}
           className="relative h-full p-[5px] sm:px-5 sm:py-[6px] touch-pan-y"
         >
-          <div dir="ltr" aria-hidden="true" className="pointer-events-none absolute inset-y-[5px] sm:inset-y-[6px] inset-x-0">
+          <div dir="ltr" aria-hidden="true" className="pointer-events-none absolute inset-y-[5px] sm:inset-y-[6px] inset-x-0 z-0">
             <div
               ref={sheenRef}
               className={`absolute top-0 bottom-0 rounded-lg sm:rounded-lg transition-opacity duration-200 ${
-                isReels ? 'bg-[var(--reels-ink)]/[0.07]' : 'bg-[var(--primary-tint)]/65'
+                isReels ? 'bg-[var(--reels-ink)]/[0.07]' : 'bg-[var(--primary-tint)]'
               }`}
               style={{
                 left: 0,
@@ -439,7 +448,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   }}
                   to={to}
                   draggable={false}
-                  onPointerEnter={() => setHoveredIndex(idx)}
+                  onPointerEnter={() => {
+                    setHoveredIndex(idx);
+                    prefetchRoute(to);
+                  }}
+                  onTouchStart={() => prefetchRoute(to)}
+                  onFocus={() => prefetchRoute(to)}
                   onClick={(e) => {
                     if (suppressClickRef.current) {
                       e.preventDefault();
@@ -451,6 +465,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   aria-label={label}
                   title={isCompactDock ? label : undefined}
                   className={`group relative min-w-0 min-h-[44px] h-full overflow-hidden flex flex-col sm:flex-row items-center justify-center gap-[3px] sm:gap-2 px-0.5 sm:px-2 rounded-lg sm:rounded-lg transition-transform duration-150 active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
+                    isActive && !ready
+                      ? isReels
+                        ? 'nav-sanctuary-lens-reels'
+                        : 'nav-tab-active-fallback'
+                      : ''
+                  } ${
                     isReels
                       ? 'focus-visible:outline-[var(--reels-gold-soft)]'
                       : 'focus-visible:outline-[var(--primary)]'
@@ -472,10 +492,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                         isActive
                           ? isReels
                             ? 'text-[var(--reels-on-gold)] nav-icon-svg-3d-active'
-                            : 'text-[var(--on-primary)] nav-icon-svg-3d-active'
+                            : 'text-[var(--nav-active-ink)] nav-icon-svg-3d-active'
                           : isReels
-                            ? 'text-[var(--reels-ink)]/85 nav-icon-svg-3d group-hover:text-[var(--reels-ink)]'
-                            : 'text-[var(--primary)]/85 nav-icon-svg-3d group-hover:text-[var(--primary)]'
+                            ? 'text-[var(--reels-ink)]/90 nav-icon-svg-3d group-hover:text-[var(--reels-ink)]'
+                            : 'text-[var(--ink)]/85 nav-icon-svg-3d group-hover:text-[var(--primary)]'
                       }`}
                       strokeWidth={isActive ? 2.35 : 1.95}
                     />
@@ -528,9 +548,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                         isActive
                           ? isReels
                             ? 'text-[var(--reels-on-gold)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
-                            : 'text-[var(--on-primary)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
+                            : 'text-[var(--nav-active-ink)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
                           : isReels
-                            ? 'text-[var(--reels-ink)]/76 font-medium group-hover:text-[var(--reels-ink)]'
+                            ? 'text-[var(--reels-ink)]/85 font-medium group-hover:text-[var(--reels-ink)]'
                             : 'text-[var(--ink-2)] font-medium group-hover:text-[var(--ink)]'
                       }`}
                     >

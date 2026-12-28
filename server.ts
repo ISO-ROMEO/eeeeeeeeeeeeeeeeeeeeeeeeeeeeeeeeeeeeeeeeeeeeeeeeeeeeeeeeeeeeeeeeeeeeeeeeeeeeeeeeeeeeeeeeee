@@ -18,7 +18,7 @@ const audioAi = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       apiVersion: 'v1beta',
-      httpOptions: { headers: { 'User-Agent': 'FareedHusseinQuran/1.3.24' } },
+      httpOptions: { headers: { 'User-Agent': 'FareedHusseinQuran/2.0.0' } },
     })
   : null;
 
@@ -396,7 +396,7 @@ async function startServer() {
       }
     }
     const upstreamHeaders: Record<string, string> = {
-      'User-Agent': 'Mozilla/5.0 (compatible; FareedHusseinQuran/1.3.24)',
+      'User-Agent': 'Mozilla/5.0 (compatible; FareedHusseinQuran/2.0.0)',
     };
     if (effectiveRange) {
       upstreamHeaders.Range = effectiveRange;

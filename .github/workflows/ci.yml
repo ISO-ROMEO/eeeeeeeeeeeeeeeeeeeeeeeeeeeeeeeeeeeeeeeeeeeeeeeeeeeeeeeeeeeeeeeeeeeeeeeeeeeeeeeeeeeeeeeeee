@@ -7,19 +7,33 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     name: Typecheck, Unit Tests & Web Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
       - run: npm run verify:quran
       - run: npm run check:contrast
+      - run: npm run lint:design
       - run: npm run lint
       - run: npm test
       - run: npm run build
@@ -27,4 +41,5 @@ jobs:
         with:
           name: web-dist
           path: dist
+          retention-days: 7
           if-no-files-found: error

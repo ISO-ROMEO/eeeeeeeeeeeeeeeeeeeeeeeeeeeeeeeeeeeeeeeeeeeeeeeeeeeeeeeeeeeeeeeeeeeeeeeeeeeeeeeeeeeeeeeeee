@@ -16,17 +16,17 @@ const TONE_META: Record<
   info: {
     borderClass: 'border-[var(--primary)]/45',
     stripClass: 'bg-gradient-to-l from-[#188B72] via-[#D9B45B] to-[#0E6653]',
-    iconBgClass: 'btn-3d-primary text-[#FDFBF4]',
+    iconBgClass: 'btn-3d-primary text-[var(--on-primary)]',
     btnClass: 'btn-3d-tinted text-[var(--primary)]',
-    actionBtnClass: 'btn-3d-primary text-[#FDFBF4]',
+    actionBtnClass: 'btn-3d-primary text-[var(--on-primary)]',
     Icon: Info,
   },
   success: {
     borderClass: 'border-[var(--success)]/50',
     stripClass: 'bg-gradient-to-l from-[#10B981] via-[#34D399] to-[#059669]',
-    iconBgClass: 'btn-3d-primary text-[#FDFBF4]',
+    iconBgClass: 'btn-3d-primary text-[var(--on-primary)]',
     btnClass: 'btn-3d-tinted text-[var(--success)]',
-    actionBtnClass: 'btn-3d-primary text-[#FDFBF4]',
+    actionBtnClass: 'btn-3d-primary text-[var(--on-primary)]',
     Icon: CheckCircle2,
   },
   warning: {

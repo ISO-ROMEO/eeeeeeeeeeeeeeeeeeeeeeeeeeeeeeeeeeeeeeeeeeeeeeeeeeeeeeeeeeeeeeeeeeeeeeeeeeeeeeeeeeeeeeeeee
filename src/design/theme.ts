@@ -23,19 +23,19 @@ export const SAKINA_THEME_OPTIONS: Array<{
 ];
 
 export const THEME_META_COLOR: Record<ResolvedSakinaTheme, string> = {
-  sakina_light: '#F8F5EE',
-  sakina_dark: '#111412',
+  sakina_light: '#EDE7DA',
+  sakina_dark: '#0D1110',
   sakina_oled: '#000000',
-  sakina_sunset: '#1A1215',
-  emerald_garden: '#F3F6F1',
+  sakina_sunset: '#160F12',
+  emerald_garden: '#E4ECE5',
 };
 
 export const THEME_SURFACE_COLOR: Record<ResolvedSakinaTheme, string> = {
-  sakina_light: '#FFFDF9',
-  sakina_dark: '#191D1B',
-  sakina_oled: '#0C0F0D',
-  sakina_sunset: '#24191D',
-  emerald_garden: '#FCFDFB',
+  sakina_light: '#FFFFFF',
+  sakina_dark: '#1A2220',
+  sakina_oled: '#141917',
+  sakina_sunset: '#281B20',
+  emerald_garden: '#FFFFFF',
 };
 
 export function mapLegacyThemeToSakina(

@@ -46,15 +46,23 @@ jobs:
           git config --system core.longpaths true
           try { Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -Type DWord -Force } catch { Write-Warning $_ }
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
       - name: Install Linux Tauri system dependencies
         if: matrix.platform == 'ubuntu-latest'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev libglib2.0-dev libgdk-pixbuf-2.0-dev libpango1.0-dev libcairo2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev curl wget file
-          sudo apt-get install -y libfuse2t64 || sudo apt-get install -y libfuse2
+          sudo apt-get install -y --no-install-recommends build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev libglib2.0-dev libgdk-pixbuf-2.0-dev libpango1.0-dev libcairo2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev curl wget file
+          sudo apt-get install -y --no-install-recommends libfuse2t64 || sudo apt-get install -y --no-install-recommends libfuse2
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust_targets }}
@@ -69,6 +77,11 @@ jobs:
             mkdir -p /c/t
             echo "CARGO_TARGET_DIR=C:/t" >> "$GITHUB_ENV"
           fi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+          key: ${{ matrix.tauri_target }}
+          cache-on-failure: true
       - name: Verify Tauri desktop PNG icons are 8-bit RGBA
         shell: bash
         run: |
@@ -94,8 +107,8 @@ jobs:
       - name: Install npm dependencies
         shell: bash
         run: |
-          npm install --legacy-peer-deps
-          npm install --no-save --legacy-peer-deps @tauri-apps/cli@^2
+          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
+          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
       - name: Build Tauri bundle
         shell: bash
         env:

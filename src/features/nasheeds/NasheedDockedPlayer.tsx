@@ -62,7 +62,7 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
     role="region"
     aria-label="مشغل الأناشيد الإسلامية"
   >
-    <div className="max-w-3xl mx-auto rounded-lg bg-[var(--surface)]/95 backdrop-blur-xl border border-[var(--gold)]/35 shadow-[var(--shadow-lg)] px-4 py-3 space-y-2">
+    <div className="max-w-3xl mx-auto rounded-lg bg-[var(--surface)]/96 backdrop-blur-md transform-gpu border border-[var(--gold)]/35 shadow-[var(--shadow-lg)] px-4 py-3 space-y-2">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">

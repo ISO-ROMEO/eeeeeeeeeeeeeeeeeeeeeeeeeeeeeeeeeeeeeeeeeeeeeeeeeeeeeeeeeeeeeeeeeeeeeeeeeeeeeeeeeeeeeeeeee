@@ -87,7 +87,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   return (
-    <div dir="rtl" className="min-h-dvh w-full max-w-full overflow-x-clip bg-[var(--canvas)] text-[var(--ink)]">
+    <div dir="rtl" className="min-h-dvh w-full max-w-full bg-[var(--canvas)] text-[var(--ink)]">
       {!isNowPlayingRoute && (
         <SideRail
           reciterProfile={reciterProfile}
@@ -108,18 +108,18 @@ export const AppShell: React.FC<AppShellProps> = ({
       {isReelsRoute ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed top-0 inset-x-0 h-[var(--safe-top)] z-30 bg-[var(--sanctuary-bar)]"
+          className="pointer-events-none fixed top-0 inset-x-0 h-[var(--safe-top)] z-30 bg-[var(--sanctuary-bar)] transform-gpu"
         />
       ) : (
         !isNowPlayingRoute && (
           <>
             <div
               aria-hidden="true"
-              className="pointer-events-none fixed top-0 inset-x-0 h-[var(--safe-top)] z-30 bg-[var(--canvas)]/95 backdrop-blur-md"
+              className="pointer-events-none fixed top-0 inset-x-0 h-[var(--safe-top)] z-30 bg-[var(--canvas)] transform-gpu"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none fixed top-[var(--safe-top)] inset-x-0 h-2.5 z-30 bg-gradient-to-b from-[var(--canvas)]/90 to-transparent"
+              className="pointer-events-none fixed top-[var(--safe-top)] inset-x-0 h-2.5 z-30 bg-gradient-to-b from-[var(--canvas)] to-transparent transform-gpu"
             />
           </>
         )
@@ -128,14 +128,14 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Exact backdrop behind OS bottom system navigation bar (back/home/recents or gesture pill) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed bottom-0 inset-x-0 h-[var(--safe-bottom)] z-20 ${
+        className={`pointer-events-none fixed bottom-0 inset-x-0 h-[var(--safe-bottom)] z-20 transform-gpu ${
           isReelsRoute ? 'bg-[var(--sanctuary-bar)]' : 'bg-[var(--canvas)]'
         }`}
       />
       {!isReelsRoute && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed bottom-[var(--safe-bottom)] inset-x-0 h-3 z-10 bg-gradient-to-t from-[var(--canvas)]/95 to-transparent"
+          className="pointer-events-none fixed bottom-[var(--safe-bottom)] inset-x-0 h-3 z-10 bg-gradient-to-t from-[var(--canvas)] to-transparent transform-gpu"
         />
       )}
 

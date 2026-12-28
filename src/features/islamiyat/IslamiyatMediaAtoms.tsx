@@ -74,13 +74,13 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
           مقطع قصير
         </span>
       ) : isNew ? (
-        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-white text-xs font-semibold leading-none">
+        <span className="absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold leading-none">
           جديد
         </span>
       ) : null}
 
       {isOffline ? (
-        <span className="absolute top-1.5 end-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-white text-xs font-semibold leading-none">
+        <span className="absolute top-1.5 end-1.5 px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold leading-none">
           محفوظة
         </span>
       ) : null}
