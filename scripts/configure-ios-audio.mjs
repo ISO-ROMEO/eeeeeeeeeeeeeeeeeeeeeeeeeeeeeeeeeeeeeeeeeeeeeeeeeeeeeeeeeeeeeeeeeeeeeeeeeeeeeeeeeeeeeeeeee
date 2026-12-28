@@ -80,7 +80,11 @@ function addBackgroundAudioToInfoPlist(plistPath, appVersion = '2.0.0') {
     }
   }
 
-  const buildNumber = String(process.env.IOS_BUILD_NUMBER || process.env.GITHUB_RUN_NUMBER || '2000').replace(/[^\d]/g, '') || '2000';
+  const explicitBuild = String(process.env.IOS_BUILD_NUMBER || '').replace(/[^\d]/g, '');
+  const runNum = Number(process.env.GITHUB_RUN_NUMBER);
+  const buildNumber =
+    explicitBuild ||
+    (Number.isInteger(runNum) && runNum > 0 ? String(2000 + runNum) : '2000');
   if (plist.includes('<key>CFBundleVersion</key>')) {
     const next = plist.replace(
       /(<key>CFBundleVersion<\/key>\s*<string>)[^<]*(<\/string>)/,

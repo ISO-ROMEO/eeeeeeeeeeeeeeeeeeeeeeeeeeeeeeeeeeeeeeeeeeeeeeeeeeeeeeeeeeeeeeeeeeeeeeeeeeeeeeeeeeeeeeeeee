@@ -10,10 +10,13 @@ import {
   Headphones,
   Loader2,
   Music2,
+  Pause,
+  Play,
   Share2,
   Sparkles,
   Tv,
 } from 'lucide-react';
+import { externalAudioEngine } from '../engines';
 import { getSurahMeta } from '../data/quranData';
 import { AUTHENTIC_AZKAR_LIST, AZKAR_CATEGORIES_LIST } from '../data/azkarDatabase';
 import { loadAllDuas, type DuaItem } from '../data/duasDatabase';
@@ -367,11 +370,10 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
 
                 {!item.videoId && item.audioUrl && (
                   <div className="pt-2">
-                    <audio
-                      controls
-                      preload="metadata"
-                      src={item.audioUrl}
-                      className="w-full"
+                    <SharedPersistentAudioButton
+                      url={item.audioUrl}
+                      title={item.title || 'نشيد إسلامي مشارك'}
+                      artist={item.author || 'الأناشيد الإسلامية'}
                     />
                   </div>
                 )}
@@ -627,5 +629,47 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
         />
       )}
     </div>
+  );
+};
+
+const SharedPersistentAudioButton: React.FC<{
+  url: string;
+  title: string;
+  artist: string;
+}> = ({ url, title, artist }) => {
+  const [snap, setSnap] = useState(() => externalAudioEngine.getSnapshot());
+  useEffect(() => externalAudioEngine.subscribe(setSnap), []);
+  const isCurrent = snap.track?.url === url;
+  const isPlaying = isCurrent && snap.isPlaying;
+
+  return (
+    <Button
+      variant="primary"
+      icon={
+        isPlaying ? (
+          <Pause className="w-4 h-4 fill-current" />
+        ) : (
+          <Play className="w-4 h-4 fill-current" />
+        )
+      }
+      onClick={() => {
+        if (isCurrent) {
+          externalAudioEngine.togglePlayPause();
+        } else {
+          void externalAudioEngine.playTrack({
+            id: url,
+            kind: 'shared',
+            title,
+            artist,
+            subtitle: 'محتوى مشارك',
+            url,
+            sourceRoute: '/shared',
+          });
+        }
+      }}
+      className="w-full"
+    >
+      {isPlaying ? 'إيقاف مؤقت' : isCurrent ? 'استئناف التشغيل' : 'تشغيل الصوت (مستمر بالخلفية)'}
+    </Button>
   );
 };

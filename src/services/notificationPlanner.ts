@@ -17,6 +17,7 @@ import {
   cancelNativeAlarms,
   isAndroidNative,
   scheduleNativeAlarms,
+  setNativeTransferActive,
   skipNativePrayerOccurrence,
   stopNativeAdhan,
   type NativeAlarmPayload,
@@ -638,9 +639,14 @@ export function notifyUploadProgress(
 ): void {
   const safePct = Math.max(0, Math.min(100, Math.round(percent)));
   const tag = `fareed-upload-${uploadId}`;
+  const transferKey = `upload:${uploadId}`;
 
   if (stage === 'start') {
     lastUploadNotifStep.set(uploadId, 0);
+    setNativeTransferActive(transferKey, true, {
+      title: `جاري رفع ${label}`,
+      body: 'يمكنك متابعة التقدم من الإشعارات',
+    });
     void notifySystemEvent(`جاري رفع ${label}`, 'بدأ الرفع — يمكنك متابعة التقدم من الإشعارات.', {
       tag,
       silent: true,
@@ -654,6 +660,10 @@ export function notifyUploadProgress(
     const prev = lastUploadNotifStep.get(uploadId) ?? -1;
     if (bucket <= prev || bucket <= 0 || bucket >= 100) return;
     lastUploadNotifStep.set(uploadId, bucket);
+    setNativeTransferActive(transferKey, true, {
+      title: `جاري رفع ${label}`,
+      body: `اكتمل ${safePct}% من الرفع`,
+    });
     void notifySystemEvent(`جاري رفع ${label}`, `اكتمل ${safePct}% من الرفع.`, {
       tag,
       silent: true,
@@ -663,6 +673,7 @@ export function notifyUploadProgress(
   }
 
   lastUploadNotifStep.delete(uploadId);
+  setNativeTransferActive(transferKey, false);
 
   if (stage === 'done') {
     void notifySystemEvent(`تم رفع ${label} بنجاح`, 'أصبح الملف جاهزًا ومتاحًا داخل التطبيق.', {
@@ -676,6 +687,77 @@ export function notifyUploadProgress(
   void notifySystemEvent(
     `تعذّر رفع ${label}`,
     errorMessage || 'حدث خطأ أثناء رفع الملف. يمكنك المحاولة مرة أخرى.',
+    {
+      tag,
+      silent: false,
+      addToInbox: true,
+    }
+  );
+}
+
+const lastDownloadNotifStep = new Map<string, number>();
+
+export function notifyDownloadProgress(
+  downloadId: string,
+  label: string,
+  percent: number,
+  stage: 'start' | 'progress' | 'done' | 'error' | 'cancelled',
+  errorMessage?: string
+): void {
+  const safePct = Math.max(0, Math.min(100, Math.round(percent)));
+  const tag = `fareed-download-${downloadId}`;
+  const transferKey = `download:${downloadId}`;
+
+  if (stage === 'start') {
+    lastDownloadNotifStep.set(downloadId, 0);
+    setNativeTransferActive(transferKey, true, {
+      title: `جاري تنزيل ${label}`,
+      body: 'يمكنك متابعة التقدم من الإشعارات',
+    });
+    void notifySystemEvent(`جاري تنزيل ${label}`, 'بدأ التنزيل — يمكنك متابعة التقدم من الإشعارات.', {
+      tag,
+      silent: true,
+      addToInbox: false,
+    });
+    return;
+  }
+
+  if (stage === 'progress') {
+    const bucket = Math.floor(safePct / 25) * 25;
+    const prev = lastDownloadNotifStep.get(downloadId) ?? -1;
+    if (bucket <= prev || bucket <= 0 || bucket >= 100) return;
+    lastDownloadNotifStep.set(downloadId, bucket);
+    setNativeTransferActive(transferKey, true, {
+      title: `جاري تنزيل ${label}`,
+      body: `اكتمل ${safePct}% من التنزيل`,
+    });
+    void notifySystemEvent(`جاري تنزيل ${label}`, `اكتمل ${safePct}% من التنزيل.`, {
+      tag,
+      silent: true,
+      addToInbox: false,
+    });
+    return;
+  }
+
+  lastDownloadNotifStep.delete(downloadId);
+  setNativeTransferActive(transferKey, false);
+
+  if (stage === 'cancelled') {
+    return;
+  }
+
+  if (stage === 'done') {
+    void notifySystemEvent(`تم تنزيل ${label} بنجاح`, 'أصبح الملف محفوظًا ومتاحًا بدون إنترنت.', {
+      tag,
+      silent: false,
+      addToInbox: true,
+    });
+    return;
+  }
+
+  void notifySystemEvent(
+    `تعذّر تنزيل ${label}`,
+    errorMessage || 'حدث خطأ أثناء التنزيل. يمكنك المحاولة مرة أخرى.',
     {
       tag,
       silent: false,

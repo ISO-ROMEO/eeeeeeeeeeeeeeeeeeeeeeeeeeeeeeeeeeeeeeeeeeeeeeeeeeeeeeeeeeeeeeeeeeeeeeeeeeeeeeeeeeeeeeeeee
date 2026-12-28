@@ -20,8 +20,16 @@ export const SleepOverlay: React.FC<SleepOverlayProps> = ({ onCancelTimer }) => 
 
   useEffect(() => {
     if (!open) return undefined;
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
+    const tick = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      setNowMs(Date.now());
+    };
+    const id = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, [open]);
 
   if (!open) return null;

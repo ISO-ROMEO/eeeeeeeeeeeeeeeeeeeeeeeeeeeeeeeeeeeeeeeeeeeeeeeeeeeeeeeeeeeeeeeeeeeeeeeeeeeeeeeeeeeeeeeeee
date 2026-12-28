@@ -194,8 +194,16 @@ export const PrayerTimesPage: React.FC = () => {
   };
 
   useEffect(() => {
-    const id = window.setInterval(() => setNowTick(new Date()), 10_000);
-    return () => window.clearInterval(id);
+    const tick = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      setNowTick(new Date());
+    };
+    const id = window.setInterval(tick, 10_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, []);
 
   useEffect(() => {

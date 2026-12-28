@@ -119,7 +119,7 @@ jobs:
           fi
           rm -rf build
           APP_VER="$(node -p "require('../../package.json').version || '2.0.0'")"
-          APP_VER_CODE="$(node -e "import('./../../scripts/set-version.mjs').then(m=>console.log(m.versionToCode('$APP_VER')))")"
+          APP_VER_CODE="$(APP_VER="$APP_VER" node -e "import('./../../scripts/set-version.mjs').then(m=>console.log(m.versionToCode(process.env.APP_VER)))")"
           echo "Building iOS MARKETING_VERSION=${APP_VER} CURRENT_PROJECT_VERSION=${APP_VER_CODE}"
           xcodebuild \
             -resolvePackageDependencies \

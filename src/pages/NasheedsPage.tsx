@@ -39,10 +39,9 @@ import {
   formatBytesArabic,
   loadSavedExternalTracks,
   removeExternalTrackInApp,
-  resolveExternalPlayableUrl,
   type SavedExternalTrack,
 } from '../services/externalAudioCache';
-import { audioEngine } from '../engines/audioEngine';
+import { externalAudioEngine, type ExternalAudioTrack } from '../engines';
 import { triggerHaptic } from '../platform';
 import {
   normalizeArabicForSearch,
@@ -121,24 +120,45 @@ export const NasheedsPage: React.FC = () => {
   const [latestChannelsCount, setLatestChannelsCount] = useState(12);
   const [activeYtModal, setActiveYtModal] = useState<LiveYouTubeNasheed | null>(null);
 
-  // Audio player state
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const activeObjectUrlRef = useRef<string | null>(null);
-  const activeTrackRef = useRef<NasheedTrack | null>(null);
-  const playRequestIdRef = useRef(0);
+  // Persistent global audio player state (survives route navigation)
   const collectionRequestIdRef = useRef(0);
   const refreshRoundRef = useRef(0);
   const latestYtRef = useRef<LiveYouTubeNasheed[]>([]);
   const latestArchiveRef = useRef<OnlineNasheedCollectionResult[]>([]);
-  const [activeTrack, setActiveTrack] = useState<NasheedTrack | null>(null);
-  const [activePlaylist, setActivePlaylist] = useState<NasheedTrack[]>([]);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isBuffering, setIsBuffering] = useState(false);
-  const [isPlayingOffline, setIsPlayingOffline] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [autoPlayNext, setAutoPlayNext] = useState(true);
-  const [playbackRate, setPlaybackRate] = useState(1);
+  const [extSnap, setExtSnap] = useState(() => externalAudioEngine.getSnapshot());
+  const [currentTime, setCurrentTime] = useState(() => externalAudioEngine.getCurrentTime());
+
+  useEffect(() => {
+    const unsubState = externalAudioEngine.subscribe(setExtSnap);
+    const unsubTime = externalAudioEngine.subscribeTime((sec) => setCurrentTime(sec));
+    return () => {
+      unsubState();
+      unsubTime();
+    };
+  }, []);
+
+  const activeTrack: NasheedTrack | null = useMemo(() => {
+    const t = extSnap.track;
+    if (!t || t.kind !== 'nasheed') return null;
+    return {
+      id: t.id,
+      title: t.title,
+      artist: t.artist,
+      munshidId: String(t.meta?.munshidId || ''),
+      identifier: String(t.meta?.identifier || ''),
+      url: t.url,
+      durationSec: t.durationHintSec,
+      sizeBytes: typeof t.meta?.sizeBytes === 'number' ? t.meta.sizeBytes : undefined,
+      category: (t.meta?.category as NasheedTrack['category']) || 'classic',
+      albumTitle: t.subtitle,
+    };
+  }, [extSnap.track]);
+  const isPlaying = Boolean(activeTrack && extSnap.isPlaying);
+  const isBuffering = Boolean(activeTrack && extSnap.isBuffering);
+  const isPlayingOffline = Boolean(activeTrack && extSnap.isOffline);
+  const duration = activeTrack ? extSnap.duration : 0;
+  const autoPlayNext = extSnap.autoPlayNext;
+  const playbackRate = extSnap.playbackRate;
 
   useEffect(() => {
     latestYtRef.current = latestYt;
@@ -155,31 +175,10 @@ export const NasheedsPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    activeTrackRef.current = activeTrack;
-  }, [activeTrack]);
-
-  useEffect(() => {
     return () => {
-      playRequestIdRef.current += 1;
       collectionRequestIdRef.current += 1;
-      const el = audioRef.current;
-      if (el) {
-        el.pause();
-        el.removeAttribute('src');
-        el.load();
-      }
-      if (activeObjectUrlRef.current) {
-        URL.revokeObjectURL(activeObjectUrlRef.current);
-        activeObjectUrlRef.current = null;
-      }
     };
   }, []);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = playbackRate;
-    }
-  }, [playbackRate]);
 
   const savedUrlSet = useMemo(() => new Set(savedTracks.map((t) => t.url)), [savedTracks]);
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
@@ -404,63 +403,38 @@ export const NasheedsPage: React.FC = () => {
     }
   }, [searchQuery, searchSort, showToast]);
 
+  const toExternalTrack = useCallback((t: NasheedTrack): ExternalAudioTrack => ({
+    id: t.id,
+    kind: 'nasheed',
+    title: t.title,
+    artist: t.artist,
+    subtitle: t.albumTitle || 'الأناشيد الإسلامية',
+    url: t.url,
+    sourceRoute: '/nasheeds',
+    durationHintSec: t.durationSec,
+    meta: {
+      munshidId: t.munshidId,
+      identifier: t.identifier,
+      category: t.category,
+      ...(t.sizeBytes ? { sizeBytes: t.sizeBytes } : {}),
+    },
+  }), []);
+
   const playTrack = useCallback(
     async (track: NasheedTrack, playlistContext?: NasheedTrack[]) => {
-      const el = audioRef.current;
-      if (!el) return;
+      const extTrack = toExternalTrack(track);
+      const extPlaylist =
+        playlistContext && playlistContext.length > 0
+          ? playlistContext.map(toExternalTrack)
+          : undefined;
 
-      if (activeTrack && activeTrack.url === track.url) {
-        if (el.paused) {
-          audioEngine.pause();
-          el.play().catch(() => {
-            showToast('تعذّر استئناف التشغيل. اضغط مرة أخرى.', 'warning');
-          });
-        } else {
-          el.pause();
-        }
-        return;
-      }
-
-      audioEngine.pause();
-      const reqId = ++playRequestIdRef.current;
-      activeTrackRef.current = track;
-      setActiveTrack(track);
-      if (playlistContext && playlistContext.length > 0) {
-        setActivePlaylist(playlistContext);
-      }
-      setCurrentTime(0);
-      setDuration(track.durationSec || 0);
-      setIsBuffering(true);
-
-      // Resolve local cached offline file/blob first!
-      const playableUrl = await resolveExternalPlayableUrl(track.url);
-      if (reqId !== playRequestIdRef.current) {
-        if (playableUrl.startsWith('blob:') && playableUrl !== activeObjectUrlRef.current) {
-          URL.revokeObjectURL(playableUrl);
-        }
-        return;
-      }
-      if (activeObjectUrlRef.current && activeObjectUrlRef.current !== playableUrl) {
-        URL.revokeObjectURL(activeObjectUrlRef.current);
-        activeObjectUrlRef.current = null;
-      }
-      if (playableUrl.startsWith('blob:')) {
-        activeObjectUrlRef.current = playableUrl;
-      }
-      setIsPlayingOffline(playableUrl !== track.url);
-
-      el.src = playableUrl;
-      el.playbackRate = playbackRate;
-      el.load();
-      el.play().catch(() => {
-        if (reqId !== playRequestIdRef.current) return;
-        setIsBuffering(false);
-        showToast(
-          savedUrlSet.has(track.url)
-            ? 'تعذّر تشغيل الملف المحفوظ.'
-            : 'تعذّر تشغيل النشيد الآن. تحقق من الاتصال أو نزّله أولًا.',
-          'warning'
-        );
+      await externalAudioEngine.playTrack(extTrack, extPlaylist, {
+        onError: (msg) => {
+          showToast(
+            savedUrlSet.has(track.url) ? 'تعذّر تشغيل الملف المحفوظ.' : msg,
+            'warning'
+          );
+        },
       });
 
       const updatedHistory = recordNasheedHistory({
@@ -473,20 +447,8 @@ export const NasheedsPage: React.FC = () => {
         playedAt: Date.now(),
       });
       setHistory(updatedHistory);
-
-      if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
-        try {
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: track.title,
-            artist: track.artist,
-            album: 'الأناشيد الإسلامية',
-          });
-        } catch {
-          // ignore
-        }
-      }
     },
-    [activeTrack, playbackRate, savedUrlSet, showToast]
+    [savedUrlSet, showToast, toExternalTrack]
   );
 
   const handleDownloadTrack = useCallback(
@@ -575,67 +537,24 @@ export const NasheedsPage: React.FC = () => {
     [showToast]
   );
 
-  const stepTrack = useCallback(
-    (direction: 1 | -1) => {
-      if (!activeTrack || activePlaylist.length === 0) return;
-      const idx = activePlaylist.findIndex((t) => t.url === activeTrack.url);
-      if (idx < 0) return;
-      const nextIdx = idx + direction;
-      if (nextIdx >= 0 && nextIdx < activePlaylist.length) {
-        void playTrack(activePlaylist[nextIdx], activePlaylist);
-      }
-    },
-    [activePlaylist, activeTrack, playTrack]
-  );
+  const stepTrack = useCallback((direction: 1 | -1) => {
+    externalAudioEngine.step(direction);
+  }, []);
 
   const togglePlayPause = () => {
-    const el = audioRef.current;
-    if (!el || !activeTrack) return;
-    if (el.paused) {
-      audioEngine.pause();
-      el.play().catch(() => {});
-    } else {
-      el.pause();
-    }
+    externalAudioEngine.togglePlayPause();
   };
 
   const closeDockedPlayer = useCallback(() => {
-    playRequestIdRef.current += 1;
-    activeTrackRef.current = null;
-    const el = audioRef.current;
-    if (el) {
-      el.pause();
-      el.removeAttribute('src');
-      el.load();
-    }
-    if (activeObjectUrlRef.current) {
-      URL.revokeObjectURL(activeObjectUrlRef.current);
-      activeObjectUrlRef.current = null;
-    }
-    setActiveTrack(null);
-    setIsPlaying(false);
-    setIsBuffering(false);
-    setIsPlayingOffline(false);
-    setCurrentTime(0);
-    setDuration(0);
+    externalAudioEngine.stopAndClose();
   }, []);
 
   const handleSeek = (nextSec: number) => {
-    const el = audioRef.current;
-    if (!el || !Number.isFinite(nextSec)) return;
-    const clamped = duration > 0 ? Math.min(duration, Math.max(0, nextSec)) : Math.max(0, nextSec);
-    try {
-      el.currentTime = clamped;
-    } catch {
-      // ignore InvalidStateError on strict WebViews
-    }
-    setCurrentTime(clamped);
+    externalAudioEngine.seek(nextSec);
   };
 
   const jumpBy = (deltaSec: number) => {
-    const el = audioRef.current;
-    if (!el) return;
-    handleSeek((el.currentTime || 0) + deltaSec);
+    externalAudioEngine.jumpBy(deltaSec);
   };
 
   const inDetailView = Boolean(selectedMunshid || customCollection);
@@ -665,35 +584,6 @@ export const NasheedsPage: React.FC = () => {
 
   return (
     <div className={`min-h-dvh flex flex-col ${activeTrack ? 'pb-36' : 'pb-12'}`}>
-      <audio
-        ref={audioRef}
-        preload="none"
-        playsInline
-        onPlay={() => {
-          setIsPlaying(true);
-          setIsBuffering(false);
-        }}
-        onPause={() => setIsPlaying(false)}
-        onWaiting={() => setIsBuffering(true)}
-        onCanPlay={() => setIsBuffering(false)}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => {
-          const d = e.currentTarget.duration;
-          if (Number.isFinite(d) && d > 0) setDuration(d);
-        }}
-        onEnded={() => {
-          setIsPlaying(false);
-          if (autoPlayNext) {
-            stepTrack(1);
-          }
-        }}
-        onError={() => {
-          if (!activeTrackRef.current) return;
-          setIsPlaying(false);
-          setIsBuffering(false);
-          showToast('تعذّر بث هذا الملف الصوتي الآن. جرّب نشيدًا آخر أو تحقق من الإنترنت.', 'warning');
-        }}
-      />
 
       <ScreenHeader
         title={headerTitle}
@@ -1372,8 +1262,8 @@ export const NasheedsPage: React.FC = () => {
           playbackRate={playbackRate}
           onStepTrack={stepTrack}
           onTogglePlayPause={togglePlayPause}
-          onToggleAutoPlayNext={() => setAutoPlayNext((v) => !v)}
-          onChangeSpeed={setPlaybackRate}
+          onToggleAutoPlayNext={() => externalAudioEngine.setAutoPlayNext(!autoPlayNext)}
+          onChangeSpeed={(rate) => externalAudioEngine.setPlaybackRate(rate)}
           onShare={(track, e) => void handleShareNasheed(track, e)}
           onClose={closeDockedPlayer}
           onSeek={handleSeek}

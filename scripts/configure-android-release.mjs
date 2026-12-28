@@ -210,6 +210,7 @@ export function patchAndroidManifest(manifestContent) {
     'android.permission.POST_NOTIFICATIONS',
     'android.permission.FOREGROUND_SERVICE',
     'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+    'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
     'android.permission.SCHEDULE_EXACT_ALARM',
     'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
     'android.permission.REQUEST_INSTALL_PACKAGES',
@@ -265,7 +266,7 @@ export function patchAndroidManifest(manifestContent) {
             android:name=".MediaKeepAliveService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />`;
+            android:foregroundServiceType="mediaPlayback|dataSync" />`;
     next = next.replace('</application>', `${keepAliveService}\n    </application>`);
   }
 

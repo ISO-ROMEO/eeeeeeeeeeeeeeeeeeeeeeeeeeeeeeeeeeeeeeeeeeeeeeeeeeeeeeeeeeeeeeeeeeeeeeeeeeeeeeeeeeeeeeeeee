@@ -51,7 +51,12 @@ interface NativeAdhanPluginInterface {
     isDark: boolean;
   }): Promise<void>;
   setDoublePowerSilenceEnabled(options: { enabled: boolean }): Promise<{ ok: boolean; enabled: boolean }>;
-  startMediaKeepAlive(options: { title: string; artist: string; isPlaying: boolean }): Promise<{ ok: boolean }>;
+  startMediaKeepAlive(options: {
+    title: string;
+    artist: string;
+    isPlaying: boolean;
+    mode?: 'media' | 'transfer';
+  }): Promise<{ ok: boolean }>;
   stopMediaKeepAlive(): Promise<void>;
   skipPrayerOccurrence(options: { skipKey: string }): Promise<{ ok: boolean }>;
 }
@@ -186,6 +191,7 @@ export async function startNativeMediaKeepAlive(params: {
   title: string;
   artist: string;
   isPlaying: boolean;
+  mode?: 'media' | 'transfer';
 }): Promise<void> {
   if (!isAndroidNative()) return;
   try {
@@ -202,6 +208,69 @@ export async function stopNativeMediaKeepAlive(): Promise<void> {
   } catch {
     // ignore on older native builds without plugin
   }
+}
+
+// Coordinated on-demand background service state (battery saver: stops immediately when idle)
+let activeMediaState: { title: string; artist: string } | null = null;
+const activeTransfers = new Map<string, { title: string; body: string }>();
+
+function syncCoordinatedKeepAlive(): void {
+  if (activeMediaState) {
+    void startNativeMediaKeepAlive({
+      title: activeMediaState.title,
+      artist: activeMediaState.artist,
+      isPlaying: true,
+      mode: 'media',
+    });
+    return;
+  }
+  const latestTransfer = Array.from(activeTransfers.values()).pop();
+  if (latestTransfer) {
+    void startNativeMediaKeepAlive({
+      title: latestTransfer.title,
+      artist: latestTransfer.body,
+      isPlaying: true,
+      mode: 'transfer',
+    });
+    return;
+  }
+  void stopNativeMediaKeepAlive();
+}
+
+export function setNativeMediaPlaying(
+  playing: boolean,
+  meta?: { title: string; artist: string }
+): void {
+  if (playing && meta) {
+    activeMediaState = {
+      title: meta.title || 'تلاوة القرآن الكريم',
+      artist: meta.artist || 'القارئ فريد حسين',
+    };
+  } else {
+    activeMediaState = null;
+  }
+  syncCoordinatedKeepAlive();
+}
+
+export function setNativeTransferActive(
+  transferId: string,
+  active: boolean,
+  meta?: { title: string; body: string }
+): void {
+  if (!transferId) return;
+  if (active && meta) {
+    activeTransfers.set(transferId, {
+      title: meta.title || 'جارٍ العمل في الخلفية',
+      body: meta.body || 'تطبيق القارئ فريد حسين',
+    });
+  } else {
+    activeTransfers.delete(transferId);
+  }
+  syncCoordinatedKeepAlive();
+}
+
+export function getActiveNativeTransferCount(): number {
+  return activeTransfers.size;
 }
 
 export async function skipNativePrayerOccurrence(skipKey: string): Promise<void> {

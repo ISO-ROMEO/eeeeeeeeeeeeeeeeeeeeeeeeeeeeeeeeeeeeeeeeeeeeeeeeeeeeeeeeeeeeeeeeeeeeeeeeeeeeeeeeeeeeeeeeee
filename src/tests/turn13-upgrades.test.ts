@@ -53,11 +53,13 @@ describe('Turn 13 upgrades', () => {
 
   it('download.html keeps zero visible GitHub mentions and includes versioned filenames & proxy', () => {
     const html = fs.readFileSync(path.resolve('public/download.html'), 'utf8');
+    const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8'));
+    const ver = String(pkg.version || '2.0.0').replace(/^v/i, '');
     expect(html).not.toMatch(/github/i);
     expect(html).not.toMatch(/جيت\s*ه[ا]?ب/);
     expect(html).toContain('/api/app-update/latest');
-    expect(html).toContain('FareedHusseinQuran-v2.0.0.apk');
-    expect(html).toContain('FareedHusseinQuran-Setup-v2.0.0.exe');
+    expect(html).toContain(`FareedHusseinQuran-v${ver}.apk`);
+    expect(html).toContain(`FareedHusseinQuran-Setup-v${ver}.exe`);
     expect(html).toContain('__BUILD_TIMESTAMP__');
   });
 

@@ -10,6 +10,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export function convertRecordToTimingV3(rec) {
   const existing = rec?.timing;
@@ -111,7 +112,10 @@ async function runCli() {
   console.log('   or: node scripts/migrate-timings-v3.mjs --firestore [--dry-run]');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isDirectExecution =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectExecution) {
   runCli().catch((err) => {
     console.error(err);
     process.exit(1);

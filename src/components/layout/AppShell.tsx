@@ -8,6 +8,8 @@ import { useUserDataStore } from '../../stores';
 import { BottomNav } from './BottomNav';
 import { SideRail } from './SideRail';
 import { MiniPlayer } from './MiniPlayer';
+import { ExternalMiniPlayer } from './ExternalMiniPlayer';
+import { externalAudioEngine } from '../../engines';
 import { AdhanControlBar } from '../AdhanControlBar';
 import { LocalSyncFloatingBar } from '../LocalSyncFloatingBar';
 import { IslamiyatMiniPlayer } from '../IslamiyatMiniPlayer';
@@ -60,6 +62,15 @@ export const AppShell: React.FC<AppShellProps> = ({
   useEffect(() => {
     syncSystemBarsForRoute(activeTheme, isReelsRoute);
   }, [activeTheme, isReelsRoute]);
+
+  const [hasExternalTrack, setHasExternalTrack] = useState<boolean>(() =>
+    Boolean(externalAudioEngine.getSnapshot().track)
+  );
+  useEffect(() => {
+    return externalAudioEngine.subscribe((snap) => {
+      setHasExternalTrack(Boolean(snap.track));
+    });
+  }, []);
 
   const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
     try {
@@ -162,7 +173,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         <RouteTransition>{children}</RouteTransition>
       </main>
 
-      {!isReelsRoute && !isNowPlayingRoute && !isMediaHubRoute && (
+      {!isReelsRoute && !isNowPlayingRoute && !isMediaHubRoute && (!hasExternalTrack || isPlaying) && (
         <MiniPlayer
           currentRecitation={currentRecitation}
           reciterProfile={reciterProfile}
@@ -173,11 +184,13 @@ export const AppShell: React.FC<AppShellProps> = ({
         />
       )}
 
+      {!isPlaying && <ExternalMiniPlayer />}
+
       {!isNowPlayingRoute && !isMediaHubRoute && (
         <BottomNav
           hapticsEnabled={hapticsEnabled}
           isPlaying={isPlaying}
-          hasActiveTrack={Boolean(currentRecitation)}
+          hasActiveTrack={Boolean(currentRecitation) || hasExternalTrack}
         />
       )}
       <IslamiyatMiniPlayer isMediaHubRoute={isMediaHubRoute} />

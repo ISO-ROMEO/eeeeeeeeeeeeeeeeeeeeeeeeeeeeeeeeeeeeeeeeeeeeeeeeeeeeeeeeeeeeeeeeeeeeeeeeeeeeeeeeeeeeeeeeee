@@ -74,6 +74,7 @@ import {
   triggerWebAdhanNotification,
 } from './services/notificationPlanner';
 import {
+  isAndroidNative,
   setNativeDoublePowerSilenceEnabled,
   stopNativeAdhan,
 } from './services/nativeAdhan';
@@ -724,6 +725,8 @@ function AppContent() {
     if (!settings.notifAdhan && !settings.notifAzkarMorning && !settings.notifAzkarEvening) return;
 
     const checkPrayerAndAzkarNow = () => {
+      // Battery saver: pause polling ticks while app/tab is hidden
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
         const prefs = loadStoredPrayerPrefs();
         const city = getResolvedCityFromPrefs(prefs);
@@ -733,7 +736,8 @@ function AppContent() {
         const now = new Date();
         const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 
-        if (settings.notifAdhan) {
+        // On native Android, exact AlarmManager already delivers Adhan notifications reliably
+        if (settings.notifAdhan && !isAndroidNative()) {
           const pt = getPrayerTimes(
             lat,
             lng,
@@ -834,8 +838,19 @@ function AppContent() {
       }
     };
 
-    const intervalId = window.setInterval(checkPrayerAndAzkarNow, 20_000);
-    return () => window.clearInterval(intervalId);
+    // On native Android we only need a light check for silent Azkar text reminders (60s vs 20s)
+    const intervalMs = isAndroidNative() ? 60_000 : 20_000;
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkPrayerAndAzkarNow();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const intervalId = window.setInterval(checkPrayerAndAzkarNow, intervalMs);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearInterval(intervalId);
+    };
   }, [settings.notifAdhan, settings.notifAzkarMorning, settings.notifAzkarEvening, navigate]);
 
   // Debounced cross-device user cloud sync on data changes

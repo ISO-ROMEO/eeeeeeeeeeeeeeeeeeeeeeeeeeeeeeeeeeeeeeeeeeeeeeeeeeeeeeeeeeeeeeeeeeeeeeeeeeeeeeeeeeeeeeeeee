@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   HardDrive,
   Heart,
@@ -28,7 +28,7 @@ import {
   type ReciterHistoryEntry,
 } from '../services/recitersApi';
 import { SURAHS_META } from '../data/quranData';
-import { audioEngine } from '../engines/audioEngine';
+import { externalAudioEngine, type ExternalAudioTrack } from '../engines';
 import { triggerHaptic } from '../platform';
 import { normalizeArabicForSearch, toArabicDigits } from '../utils/arabicNumbers';
 import { Chip, EmptyState, ScreenHeader, Surface } from '../design/ui';
@@ -37,7 +37,6 @@ import {
   downloadExternalTrackInApp,
   loadSavedExternalTracks,
   removeExternalTrackInApp,
-  resolveExternalPlayableUrl,
   type SavedExternalTrack,
 } from '../services/externalAudioCache';
 import { useUiStore, useUserDataStore } from '../stores';
@@ -69,19 +68,48 @@ export const RecitersPage: React.FC = () => {
   const [selectedReciterId, setSelectedReciterId] = useState<number | null>(null);
   const [selectedMoshafId, setSelectedMoshafId] = useState<number | null>(null);
 
-  // Dedicated online + offline streaming audio state
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const activeObjectUrlRef = useRef<string | null>(null);
-  const activeStreamRef = useRef<ActiveStream | null>(null);
-  const playRequestIdRef = useRef(0);
-  const [activeStream, setActiveStream] = useState<ActiveStream | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isBuffering, setIsBuffering] = useState(false);
-  const [isPlayingOffline, setIsPlayingOffline] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [autoPlayNext, setAutoPlayNext] = useState(true);
-  const [playbackRate, setPlaybackRate] = useState(1);
+  // Persistent global streaming audio state (survives route navigation)
+  const [extSnap, setExtSnap] = useState(() => externalAudioEngine.getSnapshot());
+  const [currentTime, setCurrentTime] = useState(() => externalAudioEngine.getCurrentTime());
+
+  useEffect(() => {
+    const unsubState = externalAudioEngine.subscribe(setExtSnap);
+    const unsubTime = externalAudioEngine.subscribeTime((sec) => setCurrentTime(sec));
+    return () => {
+      unsubState();
+      unsubTime();
+    };
+  }, []);
+
+  const activeStream: ActiveStream | null = useMemo(() => {
+    const t = extSnap.track;
+    if (!t || t.kind !== 'reciter') return null;
+    const reciterId = Number(t.meta?.reciterId || 0);
+    const moshafId = Number(t.meta?.moshafId || 0);
+    const surahNumber = Number(t.meta?.surahNumber || 1);
+    const foundReciter = reciters.find((r) => r.id === reciterId) || {
+      id: reciterId,
+      name: t.artist,
+      letter: t.artist.charAt(0),
+      moshaf: [],
+    };
+    const foundMoshaf: Mp3QuranMoshaf = foundReciter.moshaf.find((m) => m.id === moshafId) || {
+      id: moshafId,
+      name: t.subtitle || 'مصحف محفوظ',
+      server: String(t.meta?.server || ''),
+      surah_total: 1,
+      moshaf_type: 0,
+      surah_list: String(t.meta?.surahList || surahNumber),
+      rewaya_id: 0,
+    };
+    return { reciter: foundReciter, moshaf: foundMoshaf, surahNumber, url: t.url };
+  }, [extSnap.track, reciters]);
+  const isPlaying = Boolean(activeStream && extSnap.isPlaying);
+  const isBuffering = Boolean(activeStream && extSnap.isBuffering);
+  const isPlayingOffline = Boolean(activeStream && extSnap.isOffline);
+  const duration = activeStream ? extSnap.duration : 0;
+  const autoPlayNext = extSnap.autoPlayNext;
+  const playbackRate = extSnap.playbackRate;
 
   // In-app offline downloads for Reciters
   const [savedTracks, setSavedTracks] = useState<SavedExternalTrack[]>(() =>
@@ -118,33 +146,6 @@ export const RecitersPage: React.FC = () => {
   useEffect(() => {
     void loadCatalog(false);
   }, [loadCatalog]);
-
-  useEffect(() => {
-    activeStreamRef.current = activeStream;
-  }, [activeStream]);
-
-  // Clean up streaming audio on unmount
-  useEffect(() => {
-    return () => {
-      playRequestIdRef.current += 1;
-      const el = audioRef.current;
-      if (el) {
-        el.pause();
-        el.removeAttribute('src');
-        el.load();
-      }
-      if (activeObjectUrlRef.current) {
-        URL.revokeObjectURL(activeObjectUrlRef.current);
-        activeObjectUrlRef.current = null;
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = playbackRate;
-    }
-  }, [playbackRate]);
 
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
 
@@ -225,6 +226,29 @@ export const RecitersPage: React.FC = () => {
     setSurahFilterQuery('');
   };
 
+  const buildReciterExternalTrack = useCallback(
+    (reciter: Mp3QuranReciter, moshaf: Mp3QuranMoshaf, surahNumber: number, url: string): ExternalAudioTrack => {
+      const surahMeta = SURAHS_META.find((s) => s.number === surahNumber);
+      return {
+        id: `${reciter.id}-${moshaf.id}-${surahNumber}`,
+        kind: 'reciter',
+        title: surahMeta ? `سورة ${surahMeta.name}` : `سورة ${surahNumber}`,
+        artist: reciter.name,
+        subtitle: moshaf.name,
+        url,
+        sourceRoute: '/reciters',
+        meta: {
+          reciterId: reciter.id,
+          moshafId: moshaf.id,
+          surahNumber,
+          server: moshaf.server,
+          surahList: moshaf.surah_list,
+        },
+      };
+    },
+    []
+  );
+
   const playSurah = useCallback(
     async (reciter: Mp3QuranReciter, moshaf: Mp3QuranMoshaf, surahNumber: number) => {
       const url = buildSurahAudioUrl(moshaf.server, surahNumber);
@@ -233,60 +257,22 @@ export const RecitersPage: React.FC = () => {
         return;
       }
 
-      const el = audioRef.current;
-      if (!el) return;
+      const list = parseSurahList(moshaf.surah_list);
+      const playlist = list
+        .map((num) => {
+          const sUrl = buildSurahAudioUrl(moshaf.server, num);
+          return sUrl ? buildReciterExternalTrack(reciter, moshaf, num, sUrl) : null;
+        })
+        .filter((x): x is ExternalAudioTrack => Boolean(x));
 
-      // Toggle pause/resume if same track
-      if (activeStream && activeStream.url === url) {
-        if (el.paused) {
-          audioEngine.pause();
-          el.play().catch(() => {
-            showToast('تعذّر استئناف التشغيل. اضغط مرة أخرى.', 'warning');
-          });
-        } else {
-          el.pause();
-        }
-        return;
-      }
-
-      // Pause the app's primary player to prevent dual simultaneous playback
-      audioEngine.pause();
-      const reqId = ++playRequestIdRef.current;
-      activeStreamRef.current = { reciter, moshaf, surahNumber, url };
-
-      setActiveStream({ reciter, moshaf, surahNumber, url });
-      setCurrentTime(0);
-      setDuration(0);
-      setIsBuffering(true);
-
-      const playableUrl = await resolveExternalPlayableUrl(url);
-      if (reqId !== playRequestIdRef.current) {
-        if (playableUrl.startsWith('blob:') && playableUrl !== activeObjectUrlRef.current) {
-          URL.revokeObjectURL(playableUrl);
-        }
-        return;
-      }
-      if (activeObjectUrlRef.current && activeObjectUrlRef.current !== playableUrl) {
-        URL.revokeObjectURL(activeObjectUrlRef.current);
-        activeObjectUrlRef.current = null;
-      }
-      if (playableUrl.startsWith('blob:')) {
-        activeObjectUrlRef.current = playableUrl;
-      }
-      setIsPlayingOffline(playableUrl !== url);
-
-      el.src = playableUrl;
-      el.playbackRate = playbackRate;
-      el.load();
-      el.play().catch(() => {
-        if (reqId !== playRequestIdRef.current) return;
-        setIsBuffering(false);
-        showToast(
-          savedUrlSet.has(url)
-            ? 'تعذّر تشغيل السورة المحفوظة.'
-            : 'تعذّر تشغيل هذه السورة الآن. تحقق من الاتصال أو جرّب مصحفًا آخر.',
-          'warning'
-        );
+      const track = buildReciterExternalTrack(reciter, moshaf, surahNumber, url);
+      await externalAudioEngine.playTrack(track, playlist, {
+        onError: (msg) => {
+          showToast(
+            savedUrlSet.has(url) ? 'تعذّر تشغيل السورة المحفوظة.' : msg,
+            'warning'
+          );
+        },
       });
 
       const updatedHistory = recordReciterHistory({
@@ -298,21 +284,8 @@ export const RecitersPage: React.FC = () => {
         playedAt: Date.now(),
       });
       setHistory(updatedHistory);
-
-      const surahMeta = SURAHS_META.find((s) => s.number === surahNumber);
-      if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
-        try {
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: surahMeta ? `سورة ${surahMeta.name}` : `سورة ${surahNumber}`,
-            artist: reciter.name,
-            album: moshaf.name,
-          });
-        } catch {
-          // ignore MediaSession errors
-        }
-      }
     },
-    [activeStream, playbackRate, savedUrlSet, showToast]
+    [buildReciterExternalTrack, savedUrlSet, showToast]
   );
 
   const handleDownloadSurah = useCallback(
@@ -361,131 +334,47 @@ export const RecitersPage: React.FC = () => {
 
   const playSavedReciterTrack = useCallback(
     async (saved: SavedExternalTrack) => {
-      const reciterId = Number(saved.meta?.reciterId || 0);
-      const moshafId = Number(saved.meta?.moshafId || 0);
-      const surahNumber = Number(saved.meta?.surahNumber || 1);
-      const foundReciter = reciters.find((r) => r.id === reciterId) || {
-        id: reciterId,
-        name: saved.artist,
-        letter: saved.artist.charAt(0),
-        moshaf: [],
-      };
-      const foundMoshaf: Mp3QuranMoshaf = foundReciter.moshaf.find((m) => m.id === moshafId) || {
-        id: moshafId,
-        name: saved.subtitle || 'مصحف محفوظ',
-        server: '',
-        surah_total: 1,
-        moshaf_type: 0,
-        surah_list: String(surahNumber),
-        rewaya_id: 0,
-      };
-      const el = audioRef.current;
-      if (!el) return;
-      if (activeStream && activeStream.url === saved.url) {
-        if (el.paused) {
-          audioEngine.pause();
-          el.play().catch(() => {});
-        } else {
-          el.pause();
-        }
-        return;
-      }
-      audioEngine.pause();
-      const reqId = ++playRequestIdRef.current;
-      activeStreamRef.current = { reciter: foundReciter, moshaf: foundMoshaf, surahNumber, url: saved.url };
-      setActiveStream({ reciter: foundReciter, moshaf: foundMoshaf, surahNumber, url: saved.url });
-      setCurrentTime(0);
-      setDuration(0);
-      setIsBuffering(true);
-      const playableUrl = await resolveExternalPlayableUrl(saved.url);
-      if (reqId !== playRequestIdRef.current) {
-        if (playableUrl.startsWith('blob:') && playableUrl !== activeObjectUrlRef.current) {
-          URL.revokeObjectURL(playableUrl);
-        }
-        return;
-      }
-      if (activeObjectUrlRef.current && activeObjectUrlRef.current !== playableUrl) {
-        URL.revokeObjectURL(activeObjectUrlRef.current);
-        activeObjectUrlRef.current = null;
-      }
-      if (playableUrl.startsWith('blob:')) {
-        activeObjectUrlRef.current = playableUrl;
-      }
-      setIsPlayingOffline(playableUrl !== saved.url);
-      el.src = playableUrl;
-      el.playbackRate = playbackRate;
-      el.load();
-      el.play().catch(() => {
-        if (reqId !== playRequestIdRef.current) return;
-        setIsBuffering(false);
-        showToast('تعذّر تشغيل التلاوة المحفوظة.', 'warning');
+      const playlist: ExternalAudioTrack[] = savedTracks.map((s) => ({
+        id: s.url,
+        kind: 'reciter',
+        title: s.title,
+        artist: s.artist,
+        subtitle: s.subtitle || 'مصحف محفوظ',
+        url: s.url,
+        sourceRoute: '/reciters',
+        meta: {
+          reciterId: Number(s.meta?.reciterId || 0),
+          moshafId: Number(s.meta?.moshafId || 0),
+          surahNumber: Number(s.meta?.surahNumber || 1),
+        },
+      }));
+      const target = playlist.find((t) => t.url === saved.url);
+      if (!target) return;
+      await externalAudioEngine.playTrack(target, playlist, {
+        onError: () => showToast('تعذّر تشغيل التلاوة المحفوظة.', 'warning'),
       });
     },
-    [activeStream, playbackRate, reciters, showToast]
+    [savedTracks, showToast]
   );
 
-  const stepTrack = useCallback(
-    (direction: 1 | -1) => {
-      if (!activeStream) return;
-      const list = parseSurahList(activeStream.moshaf.surah_list);
-      const idx = list.indexOf(activeStream.surahNumber);
-      if (idx < 0) return;
-      const nextIdx = idx + direction;
-      if (nextIdx >= 0 && nextIdx < list.length) {
-        playSurah(activeStream.reciter, activeStream.moshaf, list[nextIdx]);
-      }
-    },
-    [activeStream, playSurah]
-  );
+  const stepTrack = useCallback((direction: 1 | -1) => {
+    externalAudioEngine.step(direction);
+  }, []);
 
   const toggleStreamPlayPause = () => {
-    const el = audioRef.current;
-    if (!el || !activeStream) return;
-    if (el.paused) {
-      audioEngine.pause();
-      el.play().catch(() => {});
-    } else {
-      el.pause();
-    }
+    externalAudioEngine.togglePlayPause();
   };
 
   const closeDockedPlayer = useCallback(() => {
-    playRequestIdRef.current += 1;
-    activeStreamRef.current = null;
-    const el = audioRef.current;
-    if (el) {
-      el.pause();
-      el.removeAttribute('src');
-      el.load();
-    }
-    if (activeObjectUrlRef.current) {
-      URL.revokeObjectURL(activeObjectUrlRef.current);
-      activeObjectUrlRef.current = null;
-    }
-    setActiveStream(null);
-    setIsPlaying(false);
-    setIsBuffering(false);
-    setIsPlayingOffline(false);
-    setCurrentTime(0);
-    setDuration(0);
+    externalAudioEngine.stopAndClose();
   }, []);
 
   const handleSeek = (nextSec: number) => {
-    const el = audioRef.current;
-    if (!el || !Number.isFinite(nextSec)) return;
-    const clamped = duration > 0 ? Math.min(duration, Math.max(0, nextSec)) : Math.max(0, nextSec);
-    try {
-      el.currentTime = clamped;
-    } catch {
-      // ignore InvalidStateError on strict WebViews
-    }
-    setCurrentTime(clamped);
+    externalAudioEngine.seek(nextSec);
   };
 
   const jumpBy = (deltaSec: number) => {
-    const el = audioRef.current;
-    if (!el) return;
-    handleSeek((el.currentTime || 0) + deltaSec);
+    externalAudioEngine.jumpBy(deltaSec);
   };
 
   const activeSurahMeta = activeStream
@@ -494,35 +383,6 @@ export const RecitersPage: React.FC = () => {
 
   return (
     <div className={`min-h-dvh flex flex-col ${activeStream ? 'pb-36' : 'pb-12'}`}>
-      <audio
-        ref={audioRef}
-        preload="none"
-        playsInline
-        onPlay={() => {
-          setIsPlaying(true);
-          setIsBuffering(false);
-        }}
-        onPause={() => setIsPlaying(false)}
-        onWaiting={() => setIsBuffering(true)}
-        onCanPlay={() => setIsBuffering(false)}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => {
-          const d = e.currentTarget.duration;
-          setDuration(Number.isFinite(d) ? d : 0);
-        }}
-        onEnded={() => {
-          setIsPlaying(false);
-          if (autoPlayNext) {
-            stepTrack(1);
-          }
-        }}
-        onError={() => {
-          if (!activeStreamRef.current) return;
-          setIsPlaying(false);
-          setIsBuffering(false);
-          showToast('تعذّر بث الملف الصوتي. تحقق من الإنترنت أو جرّب سورة أخرى.', 'warning');
-        }}
-      />
 
       <ScreenHeader
         title={selectedReciter ? selectedReciter.name : 'قُرّاء القرآن الكريم'}
@@ -881,8 +741,8 @@ export const RecitersPage: React.FC = () => {
           digitsMode={settings.digitsMode}
           onStepTrack={stepTrack}
           onTogglePlayPause={toggleStreamPlayPause}
-          onToggleAutoPlayNext={() => setAutoPlayNext((v) => !v)}
-          onChangePlaybackRate={setPlaybackRate}
+          onToggleAutoPlayNext={() => externalAudioEngine.setAutoPlayNext(!autoPlayNext)}
+          onChangePlaybackRate={(rate) => externalAudioEngine.setPlaybackRate(rate)}
           onClose={closeDockedPlayer}
           onSeek={handleSeek}
           onJumpBy={jumpBy}

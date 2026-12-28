@@ -30,7 +30,7 @@ export function versionToCode(version, env = process.env) {
 
 export function patchCargoTomlVersion(content, version) {
   return content.replace(
-    /(\[package\][\s\S]*?\bversion\s*=\s*")([^"]+)(")/,
+    /(\[package\](?:(?!\r?\n\[)[\s\S])*?\r?\nversion\s*=\s*")([^"]+)(")/,
     `$1${version}$3`
   );
 }
@@ -40,6 +40,10 @@ export function patchDownloadHtmlVersion(html, version) {
   let next = html;
   next = next.replace(/var currentVersion = '[^']+';/, `var currentVersion = '${v}';`);
   next = next.replace(/var MIN_RELEASE_VERSION = '[^']+';/, `var MIN_RELEASE_VERSION = '${v}';`);
+  next = next.replace(
+    /(id="primaryDownloadLabel"[^>]*>[^<]*?—\s*)v?[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(<)/g,
+    `$1v${v}$2`
+  );
   next = next.replace(
     /(id="heroVersion"[^>]*>)[^<]+(<)/g,
     `$1${v}$2`

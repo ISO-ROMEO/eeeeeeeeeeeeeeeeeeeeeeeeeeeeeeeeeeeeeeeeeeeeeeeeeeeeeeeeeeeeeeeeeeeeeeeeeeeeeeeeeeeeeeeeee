@@ -691,9 +691,46 @@ export const IslamiyatPage: React.FC = () => {
       const cachedMatch = episode.qualities.find((q) => savedUrlSet.has(q.url));
       const chosen = preferredQuality || cachedMatch || getDefaultQuality(episode);
       scrollToTop();
+      if (chosen.kind === 'audio') {
+        setPlayerQuality(chosen);
+        setPlayerLoading(false);
+        setPlayerOffline(savedUrlSet.has(chosen.url));
+        setPlayerSrc(chosen.url);
+        const { externalAudioEngine } = await import('../engines');
+        const list = (playlistContext?.length ? playlistContext : playerPlaylist)
+          .map((ep) => {
+            const q = ep.qualities.find((item) => item.kind === 'audio');
+            if (!q) return null;
+            return {
+              id: ep.id,
+              kind: 'archive' as const,
+              title: ep.title,
+              artist: ep.scholarName,
+              subtitle: 'أرشيف إسلاميات',
+              url: q.url,
+              sourceRoute: '/islamiyat',
+              durationHintSec: ep.durationSec,
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => Boolean(x));
+        void externalAudioEngine.playTrack(
+          {
+            id: episode.id,
+            kind: 'archive',
+            title: episode.title,
+            artist: episode.scholarName,
+            subtitle: 'أرشيف إسلاميات',
+            url: chosen.url,
+            sourceRoute: '/islamiyat',
+            durationHintSec: episode.durationSec,
+          },
+          list
+        );
+        return;
+      }
       await loadQualitySource(chosen);
     },
-    [loadQualitySource, savedUrlSet, scrollToTop]
+    [loadQualitySource, playerPlaylist, savedUrlSet, scrollToTop]
   );
 
   const handleArchiveMediaError = useCallback(() => {

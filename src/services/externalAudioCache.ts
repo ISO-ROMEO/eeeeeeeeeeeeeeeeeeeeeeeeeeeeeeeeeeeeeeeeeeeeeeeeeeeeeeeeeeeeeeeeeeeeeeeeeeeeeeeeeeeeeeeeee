@@ -4,6 +4,7 @@ import {
   isAudioCached,
   removeCachedAudio,
 } from './audioCache';
+import { notifyDownloadProgress } from './notificationPlanner';
 
 export type ExternalAudioKind = 'reciter' | 'nasheed' | 'islamiyat';
 
@@ -69,12 +70,35 @@ export async function downloadExternalTrackInApp(
   signal?: AbortSignal
 ): Promise<boolean> {
   if (!track.url) return false;
-  const ok = await cacheAudioFile(track.url, onProgress, signal);
-  if (!ok) return false;
-  const existing = loadSavedExternalTracks().filter((t) => t.url !== track.url);
-  existing.unshift({ ...track, savedAt: Date.now() });
-  saveAllExternalTracks(existing);
-  return true;
+  const downloadId = `ext-${track.kind}-${track.url.slice(-24).replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const label = track.title || 'ملف صوتي';
+  notifyDownloadProgress(downloadId, label, 0, 'start');
+  try {
+    const ok = await cacheAudioFile(
+      track.url,
+      (pct) => {
+        notifyDownloadProgress(downloadId, label, pct, 'progress');
+        onProgress?.(pct);
+      },
+      signal
+    );
+    if (signal?.aborted) {
+      notifyDownloadProgress(downloadId, label, 0, 'cancelled');
+      return false;
+    }
+    if (!ok) {
+      notifyDownloadProgress(downloadId, label, 0, 'error');
+      return false;
+    }
+    const existing = loadSavedExternalTracks().filter((t) => t.url !== track.url);
+    existing.unshift({ ...track, savedAt: Date.now() });
+    saveAllExternalTracks(existing);
+    notifyDownloadProgress(downloadId, label, 100, 'done');
+    return true;
+  } catch {
+    notifyDownloadProgress(downloadId, label, 0, signal?.aborted ? 'cancelled' : 'error');
+    return false;
+  }
 }
 
 export async function removeExternalTrackInApp(url: string): Promise<void> {

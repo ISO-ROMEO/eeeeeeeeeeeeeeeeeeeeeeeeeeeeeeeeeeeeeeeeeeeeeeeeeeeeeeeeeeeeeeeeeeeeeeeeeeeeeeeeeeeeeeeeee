@@ -6,6 +6,7 @@ import {
   clearAllCachedAudio,
   removeCachedAudio,
 } from './audioCache';
+import { notifyDownloadProgress } from './notificationPlanner';
 
 const META_STORAGE_KEY = 'fareed_downloads_meta_v3';
 const MAX_CONCURRENT = 2;
@@ -124,10 +125,12 @@ class DownloadManagerSingleton {
       this.activeControllers.delete(recitationId);
     }
     if (this.tasks[recitationId]) {
+      const label = `سورة ${this.tasks[recitationId].surahName}`;
       this.tasks[recitationId] = {
         ...this.tasks[recitationId],
         status: 'cancelled',
       };
+      notifyDownloadProgress(recitationId, label, 0, 'cancelled');
       this.emit();
     }
   }
@@ -162,6 +165,7 @@ class DownloadManagerSingleton {
   }
 
   private async runTask(recitation: Recitation, controller: AbortController): Promise<void> {
+    const label = `سورة ${recitation.surahName}`;
     this.activeControllers.set(recitation.id, controller);
     this.tasks[recitation.id] = {
       recitationId: recitation.id,
@@ -172,6 +176,7 @@ class DownloadManagerSingleton {
       status: 'downloading',
       error: undefined,
     };
+    notifyDownloadProgress(recitation.id, label, 3, 'start');
     this.emit();
 
     try {
@@ -184,13 +189,17 @@ class DownloadManagerSingleton {
               progressPct: pct,
               status: 'downloading',
             };
+            notifyDownloadProgress(recitation.id, label, pct, 'progress');
             this.emit();
           }
         },
         controller.signal
       );
 
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        notifyDownloadProgress(recitation.id, label, 0, 'cancelled');
+        return;
+      }
 
       if (ok) {
         this.tasks[recitation.id] = {
@@ -208,20 +217,27 @@ class DownloadManagerSingleton {
           downloadedAt: Date.now(),
         };
         writeMetaStorage(this.metadata);
+        notifyDownloadProgress(recitation.id, label, 100, 'done');
       } else {
+        const err = 'تعذّر حفظ التلاوة على الجهاز';
         this.tasks[recitation.id] = {
           ...this.tasks[recitation.id],
           status: 'failed',
-          error: 'تعذّر حفظ التلاوة على الجهاز',
+          error: err,
         };
+        notifyDownloadProgress(recitation.id, label, 0, 'error', err);
       }
     } catch {
       if (!controller.signal.aborted) {
+        const err = 'انقطع الاتصال أثناء التنزيل';
         this.tasks[recitation.id] = {
           ...this.tasks[recitation.id],
           status: 'failed',
-          error: 'انقطع الاتصال أثناء التنزيل',
+          error: err,
         };
+        notifyDownloadProgress(recitation.id, label, 0, 'error', err);
+      } else {
+        notifyDownloadProgress(recitation.id, label, 0, 'cancelled');
       }
     } finally {
       if (this.activeControllers.get(recitation.id) === controller) {

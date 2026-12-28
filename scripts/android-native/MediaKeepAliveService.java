@@ -17,12 +17,15 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
 /**
- * Lightweight Foreground Media Service that keeps WebView audio playback
- * (Quran recitations, live reciters, nasheeds) alive with CPU + Wi-Fi wake locks
- * when the user locks the screen or switches away from the app.
+ * Battery-saving on-demand Foreground Service for active background tasks only:
+ * 1) Active audio playback (Quran recitations, external reciters, nasheeds, archive audio)
+ * 2) Active uploads or downloads while the user leaves the app
+ *
+ * Immediately releases CPU + Wi-Fi wake locks and stops itself when paused, idle, or finished.
  */
 public class MediaKeepAliveService extends Service {
     public static final String CHANNEL_ID = "sakina_media_playback_v1";
+    public static final String TRANSFER_CHANNEL_ID = "sakina_transfers_v1";
     public static final int NOTIFICATION_ID = 7801;
 
     public static final String ACTION_START = "com.isoromeo.faridhussain.reader.ACTION_MEDIA_START";
@@ -33,6 +36,13 @@ public class MediaKeepAliveService extends Service {
     public static final String EXTRA_TITLE = "title";
     public static final String EXTRA_ARTIST = "artist";
     public static final String EXTRA_IS_PLAYING = "isPlaying";
+    public static final String EXTRA_MODE = "mode";
+
+    public static final String MODE_MEDIA = "media";
+    public static final String MODE_TRANSFER = "transfer";
+
+    private static final long MAX_MEDIA_WAKELOCK_MS = 2 * 60 * 60 * 1000L; // 2h cap (covers Surah Al-Baqarah)
+    private static final long MAX_TRANSFER_WAKELOCK_MS = 10 * 60 * 1000L; // 10m cap for uploads/downloads
 
     public static volatile boolean isRunning = false;
 
@@ -48,7 +58,7 @@ public class MediaKeepAliveService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        createChannel();
+        createChannels();
     }
 
     @Override
@@ -64,7 +74,7 @@ public class MediaKeepAliveService extends Service {
             b.setPackage(getPackageName());
             b.putExtra("command", "toggle");
             sendBroadcast(b);
-            return START_STICKY;
+            return START_NOT_STICKY;
         }
 
         if (ACTION_STOP_WEB.equals(action)) {
@@ -76,67 +86,100 @@ public class MediaKeepAliveService extends Service {
             return START_NOT_STICKY;
         }
 
+        String mode = intent != null ? intent.getStringExtra(EXTRA_MODE) : MODE_MEDIA;
+        boolean isTransfer = MODE_TRANSFER.equals(mode);
         String title = intent != null ? intent.getStringExtra(EXTRA_TITLE) : null;
         String artist = intent != null ? intent.getStringExtra(EXTRA_ARTIST) : null;
         boolean isPlaying = intent == null || intent.getBooleanExtra(EXTRA_IS_PLAYING, true);
 
-        if (title == null || title.trim().isEmpty()) {
-            title = "تلاوة القرآن الكريم";
-        }
-        if (artist == null || artist.trim().isEmpty()) {
-            artist = "القارئ فريد حسين";
+        // Battery saver: never keep foreground service or wake locks alive when paused/idle
+        if (!isPlaying && !isTransfer) {
+            stopServiceGracefully();
+            return START_NOT_STICKY;
         }
 
-        Notification notif = buildNotification(title, artist, isPlaying);
+        if (isTransfer) {
+            if (title == null || title.trim().isEmpty()) {
+                title = "جارٍ العمل في الخلفية";
+            }
+            if (artist == null || artist.trim().isEmpty()) {
+                artist = "تطبيق القارئ فريد حسين";
+            }
+        } else {
+            if (title == null || title.trim().isEmpty()) {
+                title = "تلاوة القرآن الكريم";
+            }
+            if (artist == null || artist.trim().isEmpty()) {
+                artist = "القارئ فريد حسين";
+            }
+        }
+
+        Notification notif = isTransfer
+            ? buildTransferNotification(title, artist)
+            : buildMediaNotification(title, artist);
+
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notif,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                );
+                int fgsType = isTransfer && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                    ? ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                    : ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
+                try {
+                    startForeground(NOTIFICATION_ID, notif, fgsType);
+                } catch (Exception fallbackErr) {
+                    startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                }
             } else {
                 startForeground(NOTIFICATION_ID, notif);
             }
             isRunning = true;
         } catch (Exception ignored) {
             isRunning = false;
+            releaseLocks();
             stopSelf();
             return START_NOT_STICKY;
         }
 
-        if (isPlaying) {
-            acquireLocks();
-        } else {
-            releaseLocks();
-        }
-
-        return START_STICKY;
+        acquireLocks(isTransfer ? MAX_TRANSFER_WAKELOCK_MS : MAX_MEDIA_WAKELOCK_MS);
+        return START_NOT_STICKY;
     }
 
-    private void createChannel() {
+    private void createChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return;
 
-        NotificationChannel channel = new NotificationChannel(
-            CHANNEL_ID,
-            "تشغيل التلاوات في الخلفية",
-            NotificationManager.IMPORTANCE_LOW
-        );
-        channel.setDescription("يحافظ على استمرار تشغيل القرآن والأناشيد عند قفل الشاشة");
-        channel.setSound(null, null);
-        channel.enableVibration(false);
-        channel.setShowBadge(false);
-        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(channel);
+        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+            NotificationChannel mediaChannel = new NotificationChannel(
+                CHANNEL_ID,
+                "تشغيل الصوتيات في الخلفية",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            mediaChannel.setDescription("يظهر فقط أثناء تشغيل القرآن أو الأناشيد أو القُرّاء ويتوقف تلقائيًا عند الإيقاف");
+            mediaChannel.setSound(null, null);
+            mediaChannel.enableVibration(false);
+            mediaChannel.setShowBadge(false);
+            mediaChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(mediaChannel);
+        }
+
+        if (nm.getNotificationChannel(TRANSFER_CHANNEL_ID) == null) {
+            NotificationChannel transferChannel = new NotificationChannel(
+                TRANSFER_CHANNEL_ID,
+                "الرفع والتنزيل في الخلفية",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            transferChannel.setDescription("إشعار مؤقت لمتابعة الرفع والتنزيل ثم يتوقف تلقائيًا فور الانتهاء");
+            transferChannel.setSound(null, null);
+            transferChannel.enableVibration(false);
+            transferChannel.setShowBadge(false);
+            transferChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(transferChannel);
+        }
     }
 
-    private Notification buildNotification(String title, String artist, boolean isPlaying) {
+    private Notification buildMediaNotification(String title, String artist) {
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        openIntent.putExtra("route", "/now");
         PendingIntent openPi = PendingIntent.getActivity(
             this,
             801,
@@ -170,13 +213,13 @@ public class MediaKeepAliveService extends Service {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setOngoing(isPlaying)
+            .setOngoing(true)
             .setSilent(true)
             .setShowWhen(false)
             .setContentIntent(openPi)
             .addAction(
-                isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
-                isPlaying ? "إيقاف مؤقت" : "تشغيل",
+                android.R.drawable.ic_media_pause,
+                "إيقاف مؤقت",
                 togglePi
             )
             .addAction(
@@ -187,7 +230,33 @@ public class MediaKeepAliveService extends Service {
             .build();
     }
 
-    private void acquireLocks() {
+    private Notification buildTransferNotification(String title, String body) {
+        Intent openIntent = new Intent(this, MainActivity.class);
+        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent openPi = PendingIntent.getActivity(
+            this,
+            804,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        int iconRes = getApplicationInfo().icon;
+        return new NotificationCompat.Builder(this, TRANSFER_CHANNEL_ID)
+            .setSmallIcon(iconRes != 0 ? iconRes : android.R.drawable.stat_sys_download)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setContentIntent(openPi)
+            .build();
+    }
+
+    private void acquireLocks(long timeoutMs) {
         try {
             if (cpuWakeLock == null) {
                 PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -196,8 +265,9 @@ public class MediaKeepAliveService extends Service {
                     cpuWakeLock.setReferenceCounted(false);
                 }
             }
-            if (cpuWakeLock != null && !cpuWakeLock.isHeld()) {
-                cpuWakeLock.acquire(4 * 60 * 60 * 1000L);
+            if (cpuWakeLock != null) {
+                if (cpuWakeLock.isHeld()) cpuWakeLock.release();
+                cpuWakeLock.acquire(timeoutMs);
             }
         } catch (Exception ignored) {}
 

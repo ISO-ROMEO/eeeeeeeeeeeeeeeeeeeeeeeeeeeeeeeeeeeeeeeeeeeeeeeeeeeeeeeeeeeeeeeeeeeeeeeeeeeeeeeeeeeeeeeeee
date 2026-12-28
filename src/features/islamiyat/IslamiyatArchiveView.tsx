@@ -7,6 +7,8 @@ import {
   Headphones,
   Heart,
   Loader2,
+  Pause,
+  Play,
   Repeat,
   SkipBack,
   SkipForward,
@@ -14,6 +16,7 @@ import {
   Video,
   WifiOff,
 } from 'lucide-react';
+import { externalAudioEngine } from '../../engines';
 import {
   ISLAMIYAT_CATEGORY_LABELS,
   type IslamicEpisode,
@@ -167,17 +170,15 @@ export const IslamiyatArchiveView: React.FC<IslamiyatArchiveViewProps> = ({
           ) : (
             <div className="aspect-video p-6 flex flex-col items-center justify-center gap-4 text-center bg-[#061813]">
               <Headphones className="w-12 h-12 text-[#F5DF9F]" />
-              <p className="text-white font-semibold">{playerEpisode.title}</p>
-              <audio
-                key={playerSrc}
-                src={playerSrc}
-                controls
-                autoPlay
-                onEnded={() => {
-                  if (autoPlayNext) onStepEpisode(1);
-                }}
-                onError={onMediaError}
-                className="w-full max-w-md"
+              <div className="space-y-1">
+                <p className="text-white font-semibold">{playerEpisode.title}</p>
+                <p className="text-xs text-white/75">
+                  يستمر التشغيل في الخلفية عند الرجوع للشاشة الرئيسية
+                </p>
+              </div>
+              <ArchivePersistentAudioControl
+                episode={playerEpisode}
+                qualityUrl={playerQuality.url}
               />
             </div>
           )}
@@ -529,3 +530,48 @@ export const IslamiyatDownloadSheet: React.FC<IslamiyatDownloadSheetProps> = ({
     ) : null}
   </Sheet>
 );
+
+const ArchivePersistentAudioControl: React.FC<{
+  episode: IslamicEpisode;
+  qualityUrl: string;
+}> = ({ episode, qualityUrl }) => {
+  const [snap, setSnap] = React.useState(() => externalAudioEngine.getSnapshot());
+  React.useEffect(() => externalAudioEngine.subscribe(setSnap), []);
+  const isCurrent = snap.track?.url === qualityUrl;
+  const isPlaying = isCurrent && snap.isPlaying;
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (isCurrent) {
+          externalAudioEngine.togglePlayPause();
+        } else {
+          void externalAudioEngine.playTrack({
+            id: episode.id,
+            kind: 'archive',
+            title: episode.title,
+            artist: episode.scholarName,
+            subtitle: 'أرشيف إسلاميات',
+            url: qualityUrl,
+            sourceRoute: '/islamiyat',
+            durationHintSec: episode.durationSec,
+          });
+        }
+      }}
+      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F5DF9F] text-[#061813] text-sm font-semibold cursor-pointer hover:opacity-90 transition-opacity"
+    >
+      {isPlaying ? (
+        <>
+          <Pause className="w-4 h-4 fill-current" />
+          <span>إيقاف مؤقت</span>
+        </>
+      ) : (
+        <>
+          <Play className="w-4 h-4 fill-current" />
+          <span>{isCurrent ? 'استئناف التشغيل' : 'تشغيل مستمر'}</span>
+        </>
+      )}
+    </button>
+  );
+};

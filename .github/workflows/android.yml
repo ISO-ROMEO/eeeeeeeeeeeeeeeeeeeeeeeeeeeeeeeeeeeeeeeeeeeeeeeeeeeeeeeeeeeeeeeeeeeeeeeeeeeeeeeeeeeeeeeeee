@@ -58,8 +58,7 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMANAGER" ]; then
-            set +o pipefail
-            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            (set +o pipefail; yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true)
             MISSING=()
             [ -d "$SDK_ROOT/platforms/android-36" ] || MISSING+=("platforms;android-36")
             [ -d "$SDK_ROOT/build-tools/36.0.0" ] || MISSING+=("build-tools;36.0.0")

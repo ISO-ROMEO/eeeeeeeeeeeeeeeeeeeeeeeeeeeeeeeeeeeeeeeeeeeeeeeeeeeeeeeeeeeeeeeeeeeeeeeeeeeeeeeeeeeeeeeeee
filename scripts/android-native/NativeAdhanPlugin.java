@@ -488,12 +488,19 @@ public class NativeAdhanPlugin extends Plugin {
     public void startMediaKeepAlive(PluginCall call) {
         String title = call.getString("title", "تلاوة القرآن الكريم");
         String artist = call.getString("artist", "القارئ فريد حسين");
+        String mode = call.getString("mode", MediaKeepAliveService.MODE_MEDIA);
         boolean isPlaying = !Boolean.FALSE.equals(call.getBoolean("isPlaying", true));
+        boolean isTransfer = MediaKeepAliveService.MODE_TRANSFER.equals(mode);
+        if (!isPlaying && !isTransfer) {
+            stopMediaKeepAlive(call);
+            return;
+        }
         try {
             Intent svc = new Intent(getContext(), MediaKeepAliveService.class);
             svc.setAction(MediaKeepAliveService.ACTION_START);
             svc.putExtra(MediaKeepAliveService.EXTRA_TITLE, title);
             svc.putExtra(MediaKeepAliveService.EXTRA_ARTIST, artist);
+            svc.putExtra(MediaKeepAliveService.EXTRA_MODE, isTransfer ? MediaKeepAliveService.MODE_TRANSFER : MediaKeepAliveService.MODE_MEDIA);
             svc.putExtra(MediaKeepAliveService.EXTRA_IS_PLAYING, isPlaying);
             ContextCompat.startForegroundService(getContext(), svc);
             JSObject ret = new JSObject();
