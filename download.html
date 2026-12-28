@@ -40,8 +40,8 @@
       --shadow-sm: 0 2px 10px rgba(18, 32, 28, 0.05);
       --shadow-md: 0 12px 32px rgba(18, 32, 28, 0.08);
       --shadow-lg: 0 24px 64px rgba(14, 90, 74, 0.13);
-      --deck-base: 76px;
-      --deck-strip: 46px;
+      --deck-base: 72px;
+      --deck-strip: 34px;
       --radius: 18px;
       --radius-sm: 12px;
       --max-w: 1140px;
@@ -622,8 +622,8 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: clamp(28px, 5vw, 56px);
-      padding-bottom: clamp(48px, 8vw, 110px);
+      gap: clamp(28px, 4.5vw, 48px);
+      padding-bottom: clamp(260px, 44vh, 420px);
     }
 
     .deck-card {
@@ -696,7 +696,7 @@
       gap: clamp(18px, 4vw, 40px);
       align-items: center;
       padding: clamp(20px, 3.6vw, 38px) clamp(18px, 3.4vw, 36px);
-      min-height: clamp(280px, 42vh, 390px);
+      min-height: clamp(390px, 52vh, 460px);
     }
 
     .deck-copy {
@@ -775,6 +775,7 @@
       width: 100%;
       max-width: 470px;
       aspect-ratio: 1080 / 740;
+      min-height: clamp(260px, 38vh, 383px);
       border-radius: 18px;
       overflow: hidden;
       border: 1px solid var(--line-strong);
@@ -1166,8 +1167,14 @@
 
     @media (max-width: 720px) {
       :root {
-        --deck-base: 66px;
-        --deck-strip: 38px;
+        --deck-base: 64px;
+        --deck-strip: 28px;
+      }
+      .deck-stack {
+        padding-bottom: clamp(220px, 38vh, 360px);
+      }
+      .deck-wide-frame {
+        min-height: 0;
       }
       .topnav {
         display: none;
@@ -1199,7 +1206,7 @@
 
     @media (max-width: 340px) {
       :root {
-        --deck-strip: 34px;
+        --deck-strip: 24px;
       }
       .brand-sub {
         display: none;
@@ -1435,7 +1442,7 @@
     <header class="topbar">
       <div class="container topbar-inner">
         <a href="#top" class="brand" aria-label="القارئ فريد حسين — الرئيسية">
-          <img src="./pwa-192x192.png" alt="القارئ فريد حسين" width="36" height="36" class="brand-icon" />
+          <img id="brandIconImg" src="./assets/icons/app-icon-dark-192.png" alt="القارئ فريد حسين" width="36" height="36" class="brand-icon" />
           <span class="brand-text">
             <span class="brand-name">القارئ فريد حسين</span>
             <span class="brand-sub">برواية حفص عن عاصم</span>
@@ -1525,8 +1532,8 @@
             <div class="stat-label">نشيد ومجموعة صوتية وكتب إسلامية</div>
           </div>
           <div>
-            <div class="stat-num tabular">١٤ صورة</div>
-            <div class="stat-label">معرض عرض للهواتف والأجهزة اللوحية والحواسيب</div>
+            <div class="stat-num tabular">٣٩ صورة</div>
+            <div class="stat-label">معرض عرض متكامل لخمس منصّات وأجهزة</div>
           </div>
           <div>
             <div class="stat-num tabular">٥ منصّات</div>
@@ -1597,7 +1604,7 @@
       </section>
 
       <!-- ==================== STACKED STICKY SCROLL-DECK ==================== -->
-      <!-- ==================== 14-IMAGE MULTI-DEVICE PROMOTIONAL GALLERY ==================== -->
+      <!-- ==================== 39-IMAGE MULTI-DEVICE PROMOTIONAL GALLERY ==================== -->
       <section class="gallery-section" id="gallery" aria-labelledby="galleryHeading">
         <div class="container">
           <header class="section-head">
@@ -1606,72 +1613,179 @@
               <span>صور العرض الرسمية للنشر والمشاركة</span>
             </p>
             <h2 class="section-title" id="galleryHeading">معرض الصور لجميع الأجهزة</h2>
-            <p class="section-sub">أربع عشرة لوحة فنية مخصّصة للهواتف والأجهزة اللوحية والحواسيب — اضغط على أي صورة للتكبير والتنقل.</p>
+            <p class="section-sub">تسع وثلاثون لوحة فنية موزّعة على أندرويد وآيفون وآيباد وويندوز وماك ولينكس — اضغط على أي صورة للتكبير والتنقل.</p>
           </header>
 
-          <div class="gallery-filters" role="group" aria-label="تصفية الصور حسب نوع الجهاز">
-            <button type="button" class="gallery-filter-btn" data-gallery-filter="all" aria-pressed="true">الكل (١٤)</button>
-            <button type="button" class="gallery-filter-btn" data-gallery-filter="phone" aria-pressed="false">الهواتف (٥)</button>
-            <button type="button" class="gallery-filter-btn" data-gallery-filter="tablet" aria-pressed="false">الأجهزة اللوحية (٤)</button>
-            <button type="button" class="gallery-filter-btn" data-gallery-filter="desktop" aria-pressed="false">الحواسيب والمشترك (٥)</button>
+          <div class="gallery-filters" role="group" aria-label="تصفية الصور حسب المنصّة">
+            <button type="button" class="gallery-filter-btn" data-gallery-filter="all" aria-pressed="true">الكل (٣٩)</button>
+            <button type="button" class="gallery-filter-btn" data-gallery-filter="android" aria-pressed="false">أندرويد (٨)</button>
+            <button type="button" class="gallery-filter-btn" data-gallery-filter="ios" aria-pressed="false">آيفون وآيباد (١٠)</button>
+            <button type="button" class="gallery-filter-btn" data-gallery-filter="windows" aria-pressed="false">ويندوز (٨)</button>
+            <button type="button" class="gallery-filter-btn" data-gallery-filter="macos" aria-pressed="false">ماك (٧)</button>
+            <button type="button" class="gallery-filter-btn" data-gallery-filter="linux" aria-pressed="false">لينكس (٦)</button>
           </div>
 
           <div class="gallery-grid" id="galleryGrid">
-            <button type="button" class="gallery-card" data-device="desktop" data-src="./assets/images/promo/10-multidevice-hero.jpg" data-caption="منظومة القارئ فريد حسين المتكاملة على الحاسوب والجهاز اللوحي والهاتف">
+            <button type="button" class="gallery-card" data-device="windows" data-src="./assets/images/promo/10-multidevice-hero.jpg" data-caption="منظومة القارئ فريد حسين المتكاملة على الحاسوب والجهاز اللوحي والهاتف">
               <div class="gallery-thumb"><img src="./assets/images/promo/10-multidevice-hero.jpg" alt="عرض التطبيق على الحاسوب والجهاز اللوحي والهاتف معًا" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">جميع الأجهزة</span><span class="gallery-caption">المنظومة المتكاملة عبر كل الشاشات</span></div>
+              <div class="gallery-meta"><span class="gallery-device">جميع المنصّات</span><span class="gallery-caption">المنظومة المتكاملة عبر كل الشاشات</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="phone" data-src="./assets/images/promo/03-phone-mishkah.jpg" data-caption="مِشكاة على الهاتف — تجربة مرئية روحانية بإطار معماري دافئ">
-              <div class="gallery-thumb"><img src="./assets/images/promo/03-phone-mishkah.jpg" alt="مِشكاة على الهاتف" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الهاتف</span><span class="gallery-caption">مِشكاة وتلاوات مرئية قصيرة</span></div>
+            <button type="button" class="gallery-card" data-device="android" data-src="./assets/images/promo/03-phone-mishkah.jpg" data-caption="مِشكاة على أندرويد — تجربة مرئية روحانية بإطار معماري دافئ">
+              <div class="gallery-thumb"><img src="./assets/images/promo/03-phone-mishkah.jpg" alt="مِشكاة على أندرويد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">أندرويد</span><span class="gallery-caption">مِشكاة وتلاوات مرئية قصيرة</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="tablet" data-src="./assets/images/promo/01-tablet-library.jpg" data-caption="المكتبة الإسلامية والتفاسير والأحاديث على الجهاز اللوحي">
-              <div class="gallery-thumb"><img src="./assets/images/promo/01-tablet-library.jpg" alt="المكتبة الإسلامية على الجهاز اللوحي" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الجهاز اللوحي</span><span class="gallery-caption">المكتبة الإسلامية والتفاسير</span></div>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/01-tablet-library.jpg" data-caption="المكتبة الإسلامية والتفاسير والأحاديث على آيباد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/01-tablet-library.jpg" alt="المكتبة الإسلامية على آيباد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيباد</span><span class="gallery-caption">المكتبة الإسلامية والتفاسير</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="desktop" data-src="./assets/images/promo/02-desktop-library.jpg" data-caption="واجهة مكتبة التفاسير والكتب الدينية على سطح المكتب">
-              <div class="gallery-thumb"><img src="./assets/images/promo/02-desktop-library.jpg" alt="مكتبة التفاسير والكتب على الحاسوب" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الحاسوب</span><span class="gallery-caption">مكتبة الكتب والتفاسير الكاملة</span></div>
+            <button type="button" class="gallery-card" data-device="windows" data-src="./assets/images/promo/02-desktop-library.jpg" data-caption="واجهة مكتبة التفاسير والكتب الدينية على ويندوز">
+              <div class="gallery-thumb"><img src="./assets/images/promo/02-desktop-library.jpg" alt="مكتبة التفاسير والكتب على ويندوز" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ويندوز</span><span class="gallery-caption">مكتبة الكتب والتفاسير الكاملة</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="phone" data-src="./assets/images/promo/05-phone-tasbeeh.jpg" data-caption="المسبحة الإلكترونية الهادئة بلمسة فنية على الهاتف">
-              <div class="gallery-thumb"><img src="./assets/images/promo/05-phone-tasbeeh.jpg" alt="المسبحة الإلكترونية على الهاتف" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الهاتف</span><span class="gallery-caption">المسبحة الرقمية وعداد الذكر</span></div>
+            <button type="button" class="gallery-card" data-device="android" data-src="./assets/images/promo/05-phone-tasbeeh.jpg" data-caption="المسبحة الإلكترونية الهادئة بلمسة فنية على أندرويد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/05-phone-tasbeeh.jpg" alt="المسبحة الإلكترونية على أندرويد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">أندرويد</span><span class="gallery-caption">المسبحة الرقمية وعداد الذكر</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="tablet" data-src="./assets/images/promo/06-tablet-quran.jpg" data-caption="قراءة المصحف الشريف على الجهاز اللوحي في أجواء هادئة">
-              <div class="gallery-thumb"><img src="./assets/images/promo/06-tablet-quran.jpg" alt="المصحف الشريف على الجهاز اللوحي" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الجهاز اللوحي</span><span class="gallery-caption">المصحف الشريف والتدبر اليومي</span></div>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/06-tablet-quran.jpg" data-caption="قراءة المصحف الشريف على آيباد في أجواء هادئة">
+              <div class="gallery-thumb"><img src="./assets/images/promo/06-tablet-quran.jpg" alt="المصحف الشريف على آيباد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيباد</span><span class="gallery-caption">المصحف الشريف والتدبر اليومي</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="desktop" data-src="./assets/images/promo/04-desktop-prayer.jpg" data-caption="مواقيت الصلاة والأذان والوضع الليلي الهادئ على سطح المكتب">
-              <div class="gallery-thumb"><img src="./assets/images/promo/04-desktop-prayer.jpg" alt="مواقيت الصلاة على سطح المكتب" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الحاسوب</span><span class="gallery-caption">مواقيت الصلاة والأذان الهادئ</span></div>
+            <button type="button" class="gallery-card" data-device="macos" data-src="./assets/images/promo/04-desktop-prayer.jpg" data-caption="مواقيت الصلاة والأذان والوضع الليلي الهادئ على ماك">
+              <div class="gallery-thumb"><img src="./assets/images/promo/04-desktop-prayer.jpg" alt="مواقيت الصلاة على ماك" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ماك</span><span class="gallery-caption">مواقيت الصلاة والأذان الهادئ</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="phone" data-src="./assets/images/promo/08-phone-qibla.jpg" data-caption="بوصلة القبلة ثلاثية الأبعاد على الهاتف بتصميم الإسطرلاب">
-              <div class="gallery-thumb"><img src="./assets/images/promo/08-phone-qibla.jpg" alt="القبلة ثلاثية الأبعاد على الهاتف" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الهاتف</span><span class="gallery-caption">القبلة ثلاثية الأبعاد</span></div>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/08-phone-qibla.jpg" data-caption="بوصلة القبلة ثلاثية الأبعاد على آيفون بتصميم الإسطرلاب">
+              <div class="gallery-thumb"><img src="./assets/images/promo/08-phone-qibla.jpg" alt="القبلة ثلاثية الأبعاد على آيفون" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيفون</span><span class="gallery-caption">القبلة ثلاثية الأبعاد</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="desktop" data-src="./assets/images/promo/07-laptop-audio.jpg" data-caption="استوديو الصوتيات والتلاوات والأناشيد على الحاسوب المحمول">
-              <div class="gallery-thumb"><img src="./assets/images/promo/07-laptop-audio.jpg" alt="مشغل التلاوات والأناشيد على الحاسوب المحمول" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الحاسوب المحمول</span><span class="gallery-caption">التلاوات والصوتيات عالية النقاء</span></div>
+            <button type="button" class="gallery-card" data-device="macos" data-src="./assets/images/promo/07-laptop-audio.jpg" data-caption="استوديو الصوتيات والتلاوات والأناشيد على ماك بوك">
+              <div class="gallery-thumb"><img src="./assets/images/promo/07-laptop-audio.jpg" alt="مشغل التلاوات والأناشيد على ماك بوك" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ماك</span><span class="gallery-caption">التلاوات والصوتيات عالية النقاء</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="tablet" data-src="./assets/images/promo/09-tablet-books-night.jpg" data-caption="القراءة الليلية للكتب والتفاسير دون إنترنت على الجهاز اللوحي">
-              <div class="gallery-thumb"><img src="./assets/images/promo/09-tablet-books-night.jpg" alt="الكتب الإسلامية في الوضع الليلي على الجهاز اللوحي" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الجهاز اللوحي</span><span class="gallery-caption">القراءة الليلية بلا إنترنت</span></div>
+            <button type="button" class="gallery-card" data-device="linux" data-src="./assets/images/promo/09-tablet-books-night.jpg" data-caption="القراءة الليلية للكتب والتفاسير دون إنترنت على لينكس">
+              <div class="gallery-thumb"><img src="./assets/images/promo/09-tablet-books-night.jpg" alt="الكتب الإسلامية في الوضع الليلي على لينكس" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">لينكس</span><span class="gallery-caption">القراءة الليلية بلا إنترنت</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="phone" data-src="./assets/images/promo/11-phone-azkar.jpg" data-caption="أذكار الصباح والمساء والأدعية المأثورة على الهاتف">
-              <div class="gallery-thumb"><img src="./assets/images/promo/11-phone-azkar.jpg" alt="أذكار الصباح والمساء على الهاتف" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الهاتف</span><span class="gallery-caption">الأذكار والأدعية المأثورة</span></div>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/11-phone-azkar.jpg" data-caption="أذكار الصباح والمساء والأدعية المأثورة على آيفون">
+              <div class="gallery-thumb"><img src="./assets/images/promo/11-phone-azkar.jpg" alt="أذكار الصباح والمساء على آيفون" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيفون</span><span class="gallery-caption">الأذكار والأدعية المأثورة</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="desktop" data-src="./assets/images/promo/12-desktop-hadith.jpg" data-caption="موسوعة الحديث النبوي وشروحه ودواوين السنة على سطح المكتب">
-              <div class="gallery-thumb"><img src="./assets/images/promo/12-desktop-hadith.jpg" alt="مكتبة الأحاديث ودواوين السنة على سطح المكتب" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الحاسوب</span><span class="gallery-caption">موسوعة الحديث ودواوين السنة</span></div>
+            <button type="button" class="gallery-card" data-device="windows" data-src="./assets/images/promo/12-desktop-hadith.jpg" data-caption="موسوعة الحديث النبوي وشروحه ودواوين السنة على ويندوز">
+              <div class="gallery-thumb"><img src="./assets/images/promo/12-desktop-hadith.jpg" alt="مكتبة الأحاديث ودواوين السنة على ويندوز" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ويندوز</span><span class="gallery-caption">موسوعة الحديث ودواوين السنة</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="tablet" data-src="./assets/images/promo/13-tablet-nasheeds.jpg" data-caption="مكتبة الأناشيد الإسلامية والابتهالات على الجهاز اللوحي">
-              <div class="gallery-thumb"><img src="./assets/images/promo/13-tablet-nasheeds.jpg" alt="مكتبة الأناشيد على الجهاز اللوحي" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الجهاز اللوحي</span><span class="gallery-caption">الأناشيد والابتهالات المختارة</span></div>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/13-tablet-nasheeds.jpg" data-caption="مكتبة الأناشيد الإسلامية والابتهالات على آيباد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/13-tablet-nasheeds.jpg" alt="مكتبة الأناشيد على آيباد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيباد</span><span class="gallery-caption">الأناشيد والابتهالات المختارة</span></div>
             </button>
-            <button type="button" class="gallery-card" data-device="phone" data-src="./assets/images/promo/14-phone-dark-oled.jpg" data-caption="وضع الليل الكامل (OLED) بتباين مريح للعين على الهاتف">
-              <div class="gallery-thumb"><img src="./assets/images/promo/14-phone-dark-oled.jpg" alt="الوضع الداكن الفائق OLED على الهاتف" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">الهاتف</span><span class="gallery-caption">وضع الليل الفائق (OLED)</span></div>
+            <button type="button" class="gallery-card" data-device="android" data-src="./assets/images/promo/14-phone-dark-oled.jpg" data-caption="وضع الليل الكامل (OLED) بتباين مريح للعين على أندرويد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/14-phone-dark-oled.jpg" alt="الوضع الداكن الفائق OLED على أندرويد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">أندرويد</span><span class="gallery-caption">وضع الليل الفائق (OLED)</span></div>
+            </button>
+            <!-- Android (+5) -->
+            <button type="button" class="gallery-card" data-device="android" data-src="./assets/images/promo/15-android-quran.jpg" data-caption="المصحف العثماني المتزامن على هواتف أندرويد مع تلاوة هادئة">
+              <div class="gallery-thumb"><img src="./assets/images/promo/15-android-quran.jpg" alt="المصحف العثماني على أندرويد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">أندرويد</span><span class="gallery-caption">المصحف العثماني والتلاوة المتزامنة</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="android" data-src="./assets/images/promo/16-android-prayer.jpg" data-caption="مواقيت الصلاة وتنبيهات الأذان الذكية على أندرويد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/16-android-prayer.jpg" alt="مواقيت الصلاة على أندرويد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">أندرويد</span><span class="gallery-caption">مواقيت الصلاة والأذان الدقيق</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="android" data-src="./assets/images/promo/17-android-azkar.jpg" data-caption="حصن المسلم وأذكار الصباح والمساء على أندرويد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/17-android-azkar.jpg" alt="الأذكار اليومية على أندرويد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">أندرويد</span><span class="gallery-caption">الأذكار اليومية وحصن المسلم</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="android" data-src="./assets/images/promo/30-android-nasheeds.jpg" data-caption="مكتبة الأناشيد الإسلامية والابتهالات بلا إنترنت على أندرويد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/30-android-nasheeds.jpg" alt="مكتبة الأناشيد على أندرويد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">أندرويد</span><span class="gallery-caption">الأناشيد والابتهالات دون اتصال</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="android" data-src="./assets/images/promo/31-android-night.jpg" data-caption="قراءة الليل الهادئة وتقليل إجهاد العين على أندرويد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/31-android-night.jpg" alt="القراءة الليلية على أندرويد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">أندرويد</span><span class="gallery-caption">جلسات القراءة الليلية الهادئة</span></div>
+            </button>
+            <!-- iOS & iPad (+5) -->
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/18-ios-mishkah.jpg" data-caption="مِشكاة على آيفون — مقاطع وتأملات روحانية مختارة">
+              <div class="gallery-thumb"><img src="./assets/images/promo/18-ios-mishkah.jpg" alt="مِشكاة على آيفون" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيفون</span><span class="gallery-caption">مِشكاة والتأملات المرئية</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/19-ios-tasbeeh.jpg" data-caption="المسبحة الرقمية باهتزازات لمسية لطيفة على آيفون">
+              <div class="gallery-thumb"><img src="./assets/images/promo/19-ios-tasbeeh.jpg" alt="المسبحة الرقمية على آيفون" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيفون</span><span class="gallery-caption">المسبحة الرقمية والاهتزاز الهادئ</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/20-ios-ipad-tafsir.jpg" data-caption="القراءة والتفسير المقارن على شاشة آيباد الرحبة">
+              <div class="gallery-thumb"><img src="./assets/images/promo/20-ios-ipad-tafsir.jpg" alt="التفسير المقارن على آيباد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيباد</span><span class="gallery-caption">التفسير المقارن والتدبر العميق</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/32-ios-qibla.jpg" data-caption="تحديد اتجاه القبلة بدقة البوصلة على آيفون">
+              <div class="gallery-thumb"><img src="./assets/images/promo/32-ios-qibla.jpg" alt="اتجاه القبلة على آيفون" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيفون</span><span class="gallery-caption">اتجاه القبلة والواقع المعزز</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="ios" data-src="./assets/images/promo/33-ios-ipad-nasheeds.jpg" data-caption="رواق الأناشيد والصوتيات النقية على آيباد">
+              <div class="gallery-thumb"><img src="./assets/images/promo/33-ios-ipad-nasheeds.jpg" alt="الأناشيد على آيباد" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">آيباد</span><span class="gallery-caption">رواق الأناشيد والاستماع العائلي</span></div>
+            </button>
+            <!-- Windows (+5) -->
+            <button type="button" class="gallery-card" data-device="windows" data-src="./assets/images/promo/21-windows-studio.jpg" data-caption="استوديو القارئ فريد حسين الكامل على نظام ويندوز">
+              <div class="gallery-thumb"><img src="./assets/images/promo/21-windows-studio.jpg" alt="استوديو التطبيق على ويندوز" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ويندوز</span><span class="gallery-caption">مساحة الاستماع الشاملة لسطح المكتب</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="windows" data-src="./assets/images/promo/22-windows-hadith.jpg" data-caption="تصفح دواوين السنة والأحاديث النبوية على ويندوز">
+              <div class="gallery-thumb"><img src="./assets/images/promo/22-windows-hadith.jpg" alt="موسوعة الحديث على ويندوز" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ويندوز</span><span class="gallery-caption">تصفح الحديث والبحث الفوري</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="windows" data-src="./assets/images/promo/23-windows-audio.jpg" data-caption="مشغل التلاوات والصوتيات عالية الجودة على ويندوز">
+              <div class="gallery-thumb"><img src="./assets/images/promo/23-windows-audio.jpg" alt="مشغل الصوتيات على ويندوز" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ويندوز</span><span class="gallery-caption">الصوتيات النقية وقوائم التشغيل</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="windows" data-src="./assets/images/promo/34-windows-quran.jpg" data-caption="المصحف العثماني بوضع الشاشة العريضة على ويندوز">
+              <div class="gallery-thumb"><img src="./assets/images/promo/34-windows-quran.jpg" alt="المصحف الشريف على ويندوز" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ويندوز</span><span class="gallery-caption">المصحف الشريف بالشاشة العريضة</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="windows" data-src="./assets/images/promo/35-windows-mishkah.jpg" data-caption="عرض مقاطع مِشكاة ورواق إسلاميات على ويندوز">
+              <div class="gallery-thumb"><img src="./assets/images/promo/35-windows-mishkah.jpg" alt="مِشكاة على ويندوز" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ويندوز</span><span class="gallery-caption">مِشكاة ومسرح سكينة المرئي</span></div>
+            </button>
+            <!-- macOS (+5) -->
+            <button type="button" class="gallery-card" data-device="macos" data-src="./assets/images/promo/24-macos-tahajjud.jpg" data-caption="جلسات التهجد والسكينة الليلية على حاسوب ماك">
+              <div class="gallery-thumb"><img src="./assets/images/promo/24-macos-tahajjud.jpg" alt="الوضع الليلي على ماك" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ماك</span><span class="gallery-caption">سكينة التهجد والوضع الليلي</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="macos" data-src="./assets/images/promo/25-macos-books.jpg" data-caption="مكتبة الكتب والمراجع الشرعية بتصميم أنيق على ماك">
+              <div class="gallery-thumb"><img src="./assets/images/promo/25-macos-books.jpg" alt="مكتبة الكتب على ماك" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ماك</span><span class="gallery-caption">مكتبة الكتب والمراجع الشرعية</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="macos" data-src="./assets/images/promo/26-macos-imac-prayer.jpg" data-caption="مواقيت الصلاة والتنبيهات الهادئة على آي ماك">
+              <div class="gallery-thumb"><img src="./assets/images/promo/26-macos-imac-prayer.jpg" alt="مواقيت الصلاة على آي ماك" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ماك</span><span class="gallery-caption">مواقيت الصلاة على شاشة آي ماك</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="macos" data-src="./assets/images/promo/36-macos-audio.jpg" data-caption="استوديو التلاوات والمونتاج الصوتي الهادئ على ماك">
+              <div class="gallery-thumb"><img src="./assets/images/promo/36-macos-audio.jpg" alt="استوديو التلاوات على ماك" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ماك</span><span class="gallery-caption">استوديو التلاوات المتزامنة</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="macos" data-src="./assets/images/promo/37-macos-night.jpg" data-caption="تجربة قراءة ليلية فائقة الوضوح على شاشة ريتينا">
+              <div class="gallery-thumb"><img src="./assets/images/promo/37-macos-night.jpg" alt="القراءة الليلية على شاشة ماك" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">ماك</span><span class="gallery-caption">الوضوح الفائق على شاشة ريتينا</span></div>
+            </button>
+            <!-- Linux (+5) -->
+            <button type="button" class="gallery-card" data-device="linux" data-src="./assets/images/promo/27-linux-workspace.jpg" data-caption="مساحة العمل الإيمانية المتكاملة على نظام لينكس">
+              <div class="gallery-thumb"><img src="./assets/images/promo/27-linux-workspace.jpg" alt="مساحة العمل على لينكس" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">لينكس</span><span class="gallery-caption">مساحة العمل الهادئة على لينكس</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="linux" data-src="./assets/images/promo/28-linux-nasheeds.jpg" data-caption="مكتبة الأناشيد والصوتيات الخفيفة على لينكس">
+              <div class="gallery-thumb"><img src="./assets/images/promo/28-linux-nasheeds.jpg" alt="مكتبة الأناشيد على لينكس" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">لينكس</span><span class="gallery-caption">الأناشيد والصوتيات الخفيفة</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="linux" data-src="./assets/images/promo/29-linux-library.jpg" data-caption="تصفح التفاسير والكتب الدينية دون اتصال على لينكس">
+              <div class="gallery-thumb"><img src="./assets/images/promo/29-linux-library.jpg" alt="مكتبة التفاسير على لينكس" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">لينكس</span><span class="gallery-caption">المكتبة الإسلامية بلا إنترنت</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="linux" data-src="./assets/images/promo/38-linux-prayer.jpg" data-caption="مواقيت الصلاة والأذان الدقيق على سطح مكتب لينكس">
+              <div class="gallery-thumb"><img src="./assets/images/promo/38-linux-prayer.jpg" alt="مواقيت الصلاة على لينكس" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">لينكس</span><span class="gallery-caption">مواقيت الصلاة والتنبيهات الفورية</span></div>
+            </button>
+            <button type="button" class="gallery-card" data-device="linux" data-src="./assets/images/promo/39-linux-oled.jpg" data-caption="السمة الداكنة OLED المريحة للقراءة الطويلة على لينكس">
+              <div class="gallery-thumb"><img src="./assets/images/promo/39-linux-oled.jpg" alt="الوضع الداكن OLED على لينكس" loading="lazy" decoding="async" /></div>
+              <div class="gallery-meta"><span class="gallery-device">لينكس</span><span class="gallery-caption">الوضع الداكن OLED للقراءة الطويلة</span></div>
             </button>
           </div>
         </div>
@@ -2128,7 +2242,7 @@
       'use strict';
 
       var RAW_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
-      var RAW_BUILD_TS = '2026-12-28T03:11:10.967Z';
+      var RAW_BUILD_TS = '2026-12-28T04:04:31.474Z';
       var REPO = (RAW_REPO.indexOf('__') !== -1 || RAW_REPO.indexOf('/') === -1)
         ? ['ISO-ROMEO', 'FARIED-DOWNLOADER-APP'].join('/')
         : RAW_REPO;
@@ -2273,17 +2387,18 @@
             var cardRect = card.getBoundingClientRect();
             var nextRect = next.getBoundingClientRect();
             var gap = nextRect.top - cardRect.top;
-            var trigger = Math.max(140, cardRect.height * 0.72);
+            var trigger = Math.max(140, cardRect.height * 0.78);
             var progress = 0;
             if (gap < trigger) {
               progress = Math.max(0, Math.min(1, 1 - gap / trigger));
             }
-            var scale = 1 - progress * (0.045 - Math.min(i, 4) * 0.002);
-            var shift = progress * -4;
+            var scale = 1 - progress * (0.045 - Math.min(i, 5) * 0.002);
+            var shift = progress * -5;
             card.style.transform = progress > 0.002
               ? 'translate3d(0,' + shift.toFixed(1) + 'px,0) scale(' + scale.toFixed(4) + ')'
               : '';
           }
+          cards[len - 1].style.transform = 'translate3d(0,0,0)';
         }
 
         function onScroll() {
@@ -2309,6 +2424,13 @@
           iconSun.style.display = mode === 'dark' ? 'block' : 'none';
           iconMoon.style.display = mode === 'dark' ? 'none' : 'block';
         }
+        var themedIcon = mode === 'dark' ? './assets/icons/app-icon-dark-192.png' : './assets/icons/app-icon-light-192.png';
+        var brandImg = document.getElementById('brandIconImg');
+        if (brandImg) brandImg.setAttribute('src', themedIcon);
+        var fav = document.querySelector('link[rel="icon"]');
+        if (fav) fav.setAttribute('href', themedIcon);
+        var appleTouch = document.querySelector('link[rel="apple-touch-icon"]');
+        if (appleTouch) appleTouch.setAttribute('href', themedIcon);
         try { localStorage.setItem('fh_dl_theme', mode); } catch (_) {}
       }
 
@@ -2593,9 +2715,21 @@
       });
 
       // 7) Live release metadata check (proxy first, safe fallback second)
+      var MIN_RELEASE_VERSION = '2.0.0';
+      function parseVersionScore(ver) {
+        var clean = String(ver || '').replace(/^v/i, '').replace(/[^0-9.]/g, '');
+        var parts = clean.split('.').map(function (p) { return parseInt(p, 10) || 0; });
+        return (parts[0] || 0) * 1000000 + (parts[1] || 0) * 1000 + (parts[2] || 0);
+      }
+
       function applyVersionLabels(ver, publishedAt) {
         if (ver) {
-          currentVersion = String(ver).replace(/^v/i, '').replace(/[^0-9A-Za-z._-]/g, '') || currentVersion;
+          var sanitized = String(ver).replace(/^v/i, '').replace(/[^0-9A-Za-z._-]/g, '');
+          if (sanitized && parseVersionScore(sanitized) >= parseVersionScore(MIN_RELEASE_VERSION)) {
+            currentVersion = sanitized;
+          } else {
+            currentVersion = MIN_RELEASE_VERSION;
+          }
           var hv = document.getElementById('heroVersion');
           var mv = document.getElementById('metaVersion');
           var fv = document.getElementById('footerVersion');

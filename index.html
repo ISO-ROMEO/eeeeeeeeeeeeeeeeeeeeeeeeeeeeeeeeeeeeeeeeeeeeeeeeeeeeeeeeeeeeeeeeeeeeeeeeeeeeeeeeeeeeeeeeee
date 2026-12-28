@@ -57,10 +57,21 @@
           if (apple) {
             apple.setAttribute('content', isDark ? 'black-translucent' : 'default');
           }
+          var iconKey = resolved === 'sakina_oled' ? 'oled' : resolved === 'sakina_dark' ? 'dark' : resolved === 'sakina_sunset' ? 'sunset' : resolved === 'emerald_garden' ? 'emerald' : 'light';
+          var iconHref = 'assets/icons/app-icon-' + iconKey + '-192.png';
+          var iconLinks = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
+          for (var i = 0; i < iconLinks.length; i++) {
+            iconLinks[i].setAttribute('href', iconHref);
+            iconLinks[i].setAttribute('type', 'image/png');
+          }
+          var ogImg = document.querySelector('meta[property="og:image"]');
+          if (ogImg) {
+            ogImg.setAttribute('content', 'assets/icons/app-icon-' + iconKey + '-512.webp');
+          }
         } catch (e) {}
       })();
     </script>
-    <script type="module" crossorigin src="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-BdN-pWAI.js"></script>
+    <script type="module" crossorigin src="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-TD1uSGAV.js"></script>
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/rolldown-runtime-BLXQ4ufn.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/vendor-firebase-DwlvBtCq.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/vendor-react-CTer9NvN.js">
@@ -68,13 +79,13 @@
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/preload-helper-AyAPlWzL.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/prayerTimes-CsRFJXzN.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/nativeAdhan-Cbil3c5r.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/mediaUpload-CPeqAwlj.js">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/mediaUpload-_UXr5pvL.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/definitions-Prio7EsU.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/firebase-BN-XzIBa.js">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/firebase-C_f7qRjJ.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/definitions-DgTxxctV.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/ui-BmlSfN7F.js">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/ui-Deuoe9jR.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/76-CpzKxdIT.js">
-    <link rel="stylesheet" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-vBUf7XC6.css">
+    <link rel="stylesheet" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-3RlQQfhC.css">
   <link rel="manifest" href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/manifest.webmanifest"></head>
   <body class="antialiased">
     <div id="root"></div>
