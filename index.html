@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="sakina_light" data-theme-mode="light">
+<html lang="ar" dir="rtl" data-theme="emerald_garden" data-theme-mode="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -10,7 +10,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="app-icon-512.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#EDE7DA" />
+    <meta name="theme-color" content="#E4ECE5" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -29,18 +29,20 @@
           } else {
             theme = localStorage.getItem('fareed_theme');
           }
-          var resolved = 'sakina_light';
+          var resolved = 'emerald_garden';
           if (theme === 'mihrab_night' || theme === 'dark' || theme === 'sakina_dark') {
             resolved = 'sakina_dark';
           } else if (theme === 'sakina_oled' || theme === 'oled') {
             resolved = 'sakina_oled';
           } else if (theme === 'sakina_sunset' || theme === 'sunset') {
             resolved = 'sakina_sunset';
+          } else if (theme === 'dawn_manuscript' || theme === 'light' || theme === 'sakina_light') {
+            resolved = 'sakina_light';
           } else if (theme === 'emerald_garden' || theme === 'emerald') {
             resolved = 'emerald_garden';
           } else if (theme === 'system' || theme === 'living_horizon') {
             var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            resolved = sysDark ? 'sakina_dark' : 'sakina_light';
+            resolved = sysDark ? 'sakina_dark' : 'emerald_garden';
           }
           var isDark = resolved === 'sakina_dark' || resolved === 'sakina_oled' || resolved === 'sakina_sunset';
           var canvasColor = resolved === 'sakina_oled' ? '#000000' : resolved === 'sakina_dark' ? '#0D1110' : resolved === 'sakina_sunset' ? '#160F12' : resolved === 'emerald_garden' ? '#E4ECE5' : '#EDE7DA';
@@ -71,7 +73,7 @@
         } catch (e) {}
       })();
     </script>
-    <script type="module" crossorigin src="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-AQwLE0py.js"></script>
+    <script type="module" crossorigin src="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-ClxloaKd.js"></script>
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/rolldown-runtime-BLXQ4ufn.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/vendor-firebase-DwlvBtCq.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/vendor-react-CTer9NvN.js">
@@ -85,7 +87,7 @@
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/definitions-DgTxxctV.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/ui-CbnlOIiT.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/76-CpzKxdIT.js">
-    <link rel="stylesheet" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-JKIpJz7w.css">
+    <link rel="stylesheet" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-Ks-lamR2.css">
   <link rel="manifest" href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/manifest.webmanifest"></head>
   <body class="antialiased">
     <div id="root"></div>
