@@ -9,9 +9,9 @@ import {
   SkipForward,
   X,
 } from 'lucide-react';
-import { ExternalLink } from 'lucide-react';
 import type { LiveYouTubeNasheed, NasheedTrack } from '../../services/nasheedsApi';
 import { formatArabicClock, toArabicDigits } from '../../utils/arabicNumbers';
+import { buildUniversalShareUrl } from '../../utils/universalShare';
 import type { DigitsMode } from '../../types';
 import { Button, Sheet, Slider } from '../../design/ui';
 import { SakinaVideoPlayer } from '../../components/SakinaVideoPlayer';
@@ -209,7 +209,12 @@ export const NasheedVideoSheet: React.FC<NasheedVideoSheetProps> = ({
           channelKey={`nasheed:${item.channelId || item.author}`}
           kind="nasheed"
           thumbnailUrl={item.thumbnailUrl}
-          watchUrl={item.watchUrl}
+          watchUrl={buildUniversalShareUrl({
+            type: 'nasheed',
+            title: item.title,
+            author: item.author,
+            videoId: item.videoId,
+          })}
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
@@ -229,15 +234,6 @@ export const NasheedVideoSheet: React.FC<NasheedVideoSheetProps> = ({
               <Share2 className="w-3.5 h-3.5" />
               <span>مشاركة الرابط</span>
             </button>
-            <a
-              href={item.watchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-2 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>فتح المصدر الأصلي</span>
-            </a>
           </div>
         </div>
       </div>

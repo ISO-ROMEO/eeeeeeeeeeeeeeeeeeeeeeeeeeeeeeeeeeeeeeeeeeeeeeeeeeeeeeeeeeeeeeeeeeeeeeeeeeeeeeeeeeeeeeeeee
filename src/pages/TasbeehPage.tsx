@@ -1,11 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
-  Edit3,
   Plus,
   RotateCcw,
   SlidersHorizontal,
-  Trash2,
   Undo2,
   Volume2,
   VolumeX,
@@ -13,7 +11,6 @@ import {
 import type { TasbeehCategory, TasbeehPhrase } from '../types';
 import {
   BUILT_IN_TASBEEH_PHRASES,
-  TASBEEH_CATEGORY_META,
   deleteTasbeehPhrase,
   saveTasbeehPhrase,
   subscribeToTasbeehPhrases,
@@ -23,13 +20,14 @@ import { toArabicDigits } from '../utils/arabicNumbers';
 import { triggerHaptic } from '../platform';
 import { TapSoundSheet } from '../components/TapSoundSheet';
 import {
+  TasbeehCustomTargetSheet,
+  TasbeehManageSheet,
+  TasbeehPickerSheet,
+} from '../features/tasbeeh';
+import {
   Button,
   IconButton,
-  ListGroup,
-  ListRow,
   ScreenHeader,
-  Select,
-  Sheet,
   Surface,
 } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
@@ -119,9 +117,18 @@ export const TasbeehPage: React.FC = () => {
   const [formTarget, setFormTarget] = useState('33');
   const [formCategory, setFormCategory] = useState<TasbeehCategory>('custom');
   const [savingPhrase, setSavingPhrase] = useState(false);
+  const pulseTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return subscribeToTasbeehPhrases(setCloudPhrases);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+    };
   }, []);
 
   const allPhrases = useMemo(() => {
@@ -155,7 +162,13 @@ export const TasbeehPage: React.FC = () => {
 
   const handleTap = () => {
     setPulse(true);
-    window.setTimeout(() => setPulse(false), 120);
+    if (pulseTimerRef.current !== null) {
+      window.clearTimeout(pulseTimerRef.current);
+    }
+    pulseTimerRef.current = window.setTimeout(() => {
+      pulseTimerRef.current = null;
+      setPulse(false);
+    }, 120);
 
     let nextCount = count + 1;
     let hitTarget = false;
@@ -515,129 +528,51 @@ export const TasbeehPage: React.FC = () => {
       </div>
 
       {/* Phrase Picker Sheet */}
-      <Sheet
+      <TasbeehPickerSheet
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="اختيار صيغة التسبيح"
-        footer={
-          canManage ? (
-            <Button
-              variant="secondary"
-              fullWidth
-              icon={<Plus className="w-4 h-4" />}
-              onClick={() => {
-                setPickerOpen(false);
-                openPhraseForm();
-                setManageOpen(true);
-              }}
-            >
-              إضافة أو تعديل أذكار المسبحة
-            </Button>
-          ) : undefined
-        }
-      >
-        <div className="space-y-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            {(
-              [{ id: 'all', label: 'الكل' }, ...TASBEEH_CATEGORY_META] as Array<{
-                id: 'all' | TasbeehCategory;
-                label: string;
-              }>
-            ).map((cat) => {
-              const active = phraseCategoryFilter === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setPhraseCategoryFilter(cat.id)}
-                  className={`min-h-[36px] px-3 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                    active ? 'btn-3d-primary' : 'btn-3d-secondary'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <ListGroup>
-            {filteredPickerPhrases.map((p) => {
-              const selected = p.id === currentPhrase.id;
-              return (
-                <ListRow
-                  key={p.id}
-                  title={p.text}
-                  subtitle={`${p.fadl || 'ذكر مضاف'}${!p.isBuiltIn ? ' · إضافة خاصة' : ''}`}
-                  trailing={
-                    <span className="text-xs font-semibold text-[var(--primary)] tabular-nums">
-                      {selected ? (
-                        <Check className="w-4 h-4" />
-                      ) : (
-                        toArabicDigits(p.defaultTarget, settings.digitsMode)
-                      )}
-                    </span>
-                  }
-                  onClick={() => {
-                    setSelectedPhraseId(p.id);
-                    setCount(0);
-                    setRounds(0);
-                    if (p.defaultTarget) {
-                      setCustomTarget(p.defaultTarget);
-                      setCustomTargetDraft(String(p.defaultTarget));
-                      if (p.defaultTarget === 33 || p.defaultTarget === 99 || p.defaultTarget === 100 || p.defaultTarget === 1000) {
-                        setTargetMode(String(p.defaultTarget) as '33' | '99' | '100' | '1000');
-                      } else {
-                        setTargetMode('custom');
-                      }
-                    }
-                    setPickerOpen(false);
-                  }}
-                />
-              );
-            })}
-          </ListGroup>
-        </div>
-      </Sheet>
+        canManage={canManage}
+        digitsMode={settings.digitsMode}
+        phraseCategoryFilter={phraseCategoryFilter}
+        onFilterChange={setPhraseCategoryFilter}
+        phrases={filteredPickerPhrases}
+        selectedPhraseId={currentPhrase.id}
+        onSelectPhrase={(p) => {
+          setSelectedPhraseId(p.id);
+          setCount(0);
+          setRounds(0);
+          if (p.defaultTarget) {
+            setCustomTarget(p.defaultTarget);
+            setCustomTargetDraft(String(p.defaultTarget));
+            if (
+              p.defaultTarget === 33 ||
+              p.defaultTarget === 99 ||
+              p.defaultTarget === 100 ||
+              p.defaultTarget === 1000
+            ) {
+              setTargetMode(String(p.defaultTarget) as '33' | '99' | '100' | '1000');
+            } else {
+              setTargetMode('custom');
+            }
+          }
+          setPickerOpen(false);
+        }}
+        onOpenManage={() => {
+          setPickerOpen(false);
+          openPhraseForm();
+          setManageOpen(true);
+        }}
+      />
 
       {/* Custom Target Count Sheet */}
-      <Sheet
+      <TasbeehCustomTargetSheet
         open={customTargetSheetOpen}
         onClose={() => setCustomTargetSheetOpen(false)}
-        title="تحديد عدد مخصص للتسبيح"
-        footer={
-          <Button variant="primary" fullWidth onClick={handleApplyCustomTarget}>
-            اعتماد العدد
-          </Button>
-        }
-      >
-        <div className="space-y-4">
-          <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-            أدخل أي عدد تريد إتمامه في الدورة الواحدة (من ١ إلى ١٠٠٬٠٠٠).
-          </p>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={100000}
-            value={customTargetDraft}
-            onChange={(e) => setCustomTargetDraft(e.target.value)}
-            aria-label="العدد المخصص للتسبيح"
-            className="w-full min-h-[52px] px-4 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-center font-amiri text-2xl font-bold text-[var(--primary)] tabular-nums"
-          />
-          <div className="flex flex-wrap justify-center gap-2">
-            {[7, 10, 33, 40, 50, 70, 99, 100, 300, 500, 1000].map((val) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setCustomTargetDraft(String(val))}
-                className="min-h-[36px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] hover:border-[var(--primary)] cursor-pointer tabular-nums"
-              >
-                {toArabicDigits(val, settings.digitsMode)}
-              </button>
-            ))}
-          </div>
-        </div>
-      </Sheet>
+        draft={customTargetDraft}
+        onDraftChange={setCustomTargetDraft}
+        digitsMode={settings.digitsMode}
+        onApply={handleApplyCustomTarget}
+      />
 
       {/* Sound Picker Sheet */}
       <TapSoundSheet
@@ -649,116 +584,26 @@ export const TasbeehPage: React.FC = () => {
 
       {/* Owner/Reader Cloud Phrase Manager Sheet */}
       {canManage && (
-        <Sheet
+        <TasbeehManageSheet
           open={manageOpen}
           onClose={() => setManageOpen(false)}
-          title={editingId ? 'تعديل ذكر في المسبحة' : 'إدارة أذكار المسبحة السحابية'}
-        >
-          <div className="space-y-4">
-            <Surface variant="inset" padding="md" className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                  نص الذكر *
-                </label>
-                <input
-                  type="text"
-                  value={formText}
-                  onChange={(e) => setFormText(e.target.value)}
-                  placeholder="مثال: رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ"
-                  className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                  الفضل أو التوضيح (اختياري)
-                </label>
-                <input
-                  type="text"
-                  value={formFadl}
-                  onChange={(e) => setFormFadl(e.target.value)}
-                  placeholder="فضل الذكر أو ملاحظة مقتضبة..."
-                  className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                    العدد الافتراضي
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={100000}
-                    value={formTarget}
-                    onChange={(e) => setFormTarget(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-sm tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                    التصنيف
-                  </label>
-                  <Select
-                    label="التصنيف"
-                    ariaLabel="تصنيف التسبيح"
-                    value={formCategory}
-                    onChange={(v) => setFormCategory(v as TasbeehCategory)}
-                    options={TASBEEH_CATEGORY_META.map((c) => ({ value: c.id, label: c.label }))}
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <Button
-                  variant="primary"
-                  fullWidth
-                  loading={savingPhrase}
-                  onClick={handleSavePhrase}
-                >
-                  {editingId ? 'حفظ التعديل' : 'إضافة للمسبحة للجميع'}
-                </Button>
-                {editingId && (
-                  <Button variant="secondary" onClick={() => openPhraseForm()}>
-                    إلغاء
-                  </Button>
-                )}
-              </div>
-            </Surface>
-
-            {cloudPhrases.length > 0 && (
-              <ListGroup title={`الأذكار المضافة (${toArabicDigits(cloudPhrases.length, settings.digitsMode)})`}>
-                {cloudPhrases.map((p) => (
-                  <ListRow
-                    key={p.id}
-                    title={p.text}
-                    subtitle={`العدد الافتراضي: ${toArabicDigits(p.defaultTarget, settings.digitsMode)}`}
-                    trailing={
-                      <div className="flex items-center gap-1">
-                        <IconButton
-                          label="تعديل"
-                          variant="ghost"
-                          onClick={() => openPhraseForm(p)}
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </IconButton>
-                        <IconButton
-                          label="حذف"
-                          variant="ghost"
-                          onClick={() => handleDeletePhrase(p)}
-                          className="text-[var(--danger)]"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </IconButton>
-                      </div>
-                    }
-                  />
-                ))}
-              </ListGroup>
-            )}
-          </div>
-        </Sheet>
+          editingId={editingId}
+          formText={formText}
+          onFormTextChange={setFormText}
+          formFadl={formFadl}
+          onFormFadlChange={setFormFadl}
+          formTarget={formTarget}
+          onFormTargetChange={setFormTarget}
+          formCategory={formCategory}
+          onFormCategoryChange={setFormCategory}
+          savingPhrase={savingPhrase}
+          onSave={handleSavePhrase}
+          onCancelEdit={() => openPhraseForm()}
+          cloudPhrases={cloudPhrases}
+          digitsMode={settings.digitsMode}
+          onEditPhrase={(p) => openPhraseForm(p)}
+          onDeletePhrase={handleDeletePhrase}
+        />
       )}
     </div>
   );

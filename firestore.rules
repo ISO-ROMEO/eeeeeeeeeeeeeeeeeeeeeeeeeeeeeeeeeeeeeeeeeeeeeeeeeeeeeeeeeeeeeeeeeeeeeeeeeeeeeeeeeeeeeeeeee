@@ -170,6 +170,34 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    function isValidErrorReportCreate(data) {
+      return data.keys().hasAll(['fingerprint', 'severity', 'source', 'status', 'message', 'route', 'platform', 'appVersion', 'userRole', 'createdAt'])
+        && data.keys().hasOnly(['fingerprint', 'severity', 'source', 'status', 'message', 'stackSnippet', 'route', 'platform', 'appVersion', 'userRole', 'createdAt'])
+        && data.fingerprint is string && data.fingerprint.size() >= 4 && data.fingerprint.size() <= 64
+        && data.severity in ['critical', 'high', 'medium']
+        && data.source in ['react_boundary', 'window_error', 'unhandled_rejection', 'audio_engine', 'video_player', 'storage_sync', 'api', 'manual']
+        && data.status == 'open'
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && (!('stackSnippet' in data) || (data.stackSnippet is string && data.stackSnippet.size() <= 1300))
+        && data.route is string && data.route.size() >= 1 && data.route.size() <= 200
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 50
+        && data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 40
+        && data.userRole in ['guest', 'listener', 'reader', 'owner']
+        && data.createdAt is number && data.createdAt >= 0;
+    }
+
+    match /errorReports/{reportId} {
+      allow read: if isOwner();
+      allow create: if isValidId(reportId) && isValidErrorReportCreate(request.resource.data);
+      allow update: if isOwner()
+        && isValidId(reportId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt', 'resolvedBy'])
+        && request.resource.data.status in ['open', 'resolved']
+        && (!('resolvedAt' in request.resource.data) || request.resource.data.resolvedAt == null || request.resource.data.resolvedAt is number)
+        && (!('resolvedBy' in request.resource.data) || request.resource.data.resolvedBy == null || (request.resource.data.resolvedBy is string && request.resource.data.resolvedBy.size() <= 128));
+      allow delete: if isOwner() && isValidId(reportId);
+    }
+
     match /adhanVoices/{voiceId} {
       allow read: if true;
       allow create, update: if isOwner() && request.resource.data.keys().hasAll(['name', 'audioUrl']) && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 120 && request.resource.data.audioUrl is string && request.resource.data.audioUrl.size() >= 8 && request.resource.data.audioUrl.size() <= 2048;

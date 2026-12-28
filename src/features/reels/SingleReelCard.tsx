@@ -1,0 +1,777 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bookmark,
+  BookOpen,
+  Edit3,
+  Eye,
+  EyeOff,
+  Heart,
+  Loader2,
+  Maximize2,
+  MessageCircle,
+  Minimize2,
+  Play,
+  RefreshCw,
+  Share2,
+  SkipForward,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import mishkahArchwayImg from '../../assets/images/mishkah_archway_frame_1798233262390.jpg';
+import type { ReelItem } from '../../types';
+import { getSurahMeta } from '../../data/quranData';
+import { audioEngine } from '../../engines';
+import { getReelCategoryLabel, incrementReelView } from '../../services/communityContent';
+import { formatArabicClock, toArabicDigits } from '../../utils/arabicNumbers';
+import {
+  getGoogleDrivePlaybackCandidates,
+  resolveGoogleDriveThumbnailUrl,
+} from '../../services/googleDriveStore';
+import { reportAppError } from '../../services/errorReporter';
+import { useUserDataStore } from '../../stores';
+import { ArabesqueCorner } from './MishkahOrnaments';
+
+export interface SingleReelCardProps {
+  reel: ReelItem;
+  index: number;
+  total: number;
+  isActive: boolean;
+  muted: boolean;
+  coverMode: 'auto' | 'cover' | 'contain';
+  playbackSpeed: number;
+  autoAdvance: boolean;
+  khushooMode: boolean;
+  liked: boolean;
+  saved: boolean;
+  canManage: boolean;
+  digitsMode: 'arabic' | 'latin';
+  reciterAvatar: string;
+  onToggleMute: () => void;
+  onCycleCover: () => void;
+  onCycleSpeed: () => void;
+  onToggleAutoAdvance: () => void;
+  onToggleKhushoo: () => void;
+  onToggleLike: (reel: ReelItem) => void;
+  onToggleSave: (reel: ReelItem) => void;
+  onOpenComments: (reel: ReelItem) => void;
+  onShare: (reel: ReelItem) => void;
+  onEdit: (reel: ReelItem) => void;
+  onDelete: (reel: ReelItem) => void;
+  onOpenSurah: (surahNumber: number) => void;
+  onEndedAdvance: () => void;
+  onRegisterHandle: (id: string, api: { togglePlay: () => void } | null) => void;
+}
+
+export const SingleReelCard: React.FC<SingleReelCardProps> = ({
+  reel,
+  index,
+  total,
+  isActive,
+  muted,
+  coverMode,
+  playbackSpeed,
+  autoAdvance,
+  khushooMode,
+  liked,
+  saved,
+  canManage,
+  digitsMode,
+  reciterAvatar,
+  onToggleMute,
+  onCycleCover,
+  onCycleSpeed,
+  onToggleAutoAdvance,
+  onToggleKhushoo,
+  onToggleLike,
+  onToggleSave,
+  onOpenComments,
+  onShare,
+  onEdit,
+  onDelete,
+  onOpenSurah,
+  onEndedAdvance,
+  onRegisterHandle,
+}) => {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const viewedRef = useRef(false);
+  const lastTapRef = useRef<number>(0);
+  const tapTimerRef = useRef<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
+
+  const [pausedByUser, setPausedByUser] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [curTimeSec, setCurTimeSec] = useState(0);
+  const [durSec, setDurSec] = useState(reel.durationSec || 0);
+  const [heartBurst, setHeartBurst] = useState(false);
+  const [captionExpanded, setCaptionExpanded] = useState(false);
+  const [mediaError, setMediaError] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
+  const [sourceIdx, setSourceIdx] = useState(0);
+  const [isPortraitVideo, setIsPortraitVideo] = useState(true);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [autoplayMuted, setAutoplayMuted] = useState(false);
+
+  const videoCandidates = useMemo(() => {
+    const raw = reel.videoStoragePath?.startsWith('gdrive:')
+      ? reel.videoStoragePath
+      : reel.videoUrl;
+    const list = getGoogleDrivePlaybackCandidates(raw, 'video');
+    if (reel.videoUrl && !list.includes(reel.videoUrl)) {
+      list.push(reel.videoUrl);
+    }
+    return list.filter(Boolean);
+  }, [reel.videoStoragePath, reel.videoUrl]);
+
+  const activeVideoSrc =
+    videoCandidates[Math.min(sourceIdx, Math.max(0, videoCandidates.length - 1))] ||
+    reel.videoUrl;
+  const resolvedThumbUrl = useMemo(() => {
+    if (reel.thumbnailStoragePath?.startsWith('gdrive:') || reel.thumbnailUrl) {
+      return resolveGoogleDriveThumbnailUrl(reel.thumbnailStoragePath || reel.thumbnailUrl) || mishkahArchwayImg;
+    }
+    return mishkahArchwayImg;
+  }, [reel.thumbnailStoragePath, reel.thumbnailUrl]);
+
+  useEffect(() => {
+    setSourceIdx(0);
+    setMediaError(!reel.videoUrl && !reel.videoStoragePath);
+    setToolsOpen(false);
+  }, [reel.id, reel.videoUrl, reel.videoStoragePath]);
+
+  const clearPendingTap = useCallback(() => {
+    if (tapTimerRef.current !== null) {
+      window.clearTimeout(tapTimerRef.current);
+      tapTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearPendingTap();
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+    };
+  }, [clearPendingTap]);
+
+  useEffect(() => {
+    onRegisterHandle(reel.id, {
+      togglePlay: () => setPausedByUser((p) => !p),
+    });
+    return () => onRegisterHandle(reel.id, null);
+  }, [reel.id, onRegisterHandle]);
+
+  // Reset user pause when scrolling away so returning auto-plays cleanly
+  useEffect(() => {
+    if (!isActive) {
+      setPausedByUser(false);
+    }
+  }, [isActive]);
+
+  // Sync playback rate
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.playbackRate = playbackSpeed;
+  }, [playbackSpeed, retryToken]);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (!muted) setAutoplayMuted(false);
+    if (isActive && !pausedByUser && !mediaError) {
+      if (!muted && audioEngine.isPlaying()) {
+        audioEngine.pause();
+      }
+      vid.playbackRate = playbackSpeed;
+      vid.play().catch((err: unknown) => {
+        const name = err instanceof DOMException ? err.name : (err as { name?: string })?.name;
+        if (name === 'NotAllowedError') {
+          if (!vid.muted) {
+            vid.muted = true;
+            setAutoplayMuted(true);
+            vid.play().catch(() => {
+              setPausedByUser(true);
+            });
+          } else {
+            setPausedByUser(true);
+          }
+        }
+      });
+    } else {
+      vid.pause();
+    }
+  }, [isActive, pausedByUser, muted, mediaError, playbackSpeed, retryToken]);
+
+  // Count view once per session after 2s active viewing
+  useEffect(() => {
+    if (!isActive || viewedRef.current || reel.status === 'draft') return;
+    const timer = window.setTimeout(() => {
+      if (!viewedRef.current) {
+        viewedRef.current = true;
+        void incrementReelView(reel.id);
+      }
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [isActive, reel.id, reel.status]);
+
+  const handleStageTap = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 260) {
+      clearPendingTap();
+      lastTapRef.current = 0;
+      setHeartBurst(true);
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = window.setTimeout(() => setHeartBurst(false), 740);
+      if (!liked) onToggleLike(reel);
+      return;
+    }
+    lastTapRef.current = now;
+    clearPendingTap();
+    tapTimerRef.current = window.setTimeout(() => {
+      if (lastTapRef.current === now) {
+        setPausedByUser((p) => !p);
+      }
+      tapTimerRef.current = null;
+    }, 260);
+  };
+
+  const handleRetryVideo = () => {
+    setSourceIdx(0);
+    setMediaError(!reel.videoUrl && !reel.videoStoragePath);
+    setBuffering(Boolean(reel.videoUrl || reel.videoStoragePath));
+    setRetryToken((n) => n + 1);
+  };
+
+  const handleLoadedMetadata = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+      setIsPortraitVideo(vid.videoHeight >= vid.videoWidth);
+    }
+    if (Number.isFinite(vid.duration) && vid.duration > 0) {
+      setDurSec(vid.duration);
+    }
+    vid.playbackRate = playbackSpeed;
+  };
+
+  const handleTimeUpdate = () => {
+    if (isScrubbing) return;
+    const vid = videoRef.current;
+    if (!vid) return;
+    setCurTimeSec(vid.currentTime || 0);
+    if (Number.isFinite(vid.duration) && vid.duration > 0) {
+      setDurSec(vid.duration);
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const vid = videoRef.current;
+    const target = Number(e.target.value);
+    if (vid && Number.isFinite(target)) {
+      try {
+        vid.currentTime = target;
+        setCurTimeSec(target);
+      } catch {
+        // Ignore seek before metadata is ready on Safari/WebView
+      }
+    }
+  };
+
+  const shouldCover = coverMode === 'cover' || (coverMode === 'auto' && isPortraitVideo);
+  const progressPct = durSec > 0 ? Math.min(100, (curTimeSec / durSec) * 100) : 0;
+  const surahMeta = reel.surahNumber ? getSurahMeta(reel.surahNumber) : null;
+
+  return (
+    <div
+      data-reel-id={reel.id}
+      className="relative w-full h-full snap-start snap-always flex items-center justify-center bg-[#05100D] overflow-hidden select-none"
+    >
+      {/* Ambient blurred backdrop so landscape or loading clips never sit in a harsh void */}
+      <img
+        src={resolvedThumbUrl}
+        alt=""
+        aria-hidden="true"
+        referrerPolicy="no-referrer"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[#04110E]/45"
+      />
+
+      {/* Centered cinema archway frame on desktop, edge-to-edge on mobile */}
+      <div className="relative w-full h-full lg:w-auto lg:h-[calc(100%-2.25rem)] lg:aspect-[9/16] lg:max-w-[min(520px,calc(100%-16rem))] xl:max-w-[460px] lg:rounded-lg overflow-hidden bg-[#061310] lg:mishkah-video-frame flex items-center justify-center">
+        {/* Delicate gilded corner filigree on desktop theater frame */}
+        <ArabesqueCorner className="hidden lg:block absolute top-2.5 start-2.5 z-20 text-[#E5BE62]" />
+        <ArabesqueCorner className="hidden lg:block absolute top-2.5 end-2.5 z-20 text-[#E5BE62] -scale-x-100" />
+        {mediaError ? (
+          <div className="relative z-10 w-full h-full flex flex-col items-center justify-center text-center ps-4 pe-14 min-[360px]:pe-16 lg:px-6 pt-20 pb-20 sm:pt-24 sm:pb-28 gap-2 sm:gap-3 text-white/90 [@media(max-height:460px)]:gap-1.5 [@media(max-height:460px)]:pt-16 [@media(max-height:460px)]:pb-16">
+            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg bg-[#0E5A4A]/50 border border-[#E5BE62]/35 flex items-center justify-center shrink-0 [@media(max-height:460px)]:hidden">
+              <Sparkles className="w-5 h-5 sm:w-7 sm:h-7 text-[#E5BE62]" />
+            </div>
+            <h2 className="font-amiri text-base sm:text-lg font-semibold text-[#F5DFA0] line-clamp-2 max-w-[210px] sm:max-w-xs leading-snug">
+              {reel.title}
+            </h2>
+            <p className="text-xs text-white/80 max-w-[210px] sm:max-w-xs leading-relaxed">
+              تعذّر تحميل هذا المقطع حاليًا. تحقق من الاتصال أو من إتاحة المقطع ثم أعد المحاولة.
+            </p>
+            <button
+              type="button"
+              onClick={handleRetryVideo}
+              className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 rounded-lg bg-[#0E5A4A] border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-[#126B58] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-4 h-4 shrink-0" />
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+        ) : (
+          <video
+            key={`${reel.id}-${sourceIdx}-${retryToken}`}
+            ref={videoRef}
+            src={activeVideoSrc}
+            poster={resolvedThumbUrl}
+            playsInline
+            loop={!autoAdvance}
+            muted={muted}
+            preload={isActive ? 'metadata' : 'none'}
+            onLoadedMetadata={handleLoadedMetadata}
+            onTimeUpdate={handleTimeUpdate}
+            onWaiting={() => setBuffering(true)}
+            onLoadStart={() => isActive && setBuffering(true)}
+            onCanPlay={() => setBuffering(false)}
+            onPlaying={() => setBuffering(false)}
+            onEnded={() => {
+              if (autoAdvance) onEndedAdvance();
+            }}
+            onError={() => {
+              if (sourceIdx < videoCandidates.length - 1) {
+                setSourceIdx((idx) => idx + 1);
+                setBuffering(true);
+                return;
+              }
+              setBuffering(false);
+              setMediaError(true);
+              void reportAppError({
+                source: 'video_player',
+                severity: 'high',
+                error: `تعذّر تشغيل مقطع مِشكاة: ${reel.title || reel.id}`,
+                userRole: useUserDataStore.getState().user?.role || 'guest',
+              });
+            }}
+            onClick={() => {
+              if (toolsOpen) {
+                setToolsOpen(false);
+                return;
+              }
+              handleStageTap();
+            }}
+            className={`relative z-0 w-full h-full cursor-pointer transition-opacity duration-200 ${
+              shouldCover ? 'object-cover' : 'object-contain'
+            }`}
+          />
+        )}
+
+        {/* Measured emerald-ink scrims (fade out during distraction-free Khushoo mode) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#04110E]/85 via-[#04110E]/35 to-transparent transition-opacity duration-200 ${
+            khushooMode ? 'opacity-0' : 'opacity-100'
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#04110E]/92 via-[#04110E]/50 to-transparent transition-opacity duration-200 ${
+            khushooMode ? 'opacity-0' : 'opacity-100'
+          }`}
+        />
+
+        {/* Subtle golden buffering spinner */}
+        {buffering && !pausedByUser && !mediaError && isActive && (
+          <div className="pointer-events-none absolute z-10 flex items-center justify-center w-14 h-14 rounded-full bg-[#04110E]/65 backdrop-blur-md border border-[#E5BE62]/35">
+            <Loader2 className="w-6 h-6 text-[#F3DC99] animate-spin" />
+          </div>
+        )}
+
+        {/* Center play button when paused */}
+        {pausedByUser && !mediaError && (
+          <button
+            type="button"
+            onClick={() => {
+              clearPendingTap();
+              setPausedByUser(false);
+            }}
+            aria-label="تشغيل المقطع"
+            className="absolute z-10 w-16 h-16 rounded-full bg-[#0E5A4A]/80 backdrop-blur-md border border-[#E5BE62]/55 text-white flex items-center justify-center shadow-lg cursor-pointer transition-transform active:scale-95"
+          >
+            <Play className="w-8 h-8 ms-0.5" />
+          </button>
+        )}
+
+        {/* Graceful autoplay-muted prompt when browser blocks unmuted sound */}
+        {autoplayMuted && !muted && !pausedByUser && !mediaError && isActive && (
+          <button
+            type="button"
+            onClick={() => {
+              const vid = videoRef.current;
+              setAutoplayMuted(false);
+              if (vid) {
+                vid.muted = false;
+                void vid.play().catch(() => {});
+              }
+            }}
+            className="absolute top-[max(5.75rem,calc(var(--safe-top)+5.25rem))] start-3 z-20 min-h-[36px] px-3 rounded-lg bg-[#04110E]/82 backdrop-blur-md border border-[#E5BE62]/45 text-[#F5DFA0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
+          >
+            <VolumeX className="w-3.5 h-3.5 shrink-0" />
+            <span>انقر لتشغيل الصوت</span>
+          </button>
+        )}
+
+        {/* Double-tap spring heart burst */}
+        {heartBurst && (
+          <div className="pointer-events-none absolute z-20 animate-mishkah-heart">
+            <Heart
+              className="w-24 h-24 drop-shadow-2xl"
+              style={{ color: '#D6645F', fill: '#D6645F' }}
+            />
+          </div>
+        )}
+
+        {/* Khushoo Mode restore control */}
+        {khushooMode && (
+          <button
+            type="button"
+            onClick={onToggleKhushoo}
+            aria-label="إظهار عناصر التحكم"
+            className="absolute bottom-8 start-4 z-20 min-h-[44px] px-4 rounded-lg bg-[#04110E]/75 backdrop-blur-md border border-[#E5BE62]/40 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Eye className="w-4 h-4 text-[#F3DC99]" />
+            <span>إظهار التحكم</span>
+          </button>
+        )}
+
+        {/* Bounded, compact End-side Action Rail (never overflows under header even on short pop-up windows) */}
+        <div
+          className={`absolute end-2 min-[360px]:end-3 top-[max(5.5rem,calc(var(--safe-top)+5rem))] lg:top-4 bottom-8 sm:bottom-10 z-20 flex flex-col justify-end pointer-events-none transition-opacity duration-200 ${
+            khushooMode ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <div className="pointer-events-auto max-h-full overflow-y-auto no-scrollbar flex flex-col items-center gap-2 text-white py-1">
+            <button
+              type="button"
+              onClick={() => onToggleLike(reel)}
+              aria-label={liked ? 'إزالة الإعجاب' : 'إعجاب'}
+              className="flex flex-col items-center gap-0.5 cursor-pointer min-w-[40px] shrink-0"
+            >
+              <span
+                className={`w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center transition-transform active:scale-90 ${
+                  liked ? 'mishkah-action-jewel-liked' : 'mishkah-action-jewel'
+                }`}
+              >
+                <Heart className={`w-4.5 h-4.5 ${liked ? 'fill-current' : ''}`} />
+              </span>
+              <span className="text-xs font-semibold tabular-nums drop-shadow leading-none">
+                {toArabicDigits(Math.max(0, reel.likeCount), digitsMode)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenComments(reel)}
+              aria-label="التعليقات"
+              className="flex flex-col items-center gap-0.5 cursor-pointer min-w-[40px] shrink-0"
+            >
+              <span className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center">
+                <MessageCircle className="w-4.5 h-4.5" />
+              </span>
+              <span className="text-xs font-semibold tabular-nums drop-shadow leading-none">
+                {toArabicDigits(Math.max(0, reel.commentCount), digitsMode)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleSave(reel)}
+              aria-label={saved ? 'إزالة من المحفوظات' : 'حفظ المقطع'}
+              className="flex flex-col items-center gap-0.5 cursor-pointer min-w-[40px] shrink-0"
+            >
+              <span
+                className={`w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center transition-transform active:scale-90 ${
+                  saved ? 'mishkah-action-jewel-saved' : 'mishkah-action-jewel'
+                }`}
+              >
+                <Bookmark className={`w-4.5 h-4.5 ${saved ? 'fill-current' : ''}`} />
+              </span>
+              <span className="text-xs font-semibold tabular-nums drop-shadow leading-none">
+                {toArabicDigits(Math.max(0, reel.saveCount), digitsMode)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onShare(reel)}
+              aria-label="مشاركة المقطع"
+              className="flex flex-col items-center gap-0.5 cursor-pointer min-w-[40px] shrink-0"
+            >
+              <span className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center">
+                <Share2 className="w-4.5 h-4.5" />
+              </span>
+              <span className="hidden min-[360px]:block text-xs font-semibold drop-shadow leading-none">
+                مشاركة
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (autoplayMuted) {
+                  const vid = videoRef.current;
+                  setAutoplayMuted(false);
+                  if (vid) {
+                    vid.muted = false;
+                    void vid.play().catch(() => {});
+                  }
+                  return;
+                }
+                onToggleMute();
+              }}
+              aria-label={muted || autoplayMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+              className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md mishkah-action-jewel flex items-center justify-center cursor-pointer shrink-0"
+            >
+              {muted || autoplayMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setToolsOpen((o) => !o)}
+              aria-label={toolsOpen ? 'إغلاق أدوات المشغّل' : 'أدوات المشغّل'}
+              aria-expanded={toolsOpen}
+              className={`w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-md flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
+                toolsOpen ? 'mishkah-action-jewel-emerald' : 'mishkah-action-jewel'
+              }`}
+            >
+              {toolsOpen ? (
+                <X className="w-4 h-4" />
+              ) : (
+                <SlidersHorizontal className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Expandable Glassmorphic Secondary Controls Tray */}
+        {toolsOpen && !khushooMode && (
+          <div className="absolute end-14 min-[360px]:end-16 bottom-12 sm:bottom-14 z-30 w-52 max-w-[calc(100%-4.5rem)] rounded-lg bg-[#041410]/95 backdrop-blur-xl border border-[#E5BE62]/40 p-2 text-white shadow-2xl space-y-1 max-h-[calc(100%-8.5rem)] overflow-y-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={onCycleSpeed}
+              className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <span>سرعة التشغيل</span>
+              <span className="text-[#F3DC99] tabular-nums">
+                {toArabicDigits(playbackSpeed, digitsMode)}×
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleAutoAdvance}
+              className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <SkipForward className="w-3.5 h-3.5 text-[#F3DC99]" />
+                انتقال تلقائي
+              </span>
+              <span className={autoAdvance ? 'text-[#5CE2BF]' : 'text-white/60'}>
+                {autoAdvance ? 'مفعّل' : 'إيقاف'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onCycleCover}
+              className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                {shouldCover ? (
+                  <Minimize2 className="w-3.5 h-3.5 text-[#F3DC99]" />
+                ) : (
+                  <Maximize2 className="w-3.5 h-3.5 text-[#F3DC99]" />
+                )}
+                أبعاد العرض
+              </span>
+              <span className="text-[#F3DC99]">
+                {coverMode === 'auto' ? 'تلقائي' : coverMode === 'cover' ? 'ملء' : 'كامل'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setToolsOpen(false);
+                onToggleKhushoo();
+              }}
+              className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+            >
+              <EyeOff className="w-3.5 h-3.5 text-[#F3DC99]" />
+              <span>وضع الخشوع</span>
+            </button>
+
+            {canManage && (
+              <div className="pt-1 mt-1 border-t border-[#E5BE62]/20 space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    onEdit(reel);
+                  }}
+                  className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-[#F3DC99]" />
+                  <span>تعديل البيانات</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    onDelete(reel);
+                  }}
+                  className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-[#D6645F]/20 text-[#F7A3A0] flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>حذف المقطع</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Bottom Info Overlay */}
+        <div
+          className={`absolute start-3 sm:start-4 end-14 min-[360px]:end-16 sm:end-20 bottom-4 sm:bottom-7 z-10 text-white space-y-1 sm:space-y-2 text-start transition-opacity duration-200 ${
+            khushooMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <img
+              src={reciterAvatar}
+              alt={reel.authorName}
+              referrerPolicy="no-referrer"
+              className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg object-cover border border-[#E5BE62]/55 shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-semibold truncate">{reel.authorName}</div>
+              <div className="flex items-center gap-1 text-xs text-white/80 flex-wrap truncate">
+                <span className="truncate">{getReelCategoryLabel(reel.category)}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums shrink-0">
+                  {toArabicDigits(Math.max(0, reel.viewCount), digitsMode)} مشاهدة
+                </span>
+                {reel.status === 'draft' && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-[#F3DC99] font-semibold">مسودة</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {!mediaError && (
+            <h2 className="font-amiri text-base sm:text-xl font-semibold leading-snug line-clamp-2 text-balance">
+              {reel.title}
+            </h2>
+          )}
+
+          {reel.caption && !mediaError && (
+            <p
+              onClick={() => setCaptionExpanded((x) => !x)}
+              className={`hidden min-[340px]:block text-xs text-white/90 leading-relaxed cursor-pointer ${
+                captionExpanded ? '' : 'line-clamp-2'
+              }`}
+            >
+              {reel.caption}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {surahMeta && !mediaError && (
+              <button
+                type="button"
+                onClick={() => onOpenSurah(surahMeta.number)}
+                className="min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-[#0E5A4A]/85 backdrop-blur-md border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#0E5A4A] transition-colors whitespace-nowrap"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#F3DC99]" />
+                <span>
+                  سورة {surahMeta.name}
+                  {reel.ayahRange ? ` (${reel.ayahRange})` : ''}
+                </span>
+              </button>
+            )}
+            {durSec > 0 && (
+              <span className="text-xs text-white/75 tabular-nums">
+                {formatArabicClock(curTimeSec, digitsMode)} / {formatArabicClock(durSec, digitsMode)}
+              </span>
+            )}
+            {total > 1 && (
+              <span className="text-xs text-white/65 tabular-nums lg:hidden">
+                · {toArabicDigits(index + 1, digitsMode)} / {toArabicDigits(total, digitsMode)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Scrubbable Progress Bar with generous touch target & live gold thumb */}
+        <div
+          data-no-sheet-drag="true"
+          className={`absolute inset-x-0 bottom-0 h-9 flex items-end z-20 transition-opacity duration-200 ${
+            khushooMode && !isScrubbing ? 'opacity-45' : 'opacity-100'
+          }`}
+        >
+          {isScrubbing && durSec > 0 && (
+            <div className="pointer-events-none absolute -top-6 start-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#04110E]/92 border border-[#E5BE62]/55 text-[#F3DC99] text-xs font-semibold tabular-nums whitespace-nowrap shadow-lg">
+              {formatArabicClock(curTimeSec, digitsMode)} / {formatArabicClock(durSec, digitsMode)}
+            </div>
+          )}
+          <div
+            className={`relative w-full bg-white/25 transition-[height] duration-150 ${
+              isScrubbing ? 'h-2.5' : 'h-1.5'
+            }`}
+          >
+            <div
+              className="relative h-full bg-gradient-to-l from-[#F5DFA0] via-[#E5BE62] to-[#1E9D80] transition-[width] duration-75"
+              style={{ width: `${progressPct}%` }}
+            >
+              <span
+                aria-hidden="true"
+                className={`absolute end-0 top-1/2 -translate-y-1/2 translate-x-1/2 rounded-full bg-[#FFF7DC] border-2 border-[#C8992E] shadow-[0_0_12px_rgba(243,220,153,0.9)] transition-all duration-150 ${
+                  isScrubbing ? 'w-5 h-5 opacity-100 scale-100' : 'w-3 h-3 opacity-80 scale-75'
+                }`}
+              />
+            </div>
+          </div>
+          {durSec > 0 && (
+            <input
+              type="range"
+              min={0}
+              max={durSec}
+              step={0.1}
+              value={Math.min(durSec, curTimeSec)}
+              onPointerDown={() => setIsScrubbing(true)}
+              onPointerUp={() => setIsScrubbing(false)}
+              onPointerCancel={() => setIsScrubbing(false)}
+              onTouchStart={() => setIsScrubbing(true)}
+              onTouchEnd={() => setIsScrubbing(false)}
+              onChange={handleSeek}
+              aria-label="تقديم أو تأخير المقطع"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer touch-none"
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

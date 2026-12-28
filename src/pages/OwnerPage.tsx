@@ -19,6 +19,7 @@ import resetPasswordTemplateHtml from '../../public/email-templates/reset-passwo
 import type {
   AppMakerConfig,
   AuditLogEntry,
+  ErrorReportRecord,
   MakerChannel,
   MakerPlatform,
   OrphanAssetRecord,
@@ -68,7 +69,15 @@ import { OwnerAdhanManager } from '../components/OwnerAdhanManager';
 import { ContentStudioManager } from '../components/ContentStudioManager';
 import { LegalAdminEditor } from '../components/LegalAdminEditor';
 import {
+  deleteErrorReport,
+  getLocalErrorReports,
+  reportAppError,
+  subscribeToOwnerErrorReports,
+  updateErrorReportStatus,
+} from '../services/errorReporter';
+import {
   OwnerAuditTab,
+  OwnerErrorAlertsTab,
   OwnerOrphansTab,
   OwnerRecitationsTab,
   OwnerUsersTab,
@@ -89,7 +98,7 @@ import {
 } from '../design/ui';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
 
-type OwnerTab = 'maker' | 'legal' | 'users' | 'recitations' | 'content' | 'adhan' | 'orphans' | 'audit';
+type OwnerTab = 'maker' | 'errors' | 'legal' | 'users' | 'recitations' | 'content' | 'adhan' | 'orphans' | 'audit';
 
 const PLATFORMS: Array<{ id: MakerPlatform; label: string; placeholder: string }> = [
   { id: 'email', label: 'البريد الإلكتروني', placeholder: 'name@example.com' },
@@ -165,6 +174,13 @@ export const OwnerPage: React.FC = () => {
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
 
+  // Urgent Error Alerts state
+  const [errorReports, setErrorReports] = useState<ErrorReportRecord[]>([]);
+  const [loadingErrorReports, setLoadingErrorReports] = useState(false);
+  const [busyErrorId, setBusyErrorId] = useState<string | null>(null);
+  const [sendingTestAlert, setSendingTestAlert] = useState(false);
+  const [localErrorCount, setLocalErrorCount] = useState<number>(() => getLocalErrorReports().length);
+
   useEffect(() => {
     setMakerDraft(makerConfig);
   }, [makerConfig]);
@@ -231,6 +247,96 @@ export const OwnerPage: React.FC = () => {
         .finally(() => setLoadingLogs(false));
     }
   }, [isAuthorizedOwner, tab, usersList.length, usersError, loadUsers, loadOrphans]);
+
+  useEffect(() => {
+    if (!isAuthorizedOwner) return;
+    setLoadingErrorReports(true);
+    setLocalErrorCount(getLocalErrorReports().length);
+    const unsub = subscribeToOwnerErrorReports(
+      (list) => {
+        setErrorReports(list);
+        setLoadingErrorReports(false);
+      },
+      () => {
+        setLoadingErrorReports(false);
+      }
+    );
+    return unsub;
+  }, [isAuthorizedOwner]);
+
+  const openErrorCount = useMemo(
+    () => errorReports.filter((r) => r.status !== 'resolved').length,
+    [errorReports]
+  );
+
+  const handleRefreshErrorReports = () => {
+    setLocalErrorCount(getLocalErrorReports().length);
+    setLoadingErrorReports(true);
+    window.setTimeout(() => setLoadingErrorReports(false), 350);
+  };
+
+  const handleSendTestErrorAlert = async () => {
+    setSendingTestAlert(true);
+    try {
+      const created = await reportAppError({
+        source: 'manual',
+        severity: 'medium',
+        error: new Error('تنبيه تجريبي من الديوان للتحقق من وصول إشعارات الأعطال للمالك بنجاح.'),
+        userRole: 'owner',
+        route: '/owner',
+        skipIgnoreCheck: true,
+        bypassRateLimit: true,
+      });
+      if (created) {
+        setLocalErrorCount(getLocalErrorReports().length);
+        showToast('تم إرسال التنبيه التجريبي إلى مركز تنبيهات المالك.', 'success');
+      } else {
+        showToast('تعذّر إرسال التنبيه التجريبي حاليًا.', 'warning');
+      }
+    } finally {
+      setSendingTestAlert(false);
+    }
+  };
+
+  const handleToggleErrorResolved = async (report: ErrorReportRecord) => {
+    if (!user?.uid) return;
+    const nextStatus = report.status === 'resolved' ? 'open' : 'resolved';
+    setBusyErrorId(report.id);
+    try {
+      await updateErrorReportStatus(report.id, nextStatus, user.uid);
+      showToast(
+        nextStatus === 'resolved' ? 'تم تحديد العطل كمُصلح.' : 'تمت إعادة فتح التنبيه.',
+        'success'
+      );
+    } catch {
+      showToast('تعذّر تحديث حالة التنبيه حاليًا.', 'danger');
+    } finally {
+      setBusyErrorId(null);
+    }
+  };
+
+  const handleDeleteErrorReport = async (report: ErrorReportRecord) => {
+    setBusyErrorId(report.id);
+    try {
+      await deleteErrorReport(report.id);
+      showToast('تم حذف سجل العطل.', 'success');
+    } catch {
+      showToast('تعذّر حذف سجل العطل حاليًا.', 'danger');
+    } finally {
+      setBusyErrorId(null);
+    }
+  };
+
+  const handleClearResolvedErrors = async () => {
+    const resolved = errorReports.filter((r) => r.status === 'resolved');
+    if (resolved.length === 0) return;
+    try {
+      await Promise.all(resolved.map((r) => deleteErrorReport(r.id)));
+      showToast('تم مسح التنبيهات المُصلحة.', 'success');
+    } catch {
+      showToast('تعذّر مسح بعض التنبيهات المُصلحة.', 'warning');
+    }
+  };
 
   const totalListens = useMemo(
     () => recitations.reduce((acc, r) => acc + (r.listenCount || 0), 0),
@@ -584,6 +690,13 @@ export const OwnerPage: React.FC = () => {
           onChange={setTab}
           options={[
             { value: 'maker', label: 'التوقيع' },
+            {
+              value: 'errors',
+              label:
+                openErrorCount > 0
+                  ? `التنبيهات (${settings.digitsMode === 'arabic' ? toArabicDigits(String(openErrorCount)) : openErrorCount})`
+                  : 'التنبيهات',
+            },
             { value: 'legal', label: 'الخصوصية والشروط' },
             { value: 'users', label: 'الأدوار' },
             { value: 'recitations', label: 'التلاوات' },
@@ -594,6 +707,29 @@ export const OwnerPage: React.FC = () => {
           ]}
         />
 
+        {tab === 'errors' && (
+          <OwnerErrorAlertsTab
+            reports={errorReports}
+            localCount={localErrorCount}
+            loading={loadingErrorReports}
+            digitsMode={settings.digitsMode}
+            busyId={busyErrorId}
+            sendingTest={sendingTestAlert}
+            onRefresh={handleRefreshErrorReports}
+            onSendTestAlert={handleSendTestErrorAlert}
+            onToggleResolved={handleToggleErrorResolved}
+            onDeleteReport={handleDeleteErrorReport}
+            onClearResolved={handleClearResolvedErrors}
+            onCopyReport={async (text) => {
+              try {
+                await navigator.clipboard.writeText(text);
+                showToast('تم نسخ تقرير العطل الكامل.', 'success');
+              } catch {
+                showToast('تعذّر النسخ التلقائي على هذا المتصفح.', 'warning');
+              }
+            }}
+          />
+        )}
         {tab === 'legal' && user?.uid && <LegalAdminEditor actorUid={user.uid} />}
         {tab === 'content' && <ContentStudioManager />}
         {tab === 'adhan' && <OwnerAdhanManager />}

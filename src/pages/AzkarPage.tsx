@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   BookOpen,
@@ -42,6 +42,7 @@ import { toArabicDigits } from '../utils/arabicNumbers';
 import { shareUniversalItem } from '../utils/universalShare';
 import { triggerHaptic } from '../platform';
 import { TapSoundSheet } from '../components/TapSoundSheet';
+import { AzkarManageSheet } from '../features/azkar';
 import {
   Button,
   EmptyState,
@@ -50,8 +51,6 @@ import {
   ListRow,
   ScreenHeader,
   Segmented,
-  Select,
-  Sheet,
 } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
 
@@ -106,10 +105,20 @@ export const AzkarPage: React.FC = () => {
   const [formSource, setFormSource] = useState('');
   const [formCount, setFormCount] = useState('3');
   const [savingDhikr, setSavingDhikr] = useState(false);
+  const autoAdvanceTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return subscribeToCustomAzkar(setCloudAzkar);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
+      }
+    };
+  }, [categoryId]);
 
   const allAzkar: MergedDhikr[] = useMemo(() => {
     const enabledCustom = cloudAzkar
@@ -255,105 +264,25 @@ export const AzkarPage: React.FC = () => {
       />
 
       {canManage && (
-        <Sheet
+        <AzkarManageSheet
           open={manageOpen}
           onClose={() => setManageOpen(false)}
-          title={editingId ? 'تعديل ذكر مضاف' : 'إضافة ذكر جديد للأذكار'}
-          footer={
-            <Button
-              variant="primary"
-              fullWidth
-              loading={savingDhikr}
-              onClick={handleSaveCustomDhikr}
-            >
-              {editingId ? 'حفظ التعديل' : 'نشر الذكر في الباب'}
-            </Button>
-          }
-        >
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                الباب
-              </label>
-              <Select
-                label="الباب"
-                ariaLabel="اختيار باب الأذكار"
-                searchable
-                searchPlaceholder="ابحث في أبواب الأذكار..."
-                value={formCategoryId}
-                onChange={(v) => setFormCategoryId(v)}
-                options={AZKAR_CATEGORIES_LIST.map((cat) => ({ value: cat.id, label: cat.name }))}
-              />
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-2">
-                <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                  العنوان *
-                </label>
-                <input
-                  type="text"
-                  value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="مثال: دعاء السكينة"
-                  className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                  التكرار
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={1000}
-                  value={formCount}
-                  onChange={(e) => setFormCount(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-sm tabular-nums"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                نص الذكر أو الدعاء *
-              </label>
-              <textarea
-                rows={4}
-                value={formText}
-                onChange={(e) => setFormText(e.target.value)}
-                placeholder="اكتب نص الذكر مشكولًا أو واضحًا..."
-                className="w-full p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-sm leading-relaxed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                الفضل (اختياري)
-              </label>
-              <input
-                type="text"
-                value={formFadl}
-                onChange={(e) => setFormFadl(e.target.value)}
-                placeholder="فضل قراءة هذا الذكر..."
-                className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                المصدر أو التخريج (اختياري)
-              </label>
-              <input
-                type="text"
-                value={formSource}
-                onChange={(e) => setFormSource(e.target.value)}
-                placeholder="مثال: رواه مسلم، أو دعاء مأثور"
-                className="w-full min-h-[44px] px-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs"
-              />
-            </div>
-          </div>
-        </Sheet>
+          editingId={editingId}
+          savingDhikr={savingDhikr}
+          formCategoryId={formCategoryId}
+          onCategoryChange={setFormCategoryId}
+          formTitle={formTitle}
+          onTitleChange={setFormTitle}
+          formCount={formCount}
+          onCountChange={setFormCount}
+          formText={formText}
+          onTextChange={setFormText}
+          formFadl={formFadl}
+          onFadlChange={setFormFadl}
+          formSource={formSource}
+          onSourceChange={setFormSource}
+          onSave={handleSaveCustomDhikr}
+        />
       )}
     </>
   );
@@ -414,7 +343,11 @@ export const AzkarPage: React.FC = () => {
       triggerHaptic(hitTarget ? 'heavy' : 'light', settings.hapticsEnabled);
 
       if (hitTarget && safeIdx < sessionItems.length - 1) {
-        window.setTimeout(() => {
+        if (autoAdvanceTimerRef.current !== null) {
+          window.clearTimeout(autoAdvanceTimerRef.current);
+        }
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
+          autoAdvanceTimerRef.current = null;
           setCardIdx((i) => Math.min(sessionItems.length - 1, i + 1));
         }, 340);
       } else if (hitTarget && safeIdx === sessionItems.length - 1) {

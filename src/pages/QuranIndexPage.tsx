@@ -407,7 +407,7 @@ export const QuranIndexPage: React.FC<QuranIndexPageProps> = ({
                 return (
                   <div
                     key={s.number}
-                    className={`surah-row-virt h-[64px] px-3 flex items-center justify-between gap-2 transition-colors ${
+                    className={`surah-row-virt h-[56px] px-3 flex items-center justify-between gap-2 transition-colors ${
                       isActive ? 'bg-[var(--primary-tint)]/75' : 'hover:bg-[var(--surface-2)]'
                     }`}
                   >

@@ -75,6 +75,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const [ready, setReady] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+  const [isCompactDock, setIsCompactDock] = useState(false);
 
   // Spring physics state (strictly physical left:0 coords to survive Tailwind v4 RTL flipping)
   const targetRef = useRef({ x: 0, w: 0 });
@@ -227,7 +228,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     const trackEl = trackRef.current;
     if (!trackEl) return undefined;
 
+    const updateWidthState = () => {
+      const w = trackEl.getBoundingClientRect().width;
+      if (w > 0) setIsCompactDock(w < 340);
+    };
+    updateWidthState();
+
     const ro = new ResizeObserver(() => {
+      updateWidthState();
       syncToIndex(scrubIndex !== null ? scrubIndex : activeIndex, true);
     });
     ro.observe(trackEl);
@@ -328,7 +336,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         aria-label="التنقل الرئيسي"
         data-reels={isReels ? 'true' : undefined}
         data-scrubbing={isScrubbing ? 'true' : undefined}
-        className={`pointer-events-auto relative mx-auto w-full max-w-[460px] sm:max-w-[700px] h-[66px] sm:h-[64px] rounded-lg sm:rounded-lg select-none transition-colors duration-300 ${
+        className={`pointer-events-auto relative mx-auto w-full max-w-[460px] sm:max-w-[700px] ${
+          isCompactDock ? 'h-[54px]' : 'h-[66px] sm:h-[64px]'
+        } rounded-lg sm:rounded-lg select-none transition-colors duration-300 ${
           isReels ? 'nav-sanctuary-dock-reels' : 'nav-sanctuary-dock'
         }`}
       >
@@ -439,24 +449,35 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   }}
                   aria-current={idx === activeIndex ? 'page' : undefined}
                   aria-label={label}
-                  className={`group relative min-w-0 min-h-[48px] h-full flex flex-col sm:flex-row items-center justify-center gap-[3px] sm:gap-2 px-0.5 sm:px-2 rounded-lg sm:rounded-lg transition-transform duration-150 active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
+                  title={isCompactDock ? label : undefined}
+                  className={`group relative min-w-0 min-h-[44px] h-full overflow-hidden flex flex-col sm:flex-row items-center justify-center gap-[3px] sm:gap-2 px-0.5 sm:px-2 rounded-lg sm:rounded-lg transition-transform duration-150 active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
                     isReels
                       ? 'focus-visible:outline-[var(--reels-gold-soft)]'
                       : 'focus-visible:outline-[var(--primary)]'
                   }`}
                 >
-                  <span className="relative flex items-center justify-center shrink-0">
+                  <span
+                    className={`relative shrink-0 nav-icon-3d ${
+                      isReels
+                        ? isActive
+                          ? 'nav-icon-3d-active-reels'
+                          : 'nav-icon-3d-reels'
+                        : isActive
+                          ? 'nav-icon-3d-active'
+                          : ''
+                    }`}
+                  >
                     <Icon
-                      className={`w-[19px] h-[19px] sm:w-[18px] sm:h-[18px] transition-all duration-250 ${
+                      className={`w-[16px] h-[16px] sm:w-[16px] sm:h-[16px] transition-all duration-200 ${
                         isActive
                           ? isReels
-                            ? 'text-[var(--reels-on-gold)] -translate-y-[1px] sm:translate-y-0 scale-[1.06]'
-                            : 'text-[var(--on-primary)] -translate-y-[1px] sm:translate-y-0 scale-[1.06]'
+                            ? 'text-[var(--reels-on-gold)] nav-icon-svg-3d-active'
+                            : 'text-[var(--on-primary)] nav-icon-svg-3d-active'
                           : isReels
-                            ? 'text-[var(--reels-ink)]/74 group-hover:text-[var(--reels-ink)]'
-                            : 'text-[var(--ink-2)] group-hover:text-[var(--ink)]'
+                            ? 'text-[var(--reels-ink)]/85 nav-icon-svg-3d group-hover:text-[var(--reels-ink)]'
+                            : 'text-[var(--primary)]/85 nav-icon-svg-3d group-hover:text-[var(--primary)]'
                       }`}
-                      strokeWidth={isActive ? 2.25 : 1.75}
+                      strokeWidth={isActive ? 2.35 : 1.95}
                     />
 
                     {showLiveEq && (
@@ -501,19 +522,21 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     )}
                   </span>
 
-                  <span
-                    className={`text-xs sm:text-[13px] leading-none whitespace-nowrap tracking-[-0.01em] transition-all duration-200 max-w-full ${
-                      isActive
-                        ? isReels
-                          ? 'text-[var(--reels-on-gold)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
-                          : 'text-[var(--on-primary)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
-                        : isReels
-                          ? 'text-[var(--reels-ink)]/76 font-medium group-hover:text-[var(--reels-ink)]'
-                          : 'text-[var(--ink-2)] font-medium group-hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    {label}
-                  </span>
+                  {!isCompactDock && (
+                    <span
+                      className={`text-xs sm:text-[13px] leading-none whitespace-nowrap overflow-hidden text-ellipsis tracking-[-0.01em] transition-all duration-200 max-w-full ${
+                        isActive
+                          ? isReels
+                            ? 'text-[var(--reels-on-gold)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
+                            : 'text-[var(--on-primary)] font-semibold -translate-y-[0.5px] sm:translate-y-0'
+                          : isReels
+                            ? 'text-[var(--reels-ink)]/76 font-medium group-hover:text-[var(--reels-ink)]'
+                            : 'text-[var(--ink-2)] font-medium group-hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  )}
                 </NavLink>
               );
             })}

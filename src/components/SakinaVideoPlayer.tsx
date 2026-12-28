@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Bell,
   BellRing,
-  ExternalLink,
   LogIn,
   Maximize2,
   Minimize2,
@@ -510,20 +509,11 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 <LogIn className="w-4 h-4" />
                 <span>تسجيل الدخول في التطبيق</span>
               </button>
-              <a
-                href={watchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[42px] px-3.5 rounded-md bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] transition-colors"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>مشاهدة خارجية</span>
-              </a>
             </div>
           </div>
         </div>
       ) : embedBlocked ? (
-        /* Gate 2: Clean recovery view whenever YouTube blocks iframe playback ("Sign in to confirm you're not a bot") */
+        /* Gate 2: Clean recovery view whenever embedded playback is temporarily restricted */
         <div className="relative w-full h-full flex flex-col items-center justify-center p-5 text-center text-[var(--sanctuary-ink)]">
           {thumbnailUrl && (
             <img
@@ -542,7 +532,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
               {title}
             </h3>
             <p className="text-xs text-[var(--sanctuary-ink-muted)] leading-relaxed">
-              قيّد المصدر تشغيل هذا المقطع داخل النافذة المضمّنة مؤقتًا. يمكنك إعادة المحاولة أو فتحه مباشرة، مع الاحتفاظ باشتراكك داخل التطبيق فقط.
+              قيّد المصدر تشغيل هذا المقطع داخل المشغّل مؤقتًا. يمكنك إعادة المحاولة، مع الاحتفاظ باشتراكك داخل التطبيق.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
@@ -553,15 +543,6 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>إعادة المحاولة</span>
               </button>
-              <a
-                href={watchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[40px] px-4 rounded-md bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-semibold inline-flex items-center gap-1.5 shadow-lg"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>فتح خارجيًا</span>
-              </a>
               <button
                 type="button"
                 onClick={handleToggleAppSubscribe}
@@ -629,15 +610,6 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 >
                   {isSub ? <BellRing className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
                   <span className="hidden sm:inline">{isSub ? 'متابع' : 'متابعة'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  aria-label="فتح خارجيًا"
-                  onClick={() => window.open(watchUrl, '_blank', 'noopener,noreferrer')}
-                  className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
                 </button>
 
                 <button

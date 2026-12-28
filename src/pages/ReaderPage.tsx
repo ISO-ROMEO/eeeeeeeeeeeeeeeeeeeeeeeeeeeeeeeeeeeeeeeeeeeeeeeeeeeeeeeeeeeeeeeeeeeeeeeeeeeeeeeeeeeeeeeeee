@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router';
 import {
   Bookmark,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -14,7 +13,7 @@ import {
   Share2,
   Sparkles,
 } from 'lucide-react';
-import type { QuranVerse, RecitationReadingMode, RecitationTiming } from '../types';
+import type { QuranVerse, RecitationTiming } from '../types';
 import { BASMALAH_TEXT, getSurahMeta, getSurahVerses } from '../data/quranData';
 import { syncEngine } from '../engines';
 import { triggerHaptic } from '../platform';
@@ -24,10 +23,7 @@ import {
   IconButton,
   ScreenHeader,
   Segmented,
-  Sheet,
-  Slider,
   Surface,
-  Switch,
 } from '../design/ui';
 import { ShareCardModal, type ShareVerseInput } from '../components/ShareCardModal';
 import { getLegalFontOption } from '../services/legalConfig';
@@ -36,47 +32,25 @@ import {
   useUiStore,
   useUserDataStore,
 } from '../stores';
+import {
+  LINE_SPACING_KEY,
+  PAPER_TONE_KEY,
+  ReaderDisplaySheet,
+  ReaderPageNavDeck,
+  ReaderPagePickerSheet,
+  ReaderVerseSheet,
+  WORD_TRACK_KEY,
+  normalizeReaderMode,
+  readLocalPref,
+  saveLastRead,
+  type LineSpacing,
+  type PaperTone,
+} from '../features/reader';
 
 interface ReaderPageProps {
   onSelectSurah: (surahNumber: number, autoPlay?: boolean) => void;
   onTogglePlayPause: () => void;
   onSeekSec: (sec: number) => void;
-}
-
-type ReaderMode = 'flow' | 'pages' | 'ayah';
-type PaperTone = 'default' | 'parchment' | 'sepia' | 'night';
-type LineSpacing = 'normal' | 'relaxed' | 'airy';
-
-const LAST_READ_KEY = 'fareed_last_read_v1';
-const PAPER_TONE_KEY = 'fareed_mushaf_paper_v1';
-const LINE_SPACING_KEY = 'fareed_mushaf_spacing_v1';
-const WORD_TRACK_KEY = 'fareed_mushaf_word_track_v1';
-
-function normalizeReaderMode(mode: RecitationReadingMode): ReaderMode {
-  if (mode === 'mushaf' || mode === 'pages') return 'pages';
-  if (mode === 'ayah') return 'ayah';
-  return 'flow';
-}
-
-function readLocalPref<T extends string>(key: string, fallback: T, allowed: T[]): T {
-  try {
-    const val = localStorage.getItem(key) as T | null;
-    if (val && allowed.includes(val)) return val;
-  } catch {
-    // ignore
-  }
-  return fallback;
-}
-
-function saveLastRead(surahNumber: number, surahName: string, ayahNumber: number, page: number) {
-  try {
-    localStorage.setItem(
-      LAST_READ_KEY,
-      JSON.stringify({ surahNumber, surahName, ayahNumber, page, updatedAt: Date.now() })
-    );
-  } catch {
-    // ignore
-  }
 }
 
 export const ReaderPage: React.FC<ReaderPageProps> = ({
@@ -470,102 +444,6 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
   const prevSurahMeta = surahNumber > 1 ? getSurahMeta(surahNumber - 1) : null;
   const nextSurahMeta = surahNumber < 114 ? getSurahMeta(surahNumber + 1) : null;
 
-  const renderPageNavDeck = (position: 'top' | 'bottom') => {
-    const canPrev = activePage > surahMeta.startPage;
-    const canNext = activePage < surahMeta.endPage;
-    const prevPageNum = Math.max(surahMeta.startPage, activePage - 1);
-    const nextPageNum = Math.min(surahMeta.endPage, activePage + 1);
-
-    return (
-      <div
-        className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 p-2 rounded-lg bg-[var(--surface)]/95 border border-[var(--gold)]/38 shadow-[0_8px_22px_-12px_rgba(6,28,22,0.22)] ${
-          position === 'bottom' ? 'mt-1' : ''
-        }`}
-      >
-        {/* Previous Page — Right side in RTL */}
-        <button
-          type="button"
-          disabled={!canPrev}
-          aria-label={canPrev ? `الصفحة السابقة (ص ${prevPageNum})` : 'لا توجد صفحة سابقة'}
-          onClick={() => {
-            triggerHaptic('light', settings.hapticsEnabled);
-            setActivePage(prevPageNum);
-            if (position === 'bottom') window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className="miniplayer-ctrl-btn min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-md flex items-center justify-start gap-2 text-start text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0"
-        >
-          <span className="w-7 h-7 rounded-lg bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center shrink-0">
-            <ChevronRight className="w-4.5 h-4.5" strokeWidth={2.4} />
-          </span>
-          <span className="min-w-0 flex flex-col leading-tight">
-            <span className="text-xs sm:text-xs font-semibold truncate">
-              الصفحة السابقة
-            </span>
-            <span className="text-xs font-medium text-[var(--ink-2)] tabular-nums truncate">
-              {canPrev
-                ? `ص ${toArabicDigits(prevPageNum, settings.digitsMode)}`
-                : 'بداية السورة'}
-            </span>
-          </span>
-        </button>
-
-        {/* Center Interactive Page Counter Pill */}
-        <button
-          type="button"
-          onClick={() => setPagePickerOpen(true)}
-          aria-label="الانتقال السريع إلى صفحة"
-          className="min-h-[50px] px-3 sm:px-4 rounded-md bg-[var(--surface-2)] hover:border-[var(--primary)] border border-[var(--line-strong)] flex flex-col items-center justify-center leading-tight cursor-pointer transition-colors shrink-0"
-        >
-          <span className="text-xs sm:text-sm font-semibold text-[var(--primary)] tabular-nums whitespace-nowrap">
-            ص {toArabicDigits(activePage, settings.digitsMode)} / {toArabicDigits(surahMeta.endPage, settings.digitsMode)}
-          </span>
-          <span className="text-xs font-medium text-[var(--gold)] whitespace-nowrap">
-            اختر صفحة
-          </span>
-        </button>
-
-        {/* Next Page — Left side in RTL */}
-        <button
-          type="button"
-          disabled={!canNext}
-          aria-label={canNext ? `الصفحة التالية (ص ${nextPageNum})` : 'لا توجد صفحة تالية'}
-          onClick={() => {
-            triggerHaptic('light', settings.hapticsEnabled);
-            setActivePage(nextPageNum);
-            if (position === 'bottom') window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className={`min-h-[50px] px-2.5 sm:px-3.5 py-1.5 rounded-md flex items-center justify-end gap-2 text-end disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-0 ${
-            canNext ? 'btn-3d-emerald' : 'miniplayer-ctrl-btn text-[var(--ink-2)]'
-          }`}
-        >
-          <span className="min-w-0 flex flex-col leading-tight">
-            <span className="text-xs sm:text-xs font-semibold truncate">
-              الصفحة التالية
-            </span>
-            <span
-              className={`text-xs font-medium tabular-nums truncate ${
-                canNext ? 'text-[#FFF4D2]/90' : 'text-[var(--ink-2)]'
-              }`}
-            >
-              {canNext
-                ? `ص ${toArabicDigits(nextPageNum, settings.digitsMode)}`
-                : 'نهاية السورة'}
-            </span>
-          </span>
-          <span
-            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-              canNext
-                ? 'bg-white/18 text-[#FFF4D2]'
-                : 'bg-[var(--surface-2)] text-[var(--ink-2)]'
-            }`}
-          >
-            <ChevronLeft className="w-4.5 h-4.5" strokeWidth={2.4} />
-          </span>
-        </button>
-      </div>
-    );
-  };
-
   return (
     <div className="min-h-dvh flex flex-col">
       <ScreenHeader
@@ -720,7 +598,18 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
         )}
 
         {/* Upgraded Labeled 3D Pages Navigation Deck */}
-        {mode === 'pages' && pageNumbers.length > 1 && renderPageNavDeck('top')}
+        {mode === 'pages' && pageNumbers.length > 1 && (
+          <ReaderPageNavDeck
+            position="top"
+            activePage={activePage}
+            startPage={surahMeta.startPage}
+            endPage={surahMeta.endPage}
+            digitsMode={settings.digitsMode}
+            hapticsEnabled={settings.hapticsEnabled}
+            onSelectPage={setActivePage}
+            onOpenPagePicker={() => setPagePickerOpen(true)}
+          />
+        )}
 
         {/* Main Quran Text Area */}
         {loading ? (
@@ -959,7 +848,18 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
         )}
 
         {/* Bottom Pages Navigation Deck (turn page comfortably after reading!) */}
-        {mode === 'pages' && pageNumbers.length > 1 && renderPageNavDeck('bottom')}
+        {mode === 'pages' && pageNumbers.length > 1 && (
+          <ReaderPageNavDeck
+            position="bottom"
+            activePage={activePage}
+            startPage={surahMeta.startPage}
+            endPage={surahMeta.endPage}
+            digitsMode={settings.digitsMode}
+            hapticsEnabled={settings.hapticsEnabled}
+            onSelectPage={setActivePage}
+            onOpenPagePicker={() => setPagePickerOpen(true)}
+          />
+        )}
 
         {/* Next / Previous Surah Footer Cards */}
         <div className="grid grid-cols-2 gap-2.5 pt-2 pb-6">
@@ -1011,268 +911,62 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
         </div>
       )}
 
-      {/* Enhanced Aa Display Preferences Sheet */}
-      <Sheet
+      <ReaderDisplaySheet
         open={displaySheetOpen}
         onClose={() => setDisplaySheetOpen(false)}
-        title="إعدادات قراءة المصحف"
-      >
-        <div className="space-y-5">
-          {/* Live Highlight Preview */}
-          <div className={`rounded-lg border p-4 text-center ${paperClass}`}>
-            <p
-              className="font-quran"
-              style={{
-                fontFamily: readingFontCss,
-                fontSize: `calc(1.3rem * ${settings.fontSizeScale})`,
-                lineHeight: lineHeightValue,
-              }}
-            >
-              <span data-ayah-el="preview" data-active="true" className="px-1">
-                بِسۡمِ{' '}
-                <span data-word-el="preview-1" data-active="true">
-                  ٱللَّهِ
-                </span>{' '}
-                ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
-              </span>
-            </p>
-          </div>
+        paperClass={paperClass}
+        readingFontCss={readingFontCss}
+        fontSizeScale={settings.fontSizeScale}
+        lineHeightValue={lineHeightValue}
+        paperTone={paperTone}
+        lineSpacing={lineSpacing}
+        digitsMode={settings.digitsMode}
+        syncOffsetMs={settings.syncOffsetMs}
+        wordTrackingEnabled={wordTrackingEnabled}
+        autoScrollToAyah={settings.autoScrollToAyah}
+        onChangeFontSizeScale={(val) => updateSettings({ fontSizeScale: val })}
+        onChangePaperTone={handlePaperToneChange}
+        onChangeLineSpacing={handleLineSpacingChange}
+        onChangeDigitsMode={(val) => updateSettings({ digitsMode: val })}
+        onChangeSyncOffsetMs={(val) => updateSettings({ syncOffsetMs: val })}
+        onChangeWordTracking={handleWordTrackingChange}
+        onChangeAutoScroll={(checked) => updateSettings({ autoScrollToAyah: checked })}
+      />
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-[var(--ink-2)]">
-              <span>حجم الخط القرآني</span>
-              <span className="tabular-nums font-semibold text-[var(--primary)]">
-                {toArabicDigits(Math.round(settings.fontSizeScale * 100), settings.digitsMode)}%
-              </span>
-            </div>
-            <Slider
-              min={0.85}
-              max={1.8}
-              step={0.05}
-              value={settings.fontSizeScale}
-              showSteppers
-              ariaLabel="حجم الخط القرآني"
-              onChange={(val) => updateSettings({ fontSizeScale: val })}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <span className="block text-xs text-[var(--ink-2)]">لون ورق المصحف</span>
-            <Segmented
-              value={paperTone}
-              onChange={handlePaperToneChange}
-              ariaLabel="لون ورق المصحف"
-              className="w-full"
-              options={[
-                { value: 'default', label: 'السمة' },
-                { value: 'parchment', label: 'ورق عاجي' },
-                { value: 'sepia', label: 'دافئ' },
-                { value: 'night', label: 'ليلي' },
-              ]}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <span className="block text-xs text-[var(--ink-2)]">تباعد الأسطر</span>
-            <Segmented
-              value={lineSpacing}
-              onChange={handleLineSpacingChange}
-              ariaLabel="تباعد الأسطر"
-              className="w-full"
-              options={[
-                { value: 'normal', label: 'مضغوط' },
-                { value: 'relaxed', label: 'متوازن' },
-                { value: 'airy', label: 'واسع' },
-              ]}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <span className="block text-xs text-[var(--ink-2)]">شكل الأرقام</span>
-            <Segmented
-              value={settings.digitsMode}
-              onChange={(val) => updateSettings({ digitsMode: val })}
-              ariaLabel="شكل الأرقام"
-              className="w-full"
-              options={[
-                { value: 'arabic', label: 'أرقام عربية (١٢٣)' },
-                { value: 'latin', label: 'أرقام لاتينية (123)' },
-              ]}
-            />
-          </div>
-
-          <div className="space-y-2 pt-2 border-t border-[var(--line)]">
-            <div className="flex items-center justify-between text-xs text-[var(--ink-2)]">
-              <span>معايرة توقيت تمييز الآية</span>
-              <span className="tabular-nums font-semibold text-[var(--primary)]">
-                {settings.syncOffsetMs > 0 ? '+' : ''}
-                {toArabicDigits((settings.syncOffsetMs / 1000).toFixed(1), settings.digitsMode)} ث
-              </span>
-            </div>
-            <Slider
-              min={-4000}
-              max={4000}
-              step={250}
-              value={settings.syncOffsetMs}
-              showSteppers
-              ariaLabel="معايرة توقيت تمييز الآية"
-              onChange={(val) => updateSettings({ syncOffsetMs: val })}
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--line)]">
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-[var(--ink)]">
-                تمييز الكلمات مع القارئ
-              </div>
-              <div className="text-xs text-[var(--ink-2)]">
-                إضاءة كل كلمة أثناء التلاوة داخل الآية النشطة
-              </div>
-            </div>
-            <Switch
-              checked={wordTrackingEnabled}
-              onChange={handleWordTrackingChange}
-              ariaLabel="تمييز الكلمات مع القارئ"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--line)]">
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-[var(--ink)]">
-                التمرير التلقائي للآية الجارية
-              </div>
-              <div className="text-xs text-[var(--ink-2)]">
-                ينتقل العرض تلقائيًا مع تقدم التلاوة الصوتية
-              </div>
-            </div>
-            <Switch
-              checked={settings.autoScrollToAyah}
-              onChange={(checked) => updateSettings({ autoScrollToAyah: checked })}
-              ariaLabel="التمرير التلقائي للآية الجارية"
-            />
-          </div>
-        </div>
-      </Sheet>
-
-      {/* Tap-Ayah Action Sheet */}
-      <Sheet
-        open={Boolean(selectedVerse)}
+      <ReaderVerseSheet
+        verse={selectedVerse}
+        surahName={surahMeta.name}
+        readingFontCss={readingFontCss}
+        digitsMode={settings.digitsMode}
+        hasAudio={Boolean(surahRecitation?.audioUrl)}
+        isBookmarked={Boolean(selectedVerse && bookmarkedAyahSet.has(selectedVerse.id))}
         onClose={() => setSelectedVerse(null)}
-        title={
-          selectedVerse
-            ? `سورة ${surahMeta.name} · الآية ${toArabicDigits(selectedVerse.id, settings.digitsMode)}`
-            : ''
-        }
-      >
-        {selectedVerse && (
-          <div className="space-y-4">
-            <Surface variant="inset" padding="md">
-              <p
-                className="font-quran text-lg leading-[2.2] text-[var(--ink)] text-center"
-                style={{ fontFamily: readingFontCss }}
-              >
-                ﴿ {selectedVerse.text} ﴾
-              </p>
-              <p className="text-xs text-[var(--ink-2)] text-center mt-2">
-                صفحة {toArabicDigits(selectedVerse.page, settings.digitsMode)} · الجزء{' '}
-                {toArabicDigits(selectedVerse.juz, settings.digitsMode)}
-              </p>
-            </Surface>
+        onPlayFromVerse={handlePlayFromVerse}
+        onToggleBookmark={handleToggleBookmarkVerse}
+        onCopyVerse={handleCopyVerse}
+        onShareVerse={(target) => {
+          setSelectedVerse(null);
+          setShareVerse({
+            surahNumber,
+            surahName: surahMeta.name,
+            ayahNumber: target.id,
+            text: target.text,
+          });
+        }}
+      />
 
-            <div className="grid grid-cols-1 gap-2">
-              {surahRecitation?.audioUrl && (
-                <Button
-                  variant="primary"
-                  fullWidth
-                  icon={<Play className="w-4 h-4" />}
-                  onClick={() => handlePlayFromVerse(selectedVerse)}
-                >
-                  تشغيل التلاوة من هذه الآية
-                </Button>
-              )}
-
-              <Button
-                variant="secondary"
-                fullWidth
-                icon={<Bookmark className="w-4 h-4" />}
-                onClick={() => handleToggleBookmarkVerse(selectedVerse)}
-              >
-                {bookmarkedAyahSet.has(selectedVerse.id)
-                  ? 'إزالة العلامة المرجعية'
-                  : 'حفظ علامة مرجعية'}
-              </Button>
-
-              <Button
-                variant="secondary"
-                fullWidth
-                icon={<Copy className="w-4 h-4" />}
-                onClick={() => handleCopyVerse(selectedVerse)}
-              >
-                نسخ الآية الكريمة
-              </Button>
-
-              <Button
-                variant="secondary"
-                fullWidth
-                icon={<Share2 className="w-4 h-4" />}
-                onClick={() => {
-                  const target = selectedVerse;
-                  setSelectedVerse(null);
-                  setShareVerse({
-                    surahNumber,
-                    surahName: surahMeta.name,
-                    ayahNumber: target.id,
-                    text: target.text,
-                  });
-                }}
-              >
-                مشاركة بطاقة الآية
-              </Button>
-            </div>
-          </div>
-        )}
-      </Sheet>
-
-      {/* Quick Jump-to-Page 3D Bottom Sheet */}
-      <Sheet
+      <ReaderPagePickerSheet
         open={pagePickerOpen}
         onClose={() => setPagePickerOpen(false)}
-        title={`اختر صفحة من سورة ${surahMeta.name}`}
-      >
-        <div className="space-y-3">
-          <p className="text-xs text-[var(--ink-2)] flex items-center gap-1.5">
-            <BookOpen className="w-4 h-4 text-[var(--primary)]" />
-            <span>
-              الصفحات من {toArabicDigits(surahMeta.startPage, settings.digitsMode)} إلى{' '}
-              {toArabicDigits(surahMeta.endPage, settings.digitsMode)}
-            </span>
-          </p>
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-            {pageNumbers.map((pg) => {
-              const isCurrent = pg === activePage;
-              return (
-                <button
-                  key={pg}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('light', settings.hapticsEnabled);
-                    setActivePage(pg);
-                    setPagePickerOpen(false);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className={`min-h-[44px] rounded-md text-sm font-semibold tabular-nums cursor-pointer transition-all ${
-                    isCurrent
-                      ? 'btn-3d-emerald'
-                      : 'miniplayer-ctrl-btn text-[var(--ink)] hover:text-[var(--primary)]'
-                  }`}
-                >
-                  {toArabicDigits(pg, settings.digitsMode)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </Sheet>
+        surahName={surahMeta.name}
+        startPage={surahMeta.startPage}
+        endPage={surahMeta.endPage}
+        pageNumbers={pageNumbers}
+        activePage={activePage}
+        digitsMode={settings.digitsMode}
+        hapticsEnabled={settings.hapticsEnabled}
+        onSelectPage={setActivePage}
+      />
 
       {shareVerse && (
         <ShareCardModal

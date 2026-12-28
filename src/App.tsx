@@ -4,6 +4,7 @@ import {
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from 'react-router';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -52,7 +53,12 @@ import {
 import { audioEngine, syncEngine } from './engines';
 import { adhanEngine } from './services/adhanEngine';
 import { Capacitor } from '@capacitor/core';
-import { registerNativeBackListener, updateMediaSession } from './platform';
+import {
+  registerNativeAppUrlListener,
+  registerNativeBackListener,
+  updateMediaSession,
+} from './platform';
+import { reportAppError, subscribeToOwnerErrorReports } from './services/errorReporter';
 import {
   PRAYER_LABELS,
   PRE_ADHAN_LEAD_MS,
@@ -86,7 +92,10 @@ import {
   loadStoredPrayerPrefs,
 } from './services/prayerTimes';
 import { syncDynamicAppIcon } from './utils/dynamicAppIcon';
-import { parseUniversalShareParams } from './utils/universalShare';
+import {
+  parseIncomingDeepLinkToRoute,
+  parseUniversalShareParams,
+} from './utils/universalShare';
 import { applySakinaTheme } from './design/theme';
 import { ErrorBoundary } from './design/ui';
 import { AppShell } from './components/layout';
@@ -188,6 +197,7 @@ const NOTIF_PROMPT_DISMISSED_KEY = 'fareed_notif_prompt_dismissed_at_v1';
 
 function AppContent() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const user = useUserDataStore((s) => s.user);
   const settings = useUserDataStore((s) => s.settings);
@@ -263,7 +273,9 @@ function AppContent() {
       return false;
     }
   });
-  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
 
   const pendingAutoPlayRef = useRef(false);
   const listenedSessionSetRef = useRef<Set<string>>(new Set());
@@ -321,6 +333,20 @@ function AppContent() {
     }
   }, [setSelectedSurahNumber, setDeepLinkAyah, navigate]);
 
+  // Listen for native Android/iOS cold-start & warm-resume deep links (App Links & custom scheme)
+  useEffect(() => {
+    return registerNativeAppUrlListener((rawUrl) => {
+      const targetRoute = parseIncomingDeepLinkToRoute(rawUrl);
+      if (!targetRoute) return;
+      const ayahMatch = targetRoute.match(/^\/ayah\/(\d+)\/(\d+)$/);
+      if (ayahMatch) {
+        setSelectedSurahNumber(Number(ayahMatch[1]));
+        setDeepLinkAyah(Number(ayahMatch[2]));
+      }
+      navigate(targetRoute, { replace: false });
+    });
+  }, [navigate, setSelectedSurahNumber, setDeepLinkAyah]);
+
   // Apply Sakina theme and watch system theme changes when mode === 'system'
   useEffect(() => {
     applySakinaTheme(settings.theme);
@@ -367,12 +393,30 @@ function AppContent() {
       const needsNotif = notifState === 'prompt';
       const needsLoc = locState === 'prompt';
       if (needsNotif || needsLoc) {
-        setNotifPromptOpen(true);
+        if (Capacitor.isNativePlatform()) {
+          setNotifPromptOpen(true);
+        } else {
+          // On web browsers, never hijack the first click with a blocking modal; offer a non-blocking action toast instead
+          try {
+            localStorage.setItem(NOTIF_PROMPT_DISMISSED_KEY, String(Date.now()));
+          } catch {
+            // ignore
+          }
+          showToast(
+            'يمكنك تفعيل الموقع والتنبيهات لتحديد مواقيت الصلاة بدقة.',
+            'info',
+            7000,
+            {
+              label: 'تفعيل الآن',
+              onClick: () => setNotifPromptOpen(true),
+            }
+          );
+        }
       }
-    }, 550);
+    }, Capacitor.isNativePlatform() ? 1200 : 2800);
 
     return () => window.clearTimeout(timer);
-  }, [showSplash, updateSettings]);
+  }, [showSplash, updateSettings, showToast]);
 
   // Startup check forcing update notifications on native/desktop apps only (web updates on refresh)
   useEffect(() => {
@@ -417,24 +461,28 @@ function AppContent() {
 
   // Firebase subscriptions
   const syncedUidRef = useRef<string | null>(null);
+  const authSessionSeqRef = useRef<number>(0);
 
   useEffect(() => {
     let unsubRole: (() => void) | null = null;
     completeGoogleRedirectLogin()
       .then((profile) => {
-        if (profile) setUser(profile);
+        if (profile && authSessionSeqRef.current === 0) setUser(profile);
       })
       .catch(() => {});
 
     const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
+      const mySeq = ++authSessionSeqRef.current;
       if (unsubRole) {
         unsubRole();
         unsubRole = null;
       }
       if (fbUser) {
         const profile = await ensureUserProfile(fbUser);
+        if (authSessionSeqRef.current !== mySeq) return;
         setUser(profile);
         unsubRole = subscribeToCurrentUserRole(fbUser, (nextRole) => {
+          if (authSessionSeqRef.current !== mySeq) return;
           const current = useUserDataStore.getState().user;
           if (current && current.uid === fbUser.uid && current.role !== nextRole) {
             useUserDataStore.getState().setUser({ ...current, role: nextRole });
@@ -449,6 +497,7 @@ function AppContent() {
             bookmarks: localSnap.bookmarks,
             history: localSnap.history,
           });
+          if (authSessionSeqRef.current !== mySeq) return;
           replaceUserData(merged);
         }
       } else {
@@ -463,6 +512,7 @@ function AppContent() {
     const unsubAdhan = subscribeToAdhanVoices(setAdhanVoices);
 
     return () => {
+      authSessionSeqRef.current += 1;
       if (unsubRole) unsubRole();
       unsubAuth();
       unsubRecs();
@@ -471,6 +521,42 @@ function AppContent() {
       unsubAdhan();
     };
   }, [setUser, setRecitations, setReciterProfile, setMakerConfig, setAdhanVoices, replaceUserData]);
+
+  // Live urgent error alert notifier strictly for the Owner account
+  const seenOwnerErrorIdsRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (user?.role !== 'owner') {
+      seenOwnerErrorIdsRef.current = null;
+      return;
+    }
+    return subscribeToOwnerErrorReports((reports) => {
+      const openReports = reports.filter((r) => r.status !== 'resolved');
+      if (seenOwnerErrorIdsRef.current === null) {
+        seenOwnerErrorIdsRef.current = new Set(openReports.map((r) => r.id));
+        return;
+      }
+      const newlyArrived = openReports.filter(
+        (r) => !seenOwnerErrorIdsRef.current!.has(r.id)
+      );
+      openReports.forEach((r) => seenOwnerErrorIdsRef.current!.add(r.id));
+      if (newlyArrived.length > 0) {
+        const latest = newlyArrived[0];
+        const title =
+          latest.severity === 'critical'
+            ? 'تنبيه عاجل: عطل حرج في التطبيق'
+            : 'تنبيه هام: خطأ تشغيل جديد';
+        void notifySystemEvent(title, latest.message, {
+          tag: `fareed-owner-err-${latest.id}`,
+          addToInbox: true,
+          onClick: () => navigate('/owner'),
+        });
+        showToast(`${title}: ${latest.message.slice(0, 72)}`, 'danger', 9000, {
+          label: 'فتح الديوان',
+          onClick: () => navigate('/owner'),
+        });
+      }
+    });
+  }, [user?.role, navigate, showToast]);
 
   // Trigger tailored role tour once per signed-in (uid, role) for owner & reader
   useEffect(() => {
@@ -1113,6 +1199,7 @@ function AppContent() {
 
     const checkOnce = async () => {
       if (!navigator.onLine) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const manifest = await fetchRecitationsVersionManifest();
       if (!active || !manifest) return;
       if (lastServerManifestVersionRef.current === 0) {
@@ -1322,6 +1409,14 @@ function AppContent() {
       },
       onError: (msg) => {
         showToast(msg, 'danger');
+        if (!/التشغيل التلقائي|اضغط زر التشغيل/.test(msg)) {
+          void reportAppError({
+            source: 'audio_engine',
+            severity: 'medium',
+            error: msg,
+            userRole: useUserDataStore.getState().user?.role || 'guest',
+          });
+        }
       },
     });
   }, [
@@ -1454,7 +1549,19 @@ function AppContent() {
         onTogglePlayPause={handleTogglePlayPause}
         onNextSurah={handleNextSurah}
       >
-        <ErrorBoundary>
+        <ErrorBoundary
+          resetKey={location.pathname}
+          onGoHome={() => navigate('/', { replace: true })}
+          onError={(err, info) => {
+            void reportAppError({
+              source: 'react_boundary',
+              severity: 'critical',
+              error: err,
+              stack: info?.componentStack || err.stack,
+              userRole: useUserDataStore.getState().user?.role || 'guest',
+            });
+          }}
+        >
           <Suspense
             fallback={
               <div className="py-20 flex items-center justify-center gap-2 text-xs font-semibold text-[var(--ink-2)]">
@@ -1633,9 +1740,22 @@ function AppContent() {
 export function App() {
   const basePath = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '') || '/';
   return (
-    <BrowserRouter basename={basePath}>
-      <AppContent />
-    </BrowserRouter>
+    <ErrorBoundary
+      fallbackTitle="تعذّر تشغيل واجهة التطبيق مؤقتًا"
+      onError={(err, info) => {
+        void reportAppError({
+          source: 'react_boundary',
+          severity: 'critical',
+          error: err,
+          stack: info?.componentStack || err.stack,
+          userRole: useUserDataStore.getState().user?.role || 'guest',
+        });
+      }}
+    >
+      <BrowserRouter basename={basePath}>
+        <AppContent />
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 

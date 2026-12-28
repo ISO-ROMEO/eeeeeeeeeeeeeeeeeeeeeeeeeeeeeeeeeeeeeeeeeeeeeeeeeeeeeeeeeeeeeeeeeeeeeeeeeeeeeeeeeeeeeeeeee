@@ -900,6 +900,23 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
+      if (!disposed) {
+        setWebglFailed(true);
+      }
+    };
+    const onContextRestored = () => {
+      if (!disposed) {
+        setWebglFailed(false);
+        requestRender();
+      }
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
+
     const resizeObserver = new ResizeObserver(() => {
       if (disposed || !container) return;
       const w = Math.max(container.clientWidth, 240);
@@ -919,6 +936,8 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
       window.clearTimeout(frameId);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored, false);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       geometries.forEach((g) => g.dispose());

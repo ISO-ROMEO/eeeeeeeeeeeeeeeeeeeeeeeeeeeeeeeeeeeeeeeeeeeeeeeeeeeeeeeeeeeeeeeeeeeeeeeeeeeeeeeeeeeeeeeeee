@@ -44,6 +44,15 @@ export function inferMediaMimeType(rawContentType: string, url: string): string 
   return 'audio/mpeg';
 }
 
+const VIDEO_EXT_RE = /\.(mp4|m4v|webm|mov|mkv|avi|3gp|3g2)(?:[?#]|$)/i;
+
+export function isVideoMediaUrl(url: string): boolean {
+  if (!url) return false;
+  if (VIDEO_EXT_RE.test(url)) return true;
+  if (/kind=video/i.test(url)) return true;
+  return false;
+}
+
 export function getNativeFilePath(url: string): string {
   const trimmed = (url || '').trim();
   let h1 = 5381;
@@ -54,7 +63,7 @@ export function getNativeFilePath(url: string): string {
     h2 = Math.imul(h2 ^ ch, 0x01000193) >>> 0;
   }
   const cleanUrl = trimmed.split('?')[0].split('#')[0].toLowerCase();
-  const extMatch = cleanUrl.match(/\.(mp3|m4a|ogg|opus|wav|aac|webm|mp4|m4v)$/);
+  const extMatch = cleanUrl.match(/\.(mp3|m4a|ogg|opus|wav|aac|mp4|m4v|webm)$/);
   const ext = extMatch ? extMatch[1] : 'mp3';
   return `recitations/audio_${h1.toString(16)}_${h2.toString(16)}.${ext}`;
 }
@@ -92,6 +101,8 @@ export async function cacheAudioFile(
 ): Promise<boolean> {
   const normalizedUrl = (url || '').trim();
   if (!normalizedUrl || signal?.aborted) return false;
+  // Strictly NEVER cache video files locally (Mishkat streams in byte-range chunks only).
+  if (isVideoMediaUrl(normalizedUrl)) return false;
   if (isFirestoreAudioUrl(normalizedUrl)) {
     try {
       await fetchFirestoreAudioBlob(normalizedUrl, { onProgress, signal });
@@ -142,7 +153,11 @@ export async function cacheAudioFile(
     const response = await fetch(normalizedUrl, { signal });
     if (!response.ok || signal?.aborted) return false;
     const rawContentType = (response.headers.get('content-type') || '').toLowerCase();
-    if (rawContentType.includes('text/html') || rawContentType.includes('application/json')) {
+    if (
+      rawContentType.startsWith('video/') ||
+      rawContentType.includes('text/html') ||
+      rawContentType.includes('application/json')
+    ) {
       return false;
     }
 

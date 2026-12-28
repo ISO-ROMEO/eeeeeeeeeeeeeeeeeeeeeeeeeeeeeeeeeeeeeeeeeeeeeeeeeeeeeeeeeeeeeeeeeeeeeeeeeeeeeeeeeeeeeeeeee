@@ -5,8 +5,8 @@ import { auth, db } from './firebase';
 export const PUBLIC_RELEASES_BASE_URL =
   'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/latest/download';
 
-export const APP_VERSION_NAME = '1.3.1';
-export const APP_VERSION_CODE_BASELINE = 1301;
+export const APP_VERSION_NAME = '1.3.24';
+export const APP_VERSION_CODE_BASELINE = 1324;
 
 const LAST_NOTIFIED_UPDATE_KEY = 'fh_last_notified_app_update_v1';
 

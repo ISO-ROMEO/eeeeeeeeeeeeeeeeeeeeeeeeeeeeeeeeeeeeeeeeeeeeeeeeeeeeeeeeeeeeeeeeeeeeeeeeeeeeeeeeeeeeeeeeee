@@ -1,29 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
   ChevronRight,
-  Copy,
-  Download,
-  FileAudio,
   FileJson,
-  Mic,
-  MicOff,
-  Pause,
-  Play,
-  Plus,
   Redo2,
   SkipForward,
   Sliders,
   Sparkles,
-  Trash2,
   Undo2,
-  Upload,
-  Wand2,
   X,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import type {
   QuranVerse,
@@ -48,12 +32,17 @@ import {
   snapTimestampToValley,
   validateRecitationTiming,
 } from '../utils/quranSync';
-import { formatPreciseClockMs, toArabicDigits } from '../utils/arabicNumbers';
+import { toArabicDigits } from '../utils/arabicNumbers';
 import { auth, saveRecitationTimingV2 } from '../services/firebase';
 import { recordAlignmentJobStatus } from '../services/studioActions';
 import { getCachedAudioUrl } from '../services/audioCache';
 import { useBodyScrollLock } from '../utils/scrollLock';
-import { Button, IconButton, Surface, Switch } from '../design/ui';
+import { Button, IconButton, Surface } from '../design/ui';
+import {
+  SyncJsonPanel,
+  SyncSegmentsList,
+  SyncWaveformPanel,
+} from '../features/sync';
 
 export interface SyncStudioWorkspaceProps {
   isOpen?: boolean;
@@ -1407,611 +1396,89 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
 
         {/* Dedicated JSON Prompt + Upload/Paste Panel */}
         {syncMode === 'json' && (
-          <Surface variant="elevated" padding="md" className="space-y-4 border-[var(--gold)]/45">
-            <div className="space-y-1.5">
-              <h2 className="font-amiri text-lg font-bold text-[var(--ink)] flex items-center gap-2">
-                <FileJson className="w-5 h-5 text-[var(--primary)]" />
-                <span>المزامنة الذكية عبر برومبت وملف JSON (حرف بحرف)</span>
-              </h2>
-              <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-                ١) انسخ القالب المخصص للسورة، ٢) أعدّ ملف JSON الموقّت للتلاوة باستخدام أداة التحليل المعتمدة لديك، ٣) ارفع أو الصق ملف JSON الناتج هنا لتُزامَن السورة تلقائيًا كلمة بكلمة.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)]">
-              <div className="flex items-center gap-1.5 bg-[var(--surface)] p-1 rounded-lg border border-[var(--line)]">
-                <button
-                  type="button"
-                  onClick={() => setPromptContext('surah')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
-                    promptContext === 'surah'
-                      ? 'bg-[var(--primary)] text-[var(--on-primary)]'
-                      : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  تلاوة سورة
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPromptContext('mishkah')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
-                    promptContext === 'mishkah'
-                      ? 'bg-[var(--primary)] text-[var(--on-primary)]'
-                      : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  فيديو مشكاة / ريلز
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleCopyPrompt}
-                className="btn-3d-emerald min-h-[42px] px-4 rounded-md text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
-              >
-                {promptCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                <span>{promptCopied ? 'تم نسخ البرومبت!' : 'نسخ البرومبت'}</span>
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="sync-json-paste" className="text-xs font-semibold text-[var(--ink)]">
-                  مكان رفع أو لصق ملف JSON:
-                </label>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon={<Upload className="w-4 h-4" />}
-                    onClick={() => importFileRef.current?.click()}
-                  >
-                    رفع ملف JSON / VTT
-                  </Button>
-                </div>
-              </div>
-
-              <textarea
-                id="sync-json-paste"
-                value={jsonPasteText}
-                onChange={(e) => setJsonPasteText(e.target.value)}
-                dir="ltr"
-                rows={7}
-                placeholder={'{\n  "surahNumber": ' + recitation.surahNumber + ',\n  "timingMode": "word",\n  "segments": [ ... ]\n}'}
-                className="w-full p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] focus-visible:outline-none focus-visible:border-[var(--primary)] text-xs font-mono text-[var(--ink)] leading-relaxed"
-              />
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-[var(--ink-2)]">
-                  يدعم إزالة علامات ```json تلقائيًا وتحويل الثواني إلى مللي ثانية وملء أوقات الكلمات إن لم توجد.
-                </span>
-                <div className="flex items-center gap-2">
-                  {jsonPasteText.trim() && (
-                    <Button variant="ghost" size="sm" onClick={() => setJsonPasteText('')}>
-                      مسح
-                    </Button>
-                  )}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={!jsonPasteText.trim() || saving}
-                    onClick={() => {
-                      void handleApplyPastedJson(false);
-                    }}
-                  >
-                    تطبيق ومعاينة
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={!jsonPasteText.trim() || saving}
-                    icon={<CheckCircle2 className="w-4 h-4" />}
-                    onClick={() => {
-                      void handleApplyPastedJson(true);
-                    }}
-                  >
-                    {saving ? 'جاري الحفظ…' : 'تطبيق وحفظ التزامن'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </Surface>
+          <SyncJsonPanel
+            surahNumber={recitation.surahNumber}
+            promptContext={promptContext}
+            promptCopied={promptCopied}
+            jsonPasteText={jsonPasteText}
+            saving={saving}
+            onChangePromptContext={setPromptContext}
+            onCopyPrompt={handleCopyPrompt}
+            onOpenImportFile={() => importFileRef.current?.click()}
+            onChangeJsonPasteText={setJsonPasteText}
+            onApplyPastedJson={(saveImmediately) => {
+              void handleApplyPastedJson(saveImmediately);
+            }}
+          />
         )}
 
         {/* Waveform + Live Preview + Controls */}
-        <Surface variant="elevated" padding="md" className="space-y-3">
-          {livePreview && (
-            <div className="p-3.5 rounded-md bg-[var(--surface-2)] border border-[var(--gold)]/35 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--gold)]">
-                <span>معاينة العرض الحي أمام المستمع (حرف بحرف)</span>
-                <span>{livePreview.label}</span>
-              </div>
-              <p className="font-quran text-xl sm:text-2xl leading-[2.2] text-[var(--ink)] text-center">
-                {livePreview.words.length > 0
-                  ? livePreview.words.map((word, wIdx) => (
-                      <React.Fragment key={wIdx}>
-                        <span
-                          data-word-el={`preview-${wIdx}`}
-                          data-active={wIdx === livePreview.activeWordIdx ? 'true' : undefined}
-                          style={
-                            wIdx === livePreview.activeWordIdx
-                              ? ({ '--word-progress': `${livePreview.wordProgressPct}%` } as React.CSSProperties)
-                              : undefined
-                          }
-                          className="inline px-1"
-                        >
-                          {word}
-                        </span>{' '}
-                      </React.Fragment>
-                    ))
-                  : livePreview.text}
-              </p>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                icon={
-                  isPlaying ? (
-                    <Pause className="w-4 h-4 fill-current" />
-                  ) : (
-                    <Play className="w-4 h-4 fill-current" />
-                  )
-                }
-                onClick={handleTogglePlay}
-              >
-                {isPlaying ? 'إيقاف (P)' : 'تشغيل (P)'}
-              </Button>
-              <span className="text-xs font-semibold tabular-nums text-[var(--ink)]" dir="ltr">
-                {formatPreciseClockMs(currentMs, settings.digitsMode)} /{' '}
-                {formatPreciseClockMs(durationMs, settings.digitsMode)}
-              </span>
-              <div className="flex items-center gap-0.5 bg-[var(--surface-2)] border border-[var(--line)] rounded-sm p-0.5" dir="ltr">
-                {[0.75, 1, 1.25, 1.5, 2].map((sp) => (
-                  <button
-                    key={sp}
-                    type="button"
-                    onClick={() => handleSetPlaybackSpeed(sp)}
-                    className={`px-2 py-0.5 rounded-sm text-xs font-semibold cursor-pointer ${
-                      playbackSpeed === sp
-                        ? 'bg-[var(--primary)] text-[var(--on-primary)]'
-                        : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    {sp}x
-                  </button>
-                ))}
-              </div>
-            </div>
+        <SyncWaveformPanel
+          digitsMode={settings.digitsMode}
+          ayahCount={surahMeta.ayahCount}
+          livePreview={livePreview}
+          isPlaying={isPlaying}
+          currentMs={currentMs}
+          durationMs={durationMs}
+          progressRatio={progressRatio}
+          playbackSpeed={playbackSpeed}
+          aiAligning={aiAligning}
+          voiceListening={voiceListening}
+          analyzingLocal={analyzingLocal}
+          aligning={aligning}
+          waveformPeaks={waveformPeaks}
+          valleysMs={valleysMs}
+          segmentsCount={segments.length}
+          zoomLevel={zoomLevel}
+          liveTranscript={liveTranscript}
+          matchedAyahPreview={matchedAyahPreview}
+          tapActiveStartMs={tapActiveStartMs}
+          nextAyahToTap={nextAyahToTap}
+          snapToValleys={snapToValleys}
+          onTogglePlay={handleTogglePlay}
+          onSetPlaybackSpeed={handleSetPlaybackSpeed}
+          onRunGeminiAlignment={handleRunGeminiAlignment}
+          onToggleVoiceTracking={handleToggleVoiceTracking}
+          onOpenLocalAudio={() => localFileRef.current?.click()}
+          onSnapAllToValleys={handleSnapAllToValleys}
+          onRunServerAlignment={handleRunServerAlignment}
+          onZoomOut={() => setZoomLevel((z) => (z === 4 ? 2 : 1))}
+          onZoomIn={() => setZoomLevel((z) => (z === 1 ? 2 : 4))}
+          onSeekToMs={seekToMs}
+          onLiveTapMark={handleLiveTapMark}
+          onChangeNextAyahToTap={setNextAyahToTap}
+          onChangeSnapToValleys={setSnapToValleys}
+          onRepeatAyah={handleRepeatAyah}
+          onSkipAyah={handleSkipAyah}
+          onDeleteLastSegment={handleDeleteLastSegment}
+          onAutoHeal={handleAutoHeal}
+          onOpenImportFile={() => importFileRef.current?.click()}
+          onExportJson={handleExportJson}
+          onExportVtt={handleExportVtt}
+        />
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                loading={aiAligning}
-                icon={<Sparkles className="w-4 h-4" />}
-                onClick={handleRunGeminiAlignment}
-              >
-                مزامنة تلقائية
-              </Button>
-              <Button
-                variant={voiceListening ? 'primary' : 'secondary'}
-                size="sm"
-                icon={
-                  voiceListening ? (
-                    <MicOff className="w-4 h-4" />
-                  ) : (
-                    <Mic className="w-4 h-4 text-[var(--primary)]" />
-                  )
-                }
-                onClick={handleToggleVoiceTracking}
-              >
-                {voiceListening ? 'إيقاف الاستماع' : 'تتبّع صوتي حيّ'}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={analyzingLocal}
-                icon={<FileAudio className="w-4 h-4 text-[var(--primary)]" />}
-                onClick={() => localFileRef.current?.click()}
-              >
-                تحليل موجة
-              </Button>
-              {valleysMs.length > 0 && segments.length > 0 && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleSnapAllToValleys}
-                >
-                  ضبط بالسكتات
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={aligning}
-                icon={<Wand2 className="w-4 h-4 text-[var(--gold)]" />}
-                onClick={handleRunServerAlignment}
-              >
-                محاذاة الخادم
-              </Button>
-              <div className="flex items-center gap-1 bg-[var(--surface-2)] border border-[var(--line)] rounded-sm p-0.5">
-                <IconButton
-                  label="تصغير الموجة"
-                  variant="ghost"
-                  onClick={() => setZoomLevel((z) => (z === 4 ? 2 : 1))}
-                >
-                  <ZoomOut className="w-4 h-4" />
-                </IconButton>
-                <span className="text-xs font-semibold px-1">{zoomLevel}x</span>
-                <IconButton
-                  label="تكبير الموجة"
-                  variant="ghost"
-                  onClick={() => setZoomLevel((z) => (z === 1 ? 2 : 4))}
-                >
-                  <ZoomIn className="w-4 h-4" />
-                </IconButton>
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto rounded-md bg-[var(--surface-2)] border border-[var(--line)] p-2">
-            <div
-              style={{ width: `${zoomLevel * 100}%` }}
-              onClick={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const ratio = Math.min(
-                  1,
-                  Math.max(0, (rect.right - e.clientX) / Math.max(1, rect.width))
-                );
-                seekToMs(ratio * durationMs);
-              }}
-              className="relative h-24 flex items-center gap-[2px] cursor-pointer select-none"
-            >
-              {(waveformPeaks.length > 0
-                ? waveformPeaks
-                : Array.from({ length: 120 }, () => 0.28)
-              ).map((p, i, arr) => {
-                const ratio = i / arr.length;
-                const passed = ratio <= progressRatio;
-                return (
-                  <span
-                    key={i}
-                    style={{ height: `${Math.max(14, Math.round(p * 88))}%` }}
-                    className={`flex-1 rounded-full ${
-                      passed ? 'bg-[var(--primary)]' : 'bg-[var(--gold)]/45'
-                    }`}
-                  />
-                );
-              })}
-
-              {valleysMs.map((vMs, idx) => (
-                <span
-                  key={idx}
-                  style={{ insetInlineStart: `${(vMs / Math.max(1, durationMs)) * 100}%` }}
-                  title="موضع سكتة صوتية"
-                  className="pointer-events-none absolute inset-y-0 w-px bg-[var(--success)]"
-                />
-              ))}
-
-              <span
-                style={{ insetInlineStart: `${progressRatio * 100}%` }}
-                className="pointer-events-none absolute inset-y-0 w-0.5 bg-[var(--primary)]"
-              />
-            </div>
-          </div>
-
-          {(voiceListening || liveTranscript) && (
-            <div className="p-3 rounded-md bg-[var(--primary-tint)] border border-[var(--primary)]/40 space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--primary-deep)]">
-                <span className="flex items-center gap-1.5">
-                  <Mic className={`w-3.5 h-3.5 ${voiceListening ? 'animate-pulse text-[var(--danger)]' : ''}`} />
-                  {voiceListening ? 'يتم الآن التعرّف الصوتي المباشر...' : 'آخر نص تم التعرّف عليه'}
-                </span>
-                {matchedAyahPreview && (
-                  <span className="tabular-nums">
-                    المطابقة: آية {toArabicDigits(matchedAyahPreview, settings.digitsMode)}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs leading-relaxed text-[var(--ink)] font-quran">
-                {liveTranscript || 'بانتظار سماع التلاوة...'}
-              </p>
-            </div>
-          )}
-
-          <div className="p-3 rounded-md bg-[var(--surface-2)] border border-[var(--line)] space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="primary"
-                  size="md"
-                  icon={<Sparkles className="w-4 h-4" />}
-                  onClick={handleLiveTapMark}
-                >
-                  {tapActiveStartMs === null
-                    ? `وسم الآية ${toArabicDigits(nextAyahToTap, settings.digitsMode)} (مسافة)`
-                    : `إغلاق الآية ${toArabicDigits(nextAyahToTap, settings.digitsMode)} وبدء التالية`}
-                </Button>
-                <div className="flex items-center gap-1.5">
-                  <label className="text-xs text-[var(--ink-2)]" htmlFor="sync-jump-ayah">
-                    آية:
-                  </label>
-                  <select
-                    id="sync-jump-ayah"
-                    value={nextAyahToTap}
-                    onChange={(e) => setNextAyahToTap(Number(e.target.value) || 1)}
-                    className="h-9 px-2 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)]"
-                  >
-                    {Array.from({ length: surahMeta.ayahCount }, (_, i) => i + 1).map((n) => (
-                      <option key={n} value={n}>
-                        {toArabicDigits(n, settings.digitsMode)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Switch
-                  checked={snapToValleys}
-                  onChange={setSnapToValleys}
-                  ariaLabel="التقاط السكتات تلقائيًا"
-                />
-                <span className="text-xs font-semibold text-[var(--ink)]">
-                  التقاط السكتات
-                </span>
-              </div>
-            </div>
-
-            {/* Fast mistake-recovery row */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button variant="secondary" size="sm" onClick={handleRepeatAyah}>
-                  إعادة آية (R)
-                </Button>
-                <Button variant="secondary" size="sm" onClick={handleSkipAyah}>
-                  تخطّي آية (S)
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={segments.length === 0}
-                  onClick={handleDeleteLastSegment}
-                >
-                  حذف آخر وسم
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={segments.length === 0}
-                  onClick={handleAutoHeal}
-                >
-                  إصلاح التداخلات
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Upload className="w-4 h-4" />}
-                  onClick={() => importFileRef.current?.click()}
-                >
-                  استيراد JSON/VTT
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Download className="w-4 h-4" />}
-                  onClick={handleExportJson}
-                >
-                  JSON
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Download className="w-4 h-4" />}
-                  onClick={handleExportVtt}
-                >
-                  VTT
-                </Button>
-              </div>
-            </div>
-          </div>
-        </Surface>
-
-        {/* Validation Banner */}
-        <Surface variant="default" padding="md" className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-            <span className="flex items-center gap-2">
-              {validation.valid ? (
-                <CheckCircle2 className="w-4 h-4 text-[var(--success)]" />
-              ) : (
-                <AlertTriangle className="w-4 h-4 text-[var(--danger)]" />
-              )}
-              <span>
-                {validation.valid
-                  ? 'صحة التسلسل الزمني محققة وجاهزة للنشر'
-                  : `توجد ${toArabicDigits(validation.errors.length, settings.digitsMode)} أخطاء يجب إصلاحها`}
-              </span>
-            </span>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Plus className="w-4 h-4" />}
-              onClick={() => handleAddSegment('ayah')}
-            >
-              إضافة مقطع آية
-            </Button>
-          </div>
-
-          {validation.errors.slice(0, 3).map((err, i) => (
-            <p key={i} className="text-xs font-semibold text-[var(--danger)]">
-              • {err.message}
-            </p>
-          ))}
-          {validation.warnings.slice(0, 2).map((w, i) => (
-            <p key={i} className="text-xs text-[var(--warning)]">
-              • {w.message}
-            </p>
-          ))}
-        </Surface>
-
-        {/* Segments List */}
-        <section className="space-y-2.5">
-          {segments.length === 0 ? (
-            <Surface variant="default" padding="lg" className="text-center space-y-2">
-              <Sliders className="w-7 h-7 text-[var(--gold)] mx-auto" />
-              <p className="text-sm font-semibold text-[var(--ink)]">لا توجد مقاطع زمنية بعد</p>
-              <p className="text-xs text-[var(--ink-2)]">
-                شغّل التلاوة واضغط «مسافة» مع بداية ونهاية كل آية، أو استورد ملف JSON / VTT.
-              </p>
-            </Surface>
-          ) : (
-            segments.map((seg, idx) => {
-              const isSelected = selectedSegIdx === idx;
-              const isExpanded = expandedWordsIdx === idx;
-              const verse = seg.ayahNumber ? verses.find((v) => v.id === seg.ayahNumber) : undefined;
-
-              return (
-                <Surface
-                  key={seg.id}
-                  variant="default"
-                  padding="md"
-                  className={`space-y-2.5 ${
-                    isSelected ? 'bg-[var(--primary-tint)] border-[var(--primary)]' : ''
-                  }`}
-                >
-                  <div
-                    onClick={() => setSelectedSegIdx(idx)}
-                    className="flex flex-wrap items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2">
-                      <IconButton
-                        label="تشغيل هذا المقطع"
-                        variant="primary"
-                        onClick={() => {
-                          seekToMs(seg.startMs);
-                          if (audioRef.current?.paused) {
-                            audioRef.current.play().catch(() => {});
-                            setIsPlaying(true);
-                          }
-                        }}
-                      >
-                        <Play className="w-4 h-4 fill-current" />
-                      </IconButton>
-
-                      <span className="font-amiri text-sm font-bold text-[var(--primary)]">
-                        {seg.kind === 'ayah' && seg.ayahNumber
-                          ? `الآية ${toArabicDigits(seg.ayahNumber, settings.digitsMode)}`
-                          : seg.kind === 'basmalah'
-                            ? 'البسملة'
-                            : seg.kind === 'istiazah'
-                              ? 'الاستعاذة'
-                              : 'وقفة'}
-                      </span>
-
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-sm bg-[var(--surface-2)] border border-[var(--line)]">
-                        ثقة {toArabicDigits(Math.round(seg.confidence * 100), settings.digitsMode)}٪
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {seg.kind === 'ayah' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() =>
-                            isExpanded ? setExpandedWordsIdx(null) : handleGenerateWordsForSegment(idx)
-                          }
-                        >
-                          {seg.words?.length
-                            ? isExpanded
-                              ? 'إخفاء الكلمات'
-                              : `الكلمات (${toArabicDigits(seg.words.length, settings.digitsMode)})`
-                            : 'توقيت الكلمات'}
-                        </Button>
-                      )}
-
-                      <IconButton
-                        label="حذف المقطع"
-                        variant="ghost"
-                        onClick={() => commitSegments(segments.filter((_, i) => i !== idx))}
-                        className="text-[var(--danger)]"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </IconButton>
-                    </div>
-                  </div>
-
-                  {verse && (
-                    <p className="text-xs font-quran text-[var(--ink-2)] truncate">
-                      {verse.text}
-                    </p>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" dir="ltr">
-                    <div className="p-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-between gap-1">
-                      <span className="font-semibold">
-                        Start: {formatPreciseClockMs(seg.startMs, 'latin')}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {[-100, -10, 10, 100].map((d) => (
-                          <button
-                            key={d}
-                            type="button"
-                            onClick={() => handleNudgeSegment(idx, 'startMs', d)}
-                            className="px-2 py-1 rounded-sm bg-[var(--surface)] border border-[var(--line)] font-semibold cursor-pointer hover:border-[var(--primary)]"
-                          >
-                            {d > 0 ? `+${d}` : d}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="p-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-between gap-1">
-                      <span className="font-semibold">
-                        End: {formatPreciseClockMs(seg.endMs, 'latin')}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {[-100, -10, 10, 100].map((d) => (
-                          <button
-                            key={d}
-                            type="button"
-                            onClick={() => handleNudgeSegment(idx, 'endMs', d)}
-                            className="px-2 py-1 rounded-sm bg-[var(--surface)] border border-[var(--line)] font-semibold cursor-pointer hover:border-[var(--primary)]"
-                          >
-                            {d > 0 ? `+${d}` : d}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {isExpanded && seg.words && verse && (
-                    <div className="p-2.5 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] flex flex-wrap gap-1.5">
-                      {seg.words.map((w, wIdx) => (
-                        <div
-                          key={w.wordIndex}
-                          className="px-2.5 py-1 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-xs flex items-center gap-1.5"
-                        >
-                          <span className="font-quran">{verse.words[wIdx] || ''}</span>
-                          <span className="text-xs text-[var(--ink-2)]" dir="ltr">
-                            {formatPreciseClockMs(w.startMs, 'latin')}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Surface>
-              );
-            })
-          )}
-        </section>
+        <SyncSegmentsList
+          digitsMode={settings.digitsMode}
+          validation={validation}
+          segments={segments}
+          verses={verses}
+          selectedSegIdx={selectedSegIdx}
+          expandedWordsIdx={expandedWordsIdx}
+          onAddSegment={() => handleAddSegment('ayah')}
+          onSelectSegment={setSelectedSegIdx}
+          onPlaySegment={(startMs) => {
+            seekToMs(startMs);
+            if (audioRef.current?.paused) {
+              audioRef.current.play().catch(() => {});
+              setIsPlaying(true);
+            }
+          }}
+          onToggleWords={(idx, isExpanded) =>
+            isExpanded ? setExpandedWordsIdx(null) : handleGenerateWordsForSegment(idx)
+          }
+          onDeleteSegment={(idx) => commitSegments(segments.filter((_, i) => i !== idx))}
+          onNudgeSegment={handleNudgeSegment}
+        />
       </div>
     </div>
   );

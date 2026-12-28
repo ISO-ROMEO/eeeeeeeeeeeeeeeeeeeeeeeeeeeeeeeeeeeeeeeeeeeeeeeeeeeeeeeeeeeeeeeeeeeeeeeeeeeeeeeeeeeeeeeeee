@@ -313,7 +313,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
               [item.title, item.author ? `— ${item.author}` : ''].filter(Boolean).join(' ')
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5">
               <Button
                 variant="primary"
                 icon={<Tv className="w-4 h-4" />}
@@ -321,19 +321,6 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
               >
                 تصفّح قسم إسلاميات
               </Button>
-              <a
-                href={
-                  item.videoId
-                    ? `https://www.youtube.com/watch?v=${encodeURIComponent(item.videoId)}`
-                    : item.url
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--primary)] transition-colors"
-              >
-                <ExternalLink className="w-4 h-4" />
-                <span>{item.videoId ? 'فتح خارجيًا' : 'فتح المصدر'}</span>
-              </a>
             </div>
           </>
         )}
@@ -395,7 +382,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
               [item.title, item.author ? `— ${item.author}` : ''].filter(Boolean).join(' ')
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5">
               <Button
                 variant="primary"
                 icon={<Music2 className="w-4 h-4" />}
@@ -403,21 +390,6 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
               >
                 فتح مكتبة الأناشيد
               </Button>
-              {(item.videoId || item.audioUrl) && (
-                <a
-                  href={
-                    item.videoId
-                      ? `https://www.youtube.com/watch?v=${encodeURIComponent(item.videoId)}`
-                      : item.audioUrl
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-md bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--primary)] transition-colors"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span>{item.videoId ? 'فتح خارجيًا' : 'فتح الملف الصوتي'}</span>
-                </a>
-              )}
             </div>
           </>
         )}
@@ -633,16 +605,7 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
                 )}
               </div>
               <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-sm font-semibold hover:opacity-95 transition-opacity"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span>فتح الرابط</span>
-                </a>
-                <Button variant="secondary" onClick={() => navigate('/')}>
+                <Button variant="primary" onClick={() => navigate('/')}>
                   العودة للرئيسية
                 </Button>
               </div>

@@ -232,5 +232,22 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
       'utf8'
     );
     expect(deltaJava).toContain('rawSha256 != null ? rawSha256.trim().toLowerCase() : ""');
+
+    // Verify HTTPS App Links autoVerify filter and Digital Asset Links descriptor
+    const manifestWithActivity = `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:allowBackup="false">
+        <activity android:name=".MainActivity" android:exported="true">
+        </activity>
+    </application>
+</manifest>`;
+    const manifestWithLinks = patchAndroidManifest(manifestWithActivity);
+    expect(manifestWithLinks).toContain('android:autoVerify="true"');
+    expect(manifestWithLinks).toContain('android:host="iso-romeo.github.io"');
+    expect(manifestWithLinks).toContain('android:pathPrefix="/FARIED-DOWNLOADER-APP"');
+    expect(patchAndroidManifest(manifestWithLinks)).toBe(manifestWithLinks);
+    expect(mainJava).toContain('org.json.JSONObject.quote');
+    expect(mainJava).toContain('window.__PENDING_DEEP_LINK__');
+    expect(fs.existsSync(path.join(root, 'public/.nojekyll'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/.well-known/assetlinks.json'))).toBe(true);
   });
 });

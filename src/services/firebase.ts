@@ -23,6 +23,7 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  persistentSingleTabManager,
   collection,
   doc,
   getDoc,
@@ -85,7 +86,9 @@ try {
     {
       experimentalForceLongPolling: true,
       localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager(),
+        tabManager: isNativePlatform()
+          ? persistentSingleTabManager({})
+          : persistentMultipleTabManager(),
       }),
     },
     databaseId
@@ -118,7 +121,7 @@ async function testConnection(attempt = 1): Promise<void> {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
         return testConnection(attempt + 1);
       }
-      console.error('Please check your Firebase configuration.');
+      console.warn('Cloud connection is currently unreachable; operating in offline mode.');
     }
   }
 }
@@ -761,24 +764,24 @@ function mapNativeGoogleAuthError(nativeErr: unknown): Error & { code?: string }
   }
   if (code === 'DEVELOPER_ERROR' || code === 'MISSING_ID_TOKEN' || msg.includes('developer_error')) {
     const devErr = new Error(
-      'يلزم إضافة بصمة SHA-1 و SHA-256 الخاصة بملف APK في Firebase Console ضمن تطبيق Android (com.isoromeo.faridhussain.reader) لتفعيل نافذة حسابات Google.'
+      'تعذّر التحقق من توقيع نسخة أندرويد للدخول السريع؛ يمكنك الدخول فورًا بالبريد الإلكتروني وكلمة المرور.'
     ) as Error & { code?: string };
     devErr.code = 'auth/google-sha1-mismatch';
     return devErr;
   }
   if (code === 'PLAY_SERVICES_UNAVAILABLE') {
     const gmsErr = new Error(
-      'خدمات Google Play غير متوفرة أو تحتاج إلى تحديث على هذا الجهاز؛ يمكنك الدخول فورًا بالبريد الإلكتروني وكلمة المرور.'
+      'خدمات تسجيل الدخول السريع غير متوفرة أو تحتاج إلى تحديث على هذا الجهاز؛ يمكنك الدخول فورًا بالبريد الإلكتروني وكلمة المرور.'
     ) as Error & { code?: string };
     gmsErr.code = 'auth/play-services-unavailable';
     return gmsErr;
   }
   if (code === 'NETWORK_ERROR' || msg.includes('network')) {
-    const netErr = new Error('تعذر الاتصال بخدمة Google، يرجى التحقق من اتصال الإنترنت.') as Error & { code?: string };
+    const netErr = new Error('تعذر الاتصال بخدمة تسجيل الدخول، يرجى التحقق من اتصال الإنترنت.') as Error & { code?: string };
     netErr.code = 'auth/network-request-failed';
     return netErr;
   }
-  const err = new Error('تعذر إتمام تسجيل الدخول بحساب Google حاليًا.') as Error & { code?: string };
+  const err = new Error('تعذر إتمام تسجيل الدخول حاليًا.') as Error & { code?: string };
   err.code = code ? `auth/${code.toLowerCase()}` : 'auth/google-native-failed';
   return err;
 }
@@ -884,7 +887,7 @@ export const loginWithGoogle = async () => {
     }
 
     const err = new Error(
-      'تسجيل الدخول بـ Google غير متاح في هذه النسخة القديمة؛ يرجى تحديث التطبيق لأحدث إصدار APK أو الدخول بالبريد الإلكتروني وكلمة المرور.'
+      'تسجيل الدخول السريع غير متاح في هذه النسخة القديمة؛ يرجى تحديث التطبيق لأحدث إصدار أو الدخول بالبريد الإلكتروني وكلمة المرور.'
     ) as Error & { code?: string };
     err.code = 'auth/native-google-unsupported';
     throw err;

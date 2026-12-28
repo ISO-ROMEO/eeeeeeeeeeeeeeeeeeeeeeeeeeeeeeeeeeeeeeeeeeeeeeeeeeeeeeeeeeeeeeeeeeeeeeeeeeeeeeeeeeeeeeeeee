@@ -364,10 +364,14 @@ function getConfiguredMediaApiBase(): string {
   }
 }
 
-export function buildGoogleDriveProxyStreamUrl(fileId: string): string {
+export function buildGoogleDriveProxyStreamUrl(
+  fileId: string,
+  kind?: 'audio' | 'video' | 'image'
+): string {
   const clean = encodeURIComponent(fileId.trim());
   const base = getConfiguredMediaApiBase();
-  return `${base}/api/gdrive/stream/${clean}`;
+  const suffix = kind ? `?kind=${encodeURIComponent(kind)}` : '';
+  return `${base}/api/gdrive/stream/${clean}${suffix}`;
 }
 
 export function canUseSameOriginDriveProxy(): boolean {
@@ -380,12 +384,15 @@ export function canUseSameOriginDriveProxy(): boolean {
   return true;
 }
 
-export function getGoogleDrivePlaybackCandidates(rawUrlOrPath: string): string[] {
+export function getGoogleDrivePlaybackCandidates(
+  rawUrlOrPath: string,
+  kind?: 'audio' | 'video' | 'image'
+): string[] {
   const fileId = extractGoogleDriveFileId(rawUrlOrPath);
   if (!fileId) return rawUrlOrPath ? [rawUrlOrPath] : [];
   const candidates: string[] = [];
   if (canUseSameOriginDriveProxy()) {
-    candidates.push(buildGoogleDriveProxyStreamUrl(fileId));
+    candidates.push(buildGoogleDriveProxyStreamUrl(fileId, kind));
   }
   candidates.push(buildGoogleDriveStreamUrl(fileId));
   candidates.push(buildGoogleDriveLegacyStreamUrl(fileId));
@@ -551,7 +558,7 @@ function sanitizeDriveGenericFilename(
 
 function createAuthExpiredError(): Error {
   const err = new Error(
-    'انتهت صلاحية جلسة Google Drive. اضغط على «تجديد الربط» ثم أعد المحاولة.'
+    'انتهت صلاحية جلسة التخزين السحابي. اضغط على «تجديد الربط» ثم أعد المحاولة.'
   ) as Error & { status?: number };
   err.status = 401;
   return err;
@@ -574,12 +581,12 @@ function formatDriveConnectError(err: unknown): Error {
 
   if (code === 'auth/unauthorized-domain') {
     return new Error(
-      `النطاق (${host}) غير مضاف بعد ضمن Authorized domains في مشروع Firebase (farid-hussain-reader-app). أضفه من Authentication → Settings → Authorized domains ثم أعد المحاولة.`
+      `النطاق (${host}) غير مضاف بعد ضمن النطاقات المصرح بها في إعدادات الدخول. أضفه ثم أعد المحاولة.`
     );
   }
   if (code === 'auth/popup-blocked' || /popup_failed_to_open/i.test(message)) {
     return new Error(
-      'المتصفح منع نافذة ربط Google. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة، أو استخدم «رفع مباشر مجاني».'
+      'المتصفح منع نافذة الربط. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة، أو استخدم «رفع مباشر مجاني».'
     );
   }
   if (
@@ -588,16 +595,16 @@ function formatDriveConnectError(err: unknown): Error {
     code === 'auth/user-cancelled' ||
     code === 'CANCELLED'
   ) {
-    return new Error('تم إلغاء ربط Google Drive قبل إتمام الموافقة.');
+    return new Error('تم إلغاء الربط السحابي قبل إتمام الموافقة.');
   }
   if (code === 'auth/account-exists-with-different-credential') {
     return new Error(
-      'هذا البريد مسجل بطريقة دخول أخرى داخل التطبيق. افتح الربط مرة أخرى عبر نافذة Google Drive المستقلة أو اختر الحساب من النافذة.'
+      'هذا البريد مسجل بطريقة دخول أخرى داخل التطبيق. افتح الربط مرة أخرى أو اختر الحساب من النافذة.'
     );
   }
   if (code === 'auth/operation-not-supported-in-this-environment') {
     return new Error(
-      'ربط Google Drive عبر النافذة غير مدعوم داخل هذا المتصفح الداخلي؛ افتح الاستوديو من المتصفح الرئيسي أو استخدم الرفع المباشر المجاني.'
+      'الربط عبر النافذة غير مدعوم داخل هذا المتصفح الداخلي؛ افتح الاستوديو من المتصفح الرئيسي أو استخدم الرفع المباشر المجاني.'
     );
   }
   if (code === 'auth/web-storage-unsupported') {
@@ -607,24 +614,24 @@ function formatDriveConnectError(err: unknown): Error {
   }
   if (code === 'auth/network-request-failed' || code === 'NETWORK_ERROR') {
     return new Error(
-      'تعذر الاتصال بخدمة Google Drive (تحقق من الإنترنت أو مانع الإعلانات/الـ VPN) ثم أعد المحاولة.'
+      'تعذر الاتصال بخدمة التخزين السحابي (تحقق من الإنترنت أو مانع الإعلانات/الـ VPN) ثم أعد المحاولة.'
     );
   }
   if (code === 'DEVELOPER_ERROR') {
     return new Error(
-      'يلزم إضافة بصمة SHA-1 و SHA-256 الخاصة بملف APK في Firebase Console (مشروع farid-hussain-reader-app) لتطبيق com.isoromeo.faridhussain.reader.'
+      'يلزم تحديث بصمات توقيع تطبيق الأندرويد في إعدادات الربط السحابي ثم إعادة المحاولة.'
     );
   }
   if (code === 'PLAY_SERVICES_UNAVAILABLE') {
     return new Error(
-      'خدمات Google Play غير متوفرة أو تحتاج إلى تحديث على هذا الجهاز؛ يمكنك استخدام «رفع مباشر مجاني» مؤقتًا.'
+      'خدمات النظام غير متوفرة أو تحتاج إلى تحديث على هذا الجهاز؛ يمكنك استخدام «رفع مباشر مجاني» مؤقتًا.'
     );
   }
   if (message && /[\u0600-\u06FF]/.test(message)) {
     return err instanceof Error ? err : new Error(message);
   }
   return new Error(
-    `تعذر إتمام ربط Google Drive (${code || message || 'خطأ غير متوقع'}). تأكد من إضافة (${host}) في إعدادات OAuth / Firebase ثم أعد المحاولة.`
+    `تعذر إتمام الربط السحابي (${code || message || 'خطأ غير متوقع'}). تأكد من إعدادات النطاق (${host}) ثم أعد المحاولة.`
   );
 }
 
@@ -751,7 +758,7 @@ async function connectViaGisTokenClient(options: {
             return;
           }
           if (resp.error === 'access_denied') {
-            finishReject(new Error('تم إلغاء منح صلاحية Google Drive.'));
+            finishReject(new Error('تم إلغاء منح صلاحية التخزين السحابي.'));
             return;
           }
           if (
@@ -768,7 +775,7 @@ async function connectViaGisTokenClient(options: {
             return;
           }
           finishReject(
-            new Error(resp.error_description || 'لم يتم الحصول على إذن الوصول إلى Google Drive.')
+            new Error(resp.error_description || 'لم يتم الحصول على إذن الوصول إلى التخزين السحابي.')
           );
           return;
         }
@@ -788,7 +795,7 @@ async function connectViaGisTokenClient(options: {
         }
         const type = String(err?.type || '');
         if (type === 'popup_closed') {
-          finishReject(new Error('تم إلغاء ربط Google Drive قبل إتمام الموافقة.'));
+          finishReject(new Error('تم إلغاء الربط السحابي قبل إتمام الموافقة.'));
           return;
         }
         if (type === 'popup_failed_to_open') {
@@ -887,7 +894,7 @@ async function connectViaFirebasePopup(options: {
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
       throw new Error(
-        'لم يتم الحصول على إذن الوصول إلى Google Drive. تأكد من الموافقة على صلاحية Google Drive في نافذة Google.'
+        'لم يتم الحصول على إذن الوصول إلى التخزين السحابي. تأكد من الموافقة على صلاحية الملفات في نافذة الربط.'
       );
     }
     const email = result.user.email || options.emailHint || (await fetchGoogleAccountEmail(credential.accessToken));
@@ -954,8 +961,8 @@ async function ensureUsableAccessToken(): Promise<string> {
   }
   const err = new Error(
     restored.rememberedEmail
-      ? `انتهت جلسة Google Drive المؤقتة للحساب (${restored.rememberedEmail}). اضغط «تجديد الربط» للمتابعة.`
-      : 'لم يتم ربط Google Drive في هذه الجلسة بعد. اضغط على «ربط Google Drive» أولًا.'
+      ? `انتهت الجلسة السحابية المؤقتة للحساب (${restored.rememberedEmail}). اضغط «تجديد الربط» للمتابعة.`
+      : 'لم يتم ربط التخزين السحابي في هذه الجلسة بعد. اضغط على «ربط التخزين السحابي» أولًا.'
   ) as Error & { status?: number };
   err.status = 401;
   throw err;
@@ -1001,7 +1008,7 @@ export async function connectGoogleDrive(
     if (nativeRes) return nativeRes;
 
     throw new Error(
-      'هذه النسخة المثبتة لا تحتوي بعد على الربط الداخلي لـ Google Drive. حدّث التطبيق لآخر إصدار APK أو استخدم خيار «رفع مباشر مجاني».'
+      'هذه النسخة المثبتة لا تحتوي بعد على الربط السحابي الداخلي. حدّث التطبيق لآخر إصدار أو استخدم خيار «رفع مباشر مجاني».'
     );
   }
 
@@ -1059,7 +1066,7 @@ async function ensureDriveFolderByName(folderName: string): Promise<string> {
   );
   if (!searchRes.ok) {
     throw new Error(
-      `تعذّر البحث عن مجلد (${folderName}) على Google Drive (${searchRes.status}).`
+      `تعذّر البحث عن مجلد (${folderName}) على التخزين السحابي (${searchRes.status}).`
     );
   }
   const data = (await searchRes.json()) as { files?: Array<{ id?: string }> };
@@ -1083,11 +1090,11 @@ async function ensureDriveFolderByName(folderName: string): Promise<string> {
     }),
   });
   if (!createRes.ok) {
-    throw new Error(`تعذّر إنشاء مجلد (${folderName}) على Google Drive (${createRes.status}).`);
+    throw new Error(`تعذّر إنشاء مجلد (${folderName}) على التخزين السحابي (${createRes.status}).`);
   }
   const created = (await createRes.json()) as { id?: string };
   if (!created.id) {
-    throw new Error('تعذّر قراءة معرّف المجلد في Google Drive.');
+    throw new Error('تعذّر قراءة معرّف المجلد في التخزين السحابي.');
   }
   cachedFolderIdsByName.set(folderName, created.id);
   if (folderName === GOOGLE_DRIVE_FOLDER_NAME) {
@@ -1117,20 +1124,20 @@ function describeDriveApiError(status: number, responseText: string, fallback: s
   const txt = responseText || '';
   if (status === 403) {
     if (/storageQuotaExceeded|quotaExceeded/i.test(txt)) {
-      return 'مساحة حسابك في Google Drive ممتلئة. وفّر مساحة ثم أعد المحاولة.';
+      return 'مساحة التخزين السحابي ممتلئة. وفّر مساحة ثم أعد المحاولة.';
     }
     if (/rateLimitExceeded|userRateLimitExceeded/i.test(txt)) {
-      return 'تم تجاوز معدل الطلبات المؤقت على Google Drive. انتظر قليلًا ثم أعد المحاولة.';
+      return 'تم تجاوز معدل الطلبات المؤقت على التخزين السحابي. انتظر قليلًا ثم أعد المحاولة.';
     }
     if (/insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientFilePermissions/i.test(txt)) {
-      return 'صلاحية Google Drive غير كافية. اضغط «تغيير الحساب / تجديد الربط» ووافق على صلاحية الملفات.';
+      return 'صلاحية التخزين السحابي غير كافية. اضغط «تغيير الحساب / تجديد الربط» ووافق على صلاحية الملفات.';
     }
     if (/domainPolicy|cannotShareOutsideDomain|sharingNotAllowed/i.test(txt)) {
-      return 'سياسة مؤسستك في Google Workspace تمنع المشاركة العامة للروابط. استخدم حساب Gmail شخصي أو «رفع مباشر مجاني».';
+      return 'سياسة الحساب المؤسسي تمنع المشاركة العامة للروابط. استخدم حسابًا شخصيًا أو «رفع مباشر مجاني».';
     }
   }
   if (status === 404) {
-    return 'المجلد أو الملف غير موجود في حساب Google Drive الحالي. أعد المحاولة ليتم إنشاؤه تلقائيًا.';
+    return 'المجلد أو الملف غير موجود في الحساب السحابي الحالي. أعد المحاولة ليتم إنشاؤه تلقائيًا.';
   }
   if (status === 400) {
     return `${fallback} — تأكد من سلامة الملف واسم المجلد (400).`;
@@ -1179,7 +1186,7 @@ export async function listGoogleDriveRecitationFiles(): Promise<GoogleDriveFileI
   }
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
-    throw new Error(describeDriveApiError(res.status, txt, 'تعذّر قراءة قائمة ملفات Google Drive'));
+    throw new Error(describeDriveApiError(res.status, txt, 'تعذّر قراءة قائمة ملفات التخزين السحابي'));
   }
   const data = (await res.json()) as {
     files?: Array<{
@@ -1285,14 +1292,14 @@ export async function uploadMediaFileToDrive(params: {
   }
   if (!initRes.ok) {
     const txt = await initRes.text().catch(() => '');
-    const msg = describeDriveApiError(initRes.status, txt, 'تعذّر بدء الرفع إلى Google Drive');
+    const msg = describeDriveApiError(initRes.status, txt, 'تعذّر بدء الرفع السحابي');
     notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', msg);
     throw new Error(msg);
   }
 
   const uploadUrl = initRes.headers.get('Location');
   if (!uploadUrl) {
-    const msg = 'لم يُرجع Google Drive رابط جلسة الرفع. تأكد من صلاحية الاتصال.';
+    const msg = 'تعذّر الحصول على رابط جلسة الرفع السحابي. تأكد من صلاحية الاتصال.';
     notifyUploadProgress(uploadNotifId, uploadNotifLabel, 0, 'error', msg);
     throw new Error(msg);
   }
@@ -1348,7 +1355,7 @@ export async function uploadMediaFileToDrive(params: {
           done: false,
           nextOffset: start,
           retryable: true,
-          error: new Error('تعذّر الاتصال بـ Google Drive أثناء رفع الملف. تحقق من الإنترنت ثم حاول مجددًا.'),
+          error: new Error('تعذّر الاتصال بالتخزين السحابي أثناء رفع الملف. تحقق من الإنترنت ثم حاول مجددًا.'),
         });
       };
       xhr.onabort = () => {
@@ -1356,7 +1363,7 @@ export async function uploadMediaFileToDrive(params: {
         resolve({
           done: false,
           nextOffset: start,
-          error: new Error('تم إلغاء رفع الملف إلى Google Drive.'),
+          error: new Error('تم إلغاء رفع الملف إلى التخزين السحابي.'),
         });
       };
       xhr.onload = () => {
@@ -1386,7 +1393,7 @@ export async function uploadMediaFileToDrive(params: {
             resolve({
               done: false,
               nextOffset: start,
-              error: new Error('تم الرفع لكن تعذّر قراءة رد Google Drive.'),
+              error: new Error('تم الرفع لكن تعذّر قراءة رد التخزين السحابي.'),
             });
           }
           return;
@@ -1397,7 +1404,7 @@ export async function uploadMediaFileToDrive(params: {
             nextOffset: start,
             retryable: true,
             error: new Error(
-              describeDriveApiError(xhr.status, xhr.responseText || '', 'فشل رفع الملف إلى Google Drive')
+              describeDriveApiError(xhr.status, xhr.responseText || '', 'فشل رفع الملف إلى التخزين السحابي')
             ),
           });
           return;
@@ -1406,7 +1413,7 @@ export async function uploadMediaFileToDrive(params: {
           done: false,
           nextOffset: start,
           error: new Error(
-            describeDriveApiError(xhr.status, xhr.responseText || '', 'فشل رفع الملف إلى Google Drive')
+            describeDriveApiError(xhr.status, xhr.responseText || '', 'فشل رفع الملف إلى التخزين السحابي')
           ),
         });
       };
@@ -1448,7 +1455,7 @@ export async function uploadMediaFileToDrive(params: {
 
   const fileId = uploadedMeta.id?.trim();
   if (!fileId) {
-    throw new Error('لم يُرجع Google Drive معرّف الملف بعد الرفع.');
+    throw new Error('لم يصل معرّف الملف من التخزين السحابي بعد الرفع.');
   }
 
   // 3. Grant public read-only link permission so listeners/viewers access directly without logging in
@@ -1530,7 +1537,7 @@ export async function uploadRecitationAudioToDrive(params: {
 export async function deleteGoogleDriveFile(fileId: string): Promise<void> {
   const cleanId = extractGoogleDriveFileId(fileId) || fileId.trim();
   if (!/^[a-zA-Z0-9_-]{10,120}$/.test(cleanId)) {
-    throw new Error('معرّف ملف Google Drive غير صالح.');
+    throw new Error('معرّف الملف السحابي غير صالح.');
   }
   const res = await driveFetch(`${DRIVE_API_BASE}/files/${encodeURIComponent(cleanId)}`, {
     method: 'DELETE',
@@ -1540,6 +1547,6 @@ export async function deleteGoogleDriveFile(fileId: string): Promise<void> {
     return;
   }
   if (!res.ok) {
-    throw new Error(`تعذّر حذف الملف من Google Drive (${res.status}).`);
+    throw new Error(`تعذّر حذف الملف من التخزين السحابي (${res.status}).`);
   }
 }

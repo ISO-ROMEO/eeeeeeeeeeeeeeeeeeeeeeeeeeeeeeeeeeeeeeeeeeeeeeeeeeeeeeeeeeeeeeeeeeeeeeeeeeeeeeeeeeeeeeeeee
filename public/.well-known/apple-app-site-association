@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.isoromeo.faridhussain.reader"],
+        "components": [
+          { "/": "/FARIED-DOWNLOADER-APP/download.html", "exclude": true },
+          { "/": "/FARIED-DOWNLOADER-APP/assets/*", "exclude": true },
+          { "/": "/FARIED-DOWNLOADER-APP/*" }
+        ]
+      }
+    ]
+  }
+}

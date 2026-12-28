@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { ChevronDown, ChevronUp, ExternalLink, Maximize2, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Maximize2, X } from 'lucide-react';
 import { useUiStore } from '../stores';
 
 interface IslamiyatMiniPlayerProps {
@@ -101,19 +101,6 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
-
-          {miniVideo.watchUrl.startsWith('https://') && (
-            <a
-              href={miniVideo.watchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="فتح خارجيًا"
-              title="فتح خارجيًا"
-              className="w-8 h-8 rounded-full bg-[var(--surface-2)] text-[var(--ink-2)] hover:text-[var(--ink)] flex items-center justify-center transition-colors"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
 
           <button
             type="button"

@@ -430,3 +430,36 @@ export interface ReelComment {
   createdAt: number;
 }
 
+export type ErrorReportSeverity = 'critical' | 'high' | 'medium';
+
+export type ErrorReportSource =
+  | 'react_boundary'
+  | 'window_error'
+  | 'unhandled_rejection'
+  | 'audio_engine'
+  | 'video_player'
+  | 'storage_sync'
+  | 'api'
+  | 'manual';
+
+export type ErrorReportStatus = 'open' | 'resolved';
+
+export interface ErrorReportRecord {
+  id: string;
+  fingerprint: string;
+  severity: ErrorReportSeverity;
+  source: ErrorReportSource;
+  status: ErrorReportStatus;
+  message: string;
+  stackSnippet?: string;
+  route: string;
+  platform: string;
+  appVersion: string;
+  userRole: 'guest' | UserRole;
+  occurrenceCount?: number;
+  createdAt: number;
+  resolvedAt?: number;
+  resolvedBy?: string;
+}
+
+

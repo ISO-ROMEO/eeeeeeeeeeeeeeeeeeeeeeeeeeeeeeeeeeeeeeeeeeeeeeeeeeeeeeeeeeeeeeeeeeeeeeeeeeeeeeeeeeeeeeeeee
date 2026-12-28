@@ -303,6 +303,20 @@ export function patchAndroidManifest(manifestContent) {
     }
   }
 
+  if (!next.includes('android:host="iso-romeo.github.io"') && next.includes('</activity>')) {
+    const appLinksFilter = `
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="iso-romeo.github.io"
+                    android:pathPrefix="/FARIED-DOWNLOADER-APP" />
+            </intent-filter>`;
+    next = next.replace('</activity>', `${appLinksFilter}\n        </activity>`);
+  }
+
   return next;
 }
 
@@ -643,12 +657,15 @@ public class MainActivity extends BridgeActivity {
     private void handleNotificationRoute(Intent intent) {
         if (intent == null) return;
         String route = intent.getStringExtra("route");
+        String rawDeepLink = null;
         if ((route == null || route.isEmpty()) && intent.getData() != null) {
             android.net.Uri uri = intent.getData();
-            if ("com.isoromeo.faridhussain.reader".equals(uri.getScheme())) {
-                String host = uri.getHost();
-                String path = uri.getPath();
-                String query = uri.getEncodedQuery();
+            rawDeepLink = uri.toString();
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            String path = uri.getPath();
+            String query = uri.getEncodedQuery();
+            if ("com.isoromeo.faridhussain.reader".equals(scheme)) {
                 if ("ayah".equals(host) && path != null && path.matches("^/\\\\d+/\\\\d+$")) {
                     route = "/ayah" + path;
                 } else if ("shared".equals(host)) {
@@ -656,14 +673,28 @@ public class MainActivity extends BridgeActivity {
                 } else if ("reels".equals(host)) {
                     route = (query != null && !query.isEmpty()) ? "/reels?" + query : "/reels";
                 }
+            } else if ("https".equals(scheme) && "iso-romeo.github.io".equals(host)) {
+                String rel = (path != null && path.startsWith("/FARIED-DOWNLOADER-APP"))
+                    ? path.substring("/FARIED-DOWNLOADER-APP".length())
+                    : (path != null ? path : "/");
+                if (rel.isEmpty()) rel = "/";
+                if (!"/download.html".equals(rel) && !rel.startsWith("/assets/")) {
+                    route = (query != null && !query.isEmpty()) ? rel + "?" + query : rel;
+                }
             }
         }
-        if (route == null || route.isEmpty() || !route.startsWith("/")) return;
         if (bridge == null) return;
         WebView webView = bridge.getWebView();
         if (webView == null) return;
-        String safe = route.replace("\\\\", "\\\\\\\\").replace("'", "\\\\'").replace("\\n", "").replace("\\r", "");
-        String js = "window.history.pushState({}, '', '" + safe + "'); window.dispatchEvent(new PopStateEvent('popstate'));";
+        if (rawDeepLink != null && !rawDeepLink.isEmpty() && route != null) {
+            String safeUrlJson = org.json.JSONObject.quote(rawDeepLink);
+            String eventJs = "window.__PENDING_DEEP_LINK__ = " + safeUrlJson + "; window.dispatchEvent(new CustomEvent('fareed:deep-link',{detail:" + safeUrlJson + "}));";
+            webView.postDelayed(() -> webView.evaluateJavascript(eventJs, null), 250L);
+            webView.postDelayed(() -> webView.evaluateJavascript(eventJs, null), 1200L);
+        }
+        if (route == null || route.isEmpty() || !route.startsWith("/")) return;
+        String safeJson = org.json.JSONObject.quote(route);
+        String js = "window.history.pushState({}, '', " + safeJson + "); window.dispatchEvent(new PopStateEvent('popstate'));";
         webView.postDelayed(() -> webView.evaluateJavascript(js, null), 600L);
     }
 }
@@ -699,7 +730,7 @@ function main() {
   }
 
   const versionCode = computeVersionCode(process.env);
-  const versionName = pkg.version || '1.3.1';
+  const versionName = pkg.version || '1.3.24';
   const ksPath = path.join(root, 'android/app/release.keystore');
   const enableReleaseSigning = fs.existsSync(ksPath) && Boolean(process.env.KEYSTORE_PASS);
 

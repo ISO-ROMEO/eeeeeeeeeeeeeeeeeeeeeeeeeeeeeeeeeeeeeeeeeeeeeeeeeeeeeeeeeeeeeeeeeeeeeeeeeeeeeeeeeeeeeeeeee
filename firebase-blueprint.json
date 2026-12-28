@@ -307,6 +307,27 @@
         "createdAt": { "type": "number" }
       },
       "required": ["index", "data", "size"]
+    },
+    "ErrorReport": {
+      "title": "ErrorReport",
+      "description": "Sanitized runtime error alert readable only by the Owner",
+      "type": "object",
+      "properties": {
+        "fingerprint": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["critical", "high", "medium"] },
+        "source": { "type": "string", "enum": ["react_boundary", "window_error", "unhandled_rejection", "audio_engine", "video_player", "storage_sync", "api", "manual"] },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "stackSnippet": { "type": "string", "maxLength": 1300 },
+        "route": { "type": "string", "maxLength": 200 },
+        "platform": { "type": "string", "maxLength": 50 },
+        "appVersion": { "type": "string", "maxLength": 40 },
+        "userRole": { "type": "string", "enum": ["guest", "listener", "reader", "owner"] },
+        "createdAt": { "type": "number" },
+        "resolvedAt": { "type": "number" },
+        "resolvedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["fingerprint", "severity", "source", "status", "message", "route", "platform", "appVersion", "userRole", "createdAt"]
     }
   },
   "firestore": {
@@ -322,6 +343,7 @@
     "/alignmentJobs/{jobId}": { "schema": "AlignmentJob", "description": "Forced-alignment status logs" },
     "/notifications/{notifId}": { "schema": "object", "description": "Follower notifications" },
     "/auditLogs/{logId}": { "schema": "AuditLog", "description": "Admin audit trail" },
+    "/errorReports/{reportId}": { "schema": "ErrorReport", "description": "Urgent sanitized runtime error alerts (Owner-only read/manage)" },
     "/adhanVoices/{voiceId}": { "schema": "AdhanVoice", "description": "Curated and owner-uploaded Adhan voices" },
     "/tasbeehPhrases/{phraseId}": { "schema": "TasbeehPhrase", "description": "Custom Tasbeeh phrases managed by Owner/Reader" },
     "/azkarCustom/{dhikrId}": { "schema": "CustomDhikr", "description": "Custom Azkar items managed by Owner/Reader" },

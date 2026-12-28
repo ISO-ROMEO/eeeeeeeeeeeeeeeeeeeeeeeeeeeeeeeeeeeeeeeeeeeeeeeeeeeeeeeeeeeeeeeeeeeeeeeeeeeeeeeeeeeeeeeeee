@@ -181,6 +181,12 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
 
   const handlePickVideo = async (file?: File) => {
     if (!file) return;
+    const isVideoMime = file.type ? file.type.startsWith('video/') : false;
+    const isVideoExt = /\.(mp4|webm|mov|m4v|ogv|ogg|3gp|mkv)$/i.test(file.name);
+    if (!isVideoMime && !isVideoExt) {
+      setErrorMsg('يرجى اختيار ملف فيديو صالح (مثل MP4 أو WebM أو MOV).');
+      return;
+    }
     if (file.size > MAX_DRIVE_VIDEO_BYTES) {
       setErrorMsg(`حجم الفيديو يتجاوز الحد المسموح (${formatByteLimitArabic(MAX_DRIVE_VIDEO_BYTES)}).`);
       return;
@@ -193,6 +199,12 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
 
   const handlePickThumb = (file?: File) => {
     if (!file) return;
+    const isImageMime = file.type ? file.type.startsWith('image/') : false;
+    const isImageExt = /\.(jpe?g|png|webp|avif|gif)$/i.test(file.name);
+    if (!isImageMime && !isImageExt) {
+      setErrorMsg('يرجى اختيار ملف صورة صالح (مثل JPG أو PNG أو WebP).');
+      return;
+    }
     if (file.size > MAX_DRIVE_IMAGE_BYTES) {
       setErrorMsg(
         `حجم صورة الغلاف يتجاوز الحد المسموح (${formatByteLimitArabic(MAX_DRIVE_IMAGE_BYTES)}).`
@@ -731,7 +743,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
             icon={<ImageIcon className="w-4 h-4" />}
             onClick={() => thumbInputRef.current?.click()}
           >
-            {activeThumbSrc ? 'تغيير صورة الغلاف' : 'اختيار صورة غلاف (للرفع إلى Drive)'}
+            {activeThumbSrc ? 'تغيير صورة الغلاف' : 'اختيار صورة غلاف (رفع سحابي)'}
           </Button>
         </Surface>
       </div>

@@ -1,18 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2,
-  Download,
   HardDrive,
-  Headphones,
   Heart,
   Loader2,
   Pause,
   Play,
   RefreshCw,
-  Repeat,
   Search,
-  SkipBack,
-  SkipForward,
   Trash2,
   Volume2,
   WifiOff,
@@ -36,8 +30,8 @@ import {
 import { SURAHS_META } from '../data/quranData';
 import { audioEngine } from '../engines/audioEngine';
 import { triggerHaptic } from '../platform';
-import { formatArabicClock, normalizeArabicForSearch, toArabicDigits } from '../utils/arabicNumbers';
-import { Button, Chip, EmptyState, ScreenHeader, Slider, Surface } from '../design/ui';
+import { normalizeArabicForSearch, toArabicDigits } from '../utils/arabicNumbers';
+import { Chip, EmptyState, ScreenHeader, Surface } from '../design/ui';
 import {
   EXTERNAL_OFFLINE_UPDATED_EVENT,
   downloadExternalTrackInApp,
@@ -47,15 +41,13 @@ import {
   type SavedExternalTrack,
 } from '../services/externalAudioCache';
 import { useUiStore, useUserDataStore } from '../stores';
+import {
+  ReciterDetailView,
+  RecitersDockedPlayer,
+  type ActiveReciterStream,
+} from '../features/reciters';
 
-interface ActiveStream {
-  reciter: Mp3QuranReciter;
-  moshaf: Mp3QuranMoshaf;
-  surahNumber: number;
-  url: string;
-}
-
-const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
+type ActiveStream = ActiveReciterStream;
 
 export const RecitersPage: React.FC = () => {
   const showToast = useUiStore((s) => s.showToast);
@@ -574,194 +566,27 @@ export const RecitersPage: React.FC = () => {
             onAction={() => void loadCatalog(true)}
           />
         ) : selectedReciter && selectedMoshaf ? (
-          /* ===================== Reciter Detail View ===================== */
-          <div className="space-y-4">
-            <Surface variant="elevated" padding="md" className="space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-12 h-12 rounded-md bg-[var(--primary-tint)] text-[var(--primary)] font-amiri text-2xl font-bold flex items-center justify-center shrink-0">
-                    {selectedReciter.letter || selectedReciter.name.charAt(0)}
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="font-amiri text-2xl font-bold text-[var(--ink)] truncate">
-                      {selectedReciter.name}
-                    </h2>
-                    <p className="text-xs text-[var(--ink-2)] tabular-nums">
-                      {toArabicDigits(selectedReciter.moshaf.length, settings.digitsMode)} مصحف متاح
-                      <span className="mx-1.5" aria-hidden="true">·</span>
-                      {toArabicDigits(availableSurahs.length, settings.digitsMode)} سورة في المصحف المختار
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => toggleFavorite(selectedReciter.id)}
-                  aria-label={favoriteSet.has(selectedReciter.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
-                  aria-pressed={favoriteSet.has(selectedReciter.id)}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center border shrink-0 cursor-pointer transition-colors ${
-                    favoriteSet.has(selectedReciter.id)
-                      ? 'bg-[var(--danger-tint)] border-[var(--danger)]/40 text-[var(--danger)]'
-                      : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)]'
-                  }`}
-                >
-                  <Heart
-                    className="w-4 h-4"
-                    fill={favoriteSet.has(selectedReciter.id) ? 'currentColor' : 'none'}
-                  />
-                </button>
-              </div>
-
-              {/* All Mushafs / Riwayats for this Reciter */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-[var(--ink-2)]">
-                  اختر المصحف / الرواية:
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {selectedReciter.moshaf.map((m) => {
-                    const active = m.id === selectedMoshaf.id;
-                    return (
-                      <Chip
-                        key={m.id}
-                        active={active}
-                        onClick={() => {
-                          triggerHaptic('light', settings.hapticsEnabled);
-                          setSelectedMoshafId(m.id);
-                        }}
-                      >
-                        {m.name} ({toArabicDigits(m.surah_total, settings.digitsMode)})
-                      </Chip>
-                    );
-                  })}
-                </div>
-              </div>
-            </Surface>
-
-            {/* Filter Surahs */}
-            <div className="relative">
-              <Search className="w-4 h-4 text-[var(--ink-2)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={surahFilterQuery}
-                onChange={(e) => setSurahFilterQuery(e.target.value)}
-                placeholder="ابحث عن سورة داخل هذا المصحف..."
-                aria-label="بحث عن سورة"
-                className="w-full min-h-[44px] ps-10 pe-10 rounded-md bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)]"
-              />
-              {surahFilterQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSurahFilterQuery('')}
-                  aria-label="مسح البحث"
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-
-            {/* Surahs List */}
-            {filteredSurahs.length === 0 ? (
-              <EmptyState
-                icon={<Headphones className="w-6 h-6" />}
-                title="لا توجد سورة مطابقة"
-                description="جرّب كتابة اسم السورة أو رقمها."
-              />
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {filteredSurahs.map((surah) => {
-                  const url = buildSurahAudioUrl(selectedMoshaf.server, surah.number);
-                  const isCurrent = activeStream?.url === url;
-                  const isTrackPlaying = isCurrent && isPlaying;
-
-                  return (
-                    <Surface
-                      key={surah.number}
-                      padding="sm"
-                      className={`flex items-center justify-between gap-2.5 transition-colors ${
-                        isCurrent ? 'border-[var(--primary)] bg-[var(--primary-tint)]/35' : ''
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => playSurah(selectedReciter, selectedMoshaf, surah.number)}
-                        className="flex items-center gap-3 min-w-0 flex-1 text-start cursor-pointer"
-                      >
-                        <span
-                          className={`w-10 h-10 rounded-sm flex items-center justify-center text-xs font-semibold shrink-0 tabular-nums ${
-                            isCurrent
-                              ? 'bg-[var(--primary)] text-[var(--on-primary)]'
-                              : 'bg-[var(--surface-2)] text-[var(--primary)]'
-                          }`}
-                        >
-                          {isTrackPlaying ? (
-                            <Pause className="w-4 h-4" />
-                          ) : isCurrent && isBuffering ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            toArabicDigits(surah.number, settings.digitsMode)
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="block font-amiri text-base font-bold text-[var(--ink)] truncate">
-                            سورة {surah.name}
-                          </span>
-                          <span className="block text-xs text-[var(--ink-2)] tabular-nums">
-                            {surah.revelationType} · {toArabicDigits(surah.ayahCount, settings.digitsMode)} آية
-                            {savedUrlSet.has(url) ? (
-                              <span className="text-[var(--primary)] font-semibold"> · محفوظة بدون نت</span>
-                            ) : null}
-                          </span>
-                        </div>
-                      </button>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => void handleDownloadSurah(selectedReciter, selectedMoshaf, surah.number, surah.name)}
-                          disabled={Boolean(downloadingUrls[url])}
-                          aria-label={
-                            savedUrlSet.has(url)
-                              ? `حذف سورة ${surah.name} من التنزيلات`
-                              : `تنزيل سورة ${surah.name} داخل التطبيق`
-                          }
-                          title={savedUrlSet.has(url) ? 'محفوظة بدون نت — اضغط للحذف' : 'تنزيل للتشغيل بدون إنترنت'}
-                          className={`min-w-[36px] h-9 px-2 rounded-sm border flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer transition-colors ${
-                            savedUrlSet.has(url)
-                              ? 'bg-[var(--primary-tint)] border-[var(--primary)]/35 text-[var(--primary)] hover:bg-[var(--danger-tint)] hover:text-[var(--danger)] hover:border-[var(--danger)]/35'
-                              : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)]'
-                          }`}
-                        >
-                          {downloadingUrls[url] ? (
-                            <>
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--primary)]" />
-                              <span className="tabular-nums">{downloadProgress[url] || 0}%</span>
-                            </>
-                          ) : savedUrlSet.has(url) ? (
-                            <CheckCircle2 className="w-4 h-4" />
-                          ) : (
-                            <Download className="w-4 h-4" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void playSurah(selectedReciter, selectedMoshaf, surah.number)}
-                          aria-label={isTrackPlaying ? 'إيقاف مؤقت' : `تشغيل سورة ${surah.name}`}
-                          className="w-9 h-9 rounded-full bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center cursor-pointer"
-                        >
-                          {isTrackPlaying ? (
-                            <Pause className="w-4 h-4" />
-                          ) : (
-                            <Play className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-                    </Surface>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <ReciterDetailView
+            selectedReciter={selectedReciter}
+            selectedMoshaf={selectedMoshaf}
+            availableSurahs={availableSurahs}
+            filteredSurahs={filteredSurahs}
+            surahFilterQuery={surahFilterQuery}
+            isFavorite={favoriteSet.has(selectedReciter.id)}
+            activeStream={activeStream}
+            isPlaying={isPlaying}
+            isBuffering={isBuffering}
+            savedUrlSet={savedUrlSet}
+            downloadingUrls={downloadingUrls}
+            downloadProgress={downloadProgress}
+            digitsMode={settings.digitsMode}
+            hapticsEnabled={settings.hapticsEnabled}
+            onToggleFavorite={toggleFavorite}
+            onSelectMoshaf={setSelectedMoshafId}
+            onChangeSurahFilter={setSurahFilterQuery}
+            onPlaySurah={(r, m, sNum) => void playSurah(r, m, sNum)}
+            onDownloadSurah={(r, m, sNum, sName) => void handleDownloadSurah(r, m, sNum, sName)}
+          />
         ) : (
           /* ===================== Reciters Catalog View ===================== */
           <div className="space-y-4">
@@ -1042,128 +867,26 @@ export const RecitersPage: React.FC = () => {
         )}
       </div>
 
-      {/* Dedicated Docked Online Stream Player */}
       {activeStream && (
-        <div
-          className="fixed bottom-[max(0.75rem,var(--nav-pad-bottom))] lg:bottom-4 start-3 end-3 lg:start-[calc(var(--rail-width)+1rem)] z-40"
-          role="region"
-          aria-label="مشغل القُرّاء المباشر"
-        >
-          <div className="max-w-3xl mx-auto rounded-md bg-[var(--surface)]/95 backdrop-blur-xl border border-[var(--line-strong)] shadow-[var(--shadow-lg)] px-4 py-3 space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">
-                  سورة {activeSurahMeta?.name || activeStream.surahNumber}
-                </p>
-                <p className="text-xs text-[var(--ink-2)] truncate">
-                  {activeStream.reciter.name} · {activeStream.moshaf.name}
-                  {isPlayingOffline ? ' · تشغيل بدون إنترنت' : ''}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => stepTrack(-1)}
-                  aria-label="السورة السابقة"
-                  className="w-9 h-9 rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
-                >
-                  <SkipForward className="w-4 h-4" />
-                </button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={toggleStreamPlayPause}
-                  aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-                  className="!rounded-full !w-10 !h-10 !p-0"
-                >
-                  {isBuffering ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : isPlaying ? (
-                    <Pause className="w-4 h-4" />
-                  ) : (
-                    <Play className="w-4 h-4" />
-                  )}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => stepTrack(1)}
-                  aria-label="السورة التالية"
-                  className="w-9 h-9 rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
-                >
-                  <SkipBack className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAutoPlayNext((v) => !v)}
-                  aria-label="تشغيل السورة التالية تلقائيًا"
-                  aria-pressed={autoPlayNext}
-                  className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer border ${
-                    autoPlayNext
-                      ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
-                      : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)]'
-                  }`}
-                >
-                  <Repeat className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const idx = SPEED_OPTIONS.indexOf(playbackRate);
-                    setPlaybackRate(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
-                  }}
-                  aria-label="سرعة التشغيل"
-                  className="btn-3d-secondary min-w-[46px] h-9 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer tabular-nums"
-                >
-                  {toArabicDigits(playbackRate, settings.digitsMode)}×
-                </button>
-                <button
-                  type="button"
-                  onClick={closeDockedPlayer}
-                  aria-label="إغلاق المشغل"
-                  className="btn-3d-secondary w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-2)] tabular-nums">
-              <button
-                type="button"
-                onClick={() => jumpBy(-15)}
-                aria-label="رجوع 15 ثانية"
-                className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
-              >
-                -{toArabicDigits(15, settings.digitsMode)}ث
-              </button>
-              <span className="min-w-[36px] text-center shrink-0">
-                {formatArabicClock(currentTime, settings.digitsMode)}
-              </span>
-              <Slider
-                min={0}
-                max={duration > 0 ? duration : 1}
-                step={1}
-                value={Math.min(currentTime, duration > 0 ? duration : 1)}
-                disabled={duration <= 0}
-                onChange={handleSeek}
-                ariaLabel="موضع التشغيل"
-                className="flex-1"
-              />
-              <span className="min-w-[36px] text-center shrink-0">
-                {formatArabicClock(duration, settings.digitsMode)}
-              </span>
-              <button
-                type="button"
-                onClick={() => jumpBy(15)}
-                aria-label="تقديم 15 ثانية"
-                className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
-              >
-                +{toArabicDigits(15, settings.digitsMode)}ث
-              </button>
-            </div>
-          </div>
-        </div>
+        <RecitersDockedPlayer
+          activeStream={activeStream}
+          activeSurahName={activeSurahMeta?.name || String(activeStream.surahNumber)}
+          isPlayingOffline={isPlayingOffline}
+          isPlaying={isPlaying}
+          isBuffering={isBuffering}
+          autoPlayNext={autoPlayNext}
+          playbackRate={playbackRate}
+          currentTime={currentTime}
+          duration={duration}
+          digitsMode={settings.digitsMode}
+          onStepTrack={stepTrack}
+          onTogglePlayPause={toggleStreamPlayPause}
+          onToggleAutoPlayNext={() => setAutoPlayNext((v) => !v)}
+          onChangePlaybackRate={setPlaybackRate}
+          onClose={closeDockedPlayer}
+          onSeek={handleSeek}
+          onJumpBy={jumpBy}
+        />
       )}
     </div>
   );

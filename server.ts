@@ -3,10 +3,14 @@ import path from 'path';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { Readable } from 'node:stream';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
+
+const execFileAsync = promisify(execFile);
 
 dotenv.config();
 
@@ -14,7 +18,7 @@ const audioAi = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       apiVersion: 'v1beta',
-      httpOptions: { headers: { 'User-Agent': 'FareedHusseinQuran/1.3.1' } },
+      httpOptions: { headers: { 'User-Agent': 'FareedHusseinQuran/1.3.24' } },
     })
   : null;
 
@@ -355,8 +359,16 @@ async function startServer() {
    */
   app.get('/api/gdrive/stream/:fileId', async (req, res) => {
     const fileId = String(req.params.fileId || '').trim();
+    const requestedKindRaw = String(req.query.kind || '').trim().toLowerCase();
+    const secFetchDest = String(req.headers['sec-fetch-dest'] || '').trim().toLowerCase();
+    const requestedKind =
+      requestedKindRaw === 'video' || secFetchDest === 'video'
+        ? 'video'
+        : requestedKindRaw === 'image' || secFetchDest === 'image'
+          ? 'image'
+          : 'audio';
     if (!/^[a-zA-Z0-9_-]{10,120}$/.test(fileId)) {
-      return res.status(400).json({ error: 'معرّف ملف Google Drive غير صالح.' });
+      return res.status(400).json({ error: 'معرّف الملف غير صالح.' });
     }
 
     const candidates = [
@@ -364,12 +376,30 @@ async function startServer() {
       `https://drive.google.com/uc?export=download&confirm=t&id=${encodeURIComponent(fileId)}`,
     ];
 
-    const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range : '';
+    const VIDEO_CHUNK_BYTES = 1536 * 1024; // 1.5 MB partial-content chunks for instant Mishkat streaming
+    const rawRangeHeader = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+    let effectiveRange = rawRangeHeader;
+    if (requestedKind === 'video') {
+      const m = rawRangeHeader.match(/^bytes=(\d+)-(\d*)$/i);
+      if (m) {
+        const start = Number(m[1]);
+        if (Number.isFinite(start) && start >= 0) {
+          const reqEnd = m[2] ? Number(m[2]) : start + VIDEO_CHUNK_BYTES - 1;
+          const clampedEnd = Math.min(
+            Number.isFinite(reqEnd) && reqEnd >= start ? reqEnd : start + VIDEO_CHUNK_BYTES - 1,
+            start + VIDEO_CHUNK_BYTES - 1
+          );
+          effectiveRange = `bytes=${start}-${clampedEnd}`;
+        }
+      } else {
+        effectiveRange = `bytes=0-${VIDEO_CHUNK_BYTES - 1}`;
+      }
+    }
     const upstreamHeaders: Record<string, string> = {
-      'User-Agent': 'Mozilla/5.0 (compatible; FareedHusseinQuran/1.0)',
+      'User-Agent': 'Mozilla/5.0 (compatible; FareedHusseinQuran/1.3.24)',
     };
-    if (rangeHeader) {
-      upstreamHeaders.Range = rangeHeader;
+    if (effectiveRange) {
+      upstreamHeaders.Range = effectiveRange;
     }
 
     try {
@@ -389,11 +419,11 @@ async function startServer() {
         }
         const ctype = (resp.headers.get('content-type') || '').toLowerCase();
         if (ctype.includes('text/html')) {
-          // Try extracting confirmation token link from Google Drive virus-scan interstitial
+          // Try extracting confirmation link from large-file interstitial (strictly allowlisted hosts)
           const html = await resp.text();
-          const actionMatch = html.match(/action="(https:\/\/drive\.usercontent\.google\.com\/download[^"]*)"/i);
+          let confirmUrl: URL | null = null;
+          const actionMatch = html.match(/action=["'](https:\/\/drive\.usercontent\.google\.com\/download[^"']*)["']/i);
           if (actionMatch?.[1]) {
-            let confirmUrl: URL | null = null;
             try {
               const parsed = new URL(actionMatch[1].replace(/&amp;/g, '&'));
               if (parsed.protocol === 'https:' && parsed.hostname === 'drive.usercontent.google.com') {
@@ -402,23 +432,60 @@ async function startServer() {
             } catch {
               confirmUrl = null;
             }
-            if (confirmUrl) {
-              const inputRe = /<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"/gi;
-              let m: RegExpExecArray | null;
-              while ((m = inputRe.exec(html)) !== null) {
-                confirmUrl.searchParams.set(m[1], m[2]);
+          }
+          if (confirmUrl) {
+            const inputRe = /<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"/gi;
+            let m: RegExpExecArray | null;
+            while ((m = inputRe.exec(html)) !== null) {
+              confirmUrl.searchParams.set(m[1], m[2]);
+            }
+          } else {
+            const linkMatch =
+              html.match(/id=["']uc-download-link["'][^>]+href=["']([^"']+)["']/i) ||
+              html.match(/href=["']([^"']*confirm=[^"']+)["']/i);
+            if (linkMatch?.[1]) {
+              try {
+                const rawHref = linkMatch[1].replace(/&amp;/g, '&');
+                const parsed = rawHref.startsWith('/')
+                  ? new URL(rawHref, 'https://drive.google.com')
+                  : new URL(rawHref);
+                if (
+                  parsed.protocol === 'https:' &&
+                  (parsed.hostname === 'drive.usercontent.google.com' || parsed.hostname === 'drive.google.com')
+                ) {
+                  confirmUrl = parsed;
+                }
+              } catch {
+                confirmUrl = null;
               }
-              const confirmed = await fetch(confirmUrl.toString(), {
-                method: 'GET',
-                headers: upstreamHeaders,
-                redirect: 'follow',
-                signal: AbortSignal.timeout(15000),
-              });
-              const confType = (confirmed.headers.get('content-type') || '').toLowerCase();
-              if ((confirmed.ok || confirmed.status === 206) && !confType.includes('text/html')) {
-                upstream = confirmed;
-                break;
+            }
+          }
+
+          if (confirmUrl) {
+            const confirmHeaders: Record<string, string> = { ...upstreamHeaders };
+            // Forward upstream interstitial cookies ONLY back to the allowlisted Drive host (never to client)
+            const setCookies =
+              typeof (resp.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie === 'function'
+                ? (resp.headers as unknown as { getSetCookie: () => string[] }).getSetCookie()
+                : [];
+            if (setCookies.length > 0) {
+              confirmHeaders.Cookie = setCookies.map((c) => c.split(';')[0]).join('; ');
+            } else {
+              const singleCookie = resp.headers.get('set-cookie');
+              if (singleCookie) {
+                confirmHeaders.Cookie = singleCookie.split(';')[0];
               }
+            }
+            const confirmed = await fetch(confirmUrl.toString(), {
+              method: 'GET',
+              headers: confirmHeaders,
+              redirect: 'follow',
+              signal: AbortSignal.timeout(15000),
+            });
+            const confType = (confirmed.headers.get('content-type') || '').toLowerCase();
+            if ((confirmed.ok || confirmed.status === 206) && !confType.includes('text/html')) {
+              upstream = confirmed;
+              break;
             }
           }
           continue;
@@ -429,7 +496,7 @@ async function startServer() {
 
       if (!upstream || !upstream.body) {
         return res.status(lastStatus >= 400 && lastStatus < 600 ? lastStatus : 502).json({
-          error: 'تعذّر جلب الملف الصوتي من Google Drive. تأكد من أن المشاركة مضبوطة على «أي شخص لديه الرابط».',
+          error: 'تعذّر جلب الملف حاليًا. تأكد من أن المشاركة مضبوطة على «أي شخص لديه الرابط».',
         });
       }
 
@@ -461,6 +528,13 @@ async function startServer() {
         'video/quicktime',
         'video/x-m4v',
         'video/ogg',
+        'video/3gpp',
+        'video/3gpp2',
+        'video/mpeg',
+        'video/mp2t',
+        'video/x-matroska',
+        'video/x-msvideo',
+        'video/avi',
       ]);
 
       const rawType = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -475,7 +549,12 @@ async function startServer() {
 
       let mediaMime = '';
       if (ALLOWED_VIDEO_MIMES.has(rawType)) {
-        mediaMime = rawType === 'video/x-m4v' ? 'video/mp4' : rawType;
+        mediaMime =
+          rawType === 'video/x-m4v' || rawType === 'video/mp4'
+            ? 'video/mp4'
+            : rawType === 'video/avi' || rawType === 'video/x-msvideo'
+              ? 'video/mp4'
+              : rawType;
       } else if (ALLOWED_IMAGE_MIMES.has(rawType)) {
         mediaMime = rawType === 'image/jpg' ? 'image/jpeg' : rawType;
       } else if (ALLOWED_AUDIO_MIMES.has(rawType)) {
@@ -495,15 +574,19 @@ async function startServer() {
         }
         if (/\.mp4|\.m4v/i.test(disp)) mediaMime = 'video/mp4';
         else if (/\.mov/i.test(disp)) mediaMime = 'video/quicktime';
+        else if (/\.3gp2?/i.test(disp)) mediaMime = 'video/3gpp';
+        else if (/\.mkv/i.test(disp)) mediaMime = 'video/x-matroska';
         else if (/\.m4a/i.test(disp)) mediaMime = 'audio/mp4';
         else if (/\.ogg|\.opus/i.test(disp)) mediaMime = 'audio/ogg';
         else if (/\.wav/i.test(disp)) mediaMime = 'audio/wav';
         else if (/\.aac/i.test(disp)) mediaMime = 'audio/aac';
-        else if (/\.webm/i.test(disp)) mediaMime = 'video/webm';
+        else if (/\.webm/i.test(disp)) mediaMime = requestedKind === 'audio' ? 'audio/webm' : 'video/webm';
         else if (/\.png/i.test(disp)) mediaMime = 'image/png';
         else if (/\.webp/i.test(disp)) mediaMime = 'image/webp';
         else if (/\.avif/i.test(disp)) mediaMime = 'image/avif';
         else if (/\.jpe?g/i.test(disp)) mediaMime = 'image/jpeg';
+        else if (requestedKind === 'video') mediaMime = 'video/mp4';
+        else if (requestedKind === 'image') mediaMime = 'image/jpeg';
         else mediaMime = 'audio/mpeg';
       } else {
         try {
@@ -517,7 +600,13 @@ async function startServer() {
       res.status(upstream.status === 206 ? 206 : 200);
       res.setHeader('Content-Type', mediaMime);
       res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
+      // NEVER persist Mishkat video chunks locally on client/proxy cache to save user device storage.
+      if (requestedKind === 'video' || mediaMime.startsWith('video/')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, no-transform');
+        res.setHeader('Pragma', 'no-cache');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      }
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', 'inline');
 
@@ -540,7 +629,7 @@ async function startServer() {
     } catch (err) {
       console.error('Google Drive stream proxy error:', err);
       if (!res.headersSent) {
-        return res.status(502).json({ error: 'تعذّر بث الملف الصوتي من Google Drive حاليًا.' });
+        return res.status(502).json({ error: 'تعذّر بث الملف حاليًا. حاول مرة أخرى.' });
       }
       res.end();
     }
@@ -575,7 +664,7 @@ async function startServer() {
     if (Number.isFinite(declaredLength) && declaredLength > MAX_SERVER_UPLOAD_BYTES) {
       return res.status(413).json({
         error:
-          'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم Google Drive لرفع الملفات حتى ٢ جيجابايت.',
+          'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم التخزين السحابي لرفع الملفات حتى ٢ جيجابايت.',
       });
     }
 
@@ -630,7 +719,7 @@ async function startServer() {
         await fsp.unlink(tmpPath).catch(() => {});
         return res.status(413).json({
           error:
-            'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم Google Drive لرفع الملفات حتى ٢ جيجابايت.',
+            'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم التخزين السحابي لرفع الملفات حتى ٢ جيجابايت.',
         });
       }
 
@@ -639,19 +728,90 @@ async function startServer() {
         return res.status(400).json({ error: 'الملف فارغ، يرجى اختيار ملف صالح.' });
       }
 
-      await fsp.rename(tmpPath, targetPath);
+      // Best-effort maximum-efficiency media optimization using ffmpeg (keeps original if compression is not smaller)
+      let finalPath = targetPath;
+      let finalExt = sanitized.ext;
+      let finalName = sanitized.safeName;
+      let finalSize = totalBytes;
+      let compressed = false;
+
+      if (totalBytes > 64 * 1024) {
+        const optBase = path.basename(targetPath, sanitized.ext);
+        let optPath = '';
+        let optExt = '';
+        let ffmpegArgs: string[] | null = null;
+
+        if (categoryRaw === 'recitations' || categoryRaw === 'adhan') {
+          optExt = '.m4a';
+          optPath = path.join(categoryDir, `${optBase}-opt${optExt}`);
+          // Crystal-clear voice-optimized AAC 56k mono + faststart for low bandwidth & tiny offline storage
+          ffmpegArgs = [
+            '-y', '-loglevel', 'error', '-i', tmpPath,
+            '-vn', '-ac', '1', '-ar', '32000', '-c:a', 'aac', '-b:a', '56k',
+            '-movflags', '+faststart', optPath,
+          ];
+        } else if (categoryRaw === 'reels') {
+          optExt = '.mp4';
+          optPath = path.join(categoryDir, `${optBase}-opt${optExt}`);
+          // Faststart moov atom at front + H.264 720p max + compact AAC audio for smooth chunked streaming
+          ffmpegArgs = [
+            '-y', '-loglevel', 'error', '-i', tmpPath,
+            '-vf', "scale='min(720,iw)':-2",
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-pix_fmt', 'yuv420p',
+            '-c:a', 'aac', '-ac', '1', '-b:a', '56k',
+            '-movflags', '+faststart', optPath,
+          ];
+        } else if (categoryRaw === 'images') {
+          optExt = '.webp';
+          optPath = path.join(categoryDir, `${optBase}-opt${optExt}`);
+          ffmpegArgs = [
+            '-y', '-loglevel', 'error', '-i', tmpPath,
+            '-vf', "scale='min(1280,iw)':-1:flags=lanczos",
+            '-quality', '76', '-compression_level', '6', optPath,
+          ];
+        }
+
+        if (ffmpegArgs && optPath) {
+          try {
+            await execFileAsync('ffmpeg', ffmpegArgs, { timeout: 120000 });
+            const st = await fsp.stat(optPath);
+            if (st.size > 512 && st.size < totalBytes) {
+              const destName = `${optBase}${optExt}`;
+              finalPath = path.join(categoryDir, destName);
+              finalName = destName;
+              finalExt = optExt;
+              finalSize = st.size;
+              await fsp.rename(optPath, finalPath);
+              await fsp.unlink(tmpPath).catch(() => {});
+              compressed = true;
+            } else {
+              await fsp.unlink(optPath).catch(() => {});
+            }
+          } catch {
+            await fsp.unlink(optPath).catch(() => {});
+          }
+        }
+      }
+
+      if (!compressed) {
+        await fsp.rename(tmpPath, targetPath);
+      }
       if (categoryRaw === 'recitations') {
         invalidateRecitationsVersionCache();
       }
 
-      const sha256 = hash.digest('hex');
-      const mime = EXT_TO_MIME[sanitized.ext] || ALLOWED_CATEGORIES[categoryRaw].mimeFallback;
+      const sha256 = compressed
+        ? crypto.createHash('sha256').update(await fsp.readFile(finalPath)).digest('hex')
+        : hash.digest('hex');
+      const mime = EXT_TO_MIME[finalExt] || ALLOWED_CATEGORIES[categoryRaw].mimeFallback;
 
       return res.status(201).json({
-        url: `/uploads/${categoryRaw}/${encodeURIComponent(sanitized.safeName)}`,
-        path: `uploads/${categoryRaw}/${sanitized.safeName}`,
-        filename: sanitized.safeName,
-        size: totalBytes,
+        url: `/uploads/${categoryRaw}/${encodeURIComponent(finalName)}`,
+        path: `uploads/${categoryRaw}/${finalName}`,
+        filename: finalName,
+        size: finalSize,
+        originalSize: totalBytes,
+        compressed,
         contentType: mime,
         sha256,
       });
@@ -660,7 +820,7 @@ async function startServer() {
       if (err instanceof Error && err.message === 'FILE_TOO_LARGE') {
         return res.status(413).json({
           error:
-            'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم Google Drive لرفع الملفات حتى ٢ جيجابايت.',
+            'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم التخزين السحابي لرفع الملفات حتى ٢ جيجابايت.',
         });
       }
       if (err instanceof Error && err.message === 'UPLOAD_ABORTED') {

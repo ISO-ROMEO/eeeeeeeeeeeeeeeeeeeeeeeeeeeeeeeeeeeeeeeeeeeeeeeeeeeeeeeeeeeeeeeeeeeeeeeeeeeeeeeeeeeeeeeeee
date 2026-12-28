@@ -17,6 +17,10 @@ import App from './App.tsx';
 import './design/tokens.css';
 
 import { isNativePlatform } from './platform';
+import { installGlobalErrorHandlers } from './services/errorReporter';
+import { useUserDataStore } from './stores';
+
+installGlobalErrorHandlers(() => useUserDataStore.getState().user?.role || 'guest');
 
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
   if (isNativePlatform()) {

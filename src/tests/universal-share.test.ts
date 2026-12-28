@@ -4,6 +4,7 @@ import {
   buildUniversalShareQuery,
   buildUniversalShareRoute,
   extractYouTubeId,
+  parseIncomingDeepLinkToRoute,
   parseUniversalShareParams,
   sanitizeSafeHttpsUrl,
 } from '../utils/universalShare';
@@ -149,5 +150,46 @@ describe('universalShare security & round-trip parsing', () => {
     });
 
     expect(parseUniversalShareParams(new URLSearchParams('type=link&u=javascript:void(0)'))).toBeNull();
+  });
+
+  it('parses incoming custom-scheme and HTTPS App Links safely while rejecting untrusted hosts', () => {
+    expect(
+      parseIncomingDeepLinkToRoute('com.isoromeo.faridhussain.reader://ayah/18/10')
+    ).toBe('/ayah/18/10');
+    expect(
+      parseIncomingDeepLinkToRoute('com.isoromeo.faridhussain.reader://reels?id=reel_42')
+    ).toBe('/reels?id=reel_42');
+    expect(
+      parseIncomingDeepLinkToRoute(
+        'com.isoromeo.faridhussain.reader://shared?type=nasheed&t=يا+طيبة&u=https%3A%2F%2Farchive.org%2Fdownload%2Ftest%2Fn.mp3'
+      )
+    ).toContain('/shared?');
+    expect(
+      parseIncomingDeepLinkToRoute(
+        'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/ayah/2/255'
+      )
+    ).toBe('/ayah/2/255');
+    expect(
+      parseIncomingDeepLinkToRoute(
+        'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/reels?id=reel_99'
+      )
+    ).toBe('/reels?id=reel_99');
+    expect(
+      parseIncomingDeepLinkToRoute(
+        'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/?type=surah&surah=36'
+      )
+    ).toContain('/shared?');
+    expect(
+      parseIncomingDeepLinkToRoute(
+        'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/download.html'
+      )
+    ).toBeNull();
+    expect(
+      parseIncomingDeepLinkToRoute('https://evil.example.com/FARIED-DOWNLOADER-APP/ayah/1/1')
+    ).toBeNull();
+    expect(parseIncomingDeepLinkToRoute('javascript:alert(1)')).toBeNull();
+    expect(
+      parseIncomingDeepLinkToRoute('com.isoromeo.faridhussain.reader://ayah/999/999')
+    ).toBeNull();
   });
 });

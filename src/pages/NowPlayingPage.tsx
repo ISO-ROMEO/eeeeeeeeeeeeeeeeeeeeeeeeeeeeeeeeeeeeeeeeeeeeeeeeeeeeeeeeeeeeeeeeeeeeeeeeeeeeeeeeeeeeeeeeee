@@ -1,30 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Activity,
   BookOpen,
-  Check,
   ChevronDown,
   ChevronRight,
-  Download,
   Heart,
   Moon,
   Pause,
   Play,
-  Repeat,
-  RotateCcw,
-  RotateCw,
-  Share2,
   SkipBack,
   SkipForward,
   Sliders,
-  Sparkles,
-  Trash2,
 } from 'lucide-react';
 import type { QuranVerse, Recitation, SleepTimerState } from '../types';
 import {
   BASMALAH_TEXT,
-  SURAHS_META,
   getSurahMeta,
   getSurahVerses,
 } from '../data/quranData';
@@ -35,13 +25,9 @@ import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
 import {
   Button,
   EmptyState,
-  ListGroup,
-  ListRow,
   Segmented,
-  Sheet,
   Slider,
   Surface,
-  Switch,
 } from '../design/ui';
 import { ReciterPortrait } from '../components/ReciterPortrait';
 import { CameraZoomArcDial } from '../components/CameraZoomArcDial';
@@ -53,6 +39,11 @@ import {
   useUiStore,
   useUserDataStore,
 } from '../stores';
+import {
+  PlayerOptionsSheet,
+  PlayerSleepTimerSheet,
+  PlayerSurahPickerSheet,
+} from '../features/nowPlaying';
 
 interface NowPlayingPageProps {
   onSelectSurah: (surahNumber: number, autoPlay?: boolean) => void;
@@ -340,10 +331,9 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
           <button
             type="button"
             onClick={handleBackFromPlayer}
-            aria-label="العودة"
             className="miniplayer-ctrl-btn min-h-[42px] px-3 rounded-full inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink)] hover:text-[var(--primary)] cursor-pointer shrink-0"
           >
-            <ChevronRight className="w-4.5 h-4.5" />
+            <ChevronRight className="w-4.5 h-4.5" aria-hidden="true" />
             <span>رجوع</span>
           </button>
 
@@ -675,383 +665,63 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
         </div>
       </div>
 
-      {/* Playback Options Sheet */}
-      <Sheet
+      <PlayerOptionsSheet
         open={optionsOpen}
         onClose={() => setOptionsOpen(false)}
-        title="خيارات التلاوة والمشغّل"
-      >
-        <div className="space-y-4">
-          {/* Quick Actions Grid */}
-          <div className="grid grid-cols-4 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                toggleFavorite(selectedSurahNumber);
-                triggerHaptic('light', settings.hapticsEnabled);
-              }}
-              className={`min-h-[60px] p-2 rounded-md border flex flex-col items-center justify-center gap-1 text-xs cursor-pointer transition-colors ${
-                isFavorite
-                  ? 'bg-[var(--primary-tint)] border-[var(--primary)] text-[var(--primary)] font-semibold'
-                  : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink)]'
-              }`}
-            >
-              <Heart className="w-4 h-4" />
-              <span>{isFavorite ? 'مفضلة' : 'تفضيل'}</span>
-            </button>
+        surahNumber={selectedSurahNumber}
+        currentRecitation={currentRecitation}
+        isFavorite={isFavorite}
+        isCached={isCached}
+        downloadPct={downloadPct}
+        sleepTimer={sleepTimer}
+        abLoop={abLoop}
+        totalSec={totalSec}
+        playbackRate={settings.playbackRate}
+        volume={settings.volume}
+        showArcScrubber={showArcScrubber}
+        repeatOne={settings.repeatOne}
+        autoPlayNextSurah={settings.autoPlayNextSurah}
+        syncOffsetMs={settings.syncOffsetMs}
+        digitsMode={settings.digitsMode}
+        hapticsEnabled={settings.hapticsEnabled}
+        userRole={userRole}
+        formatSleepLabel={formatSleepLabel}
+        onToggleFavorite={() => toggleFavorite(selectedSurahNumber)}
+        onToggleDownload={handleToggleDownload}
+        onOpenSleepSheet={() => setSleepSheetOpen(true)}
+        onShareCurrent={handleShareCurrent}
+        onSeekSec={onSeekSec}
+        onChangePlaybackRate={(rate) => updateSettings({ playbackRate: rate })}
+        onChangeVolume={(val) => updateSettings({ volume: val })}
+        onSetAbLoop={setAbLoop}
+        onClearAbLoop={clearAbLoop}
+        onChangeShowArcScrubber={setShowArcScrubber}
+        onChangeRepeatOne={(v) => updateSettings({ repeatOne: v })}
+        onChangeAutoPlayNext={(v) => updateSettings({ autoPlayNextSurah: v })}
+        onOpenCalibration={() => setCalibrationOpen(true)}
+        onOpenSyncStudio={(rec) => setSyncModalRecitation(rec)}
+        onNotify={(msg, tone) => showToast(msg, tone)}
+      />
 
-            <button
-              type="button"
-              disabled={!currentRecitation?.audioUrl}
-              onClick={handleToggleDownload}
-              className={`min-h-[60px] p-2 rounded-md border flex flex-col items-center justify-center gap-1 text-xs cursor-pointer transition-colors disabled:opacity-45 ${
-                isCached
-                  ? 'bg-[var(--success-tint)] border-[var(--success)] text-[var(--success)] font-semibold'
-                  : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink)]'
-              }`}
-            >
-              {isCached ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
-              <span>
-                {downloadPct !== null
-                  ? `${toArabicDigits(downloadPct, settings.digitsMode)}%`
-                  : isCached
-                  ? 'محفوظة'
-                  : 'تنزيل'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setOptionsOpen(false);
-                setSleepSheetOpen(true);
-              }}
-              className={`min-h-[60px] p-2 rounded-md border flex flex-col items-center justify-center gap-1 text-xs cursor-pointer transition-colors ${
-                sleepTimer.mode
-                  ? 'bg-[var(--primary-tint)] border-[var(--primary)] text-[var(--primary)] font-semibold'
-                  : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink)]'
-              }`}
-            >
-              <Moon className="w-4 h-4" />
-              <span>{sleepTimer.mode ? formatSleepLabel(sleepTimer) : 'مؤقت نوم'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setOptionsOpen(false);
-                handleShareCurrent();
-              }}
-              className="min-h-[60px] p-2 rounded-md border bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink)] flex flex-col items-center justify-center gap-1 text-xs cursor-pointer"
-            >
-              <Share2 className="w-4 h-4" />
-              <span>مشاركة</span>
-            </button>
-          </div>
-
-          {/* Seek -10s / +10s */}
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!currentRecitation?.audioUrl}
-              icon={<RotateCw className="w-4 h-4" />}
-              onClick={() => onSeekSec(Math.max(0, audioEngine.getCurrentTimeSec() - 10))}
-            >
-              تأخير {toArabicDigits(10, settings.digitsMode)} ثوانٍ
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!currentRecitation?.audioUrl}
-              icon={<RotateCcw className="w-4 h-4" />}
-              onClick={() =>
-                onSeekSec(Math.min(totalSec || 99999, audioEngine.getCurrentTimeSec() + 10))
-              }
-            >
-              تقديم {toArabicDigits(10, settings.digitsMode)} ثوانٍ
-            </Button>
-          </div>
-
-          {/* Playback Speed */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-[var(--ink-2)]">
-              <span>سرعة التلاوة</span>
-              <span className="tabular-nums font-semibold text-[var(--primary)]">
-                {toArabicDigits(settings.playbackRate, settings.digitsMode)}×
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {[0.75, 1, 1.25, 1.5].map((rate) => (
-                <Button
-                  key={rate}
-                  variant={settings.playbackRate === rate ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={() => updateSettings({ playbackRate: rate })}
-                >
-                  {toArabicDigits(rate, settings.digitsMode)}×
-                </Button>
-              ))}
-            </div>
-            <Slider
-              min={0.5}
-              max={2}
-              step={0.05}
-              value={settings.playbackRate}
-              showSteppers
-              ariaLabel="سرعة التلاوة الدقيقة"
-              onChange={(val) => updateSettings({ playbackRate: val })}
-            />
-          </div>
-
-          {/* Volume */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-[var(--ink-2)]">
-              <span>مستوى الصوت</span>
-              <span className="tabular-nums font-semibold text-[var(--ink)]">
-                {toArabicDigits(Math.round(settings.volume * 100), settings.digitsMode)}%
-              </span>
-            </div>
-            <Slider
-              min={0}
-              max={1}
-              step={0.05}
-              value={settings.volume}
-              showSteppers
-              ariaLabel="مستوى الصوت"
-              onChange={(val) => updateSettings({ volume: val })}
-            />
-          </div>
-
-          {/* A-B Memorization Loop */}
-          <Surface variant="elevated" padding="sm" className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-[var(--ink)] flex items-center gap-1.5">
-                <Repeat className="w-4 h-4 text-[var(--primary)]" />
-                تكرار المقطع للحفظ (أ – ب)
-              </span>
-              {abLoop.enabled && (
-                <button
-                  type="button"
-                  onClick={clearAbLoop}
-                  className="text-xs text-[var(--danger)] flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  إلغاء
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant={abLoop.startSec !== null ? 'primary' : 'secondary'}
-                size="sm"
-                disabled={!currentRecitation?.audioUrl}
-                onClick={() => {
-                  const t = audioEngine.getCurrentTimeSec();
-                  setAbLoop({ startSec: t, enabled: Boolean(abLoop.endSec && abLoop.endSec > t) });
-                }}
-              >
-                {abLoop.startSec !== null
-                  ? `أ: ${formatArabicClock(abLoop.startSec, settings.digitsMode)}`
-                  : 'تعيين نقطة أ'}
-              </Button>
-              <Button
-                variant={abLoop.endSec !== null ? 'primary' : 'secondary'}
-                size="sm"
-                disabled={!currentRecitation?.audioUrl || abLoop.startSec === null}
-                onClick={() => {
-                  const t = audioEngine.getCurrentTimeSec();
-                  if (abLoop.startSec !== null && t > abLoop.startSec + 0.5) {
-                    setAbLoop({ endSec: t, enabled: true });
-                    showToast('تم تفعيل تكرار المقطع للحفظ', 'success');
-                  } else {
-                    showToast('اختر نقطة ب بعد نقطة أ', 'warning');
-                  }
-                }}
-              >
-                {abLoop.endSec !== null
-                  ? `ب: ${formatArabicClock(abLoop.endSec, settings.digitsMode)}`
-                  : 'تعيين نقطة ب'}
-              </Button>
-            </div>
-          </Surface>
-
-          {/* Switches & Secondary Actions */}
-          <ListGroup>
-            <ListRow
-              title="قرص المسح الدقيق"
-              subtitle="شريط تمرير منحني للانتقال بالثانية"
-              trailing={
-                <Switch
-                  checked={showArcScrubber}
-                  onChange={setShowArcScrubber}
-                  ariaLabel="تفعيل قرص المسح الدقيق"
-                />
-              }
-            />
-            <ListRow
-              title="تكرار السورة الحالية"
-              trailing={
-                <Switch
-                  checked={settings.repeatOne}
-                  onChange={(v) => updateSettings({ repeatOne: v })}
-                  ariaLabel="تكرار السورة الحالية"
-                />
-              }
-            />
-            <ListRow
-              title="تشغيل السورة التالية تلقائيًا"
-              trailing={
-                <Switch
-                  checked={settings.autoPlayNextSurah}
-                  onChange={(v) => updateSettings({ autoPlayNextSurah: v })}
-                  ariaLabel="تشغيل السورة التالية تلقائيًا"
-                />
-              }
-            />
-            <ListRow
-              title="معايرة تزامن البلوتوث"
-              subtitle={`${toArabicDigits(settings.syncOffsetMs, settings.digitsMode)} مللي ثانية`}
-              leading={<Activity className="w-5 h-5 text-[var(--primary)]" />}
-              onClick={() => {
-                setOptionsOpen(false);
-                setCalibrationOpen(true);
-              }}
-            />
-            {(userRole === 'owner' || userRole === 'reader') && currentRecitation && (
-              <ListRow
-                title="ضبط توقيت الآيات في الاستوديو"
-                subtitle="متاح في استوديو القارئ"
-                leading={<Sparkles className="w-5 h-5 text-[var(--gold)]" />}
-                onClick={() => {
-                  setOptionsOpen(false);
-                  setSyncModalRecitation(currentRecitation);
-                }}
-              />
-            )}
-          </ListGroup>
-        </div>
-      </Sheet>
-
-      {/* Surah Quick Switcher Sheet */}
-      <Sheet
+      <PlayerSurahPickerSheet
         open={surahPickerOpen}
         onClose={() => setSurahPickerOpen(false)}
-        title="اختيار سورة"
-      >
-        <div className="space-y-1">
-          {SURAHS_META.map((s) => {
-            const hasRec = availableRecitationSurahs.has(s.number);
-            const active = s.number === selectedSurahNumber;
-            return (
-              <button
-                key={s.number}
-                type="button"
-                onClick={() => {
-                  setSurahPickerOpen(false);
-                  onSelectSurah(s.number, hasRec);
-                }}
-                className={`w-full min-h-[52px] px-3 py-2 rounded-sm flex items-center justify-between gap-3 text-start cursor-pointer transition-colors ${
-                  active
-                    ? 'bg-[var(--primary-tint)] text-[var(--primary)] font-semibold'
-                    : 'hover:bg-[var(--surface-2)] text-[var(--ink)]'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-8 h-8 rounded-sm bg-[var(--surface-2)] text-xs font-semibold flex items-center justify-center shrink-0 tabular-nums">
-                    {toArabicDigits(s.number, settings.digitsMode)}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-amiri text-base font-bold truncate">سورة {s.name}</div>
-                    <div className="text-xs text-[var(--ink-2)]">
-                      {s.revelationType} · {toArabicDigits(s.ayahCount, settings.digitsMode)} آية
-                    </div>
-                  </div>
-                </div>
-                {hasRec && (
-                  <span className="text-xs text-[var(--primary)] font-semibold shrink-0">
-                    صوت متاح
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </Sheet>
+        selectedSurahNumber={selectedSurahNumber}
+        availableRecitationSurahs={availableRecitationSurahs}
+        digitsMode={settings.digitsMode}
+        onSelectSurah={onSelectSurah}
+      />
 
-      {/* Sleep Timer Quick Sheet */}
-      <Sheet
+      <PlayerSleepTimerSheet
         open={sleepSheetOpen}
         onClose={() => setSleepSheetOpen(false)}
-        title="مؤقت النوم"
-      >
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { label: 'إيقاف المؤقت', val: null },
-              { label: `بعد ${toArabicDigits(15, settings.digitsMode)} دقيقة`, val: 15 },
-              { label: `بعد ${toArabicDigits(30, settings.digitsMode)} دقيقة`, val: 30 },
-              { label: `بعد ${toArabicDigits(45, settings.digitsMode)} دقيقة`, val: 45 },
-              { label: `بعد ${toArabicDigits(60, settings.digitsMode)} دقيقة`, val: 60 },
-              { label: 'نهاية السورة', val: -1 },
-            ].map((opt) => (
-              <Button
-                key={String(opt.val)}
-                variant={sleepTimer.minutes === opt.val ? 'primary' : 'secondary'}
-                onClick={() => {
-                  onSelectSleepTimer(opt.val);
-                  setSleepSheetOpen(false);
-                }}
-              >
-                {opt.label}
-              </Button>
-            ))}
-          </div>
-
-          <div className="pt-3 border-t border-[var(--line)] space-y-2">
-            <label htmlFor="custom-sleep-min" className="block text-xs text-[var(--ink-2)]">
-              مدة مخصصة (بالدقائق)
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                id="custom-sleep-min"
-                type="number"
-                min={1}
-                max={240}
-                value={customSleepMin}
-                onChange={(e) => setCustomSleepMin(e.target.value)}
-                className="flex-1 min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm text-[var(--ink)] tabular-nums"
-              />
-              <Button
-                variant="primary"
-                onClick={() => {
-                  const n = Number(customSleepMin);
-                  if (Number.isFinite(n) && n >= 1 && n <= 240) {
-                    onSelectSleepTimer(Math.round(n));
-                    setSleepSheetOpen(false);
-                  }
-                }}
-              >
-                تعيين
-              </Button>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-[var(--line)]">
-            <Button
-              variant="secondary"
-              fullWidth
-              icon={<Moon className="w-4 h-4" />}
-              onClick={() => {
-                setSleepSheetOpen(false);
-                useUiStore.getState().setSleepOverlayOpen(true);
-              }}
-            >
-              تشغيل وضع النوم الداكن
-            </Button>
-          </div>
-        </div>
-      </Sheet>
+        sleepTimer={sleepTimer}
+        customSleepMin={customSleepMin}
+        digitsMode={settings.digitsMode}
+        onChangeCustomSleepMin={setCustomSleepMin}
+        onSelectSleepTimer={onSelectSleepTimer}
+        onOpenDarkSleepMode={() => useUiStore.getState().setSleepOverlayOpen(true)}
+      />
 
       <SyncCalibrationSheet
         open={calibrationOpen}

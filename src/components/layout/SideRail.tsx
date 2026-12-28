@@ -424,8 +424,23 @@ export const SideRail: React.FC<SideRailProps> = ({
                   aria-label={label}
                   className={linkClass(active)}
                 >
-                  <span className="relative flex items-center justify-center shrink-0">
-                    <Icon className="w-[19px] h-[19px]" strokeWidth={active ? 2.2 : 1.75} />
+                  <span
+                    className={`relative shrink-0 nav-icon-3d ${
+                      isReels
+                        ? active
+                          ? 'nav-icon-3d-active-reels'
+                          : 'nav-icon-3d-reels'
+                        : active
+                          ? 'nav-icon-3d-active'
+                          : ''
+                    }`}
+                  >
+                    <Icon
+                      className={`w-[16px] h-[16px] ${
+                        active ? 'nav-icon-svg-3d-active' : 'nav-icon-svg-3d'
+                      }`}
+                      strokeWidth={active ? 2.3 : 1.9}
+                    />
                     {showLiveEq && collapsed && (
                       <span
                         aria-hidden="true"
@@ -522,11 +537,11 @@ export const SideRail: React.FC<SideRailProps> = ({
                 isReels ? 'text-[var(--reels-ink)]/45' : 'text-[var(--ink-2)]/80'
               }`}
             >
-              الأدوات والإدارة
+              المكتبات الإسلامية
             </p>
           )}
 
-          <nav className="space-y-1" aria-label="الأدوات والإدارة">
+          <nav className="space-y-1" aria-label="المكتبات الإسلامية">
             {utilityItems.map(({ to, label, Icon, match }) => {
               const active = match(pathname);
               return (

@@ -342,17 +342,147 @@ export function parseUniversalShareParams(searchParams: URLSearchParams): Univer
   }
 }
 
+const APP_LINKS_HOSTS = new Set(['iso-romeo.github.io']);
+const APP_LINKS_BASE_PATH = '/FARIED-DOWNLOADER-APP';
+
+function stripAppBasePath(pathname: string): string {
+  if (!pathname) return '/';
+  if (pathname === APP_LINKS_BASE_PATH || pathname === `${APP_LINKS_BASE_PATH}/`) {
+    return '/';
+  }
+  if (pathname.startsWith(`${APP_LINKS_BASE_PATH}/`)) {
+    return pathname.slice(APP_LINKS_BASE_PATH.length) || '/';
+  }
+  return pathname;
+}
+
+export function parseIncomingDeepLinkToRoute(rawUrl: string): string | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  const scheme = parsed.protocol.replace(/:$/, '').toLowerCase();
+
+  // Custom app scheme: com.isoromeo.faridhussain.reader://ayah/18/10 | //reels?id=... | //shared?...
+  if (scheme === APP_SCHEME) {
+    const host = (parsed.hostname || '').toLowerCase();
+    const path = parsed.pathname || '';
+    if (host === 'ayah') {
+      const m = path.match(/^\/(\d{1,3})\/(\d{1,3})\/?$/);
+      if (!m) return null;
+      const s = Number(m[1]);
+      const a = Number(m[2]);
+      if (s >= 1 && s <= 114 && a >= 1 && a <= 286) {
+        return `/ayah/${s}/${a}`;
+      }
+      return null;
+    }
+    if (host === 'reels') {
+      const id = (parsed.searchParams.get('id') || '').trim();
+      if (id && id.length <= 160) {
+        return `/reels?id=${encodeURIComponent(id)}`;
+      }
+      return '/reels';
+    }
+    if (host === 'shared') {
+      const sharePayload = parseUniversalShareParams(parsed.searchParams);
+      if (sharePayload) return buildUniversalShareRoute(sharePayload);
+      return null;
+    }
+    if (host === 'read') {
+      const m = path.match(/^\/(\d{1,3})\/?$/);
+      if (m) {
+        const s = Number(m[1]);
+        if (s >= 1 && s <= 114) return `/read/${s}`;
+      }
+      return null;
+    }
+    return null;
+  }
+
+  // Verified HTTPS App Links & same-origin links
+  if (scheme === 'https' || scheme === 'http') {
+    const host = parsed.hostname.toLowerCase();
+    const isAllowedHost =
+      APP_LINKS_HOSTS.has(host) ||
+      (typeof window !== 'undefined' && host === window.location.hostname.toLowerCase());
+    if (!isAllowedHost) return null;
+
+    // Never redirect to download page as an in-app route
+    const relPath = stripAppBasePath(parsed.pathname);
+    if (relPath === '/download.html' || relPath.startsWith('/assets/')) return null;
+
+    const ayahMatch = relPath.match(/^\/ayah\/(\d{1,3})\/(\d{1,3})\/?$/);
+    if (ayahMatch) {
+      const s = Number(ayahMatch[1]);
+      const a = Number(ayahMatch[2]);
+      if (s >= 1 && s <= 114 && a >= 1 && a <= 286) {
+        return `/ayah/${s}/${a}`;
+      }
+      return null;
+    }
+
+    const readMatch = relPath.match(/^\/read\/(\d{1,3})\/?$/);
+    if (readMatch) {
+      const s = Number(readMatch[1]);
+      if (s >= 1 && s <= 114) return `/read/${s}`;
+      return null;
+    }
+
+    if (relPath === '/reels' || relPath.startsWith('/reels/')) {
+      const id = (parsed.searchParams.get('id') || '').trim();
+      return id && id.length <= 160 ? `/reels?id=${encodeURIComponent(id)}` : '/reels';
+    }
+
+    const sharePayload = parseUniversalShareParams(parsed.searchParams);
+    if (sharePayload) {
+      return buildUniversalShareRoute(sharePayload);
+    }
+
+    const allowedStatic = new Set([
+      '/',
+      '/quran',
+      '/now',
+      '/prayer',
+      '/qibla',
+      '/azkar',
+      '/tasbeeh',
+      '/duas',
+      '/nasheeds',
+      '/islamiyat',
+      '/more',
+      '/settings',
+    ]);
+    if (allowedStatic.has(relPath)) return relPath;
+  }
+
+  return null;
+}
+
 export function openInInstalledApp(item: UniversalSharePayload): void {
   if (typeof window === 'undefined') return;
   const schemeUrl = buildUniversalAppSchemeUrl(item);
-  const start = Date.now();
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const isAndroid = /Android/i.test(ua);
+
+  if (isAndroid) {
+    // Use Android Intent URI so Chrome launches the installed APK directly
+    // and keeps the user on the shared content web view (instead of hijacking to download.html) if absent.
+    const withoutScheme = schemeUrl.replace(new RegExp(`^${APP_SCHEME}://`, 'i'), '');
+    const fallbackUrl = encodeURIComponent(window.location.href);
+    const intentUrl = `intent://${withoutScheme}#Intent;scheme=${APP_SCHEME};package=${APP_SCHEME};S.browser_fallback_url=${fallbackUrl};end`;
+    window.location.href = intentUrl;
+    return;
+  }
+
   window.location.href = schemeUrl;
-  window.setTimeout(() => {
-    // If browser stayed visible, the app is likely not installed; offer download hub
-    if (!document.hidden && Date.now() - start < 2400) {
-      window.location.href = APP_DOWNLOAD_PATH;
-    }
-  }, 1500);
 }
 
 export function formatUniversalShareMessage(item: UniversalSharePayload): {

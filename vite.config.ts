@@ -226,6 +226,14 @@ export default defineConfig(() => {
           navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/download\.html$/],
           runtimeCaching: [
             {
+              urlPattern: ({ request, url }) =>
+                request.destination === 'video' ||
+                /\/uploads\/reels\//i.test(url.pathname) ||
+                /\.(?:mp4|webm|mov|m4v|mkv|3gp)(?:\?.*)?$/i.test(url.pathname) ||
+                (/\/api\/gdrive\/stream\//i.test(url.pathname) && url.searchParams.get('kind') === 'video'),
+              handler: 'NetworkOnly',
+            },
+            {
               urlPattern: /\.(?:mp3|m4a|ogg|opus|wav)(?:\?.*)?$/i,
               handler: 'CacheFirst',
               options: {
@@ -241,7 +249,7 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/uploads\/.*/i,
+              urlPattern: /\/uploads\/(?!reels\/).*\.(?:mp3|m4a|ogg|opus|wav|aac|webp|avif|png|jpe?g)$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'sakina-direct-uploads-cache',

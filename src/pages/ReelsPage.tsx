@@ -1,37 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
-  Bookmark,
   BookOpen,
   ChevronDown,
   ChevronUp,
   Copy,
-  Edit3,
-  Eye,
-  EyeOff,
   Gauge,
-  Heart,
-  Loader2,
-  Maximize2,
-  MessageCircle,
-  Minimize2,
   Pause,
-  Play,
   Plus,
   RefreshCw,
-  Send,
-  Share2,
   SkipForward,
-  Sparkles,
-  Trash2,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import mishkahArchwayImg from '../assets/images/mishkah_archway_frame_1798233262390.jpg';
 import mishkahBannerImg from '../assets/images/mishkah_banner_wide_1798233264093.jpg';
 import type { ReelCategory, ReelComment, ReelItem } from '../types';
 import { SURAHS_META, getSurahMeta, getSurahVerses } from '../data/quranData';
-import { audioEngine } from '../engines';
 import {
   REEL_CATEGORY_META,
   addReelComment,
@@ -39,28 +22,27 @@ import {
   deleteReelComment,
   fetchUserReelInteractionFlags,
   getReelCategoryLabel,
-  incrementReelView,
   subscribeToReelComments,
   subscribeToReels,
   toggleReelLike,
   toggleReelSave,
 } from '../services/communityContent';
-import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
+import { toArabicDigits } from '../utils/arabicNumbers';
 import { shareUniversalItem } from '../utils/universalShare';
-import {
-  getGoogleDrivePlaybackCandidates,
-  resolveGoogleDriveThumbnailUrl,
-} from '../services/googleDriveStore';
 import { triggerHaptic } from '../platform';
 import { ReelUploadSheet } from '../components/ReelUploadSheet';
-import {
-  Button,
-  EmptyState,
-  IconButton,
-  Sheet,
-  Surface,
-} from '../design/ui';
+import { Button, Sheet } from '../design/ui';
 import { useUiStore, useUserDataStore } from '../stores';
+import {
+  ArabesqueCorner,
+  CURATED_REFLECTION_NOTES,
+  REFLECTION_MOODS,
+  ReelCommentsSheet,
+  RubElHizbCrest,
+  SANCTUARY_REFLECTIONS,
+  SingleReelCard,
+  type SanctuaryReflection,
+} from '../features/reels';
 
 type FeedFilter = 'all' | ReelCategory | 'saved';
 type SortMode = 'newest' | 'views' | 'likes';
@@ -69,844 +51,6 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5] as const;
 const AUTO_ADVANCE_KEY = 'fareed_mishkah_auto_advance_v1';
 const SPEED_KEY = 'fareed_mishkah_speed_v1';
 
-const QUICK_DUA_REPLIES = [
-  'جزاك الله خيرًا',
-  'ما شاء الله تبارك الله',
-  'اللهم آمين',
-  'نفع الله بك',
-];
-
-interface SanctuaryReflection {
-  surahNumber: number;
-  ayahNumber: number;
-  surahName: string;
-  ayahText: string;
-  note: string;
-}
-
-const SANCTUARY_REFLECTIONS: ReadonlyArray<SanctuaryReflection> = [
-  {
-    surahNumber: 24,
-    ayahNumber: 35,
-    surahName: 'النور',
-    ayahText: 'اللَّهُ نُورُ السَّمَاوَاتِ وَالْأَرْضِ ۚ مَثَلُ نُورِهِ كَمِشْكَاةٍ فِيهَا مِصْبَاحٌ',
-    note: 'قلب المؤمن كمِشكاة عامرة بنور الذكر والتلاوة.',
-  },
-  {
-    surahNumber: 13,
-    ayahNumber: 28,
-    surahName: 'الرعد',
-    ayahText: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
-    note: 'كلما أثقلتك الدنيا، أرح قلبك بآية هادئة وتلاوة خاشعة.',
-  },
-  {
-    surahNumber: 94,
-    ayahNumber: 6,
-    surahName: 'الشرح',
-    ayahText: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا',
-    note: 'يتضاعف اليسر حول كل عسرٍ يصبر عليه العبد ويثق بربه.',
-  },
-  {
-    surahNumber: 2,
-    ayahNumber: 186,
-    surahName: 'البقرة',
-    ayahText: 'وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ',
-    note: 'لا وساطة بين قلبك وخالقك؛ ادعه بيقين في كل حين.',
-  },
-  {
-    surahNumber: 65,
-    ayahNumber: 3,
-    surahName: 'الطلاق',
-    ayahText: 'وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ ۚ إِنَّ اللَّهَ بَالِغُ أَمْرِهِ',
-    note: 'التوكل الصادق يملأ القلب سكينةً ويكفيه همّ الغد.',
-  },
-  {
-    surahNumber: 39,
-    ayahNumber: 53,
-    surahName: 'الزمر',
-    ayahText: 'لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا',
-    note: 'باب الرحمة لا يُغلق ما دام في العمر نفَس وتوبة.',
-  },
-  {
-    surahNumber: 93,
-    ayahNumber: 5,
-    surahName: 'الضحى',
-    ayahText: 'وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ',
-    note: 'في خزائن الله من العطاء ما يُنسي القلب كل ما فاته.',
-  },
-  {
-    surahNumber: 20,
-    ayahNumber: 46,
-    surahName: 'طه',
-    ayahText: 'قَالَ لَا تَخَافَا ۖ إِنَّنِي مَعَكُمَا أَسْمَعُ وَأَرَىٰ',
-    note: 'من كان الله معه برعايته ولطفه فممّ يخاف؟',
-  },
-  {
-    surahNumber: 2,
-    ayahNumber: 152,
-    surahName: 'البقرة',
-    ayahText: 'فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ',
-    note: 'أعظم منزلة للعبد أن يذكره ربّ العالمين في الملأ الأعلى.',
-  },
-  {
-    surahNumber: 14,
-    ayahNumber: 7,
-    surahName: 'إبراهيم',
-    ayahText: 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ',
-    note: 'الشكر حافظٌ للنعم الموجودة وجالبٌ للنعم الموعودة.',
-  },
-  {
-    surahNumber: 50,
-    ayahNumber: 16,
-    surahName: 'ق',
-    ayahText: 'وَنَحْنُ أَقْرَبُ إِلَيْهِ مِنْ حَبْلِ الْوَرِيدِ',
-    note: 'الله أقرب إليك من نبضك، يعلم خفايا صدرك قبل نطقك.',
-  },
-  {
-    surahNumber: 55,
-    ayahNumber: 60,
-    surahName: 'الرحمن',
-    ayahText: 'هَلْ جَزَاءُ الْإِحْسَانِ إِلَّا الْإِحْسَانُ',
-    note: 'كل خيرٍ تزرعه بصمت سيعود إليك بأجمل مما ظننت.',
-  },
-  {
-    surahNumber: 57,
-    ayahNumber: 4,
-    surahName: 'الحديد',
-    ayahText: 'وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ ۚ وَاللَّهُ بِمَا تَعْمَلُونَ بَصِيرٌ',
-    note: 'استحضار معيّة الله يهوّن الوحدة ويُجمّل الخلوة.',
-  },
-  {
-    surahNumber: 3,
-    ayahNumber: 139,
-    surahName: 'آل عمران',
-    ayahText: 'وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ',
-    note: 'لا تنكسر أمام العثرات؛ ثباتك على الحقّ علوٌّ لا يزول.',
-  },
-  {
-    surahNumber: 16,
-    ayahNumber: 97,
-    surahName: 'النحل',
-    ayahText: 'مَنْ عَمِلَ صَالِحًا مِّن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌ فَلَنُحْيِيَنَّهُ حَيَاةً طَيِّبَةً',
-    note: 'الحياة الطيبة تبدأ من رضا القلب واستقامة العمل.',
-  },
-  {
-    surahNumber: 42,
-    ayahNumber: 25,
-    surahName: 'الشورى',
-    ayahText: 'وَهُوَ الَّذِي يَقْبَلُ التَّوْبَةَ عَنْ عِبَادِهِ وَيَعْفُو عَنِ السَّيِّئَاتِ',
-    note: 'عودة واحدة صادقة تمحو طريقًا طويلًا من الغفلة.',
-  },
-  {
-    surahNumber: 29,
-    ayahNumber: 69,
-    surahName: 'العنكبوت',
-    ayahText: 'وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا',
-    note: 'كل خطوةٍ تبذلها في طريق الخير يفتح الله بها سُبل الهداية.',
-  },
-  {
-    surahNumber: 89,
-    ayahNumber: 27,
-    surahName: 'الفجر',
-    ayahText: 'يَا أَيَّتُهَا النَّفْسُ الْمُطْمَئِنَّةُ ۝ ارْجِعِي إِلَىٰ رَبِّكِ رَاضِيَةً مَّرْضِيَّةً',
-    note: 'غاية المسير قلبٌ يرضى بقضاء ربه ويطمئن إلى لقائه.',
-  },
-];
-
-const CURATED_REFLECTION_NOTES = [
-  'آية مختارة من المصحف الكامل للتدبّر والسكينة.',
-  'تأمّل في معانيها وافتح سورتها في المصحف لتقرأ سياقها.',
-  'لعل هذه الآية رسالة طمأنينة لقلبك في هذا الوقت.',
-  'وقفة هادئة مع كلام الله من رحاب المصحف الشريف.',
-];
-
-// Curated moods mapped to real verified indices in SANCTUARY_REFLECTIONS
-const REFLECTION_MOODS: ReadonlyArray<{ id: string; label: string; index: number }> = [
-  { id: 'sakinah', label: 'السكينة', index: 1 },
-  { id: 'sabr', label: 'الصبر', index: 2 },
-  { id: 'shukr', label: 'الشكر', index: 9 },
-  { id: 'tawakkul', label: 'التوكل', index: 4 },
-  { id: 'rahmah', label: 'الرحمة', index: 5 },
-];
-
-/** Eight-point Rub-el-Hizb ornamental crest */
-const RubElHizbCrest: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
-  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
-    <rect x="7" y="7" width="18" height="18" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-    <rect
-      x="7"
-      y="7"
-      width="18"
-      height="18"
-      rx="1.5"
-      transform="rotate(45 16 16)"
-      stroke="currentColor"
-      strokeWidth="1.4"
-    />
-    <circle cx="16" cy="16" r="3" fill="currentColor" fillOpacity="0.82" />
-  </svg>
-);
-
-/** Delicate corner filigree for sanctuary frames */
-const ArabesqueCorner: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg viewBox="0 0 28 28" fill="none" aria-hidden="true" className={`pointer-events-none select-none w-6 h-6 ${className}`}>
-    <path d="M2 26V8C2 4.686 4.686 2 8 2h18" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.7" />
-    <path d="M6 20V9a3 3 0 0 1 3-3h11" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.4" />
-    <rect x="6.5" y="6.5" width="3" height="3" transform="rotate(45 8 8)" fill="currentColor" fillOpacity="0.75" />
-  </svg>
-);
-
-function formatRelativeArabic(timestampMs: number, digitsMode: 'arabic' | 'latin'): string {
-  if (!timestampMs || !Number.isFinite(timestampMs)) return '';
-  const diffSec = Math.max(0, Math.floor((Date.now() - timestampMs) / 1000));
-  if (diffSec < 45) return 'الآن';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `منذ ${toArabicDigits(diffMin, digitsMode)} د`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `منذ ${toArabicDigits(diffHr, digitsMode)} س`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 30) return `منذ ${toArabicDigits(diffDay, digitsMode)} ي`;
-  const diffMo = Math.floor(diffDay / 30);
-  return `منذ ${toArabicDigits(diffMo, digitsMode)} ش`;
-}
-
-interface SingleReelCardProps {
-  reel: ReelItem;
-  index: number;
-  total: number;
-  isActive: boolean;
-  muted: boolean;
-  coverMode: 'auto' | 'cover' | 'contain';
-  playbackSpeed: number;
-  autoAdvance: boolean;
-  khushooMode: boolean;
-  liked: boolean;
-  saved: boolean;
-  canManage: boolean;
-  digitsMode: 'arabic' | 'latin';
-  reciterAvatar: string;
-  onToggleMute: () => void;
-  onCycleCover: () => void;
-  onCycleSpeed: () => void;
-  onToggleAutoAdvance: () => void;
-  onToggleKhushoo: () => void;
-  onToggleLike: (reel: ReelItem) => void;
-  onToggleSave: (reel: ReelItem) => void;
-  onOpenComments: (reel: ReelItem) => void;
-  onShare: (reel: ReelItem) => void;
-  onEdit: (reel: ReelItem) => void;
-  onDelete: (reel: ReelItem) => void;
-  onOpenSurah: (surahNumber: number) => void;
-  onEndedAdvance: () => void;
-  onRegisterHandle: (id: string, api: { togglePlay: () => void } | null) => void;
-}
-
-const SingleReelCard: React.FC<SingleReelCardProps> = ({
-  reel,
-  index,
-  total,
-  isActive,
-  muted,
-  coverMode,
-  playbackSpeed,
-  autoAdvance,
-  khushooMode,
-  liked,
-  saved,
-  canManage,
-  digitsMode,
-  reciterAvatar,
-  onToggleMute,
-  onCycleCover,
-  onCycleSpeed,
-  onToggleAutoAdvance,
-  onToggleKhushoo,
-  onToggleLike,
-  onToggleSave,
-  onOpenComments,
-  onShare,
-  onEdit,
-  onDelete,
-  onOpenSurah,
-  onEndedAdvance,
-  onRegisterHandle,
-}) => {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const viewedRef = useRef(false);
-  const lastTapRef = useRef<number>(0);
-  const tapTimerRef = useRef<number | null>(null);
-  const burstTimerRef = useRef<number | null>(null);
-
-  const [pausedByUser, setPausedByUser] = useState(false);
-  const [buffering, setBuffering] = useState(false);
-  const [curTimeSec, setCurTimeSec] = useState(0);
-  const [durSec, setDurSec] = useState(reel.durationSec || 0);
-  const [heartBurst, setHeartBurst] = useState(false);
-  const [captionExpanded, setCaptionExpanded] = useState(false);
-  const [mediaError, setMediaError] = useState(false);
-  const [retryToken, setRetryToken] = useState(0);
-  const [sourceIdx, setSourceIdx] = useState(0);
-  const [isPortraitVideo, setIsPortraitVideo] = useState(true);
-  const [isScrubbing, setIsScrubbing] = useState(false);
-
-  const videoCandidates = useMemo(() => {
-    const raw = reel.videoStoragePath?.startsWith('gdrive:')
-      ? reel.videoStoragePath
-      : reel.videoUrl;
-    const list = getGoogleDrivePlaybackCandidates(raw);
-    if (reel.videoUrl && !list.includes(reel.videoUrl)) {
-      list.push(reel.videoUrl);
-    }
-    return list.length > 0 ? list : [reel.videoUrl];
-  }, [reel.videoStoragePath, reel.videoUrl]);
-
-  const activeVideoSrc = videoCandidates[Math.min(sourceIdx, videoCandidates.length - 1)] || reel.videoUrl;
-  const resolvedThumbUrl = useMemo(() => {
-    if (reel.thumbnailStoragePath?.startsWith('gdrive:') || reel.thumbnailUrl) {
-      return resolveGoogleDriveThumbnailUrl(reel.thumbnailStoragePath || reel.thumbnailUrl) || mishkahArchwayImg;
-    }
-    return mishkahArchwayImg;
-  }, [reel.thumbnailStoragePath, reel.thumbnailUrl]);
-
-  useEffect(() => {
-    setSourceIdx(0);
-    setMediaError(false);
-  }, [reel.id, reel.videoUrl, reel.videoStoragePath]);
-
-  const clearPendingTap = useCallback(() => {
-    if (tapTimerRef.current !== null) {
-      window.clearTimeout(tapTimerRef.current);
-      tapTimerRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      clearPendingTap();
-      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
-    };
-  }, [clearPendingTap]);
-
-  useEffect(() => {
-    onRegisterHandle(reel.id, {
-      togglePlay: () => setPausedByUser((p) => !p),
-    });
-    return () => onRegisterHandle(reel.id, null);
-  }, [reel.id, onRegisterHandle]);
-
-  // Reset user pause when scrolling away so returning auto-plays cleanly
-  useEffect(() => {
-    if (!isActive) {
-      setPausedByUser(false);
-    }
-  }, [isActive]);
-
-  // Sync playback rate
-  useEffect(() => {
-    const vid = videoRef.current;
-    if (!vid) return;
-    vid.playbackRate = playbackSpeed;
-  }, [playbackSpeed, retryToken]);
-
-  useEffect(() => {
-    const vid = videoRef.current;
-    if (!vid) return;
-    if (isActive && !pausedByUser && !mediaError) {
-      if (!muted && audioEngine.isPlaying()) {
-        audioEngine.pause();
-      }
-      vid.playbackRate = playbackSpeed;
-      vid.play().catch(() => {});
-    } else {
-      vid.pause();
-    }
-  }, [isActive, pausedByUser, muted, mediaError, playbackSpeed, retryToken]);
-
-  // Count view once per session after 2s active viewing
-  useEffect(() => {
-    if (!isActive || viewedRef.current || reel.status === 'draft') return;
-    const timer = window.setTimeout(() => {
-      if (!viewedRef.current) {
-        viewedRef.current = true;
-        void incrementReelView(reel.id);
-      }
-    }, 2000);
-    return () => window.clearTimeout(timer);
-  }, [isActive, reel.id, reel.status]);
-
-  const handleStageTap = () => {
-    const now = Date.now();
-    if (now - lastTapRef.current < 260) {
-      clearPendingTap();
-      lastTapRef.current = 0;
-      setHeartBurst(true);
-      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
-      burstTimerRef.current = window.setTimeout(() => setHeartBurst(false), 740);
-      if (!liked) onToggleLike(reel);
-      return;
-    }
-    lastTapRef.current = now;
-    clearPendingTap();
-    tapTimerRef.current = window.setTimeout(() => {
-      if (lastTapRef.current === now) {
-        setPausedByUser((p) => !p);
-      }
-      tapTimerRef.current = null;
-    }, 260);
-  };
-
-  const handleRetryVideo = () => {
-    setSourceIdx(0);
-    setMediaError(false);
-    setBuffering(true);
-    setRetryToken((n) => n + 1);
-  };
-
-  const handleLoadedMetadata = () => {
-    const vid = videoRef.current;
-    if (!vid) return;
-    if (vid.videoWidth > 0 && vid.videoHeight > 0) {
-      setIsPortraitVideo(vid.videoHeight >= vid.videoWidth);
-    }
-    if (Number.isFinite(vid.duration) && vid.duration > 0) {
-      setDurSec(vid.duration);
-    }
-    vid.playbackRate = playbackSpeed;
-  };
-
-  const handleTimeUpdate = () => {
-    if (isScrubbing) return;
-    const vid = videoRef.current;
-    if (!vid) return;
-    setCurTimeSec(vid.currentTime || 0);
-    if (Number.isFinite(vid.duration) && vid.duration > 0) {
-      setDurSec(vid.duration);
-    }
-  };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const vid = videoRef.current;
-    const target = Number(e.target.value);
-    if (vid && Number.isFinite(target)) {
-      vid.currentTime = target;
-      setCurTimeSec(target);
-    }
-  };
-
-  const shouldCover = coverMode === 'cover' || (coverMode === 'auto' && isPortraitVideo);
-  const progressPct = durSec > 0 ? Math.min(100, (curTimeSec / durSec) * 100) : 0;
-  const surahMeta = reel.surahNumber ? getSurahMeta(reel.surahNumber) : null;
-
-  return (
-    <div
-      data-reel-id={reel.id}
-      className="relative w-full h-full snap-start snap-always flex items-center justify-center bg-[#05100D] overflow-hidden select-none"
-    >
-      {/* Ambient blurred backdrop so landscape or loading clips never sit in a harsh void */}
-      <img
-        src={resolvedThumbUrl}
-        alt=""
-        aria-hidden="true"
-        referrerPolicy="no-referrer"
-        className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[#04110E]/45"
-      />
-
-      {/* Centered cinema archway frame on desktop, edge-to-edge on mobile */}
-      <div className="relative w-full h-full lg:w-auto lg:h-[calc(100%-2.25rem)] lg:aspect-[9/16] lg:max-w-[min(520px,calc(100%-16rem))] xl:max-w-[460px] lg:rounded-lg overflow-hidden bg-[#061310] lg:mishkah-video-frame flex items-center justify-center">
-        {/* Delicate gilded corner filigree on desktop theater frame */}
-        <ArabesqueCorner className="hidden lg:block absolute top-2.5 start-2.5 z-20 text-[#E5BE62]" />
-        <ArabesqueCorner className="hidden lg:block absolute top-2.5 end-2.5 z-20 text-[#E5BE62] -scale-x-100" />
-        {mediaError ? (
-          <div className="relative z-10 flex flex-col items-center justify-center text-center px-6 gap-4 text-white/90">
-            <div className="w-14 h-14 rounded-lg bg-[#0E5A4A]/50 border border-[#E5BE62]/35 flex items-center justify-center">
-              <Sparkles className="w-7 h-7 text-[#E5BE62]" />
-            </div>
-            <div className="space-y-1.5">
-              <p className="font-amiri text-2xl font-semibold text-[#F3DC99]">{reel.title}</p>
-              <p className="text-xs text-white/70 max-w-xs leading-relaxed">
-                تعذّر تحميل هذا المقطع حاليًا. تحقق من الاتصال ثم أعد المحاولة.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleRetryVideo}
-              className="min-h-[44px] px-5 rounded-lg bg-[#0E5A4A] border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-[#126B58] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span>إعادة المحاولة</span>
-            </button>
-          </div>
-        ) : (
-          <video
-            key={`${reel.id}-${sourceIdx}-${retryToken}`}
-            ref={videoRef}
-            src={activeVideoSrc}
-            poster={resolvedThumbUrl}
-            playsInline
-            loop={!autoAdvance}
-            muted={muted}
-            preload={isActive ? 'auto' : 'metadata'}
-            onLoadedMetadata={handleLoadedMetadata}
-            onTimeUpdate={handleTimeUpdate}
-            onWaiting={() => setBuffering(true)}
-            onLoadStart={() => isActive && setBuffering(true)}
-            onCanPlay={() => setBuffering(false)}
-            onPlaying={() => setBuffering(false)}
-            onEnded={() => {
-              if (autoAdvance) onEndedAdvance();
-            }}
-            onError={() => {
-              if (sourceIdx < videoCandidates.length - 1) {
-                setSourceIdx((idx) => idx + 1);
-                setBuffering(true);
-                return;
-              }
-              setBuffering(false);
-              setMediaError(true);
-            }}
-            onClick={handleStageTap}
-            className={`relative z-0 w-full h-full cursor-pointer transition-opacity duration-200 ${
-              shouldCover ? 'object-cover' : 'object-contain'
-            }`}
-          />
-        )}
-
-        {/* Measured emerald-ink scrims (fade out during distraction-free Khushoo mode) */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#04110E]/85 via-[#04110E]/35 to-transparent transition-opacity duration-200 ${
-            khushooMode ? 'opacity-0' : 'opacity-100'
-          }`}
-        />
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#04110E]/92 via-[#04110E]/50 to-transparent transition-opacity duration-200 ${
-            khushooMode ? 'opacity-0' : 'opacity-100'
-          }`}
-        />
-
-        {/* Subtle golden buffering spinner */}
-        {buffering && !pausedByUser && !mediaError && isActive && (
-          <div className="pointer-events-none absolute z-10 flex items-center justify-center w-14 h-14 rounded-full bg-[#04110E]/65 backdrop-blur-md border border-[#E5BE62]/35">
-            <Loader2 className="w-6 h-6 text-[#F3DC99] animate-spin" />
-          </div>
-        )}
-
-        {/* Center play button when paused */}
-        {pausedByUser && !mediaError && (
-          <button
-            type="button"
-            onClick={() => {
-              clearPendingTap();
-              setPausedByUser(false);
-            }}
-            aria-label="تشغيل المقطع"
-            className="absolute z-10 w-16 h-16 rounded-full bg-[#0E5A4A]/80 backdrop-blur-md border border-[#E5BE62]/55 text-white flex items-center justify-center shadow-lg cursor-pointer transition-transform active:scale-95"
-          >
-            <Play className="w-8 h-8 ms-0.5" />
-          </button>
-        )}
-
-        {/* Double-tap spring heart burst */}
-        {heartBurst && (
-          <div className="pointer-events-none absolute z-20 animate-mishkah-heart">
-            <Heart
-              className="w-24 h-24 drop-shadow-2xl"
-              style={{ color: '#D6645F', fill: '#D6645F' }}
-            />
-          </div>
-        )}
-
-        {/* Khushoo Mode restore control */}
-        {khushooMode && (
-          <button
-            type="button"
-            onClick={onToggleKhushoo}
-            aria-label="إظهار عناصر التحكم"
-            className="absolute bottom-8 start-4 z-20 min-h-[44px] px-4 rounded-lg bg-[#04110E]/75 backdrop-blur-md border border-[#E5BE62]/40 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
-          >
-            <Eye className="w-4 h-4 text-[#F3DC99]" />
-            <span>إظهار التحكم</span>
-          </button>
-        )}
-
-        {/* End-side Sculpted Jewel Action Rail (hidden in Khushoo mode) */}
-        <div
-          className={`absolute end-3 bottom-16 z-10 flex flex-col items-center gap-2.5 text-white transition-opacity duration-200 ${
-            khushooMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => onToggleLike(reel)}
-            aria-label={liked ? 'إزالة الإعجاب' : 'إعجاب'}
-            className="flex flex-col items-center gap-1 cursor-pointer min-w-[44px]"
-          >
-            <span
-              className={`w-11 h-11 rounded-md flex items-center justify-center transition-transform active:scale-90 ${
-                liked ? 'mishkah-action-jewel-liked' : 'mishkah-action-jewel'
-              }`}
-            >
-              <Heart className={`w-5 h-5 ${liked ? 'fill-current' : ''}`} />
-            </span>
-            <span className="text-xs font-semibold tabular-nums drop-shadow">
-              {toArabicDigits(Math.max(0, reel.likeCount), digitsMode)}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenComments(reel)}
-            aria-label="التعليقات"
-            className="flex flex-col items-center gap-1 cursor-pointer min-w-[44px]"
-          >
-            <span className="w-11 h-11 rounded-md mishkah-action-jewel flex items-center justify-center">
-              <MessageCircle className="w-5 h-5" />
-            </span>
-            <span className="text-xs font-semibold tabular-nums drop-shadow">
-              {toArabicDigits(Math.max(0, reel.commentCount), digitsMode)}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onToggleSave(reel)}
-            aria-label={saved ? 'إزالة من المحفوظات' : 'حفظ المقطع'}
-            className="flex flex-col items-center gap-1 cursor-pointer min-w-[44px]"
-          >
-            <span
-              className={`w-11 h-11 rounded-md flex items-center justify-center transition-transform active:scale-90 ${
-                saved ? 'mishkah-action-jewel-saved' : 'mishkah-action-jewel'
-              }`}
-            >
-              <Bookmark className={`w-5 h-5 ${saved ? 'fill-current' : ''}`} />
-            </span>
-            <span className="text-xs font-semibold tabular-nums drop-shadow">
-              {toArabicDigits(Math.max(0, reel.saveCount), digitsMode)}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onShare(reel)}
-            aria-label="مشاركة المقطع"
-            className="flex flex-col items-center gap-1 cursor-pointer min-w-[44px]"
-          >
-            <span className="w-11 h-11 rounded-md mishkah-action-jewel flex items-center justify-center">
-              <Share2 className="w-5 h-5" />
-            </span>
-            <span className="text-xs font-semibold drop-shadow">مشاركة</span>
-          </button>
-
-          <div className="flex flex-col items-center gap-1.5 pt-1.5 border-t border-[#E5BE62]/25">
-            <button
-              type="button"
-              onClick={onToggleMute}
-              aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
-              className="w-10 h-10 rounded-md mishkah-action-jewel flex items-center justify-center cursor-pointer"
-            >
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={onCycleSpeed}
-              aria-label="تغيير سرعة العرض"
-              title="سرعة التشغيل"
-              className="w-10 h-10 rounded-md mishkah-action-jewel flex items-center justify-center cursor-pointer text-xs font-semibold tabular-nums"
-            >
-              {toArabicDigits(playbackSpeed, digitsMode)}×
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleAutoAdvance}
-              aria-label={autoAdvance ? 'إيقاف الانتقال التلقائي' : 'تفعيل الانتقال التلقائي'}
-              title={autoAdvance ? 'الانتقال التلقائي مفعّل' : 'تكرار المقطع الحالي'}
-              className={`w-10 h-10 rounded-md flex items-center justify-center cursor-pointer transition-colors ${
-                autoAdvance ? 'mishkah-action-jewel-emerald' : 'mishkah-action-jewel'
-              }`}
-            >
-              <SkipForward className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onCycleCover}
-              aria-label="تبديل أبعاد عرض الفيديو"
-              title={
-                coverMode === 'auto'
-                  ? 'أبعاد تلقائية'
-                  : coverMode === 'cover'
-                    ? 'ملء الإطار'
-                    : 'إظهار كامل الفيديو'
-              }
-              className="w-10 h-10 rounded-md mishkah-action-jewel flex items-center justify-center cursor-pointer"
-            >
-              {shouldCover ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleKhushoo}
-              aria-label="وضع الخشوع بدون عناصر تحكم"
-              title="وضع الخشوع"
-              className="w-10 h-10 rounded-md mishkah-action-jewel flex items-center justify-center cursor-pointer"
-            >
-              <EyeOff className="w-4 h-4" />
-            </button>
-          </div>
-
-          {canManage && (
-            <div className="flex flex-col items-center gap-1.5 pt-1.5 border-t border-[#E5BE62]/25">
-              <button
-                type="button"
-                onClick={() => onEdit(reel)}
-                aria-label="تعديل بيانات المقطع"
-                className="w-10 h-10 rounded-md mishkah-action-jewel flex items-center justify-center cursor-pointer"
-              >
-                <Edit3 className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete(reel)}
-                aria-label="حذف المقطع"
-                className="w-10 h-10 rounded-md mishkah-action-jewel-liked flex items-center justify-center cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Bottom Info Overlay (hidden on xl where side inspector shows full text, and in Khushoo mode) */}
-        <div
-          className={`absolute start-4 end-20 xl:end-20 bottom-7 z-10 text-white space-y-2 text-start transition-opacity duration-200 ${
-            khushooMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <img
-              src={reciterAvatar}
-              alt={reel.authorName}
-              referrerPolicy="no-referrer"
-              className="w-9 h-9 rounded-lg object-cover border border-[#E5BE62]/55 shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="text-sm font-semibold truncate">{reel.authorName}</div>
-              <div className="flex items-center gap-1.5 text-xs text-white/80 flex-wrap">
-                <span>{getReelCategoryLabel(reel.category)}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">
-                  {toArabicDigits(Math.max(0, reel.viewCount), digitsMode)} مشاهدة
-                </span>
-                {reel.status === 'draft' && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[#F3DC99] font-semibold">مسودة</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <h2 className="font-amiri text-xl font-semibold leading-snug text-balance">
-            {reel.title}
-          </h2>
-
-          {reel.caption && (
-            <p
-              onClick={() => setCaptionExpanded((x) => !x)}
-              className={`text-xs text-white/90 leading-relaxed cursor-pointer ${
-                captionExpanded ? '' : 'line-clamp-2'
-              }`}
-            >
-              {reel.caption}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {surahMeta && (
-              <button
-                type="button"
-                onClick={() => onOpenSurah(surahMeta.number)}
-                className="min-h-[40px] px-3 rounded-lg bg-[#0E5A4A]/85 backdrop-blur-md border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#0E5A4A] transition-colors whitespace-nowrap"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-[#F3DC99]" />
-                <span>
-                  سورة {surahMeta.name}
-                  {reel.ayahRange ? ` (${reel.ayahRange})` : ''}
-                </span>
-              </button>
-            )}
-            {durSec > 0 && (
-              <span className="text-xs text-white/75 tabular-nums">
-                {formatArabicClock(curTimeSec, digitsMode)} / {formatArabicClock(durSec, digitsMode)}
-              </span>
-            )}
-            {total > 1 && (
-              <span className="text-xs text-white/65 tabular-nums lg:hidden">
-                · {toArabicDigits(index + 1, digitsMode)} / {toArabicDigits(total, digitsMode)}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Scrubbable Progress Bar with generous touch target & live gold thumb */}
-        <div
-          data-no-sheet-drag="true"
-          className={`absolute inset-x-0 bottom-0 h-9 flex items-end z-20 transition-opacity duration-200 ${
-            khushooMode && !isScrubbing ? 'opacity-45' : 'opacity-100'
-          }`}
-        >
-          {isScrubbing && durSec > 0 && (
-            <div className="pointer-events-none absolute -top-6 start-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#04110E]/92 border border-[#E5BE62]/55 text-[#F3DC99] text-xs font-semibold tabular-nums whitespace-nowrap shadow-lg">
-              {formatArabicClock(curTimeSec, digitsMode)} / {formatArabicClock(durSec, digitsMode)}
-            </div>
-          )}
-          <div
-            className={`relative w-full bg-white/25 transition-[height] duration-150 ${
-              isScrubbing ? 'h-2.5' : 'h-1.5'
-            }`}
-          >
-            <div
-              className="relative h-full bg-gradient-to-l from-[#F5DFA0] via-[#E5BE62] to-[#1E9D80] transition-[width] duration-75"
-              style={{ width: `${progressPct}%` }}
-            >
-              <span
-                aria-hidden="true"
-                className={`absolute end-0 top-1/2 -translate-y-1/2 translate-x-1/2 rounded-full bg-[#FFF7DC] border-2 border-[#C8992E] shadow-[0_0_12px_rgba(243,220,153,0.9)] transition-all duration-150 ${
-                  isScrubbing ? 'w-5 h-5 opacity-100 scale-100' : 'w-3 h-3 opacity-80 scale-75'
-                }`}
-              />
-            </div>
-          </div>
-          {durSec > 0 && (
-            <input
-              type="range"
-              min={0}
-              max={durSec}
-              step={0.1}
-              value={Math.min(durSec, curTimeSec)}
-              onPointerDown={() => setIsScrubbing(true)}
-              onPointerUp={() => setIsScrubbing(false)}
-              onPointerCancel={() => setIsScrubbing(false)}
-              onTouchStart={() => setIsScrubbing(true)}
-              onTouchEnd={() => setIsScrubbing(false)}
-              onChange={handleSeek}
-              aria-label="تقديم أو تأخير المقطع"
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer touch-none"
-            />
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export const ReelsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -1081,7 +225,8 @@ export const ReelsPage: React.FC = () => {
   // Jump to shared /reels?id=... link
   useEffect(() => {
     if (jumpedRef.current || !deepLinkId || !feedRef.current || visibleReels.length === 0) return;
-    const el = feedRef.current.querySelector<HTMLElement>(`[data-reel-id="${deepLinkId}"]`);
+    const nodes = feedRef.current.querySelectorAll<HTMLElement>('[data-reel-id]');
+    const el = Array.from(nodes).find((node) => node.dataset.reelId === deepLinkId);
     if (el) {
       jumpedRef.current = true;
       setActiveId(deepLinkId);
@@ -1093,9 +238,9 @@ export const ReelsPage: React.FC = () => {
   useEffect(() => {
     const root = feedRef.current;
     if (!root || visibleReels.length === 0) return;
-    if (!activeId || !visibleReels.some((r) => r.id === activeId)) {
-      setActiveId(visibleReels[0].id);
-    }
+    setActiveId((prev) =>
+      prev && visibleReels.some((r) => r.id === prev) ? prev : visibleReels[0].id
+    );
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -1112,7 +257,7 @@ export const ReelsPage: React.FC = () => {
     const children = root.querySelectorAll('[data-reel-id]');
     children.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [visibleReels, activeId]);
+  }, [visibleReels]);
 
   // Live comments subscription
   useEffect(() => {
@@ -1130,7 +275,8 @@ export const ReelsPage: React.FC = () => {
       const nextIdx = Math.max(0, Math.min(visibleReels.length - 1, curIdx + delta));
       if (nextIdx === curIdx && delta !== 0) return;
       const target = visibleReels[nextIdx];
-      const el = feedRef.current.querySelector<HTMLElement>(`[data-reel-id="${target.id}"]`);
+      const nodes = feedRef.current.querySelectorAll<HTMLElement>('[data-reel-id]');
+      const el = Array.from(nodes).find((node) => node.dataset.reelId === target.id);
       if (el) {
         setActiveId(target.id);
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1277,6 +423,7 @@ export const ReelsPage: React.FC = () => {
         e.preventDefault();
         scrollToReelByOffset(-1);
       } else if (e.key === ' ' && activeReel) {
+        if (tag === 'BUTTON' || tag === 'A') return;
         e.preventDefault();
         handlesRef.current.get(activeReel.id)?.togglePlay();
       } else if (e.key === 'm' || e.key === 'م') {
@@ -1347,26 +494,26 @@ export const ReelsPage: React.FC = () => {
     <div className="fixed inset-0 lg:start-[var(--rail-width)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-10 flex flex-col bg-[#05100D] pb-[calc(var(--bottom-chrome)+var(--safe-bottom))] lg:pb-0">
       {/* Top Floating Bar (auto-hides during distraction-free Khushoo mode) */}
       <header
-        className={`absolute top-0 inset-x-0 z-20 pt-[max(0.75rem,var(--safe-top))] px-3.5 pb-3 space-y-2 pointer-events-none bg-gradient-to-b from-[#04120E]/88 via-[#04120E]/55 to-transparent transition-opacity duration-200 ${
+        className={`absolute top-0 inset-x-0 z-20 pt-[max(0.5rem,var(--safe-top))] sm:pt-[max(0.75rem,var(--safe-top))] px-2.5 sm:px-3.5 pb-2 sm:pb-3 space-y-1.5 sm:space-y-2 pointer-events-none bg-gradient-to-b from-[#04120E]/92 via-[#04120E]/68 to-transparent transition-opacity duration-200 ${
           khushooMode ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <div className="flex items-center justify-between gap-2 pointer-events-auto">
-          <div className="flex items-center gap-2.5 text-white min-w-0">
-            <span className="w-10 h-10 rounded-md bg-gradient-to-br from-[#0E5A4A]/92 to-[#06241D]/95 border border-[#E5BE62]/60 shadow-[0_6px_18px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(243,220,153,0.28)] flex items-center justify-center shrink-0 text-[#F3DC99]">
-              <RubElHizbCrest className="w-6 h-6" />
+        <div className="flex items-center justify-between gap-2 pointer-events-auto min-w-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 text-white min-w-0">
+            <span className="w-8 h-8 min-[360px]:w-10 min-[360px]:h-10 rounded-md bg-gradient-to-br from-[#0E5A4A]/92 to-[#06241D]/95 border border-[#E5BE62]/60 shadow-[0_6px_18px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(243,220,153,0.28)] flex items-center justify-center shrink-0 text-[#F3DC99]">
+              <RubElHizbCrest className="w-5 h-5 min-[360px]:w-6 min-[360px]:h-6" />
             </span>
             <div className="min-w-0">
-              <h1 className="font-amiri text-[23px] font-semibold leading-none text-[#F3DC99] truncate drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
+              <h1 className="font-amiri text-xl min-[360px]:text-[23px] font-semibold leading-none text-[#F3DC99] truncate drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
                 مِشكاة
               </h1>
-              <p className="text-xs text-white/80 leading-tight mt-0.5 truncate">
+              <p className="hidden min-[360px]:block text-xs text-white/80 leading-tight mt-0.5 truncate">
                 رواق التلاوات المرئية والتأملات
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {visibleReels.length > 0 && (
               <div className="hidden sm:flex items-center gap-1 rounded-md bg-[#04120E]/75 backdrop-blur-md border border-[#E5BE62]/30 p-1">
                 {([
@@ -1393,21 +540,22 @@ export const ReelsPage: React.FC = () => {
             {canManage && (
               <button
                 type="button"
+                aria-label="نشر مقطع جديد"
                 onClick={() => {
                   setEditingReel(null);
                   setUploadOpen(true);
                 }}
-                className="btn-3d-gold min-h-[40px] px-4 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="btn-3d-gold min-h-[36px] min-[360px]:min-h-[40px] px-2.5 min-[340px]:px-3.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Plus className="w-4 h-4" />
-                <span>نشر مقطع</span>
+                <Plus className="w-4 h-4 shrink-0" />
+                <span className="hidden min-[340px]:inline">نشر مقطع</span>
               </button>
             )}
           </div>
         </div>
 
         {/* Underline gilded category filter ribbon */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[#E5BE62]/22 pb-0.5">
+        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[#E5BE62]/22 pb-0.5">
           {filters.map((f) => {
             const active = filter === f.id;
             return (
@@ -1415,7 +563,7 @@ export const ReelsPage: React.FC = () => {
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className={`relative shrink-0 min-h-[36px] px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+                className={`relative shrink-0 min-h-[32px] sm:min-h-[36px] px-2.5 sm:px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                   active
                     ? 'text-[#F5DFA0] border-[#E5BE62] drop-shadow-[0_0_10px_rgba(229,190,98,0.45)]'
                     : 'text-white/75 border-transparent hover:text-white'
@@ -1787,116 +935,19 @@ export const ReelsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Comments Sheet with quick du'a replies & relative timestamps */}
-      <Sheet
-        open={Boolean(commentsReel)}
+      <ReelCommentsSheet
+        commentsReel={commentsReel}
+        comments={comments}
+        commentText={commentText}
+        postingComment={postingComment}
+        user={user}
+        canManage={canManage}
+        digitsMode={settings.digitsMode}
         onClose={() => setCommentsReel(null)}
-        title={`التعليقات (${toArabicDigits(comments.length, settings.digitsMode)})`}
-        footer={
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {QUICK_DUA_REPLIES.map((phrase) => (
-                <button
-                  key={phrase}
-                  type="button"
-                  onClick={() =>
-                    setCommentText((prev) => (prev.trim() ? `${prev.trim()} ${phrase}` : phrase))
-                  }
-                  className="shrink-0 min-h-[34px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] hover:border-[var(--primary)] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  {phrase}
-                </button>
-              ))}
-            </div>
-            <form onSubmit={handlePostComment} className="flex items-center gap-2">
-              <input
-                type="text"
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder={user ? 'اكتب تعليقًا طيبًا…' : 'سجّل الدخول للتعليق'}
-                maxLength={600}
-                className="flex-1 min-h-[44px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-sm"
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                loading={postingComment}
-                icon={<Send className="w-4 h-4" />}
-              >
-                إرسال
-              </Button>
-            </form>
-          </div>
-        }
-      >
-        {comments.length === 0 ? (
-          <EmptyState
-            icon={<MessageCircle className="w-6 h-6" />}
-            title="لا توجد تعليقات بعد"
-            description="كن أول من يشارك كلمة طيبة أو دعاءً حول هذا المقطع."
-          />
-        ) : (
-          <div className="space-y-3">
-            {comments.map((cm) => {
-              const canDeleteComment = user && (user.uid === cm.authorUid || canManage);
-              const initial = (cm.authorName || 'م').trim().slice(0, 1);
-              return (
-                <Surface
-                  key={cm.id}
-                  variant="inset"
-                  padding="sm"
-                  className="flex items-start gap-2.5"
-                >
-                  {cm.authorPhotoURL ? (
-                    <img
-                      src={cm.authorPhotoURL}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="w-9 h-9 rounded-lg object-cover border border-[var(--line)] shrink-0"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="w-9 h-9 rounded-lg bg-[var(--primary-tint)] text-[var(--primary)] font-semibold text-sm flex items-center justify-center shrink-0"
-                    >
-                      {initial}
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex items-center gap-1.5 text-xs flex-wrap">
-                      <span className="font-semibold text-[var(--primary)] truncate">
-                        {cm.authorName}
-                      </span>
-                      {(cm.authorRole === 'reader' || cm.authorRole === 'owner') && (
-                        <span className="text-[var(--gold)] font-semibold">
-                          · {cm.authorRole === 'reader' ? 'القارئ' : 'الإدارة'}
-                        </span>
-                      )}
-                      {cm.createdAt > 0 && (
-                        <span className="text-[var(--ink-2)]">
-                          · {formatRelativeArabic(cm.createdAt, settings.digitsMode)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm text-[var(--ink)] leading-relaxed break-words">
-                      {cm.text}
-                    </p>
-                  </div>
-                  {canDeleteComment && commentsReel && (
-                    <IconButton
-                      label="حذف التعليق"
-                      variant="ghost"
-                      onClick={() => deleteReelComment(commentsReel.id, cm.id)}
-                    >
-                      <Trash2 className="w-4 h-4 text-[var(--danger)]" />
-                    </IconButton>
-                  )}
-                </Surface>
-              );
-            })}
-          </div>
-        )}
-      </Sheet>
+        onChangeCommentText={setCommentText}
+        onPostComment={handlePostComment}
+        onDeleteComment={(reelId, commentId) => void deleteReelComment(reelId, commentId)}
+      />
 
       {/* Upload / Metadata-Only Edit Sheet */}
       {canManage && (

@@ -270,6 +270,52 @@ export function registerNativeBackListener(onBack: () => boolean): () => void {
   };
 }
 
+export function registerNativeAppUrlListener(onUrl: (url: string) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+
+  const win = window as unknown as { __PENDING_DEEP_LINK__?: string };
+  if (typeof win.__PENDING_DEEP_LINK__ === 'string' && win.__PENDING_DEEP_LINK__) {
+    const pending = win.__PENDING_DEEP_LINK__;
+    delete win.__PENDING_DEEP_LINK__;
+    onUrl(pending);
+  }
+
+  const onCustomDeepLink = (ev: Event) => {
+    const detail = (ev as CustomEvent<string>).detail;
+    if (typeof detail === 'string' && detail) {
+      onUrl(detail);
+    }
+  };
+  window.addEventListener('fareed:deep-link', onCustomDeepLink);
+
+  if (!Capacitor.isNativePlatform()) {
+    return () => {
+      window.removeEventListener('fareed:deep-link', onCustomDeepLink);
+    };
+  }
+
+  let active = true;
+  CapApp.getLaunchUrl()
+    .then((launch) => {
+      if (active && launch?.url) {
+        onUrl(launch.url);
+      }
+    })
+    .catch(() => {});
+
+  const handlePromise = CapApp.addListener('appUrlOpen', (event) => {
+    if (active && event?.url) {
+      onUrl(event.url);
+    }
+  });
+
+  return () => {
+    active = false;
+    window.removeEventListener('fareed:deep-link', onCustomDeepLink);
+    handlePromise.then((h) => h.remove()).catch(() => {});
+  };
+}
+
 export function updateMediaSession(params: {
   title: string;
   artist: string;

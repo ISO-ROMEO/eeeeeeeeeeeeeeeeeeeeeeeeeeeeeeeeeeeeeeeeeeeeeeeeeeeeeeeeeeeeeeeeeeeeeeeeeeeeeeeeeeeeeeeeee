@@ -6,7 +6,6 @@ import {
   BellOff,
   Bookmark,
   BookmarkCheck,
-  ExternalLink,
   Minimize2,
   Share2,
 } from 'lucide-react';
@@ -171,16 +170,6 @@ export const IslamiyatWatchView: React.FC<IslamiyatWatchViewProps> = ({
               <Share2 className="w-3.5 h-3.5" />
               مشاركة
             </button>
-
-            <a
-              href={video.watchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              المصدر الأصلي
-            </a>
           </div>
         </div>
 

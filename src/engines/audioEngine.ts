@@ -129,7 +129,11 @@ class AudioEngineSingleton {
         this.abEndSec > this.abStartSec
       ) {
         if (el.currentTime >= this.abEndSec || el.currentTime < this.abStartSec - 0.5) {
-          el.currentTime = this.abStartSec;
+          try {
+            el.currentTime = this.abStartSec;
+          } catch {
+            // Ignore InvalidStateError while buffering on strict WebViews
+          }
         }
       }
 
@@ -265,12 +269,16 @@ class AudioEngineSingleton {
 
     if (sameUrl) {
       if (this.pendingSeekSec !== null && this.audio.readyState >= 1) {
-        this.audio.currentTime = this.pendingSeekSec;
+        try {
+          this.audio.currentTime = this.pendingSeekSec;
+        } catch {
+          // Ignore InvalidStateError on strict WebViews
+        }
         this.pendingSeekSec = null;
       }
       if (this.pendingAutoPlay) {
         this.pendingAutoPlay = false;
-        this.play();
+        void this.play();
       }
       return;
     }

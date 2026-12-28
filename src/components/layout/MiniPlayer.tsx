@@ -118,11 +118,12 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
           <button
             type="button"
             onClick={() => navigate('/now')}
-            aria-label={`فتح شاشة التشغيل الكاملة لسورة ${surahMeta?.name || currentRecitation.surahName}`}
+            title={`فتح شاشة التشغيل الكاملة لسورة ${surahMeta?.name || currentRecitation.surahName}`}
             className="group min-w-0 flex-1 flex items-center gap-3 text-start cursor-pointer py-0.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
+            <span className="sr-only">فتح شاشة التشغيل الكاملة — </span>
             {/* Frameless Mini Reciter Cutout + Surah Badge */}
-            <span className="relative shrink-0 w-12 h-12 flex items-end justify-center overflow-visible">
+            <span className="relative shrink-0 w-10 h-10 min-[360px]:w-12 min-[360px]:h-12 flex items-end justify-center overflow-visible">
               <img
                 src={
                   reciterProfile.avatarUrl &&
@@ -134,7 +135,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
                 loading="lazy"
                 decoding="async"
                 referrerPolicy="no-referrer"
-                className="w-12 h-12 object-contain object-bottom select-none"
+                className="w-10 h-10 min-[360px]:w-12 min-[360px]:h-12 object-contain object-bottom select-none"
               />
               <span className="absolute -bottom-0.5 -start-0.5 min-w-[19px] h-[17px] px-1 rounded-full bg-[var(--primary-deep)] text-[var(--gold-soft)] text-xs font-semibold flex items-center justify-center tabular-nums shadow-xs">
                 {surahNumberLabel}
@@ -197,7 +198,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
               type="button"
               onClick={onNextSurah}
               aria-label="السورة التالية"
-              className="miniplayer-ctrl-btn w-10 h-10 rounded-full text-[var(--ink)] hover:text-[var(--primary)] hover:border-[var(--primary)] flex items-center justify-center cursor-pointer shrink-0"
+              className="miniplayer-ctrl-btn hidden min-[300px]:flex w-10 h-10 rounded-full text-[var(--ink)] hover:text-[var(--primary)] hover:border-[var(--primary)] items-center justify-center cursor-pointer shrink-0"
             >
               <SkipBack className="w-4 h-4" />
             </button>
