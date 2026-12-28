@@ -574,12 +574,9 @@ jobs:
             public/download.html
             public/app-icon-512.png
             public/pwa-192x192.png
-            public/assets/images/download-hero.jpg
-            public/assets/images/download-mobile.jpg
-            public/assets/images/download-desktop.jpg
             public/assets/images/screens
             public/assets/images/showcase
-            public/assets/images/promo
+            public/assets/images/gallery
       - id: resolve_tag
         name: Resolve release tag dynamically
         run: |
@@ -642,12 +639,9 @@ jobs:
           sed -e "s|__RELEASES_REPO__|${PUBLIC_RELEASES_REPO}|g" -e "s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" public/download.html > /tmp/public-download-site/index.html
           [ -f public/app-icon-512.png ] && cp public/app-icon-512.png /tmp/public-download-site/app-icon-512.png || true
           [ -f public/pwa-192x192.png ] && cp public/pwa-192x192.png /tmp/public-download-site/pwa-192x192.png || true
-          for img in download-hero.jpg download-mobile.jpg download-desktop.jpg; do
-            [ -f "public/assets/images/$img" ] && cp "public/assets/images/$img" "/tmp/public-download-site/assets/images/$img" || true
-          done
           [ -d public/assets/images/screens ] && cp -r public/assets/images/screens /tmp/public-download-site/assets/images/screens || true
           [ -d public/assets/images/showcase ] && cp -r public/assets/images/showcase /tmp/public-download-site/assets/images/showcase || true
-          [ -d public/assets/images/promo ] && cp -r public/assets/images/promo /tmp/public-download-site/assets/images/promo || true
+          [ -d public/assets/images/gallery ] && cp -r public/assets/images/gallery /tmp/public-download-site/assets/images/gallery || true
           printf '{"builtAt":"%s","epochMs":%s,"tag":"%s","source":"github-release"}\n' "$BUILD_TS" "$BUILD_EPOCH" "$RELEASE_TAG" > /tmp/public-download-site/build-info.json
           touch /tmp/public-download-site/.nojekyll
           (

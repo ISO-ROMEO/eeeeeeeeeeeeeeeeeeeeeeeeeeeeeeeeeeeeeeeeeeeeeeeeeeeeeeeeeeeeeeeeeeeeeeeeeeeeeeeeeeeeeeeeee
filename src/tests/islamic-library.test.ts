@@ -31,17 +31,30 @@ describe('Islamic library catalogs & promo gallery', () => {
     expect(formatBytesArabic(2 * 1024 * 1024)).toBe('2.0 م.ب');
   });
 
-  it('includes at least 13 unique promo showcase images referenced by download.html', () => {
-    const promoDir = path.resolve(process.cwd(), 'public/assets/images/promo');
-    const files = fs.readdirSync(promoDir).filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f));
-    expect(files.length).toBeGreaterThanOrEqual(13);
+  it('uses only real app screenshots, showcase cards, and studio spreads in download.html without fake promo images', () => {
+    const screensDir = path.resolve(process.cwd(), 'public/assets/images/screens');
+    const showcaseDir = path.resolve(process.cwd(), 'public/assets/images/showcase');
+    const galleryDir = path.resolve(process.cwd(), 'public/assets/images/gallery');
+    const screenFiles = fs.readdirSync(screensDir).filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f));
+    const showcaseFiles = fs.readdirSync(showcaseDir).filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f));
+    const galleryFiles = fs.readdirSync(galleryDir).filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f));
+    expect(screenFiles.length).toBeGreaterThanOrEqual(8);
+    expect(showcaseFiles.length).toBeGreaterThanOrEqual(8);
+    expect(galleryFiles.length).toBeGreaterThanOrEqual(4);
 
     const downloadHtml = fs.readFileSync(
       path.resolve(process.cwd(), 'public/download.html'),
       'utf8'
     );
-    for (const file of files) {
-      expect(downloadHtml).toContain(`./assets/images/promo/${file}`);
+    expect(downloadHtml).not.toContain('./assets/images/promo/');
+    for (const file of screenFiles) {
+      expect(downloadHtml).toContain(`./assets/images/screens/${file}`);
+    }
+    for (const file of showcaseFiles) {
+      expect(downloadHtml).toContain(`./assets/images/showcase/${file}`);
+    }
+    for (const file of galleryFiles) {
+      expect(downloadHtml).toContain(`./assets/images/gallery/${file}`);
     }
   });
 });
