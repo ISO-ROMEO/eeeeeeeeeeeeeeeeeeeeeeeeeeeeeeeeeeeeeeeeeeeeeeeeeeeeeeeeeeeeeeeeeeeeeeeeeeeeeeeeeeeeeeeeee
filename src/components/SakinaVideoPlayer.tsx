@@ -20,6 +20,17 @@ import {
   toggleAppLocalSubscription,
 } from '../services/appSubscriptions';
 import { useUiStore, useUserDataStore } from '../stores';
+import { useBodyScrollLock } from '../utils/scrollLock';
+
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitFullscreenEnabled?: boolean;
+  webkitExitFullscreen?: () => Promise<void> | void;
+};
+
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
 
 interface YTPlayerInstance {
   playVideo: () => void;
@@ -151,10 +162,14 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
   const [durationSec, setDurationSec] = useState(0);
   const [speed, setSpeed] = useState<number>(1);
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
+  const isFullscreen = nativeFullscreen || pseudoFullscreen;
   const [startedOnce, setStartedOnce] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
   const [isSub, setIsSub] = useState(() => isSubscribedLocally(resolvedChannelKey, user?.uid));
+
+  useBodyScrollLock(pseudoFullscreen);
 
   useEffect(() => {
     setIsSub(isSubscribedLocally(resolvedChannelKey, user?.uid));
@@ -362,12 +377,32 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
   }, [apiReady, playing]);
 
   useEffect(() => {
+    const fsDoc = document as FullscreenDocument;
     const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      const active = Boolean(fsDoc.fullscreenElement || fsDoc.webkitFullscreenElement);
+      if (active) {
+        setPseudoFullscreen(false);
+      }
+      setNativeFullscreen(active);
     };
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!pseudoFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPseudoFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pseudoFullscreen]);
 
   const togglePlay = () => {
     const p = playerRef.current;
@@ -443,17 +478,66 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
     revealControls(true);
   };
 
+  const enterPseudoFullscreen = useCallback(() => {
+    setPseudoFullscreen(true);
+    revealControls(true);
+  }, [revealControls]);
+
   const toggleFullscreen = () => {
-    const el = containerRef.current;
+    const el = containerRef.current as FullscreenElement | null;
     if (!el) return;
+
+    if (pseudoFullscreen) {
+      setPseudoFullscreen(false);
+      revealControls(true);
+      return;
+    }
+
+    const fsDoc = document as FullscreenDocument;
+    const activeFsEl = fsDoc.fullscreenElement || fsDoc.webkitFullscreenElement;
+    if (activeFsEl) {
+      try {
+        const exitFn = fsDoc.exitFullscreen
+          ? fsDoc.exitFullscreen.bind(fsDoc)
+          : fsDoc.webkitExitFullscreen
+            ? fsDoc.webkitExitFullscreen.bind(fsDoc)
+            : null;
+        const result = exitFn?.();
+        if (result && typeof (result as Promise<void>).catch === 'function') {
+          void (result as Promise<void>).catch(() => {
+            setNativeFullscreen(false);
+          });
+        }
+      } catch {
+        setNativeFullscreen(false);
+      }
+      return;
+    }
+
+    const nativeEnabled =
+      fsDoc.fullscreenEnabled !== false && fsDoc.webkitFullscreenEnabled !== false;
+    const requestFn = nativeEnabled
+      ? el.requestFullscreen
+        ? el.requestFullscreen.bind(el)
+        : el.webkitRequestFullscreen
+          ? el.webkitRequestFullscreen.bind(el)
+          : null
+      : null;
+
+    if (!requestFn) {
+      enterPseudoFullscreen();
+      return;
+    }
+
     try {
-      if (document.fullscreenElement) {
-        void document.exitFullscreen();
-      } else if (el.requestFullscreen) {
-        void el.requestFullscreen();
+      const result = requestFn();
+      if (result && typeof (result as Promise<void>).catch === 'function') {
+        void (result as Promise<void>).catch(() => {
+          enterPseudoFullscreen();
+        });
       }
     } catch {
-      // ignore
+      enterPseudoFullscreen();
     }
   };
 
@@ -463,9 +547,14 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
     <div
       ref={containerRef}
       data-testid="sakina-video-theater"
+      data-pseudo-fullscreen={pseudoFullscreen ? 'true' : undefined}
       onMouseMove={() => revealControls(true)}
       onTouchStart={() => revealControls(true)}
-      className="relative w-full aspect-video rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-[var(--sanctuary-bar)] shadow-2xl select-none group"
+      className={
+        pseudoFullscreen
+          ? 'fixed inset-0 z-layer-fullscreen-sheet w-screen h-[100dvh] rounded-none border-0 overflow-hidden bg-[var(--sanctuary-bar)] shadow-2xl select-none group'
+          : 'relative w-full aspect-video rounded-lg overflow-hidden border border-[color-mix(in_srgb,var(--gold)_42%,transparent)] bg-[var(--sanctuary-bar)] shadow-2xl select-none group'
+      }
     >
       {/* Top ornamental gold hairline */}
       <span
@@ -586,7 +675,13 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
             }`}
           >
             {/* Top Bar */}
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-gradient-to-b from-[color-mix(in_srgb,var(--sanctuary-bar)_94%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_60%,transparent)] to-transparent">
+            <div
+              className={`flex items-center justify-between gap-2 px-3.5 bg-gradient-to-b from-[color-mix(in_srgb,var(--sanctuary-bar)_94%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_60%,transparent)] to-transparent ${
+                pseudoFullscreen
+                  ? 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5'
+                  : 'py-2.5'
+              }`}
+            >
               <div className="min-w-0 flex items-center gap-2">
                 <span className="w-2 h-2 rotate-45 bg-[var(--gold-soft)] shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
@@ -678,7 +773,13 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
             </div>
 
             {/* Bottom Control Bar */}
-            <div className="px-3.5 pb-3 pt-4 bg-gradient-to-t from-[color-mix(in_srgb,var(--sanctuary-bar)_96%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_76%,transparent)] to-transparent space-y-2">
+            <div
+              className={`px-3.5 pt-4 bg-gradient-to-t from-[color-mix(in_srgb,var(--sanctuary-bar)_96%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_76%,transparent)] to-transparent space-y-2 ${
+                pseudoFullscreen
+                  ? 'pb-[max(0.875rem,env(safe-area-inset-bottom))]'
+                  : 'pb-3'
+              }`}
+            >
               <div className="relative flex items-center gap-2.5" dir="ltr">
                 <span className="text-xs font-semibold text-[var(--sanctuary-ink)] tabular-nums min-w-[40px] text-center">
                   {formatVideoClock(currentSec)}
