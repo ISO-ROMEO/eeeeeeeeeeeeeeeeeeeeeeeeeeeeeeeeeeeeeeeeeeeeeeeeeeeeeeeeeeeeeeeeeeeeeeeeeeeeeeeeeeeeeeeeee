@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applyVersionToWorkspace,
   normalizeReleaseVersion,
@@ -10,10 +10,13 @@ import {
   versionToCode,
 } from '../../scripts/set-version.mjs';
 import { buildUpdateManifest } from '../../scripts/build-update-pack.mjs';
+import { isAssetForVersion } from '../../scripts/publish-release-asset.mjs';
 import {
   compareSemver,
   evaluateAppUpdate,
   evaluateFirebaseAppUpdate,
+  fetchDirectReleaseFromApi,
+  parseAssetSha256Digest,
 } from '../services/appUpdateChecker';
 
 const root = process.cwd();
@@ -145,6 +148,9 @@ describe('Unified release version control, versioned installers & update checks'
     const settings = fs.readFileSync(path.join(root, 'src/pages/SettingsPage.tsx'), 'utf8');
     const viteCfg = fs.readFileSync(path.join(root, 'vite.config.ts'), 'utf8');
     const releaseWf = fs.readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8');
+    const iosWf = fs.readFileSync(path.join(root, '.github/workflows/ios.yml'), 'utf8');
+    const desktopWf = fs.readFileSync(path.join(root, '.github/workflows/desktop.yml'), 'utf8');
+    const publishScript = fs.readFileSync(path.join(root, 'scripts/publish-release-asset.mjs'), 'utf8');
     const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
     const contributing = fs.readFileSync(path.join(root, 'CONTRIBUTING.md'), 'utf8');
     const bundledSrc = fs.readFileSync(path.join(root, 'src/data/bundledRecitations.ts'), 'utf8');
@@ -155,9 +161,90 @@ describe('Unified release version control, versioned installers & update checks'
     expect(settings).not.toContain('download.html');
     expect(viteCfg).toContain('CAPACITOR_BUILD');
     expect(releaseWf).toContain('CAPACITOR_BUILD=true npm run build');
-    expect(releaseWf).toContain('Replaced & removed old release');
+    expect(releaseWf).toContain('publish_android:');
+    expect(releaseWf).toContain('publish_windows:');
+    expect(releaseWf).toContain('publish_linux:');
+    expect(releaseWf).toContain('publish_ios:');
+    expect(releaseWf).toContain('publish_macos:');
+    expect(releaseWf).toContain('timeout-minutes: 360');
+    expect(iosWf).toContain('timeout-minutes: 360');
+    expect(desktopWf).toContain("macos-15' && 360");
+    expect(publishScript).toContain('Replaced & removed old release');
+    expect(isAssetForVersion('FareedHusseinQuran-v2.1.5.apk', '2.1.5')).toBe(true);
+    expect(isAssetForVersion('FareedHusseinQuran-v2.1.5.dmg', '2.1.5')).toBe(true);
+    expect(isAssetForVersion('update-manifest.json', '2.1.5')).toBe(true);
+    expect(isAssetForVersion('FareedHusseinQuran-v2.1.4.apk', '2.1.5')).toBe(false);
     expect(readme).toContain('npm run version:set');
     expect(contributing).toContain('update-manifest.json');
     expect(bundledSrc).toContain('isMismatchedBundledSurah76Audio');
+  });
+
+  it('extracts verified SHA-256 digests from GitHub Releases API when manifest fetch fails due to CORS', async () => {
+    const apkSha = '4c9b4a64a11cc366aad68823565357c619d886dbdcf01bae43b4d7ce26b3bc50';
+    const deltaSha = 'a12bc57bad4275a71e8c5a9dd549eef2aa4b405a197d1e54f8529e9e1a3a488d';
+
+    expect(parseAssetSha256Digest(`sha256:${apkSha.toUpperCase()}`)).toBe(apkSha);
+    expect(parseAssetSha256Digest(deltaSha)).toBe(deltaSha);
+    expect(parseAssetSha256Digest('sha256:not-a-hash')).toBe('');
+    expect(parseAssetSha256Digest(undefined)).toBe('');
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('api.github.com')) {
+        return new Response(
+          JSON.stringify({
+            tag_name: '2.1.4',
+            assets: [
+              {
+                name: 'FareedHusseinQuran-v2.1.4.apk',
+                size: 33867676,
+                digest: `sha256:${apkSha}`,
+                browser_download_url:
+                  'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/download/2.1.4/FareedHusseinQuran-v2.1.4.apk',
+              },
+              {
+                name: 'FareedHusseinQuran-delta-web-v2.1.4.zip',
+                size: 6844098,
+                digest: `sha256:${deltaSha}`,
+                browser_download_url:
+                  'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/download/2.1.4/FareedHusseinQuran-delta-web-v2.1.4.zip',
+              },
+              {
+                name: 'update-manifest.json',
+                size: 1642,
+                browser_download_url:
+                  'https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/download/2.1.4/update-manifest.json',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      // Simulate CORS failure on both Pages and release-assets update-manifest.json
+      throw new TypeError('Failed to fetch');
+    });
+
+    try {
+      const ev = await fetchDirectReleaseFromApi({
+        nativeVersionCode: 2013,
+        nativeVersionName: '2.1.3',
+        otaVersionCode: 0,
+        otaVersionName: '',
+        effectiveVersionCode: 2013,
+        effectiveVersionName: '2.1.3',
+      });
+      expect(ev).not.toBeNull();
+      expect(ev?.status).toBe('full_apk_required');
+      expect(ev?.latestVersionName).toBe('2.1.4');
+      expect(ev?.fullApkSha256).toBe(apkSha);
+      expect(ev?.deltaSha256).toBe(deltaSha);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+
+    const releaseWf = fs.readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8');
+    const publishScript = fs.readFileSync(path.join(root, 'scripts/publish-release-asset.mjs'), 'utf8');
+    expect(releaseWf).toContain('node scripts/publish-release-asset.mjs');
+    expect(publishScript).toContain("update-manifest.json");
   });
 });

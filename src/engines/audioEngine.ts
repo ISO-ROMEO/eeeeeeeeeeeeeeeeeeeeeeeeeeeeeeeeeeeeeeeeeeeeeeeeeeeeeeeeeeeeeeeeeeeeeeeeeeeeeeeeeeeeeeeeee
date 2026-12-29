@@ -6,6 +6,11 @@ export interface AudioEngineCallbacks {
   onDurationChange?: (durationSec: number) => void;
   onEnded?: () => void;
   onError?: (message: string) => void;
+  onBlobRecovery?: (info: {
+    resumeAtSec: number;
+    autoPlay: boolean;
+    failedUrl: string;
+  }) => Promise<boolean> | boolean;
 }
 
 class AudioEngineSingleton {
@@ -27,6 +32,8 @@ class AudioEngineSingleton {
   private timeListeners = new Set<(sec: number, durationSec: number) => void>();
   private callbacks: AudioEngineCallbacks = {};
   private lastEmitMs = 0;
+  private lastValidTimeSec = 0;
+  private blobRecoveryAttemptedForUrl = '';
   private trackTitle = 'القارئ فريد حسين';
   private trackArtist = 'تلاوة قرآنية';
 
@@ -128,6 +135,10 @@ class AudioEngineSingleton {
         }
       }
 
+      if (Number.isFinite(el.currentTime) && el.currentTime > 0) {
+        this.lastValidTimeSec = el.currentTime;
+      }
+
       const now = performance.now();
       if (now - this.lastEmitMs >= 220) {
         this.lastEmitMs = now;
@@ -136,6 +147,9 @@ class AudioEngineSingleton {
     });
 
     el.addEventListener('seeked', () => {
+      if (Number.isFinite(el.currentTime) && el.currentTime > 0) {
+        this.lastValidTimeSec = el.currentTime;
+      }
       this.emitTimeNow(true);
     });
 
@@ -153,15 +167,17 @@ class AudioEngineSingleton {
         return;
       }
 
+      const failedUrl = this.currentUrl;
+      const shouldResume = this.pendingAutoPlay || !el.paused;
       this.pendingAutoPlay = false;
       this.callbacks.onPlayStateChange?.(false);
       setNativeMediaPlaying(false);
       const code = el.error?.code;
-      const isBlobSrc = this.currentUrl.startsWith('blob:');
+      const isBlobSrc = failedUrl.startsWith('blob:');
       const isDriveSrc = /drive\.google\.com|drive\.usercontent\.google\.com|\/api\/gdrive\/stream\//i.test(
-        this.currentUrl
+        failedUrl
       );
-      const isLocalUpload = /\/uploads\//i.test(this.currentUrl);
+      const isLocalUpload = /\/uploads\//i.test(failedUrl);
       const msg = isBlobSrc
         ? 'تعذّر تشغيل الملف الصوتي المحفوظ مؤقتًا — جارٍ إعادة التحميل، أو احذف التنزيل وأعد تشغيله.'
         : isLocalUpload
@@ -175,8 +191,40 @@ class AudioEngineSingleton {
                 : code === 4
                   ? 'الرابط الصوتي غير صالح أو الصيغة غير مدعومة على هذا الجهاز.'
                   : 'تعذّر تشغيل الملف الصوتي لهذه التلاوة.';
+      if (this.tryBlobRecovery(failedUrl, shouldResume, msg)) {
+        return;
+      }
       this.callbacks.onError?.(msg);
     });
+  }
+
+  private tryBlobRecovery(
+    failedUrl: string,
+    autoPlay: boolean,
+    fallbackErrorMsg: string
+  ): boolean {
+    if (
+      !failedUrl.startsWith('blob:') ||
+      !this.callbacks.onBlobRecovery ||
+      this.blobRecoveryAttemptedForUrl === failedUrl
+    ) {
+      return false;
+    }
+    this.blobRecoveryAttemptedForUrl = failedUrl;
+    const resumeAtSec = this.lastValidTimeSec;
+    Promise.resolve()
+      .then(() => this.callbacks.onBlobRecovery?.({ resumeAtSec, autoPlay, failedUrl }))
+      .then((recovered) => {
+        if (!recovered && this.currentUrl === failedUrl) {
+          this.callbacks.onError?.(fallbackErrorMsg);
+        }
+      })
+      .catch(() => {
+        if (this.currentUrl === failedUrl) {
+          this.callbacks.onError?.(fallbackErrorMsg);
+        }
+      });
+    return true;
   }
 
   private tryNextFallback(el: HTMLAudioElement, forceAutoPlay = false): boolean {
@@ -235,6 +283,8 @@ class AudioEngineSingleton {
       this.currentUrl = '';
       this.fallbackUrls = [];
       this.fallbackIndex = 0;
+      this.lastValidTimeSec = 0;
+      this.blobRecoveryAttemptedForUrl = '';
       this.audio.pause();
       this.audio.removeAttribute('src');
       this.audio.load();
@@ -276,6 +326,10 @@ class AudioEngineSingleton {
     }
 
     this.currentUrl = url;
+    this.lastValidTimeSec =
+      typeof opts?.initialSeekSec === 'number' && Number.isFinite(opts.initialSeekSec) && opts.initialSeekSec > 0
+        ? opts.initialSeekSec
+        : 0;
     this.audio.src = url;
     this.audio.load();
     if (opts?.durationHintSec && opts.durationHintSec > 0) {
@@ -316,7 +370,11 @@ class AudioEngineSingleton {
         if (this.audio && this.tryNextFallback(this.audio, true)) {
           return false;
         }
-        this.callbacks.onError?.('تعذّر تشغيل هذا الرابط أو صيغة الصوت على جهازك.');
+        const unsupportedMsg = 'تعذّر تشغيل هذا الرابط أو صيغة الصوت على جهازك.';
+        if (this.tryBlobRecovery(this.currentUrl, true, unsupportedMsg)) {
+          return false;
+        }
+        this.callbacks.onError?.(unsupportedMsg);
       }
       return false;
     }

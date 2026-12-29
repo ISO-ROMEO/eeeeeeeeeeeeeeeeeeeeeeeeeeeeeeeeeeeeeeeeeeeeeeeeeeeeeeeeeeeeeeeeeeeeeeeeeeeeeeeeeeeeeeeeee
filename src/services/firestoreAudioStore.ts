@@ -273,7 +273,7 @@ export async function isFirestoreAudioCached(audioUrl: string): Promise<boolean>
   const key = getCacheKey(parsed.recitationId, parsed.version);
   if (memoryBlobUrls.has(key)) return true;
   const rec = await idbGetBlob(key);
-  return Boolean(rec?.blob && rec.blob.size > 0);
+  return Boolean(rec?.blob && rec.blob.size >= 256);
 }
 
 export async function evictCachedFirestoreAudio(recitationId: string): Promise<void> {
@@ -529,6 +529,7 @@ export async function fetchFirestoreAudioBlob(
     mimeType?: string;
     onProgress?: (percent: number) => void;
     signal?: AbortSignal;
+    forceRefresh?: boolean;
   }
 ): Promise<Blob> {
   const parsed = parseFirestoreAudioUrl(audioUrl);
@@ -537,10 +538,23 @@ export async function fetchFirestoreAudioBlob(
   }
 
   const cacheKey = getCacheKey(parsed.recitationId, parsed.version);
-  const cached = await idbGetBlob(cacheKey);
-  if (cached?.blob && cached.blob.size > 0) {
-    opts?.onProgress?.(100);
-    return cached.blob;
+  if (opts?.forceRefresh) {
+    await evictCachedFirestoreAudio(parsed.recitationId);
+  } else {
+    const cached = await idbGetBlob(cacheKey);
+    if (cached?.blob && cached.blob.size >= 256) {
+      const safeMime = normalizeAudioMimeType(cached.blob.type || cached.mimeType);
+      const normalizedBlob =
+        cached.blob.type === safeMime
+          ? cached.blob
+          : new Blob([cached.blob], { type: safeMime });
+      opts?.onProgress?.(100);
+      return normalizedBlob;
+    }
+    if (cached) {
+      // Remove truncated/corrupt cached entry before re-fetching
+      await idbDeleteByRecitationId(parsed.recitationId);
+    }
   }
 
   const existing = inFlightDownloads.get(cacheKey);
@@ -638,7 +652,7 @@ export async function fetchFirestoreAudioBlob(
         key: cacheKey,
         recitationId: parsed.recitationId,
         version: version || 0,
-        mimeType,
+        mimeType: safeMime,
         totalBytes: blob.size,
         blob,
         cachedAt: Date.now(),
@@ -665,16 +679,29 @@ export async function resolvePlayableFirestoreAudioUrl(
     chunkCount?: number;
     mimeType?: string;
     onProgress?: (percent: number) => void;
+    forceRefresh?: boolean;
   }
 ): Promise<string> {
   const parsed = parseFirestoreAudioUrl(audioUrl);
   if (!parsed) return audioUrl;
 
   const cacheKey = getCacheKey(parsed.recitationId, parsed.version);
-  const existingMem = memoryBlobUrls.get(cacheKey);
-  if (existingMem) {
-    opts?.onProgress?.(100);
-    return existingMem;
+  if (opts?.forceRefresh) {
+    const staleMem = memoryBlobUrls.get(cacheKey);
+    if (staleMem) {
+      try {
+        URL.revokeObjectURL(staleMem);
+      } catch {
+        // ignore
+      }
+      memoryBlobUrls.delete(cacheKey);
+    }
+  } else {
+    const existingMem = memoryBlobUrls.get(cacheKey);
+    if (existingMem) {
+      opts?.onProgress?.(100);
+      return existingMem;
+    }
   }
 
   const blob = await fetchFirestoreAudioBlob(audioUrl, opts);

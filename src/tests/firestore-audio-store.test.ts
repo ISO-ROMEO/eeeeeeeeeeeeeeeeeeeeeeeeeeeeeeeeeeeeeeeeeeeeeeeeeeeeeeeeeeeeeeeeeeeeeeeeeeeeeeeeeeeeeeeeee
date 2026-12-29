@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CHUNK_SIZE_BYTES,
   MAX_AUDIO_BYTES,
@@ -9,6 +9,7 @@ import {
   formatChunkDocId,
   isFirestoreAudioUrl,
   makeFirestoreAudioUrl,
+  normalizeAudioMimeType,
   parseFirestoreAudioUrl,
   sliceAudioIntoChunks,
 } from '../services/firestoreAudioStore';
@@ -78,5 +79,95 @@ describe('Firestore Chunked Audio Store (WhatsApp-style direct upload)', () => {
     expect(isSafeAudioUrl('firestore-audio://rec_123/1766320000123')).toBe(true);
     expect(isSafeAudioUrl('firestore-audio://rec_123/../../etc')).toBe(false);
     expect(isSafeAudioUrl('javascript:alert(1)')).toBe(false);
+  });
+
+  it('normalizes legacy and ambiguous audio MIME types consistently', () => {
+    expect(normalizeAudioMimeType('audio/mp3')).toBe('audio/mpeg');
+    expect(normalizeAudioMimeType('audio/x-m4a')).toBe('audio/mp4');
+    expect(normalizeAudioMimeType('audio/octet-stream', 'surah.m4a')).toBe('audio/mp4');
+    expect(normalizeAudioMimeType('', 'surah.opus')).toBe('audio/ogg');
+    expect(normalizeAudioMimeType('')).toBe('audio/mpeg');
+  });
+});
+
+describe('audioEngine stale blob recovery', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('attempts onBlobRecovery once per failing blob URL and preserves position/autoPlay', async () => {
+    const listeners = new Map<string, Array<() => void>>();
+    const mockAudio = {
+      src: '',
+      preload: '',
+      currentTime: 0,
+      duration: 120,
+      paused: false,
+      ended: false,
+      readyState: 2,
+      volume: 1,
+      playbackRate: 1,
+      error: { code: 3 },
+      setAttribute: vi.fn(),
+      removeAttribute: vi.fn(),
+      addEventListener: vi.fn((event: string, cb: () => void) => {
+        const list = listeners.get(event) || [];
+        list.push(cb);
+        listeners.set(event, list);
+      }),
+      load: vi.fn(),
+      play: vi.fn().mockResolvedValue(undefined),
+      pause: vi.fn(() => {
+        mockAudio.paused = true;
+      }),
+    };
+
+    vi.stubGlobal(
+      'Audio',
+      class {
+        constructor() {
+          return mockAudio;
+        }
+      }
+    );
+
+    const { audioEngine } = await import('../engines/audioEngine');
+    const onBlobRecovery = vi.fn().mockResolvedValue(true);
+    const onError = vi.fn();
+
+    audioEngine.setCallbacks({ onBlobRecovery, onError });
+    audioEngine.loadTrack('blob:https://app.local/dead-1', { autoPlay: true });
+
+    mockAudio.currentTime = 42.5;
+    listeners.get('seeked')?.forEach((cb) => cb());
+
+    // First failure triggers recovery silently (no error toast/report)
+    listeners.get('error')?.forEach((cb) => cb());
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onBlobRecovery).toHaveBeenCalledTimes(1);
+    expect(onBlobRecovery).toHaveBeenCalledWith({
+      resumeAtSec: 42.5,
+      autoPlay: true,
+      failedUrl: 'blob:https://app.local/dead-1',
+    });
+    expect(onError).not.toHaveBeenCalled();
+
+    // Repeated failure on the same blob URL does NOT loop; it emits onError
+    listeners.get('error')?.forEach((cb) => cb());
+    expect(onBlobRecovery).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+
+    // If recovery returns false on a new blob URL, onError fires after the single attempt
+    onBlobRecovery.mockResolvedValueOnce(false);
+    onError.mockClear();
+    audioEngine.loadTrack('blob:https://app.local/dead-2', { autoPlay: false });
+    mockAudio.paused = true;
+    listeners.get('error')?.forEach((cb) => cb());
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onBlobRecovery).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 });

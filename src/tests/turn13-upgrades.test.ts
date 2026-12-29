@@ -74,11 +74,12 @@ describe('Turn 13 upgrades', () => {
   it('GitHub Actions workflows include bundled google-services fallback and retry upload logic', () => {
     const androidWf = fs.readFileSync(path.resolve('.github/workflows/android.yml'), 'utf8');
     const releaseWf = fs.readFileSync(path.resolve('.github/workflows/release.yml'), 'utf8');
+    const publishScript = fs.readFileSync(path.resolve('scripts/publish-release-asset.mjs'), 'utf8');
     expect(androidWf).toContain('native-config/google-services.json');
     expect(releaseWf).toContain('native-config/google-services.json');
-    expect(releaseWf).toContain('cp -f');
-    expect(releaseWf).toContain('fetchWithRetry');
-    expect(releaseWf).toContain('fail_on_unmatched_files: false');
+    expect(releaseWf).toContain('scripts/publish-release-asset.mjs');
+    expect(publishScript).toContain('fetchWithRetry');
+    expect(publishScript).toContain('already_exists');
   });
 
   it('server.ts exposes update proxy routes with strict HTTPS host allowlist', () => {

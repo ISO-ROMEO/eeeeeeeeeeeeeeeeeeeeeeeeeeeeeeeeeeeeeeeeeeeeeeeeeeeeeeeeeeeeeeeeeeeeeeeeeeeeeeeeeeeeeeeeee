@@ -2192,7 +2192,7 @@ async function startServer() {
           tag_name?: string;
           published_at?: string;
           body?: string;
-          assets?: Array<{ name?: string; size?: number; browser_download_url?: string }>;
+          assets?: Array<{ name?: string; size?: number; digest?: string; browser_download_url?: string }>;
         };
         if (rel.tag_name) {
           const candidateVer = sanitizeVersionToken(rel.tag_name);
@@ -2224,6 +2224,12 @@ async function startServer() {
               assetMap[key].available = true;
               if (typeof asset.size === 'number' && asset.size > 0) {
                 assetMap[key].sizeBytes = Math.round(asset.size);
+              }
+              if (typeof asset.digest === 'string') {
+                const cleanedDigest = asset.digest.trim().toLowerCase().replace(/^sha256:/, '');
+                if (/^[0-9a-f]{64}$/.test(cleanedDigest)) {
+                  assetMap[key].sha256 = cleanedDigest;
+                }
               }
             }
           }

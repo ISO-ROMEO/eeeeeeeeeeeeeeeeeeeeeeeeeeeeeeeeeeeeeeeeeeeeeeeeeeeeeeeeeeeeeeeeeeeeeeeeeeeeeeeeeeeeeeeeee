@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build-tauri:
     continue-on-error: ${{ matrix.platform == 'macos-15' }}
-    timeout-minutes: 35
+    timeout-minutes: ${{ matrix.platform == 'macos-15' && 360 || 45 }}
     strategy:
       fail-fast: false
       matrix:

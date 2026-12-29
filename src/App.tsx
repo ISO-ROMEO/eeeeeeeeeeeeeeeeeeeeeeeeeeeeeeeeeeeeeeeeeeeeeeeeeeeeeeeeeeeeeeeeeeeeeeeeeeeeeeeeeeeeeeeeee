@@ -21,7 +21,11 @@ import {
   subscribeToReciterProfile,
 } from './services/firebase';
 import { pullAndMergeUserCloudData, pushUserCloudData } from './services/userSync';
-import { AUDIO_CACHE_UPDATED_EVENT, getCachedAudioUrl } from './services/audioCache';
+import {
+  AUDIO_CACHE_UPDATED_EVENT,
+  getCachedAudioUrl,
+  removeCachedAudio,
+} from './services/audioCache';
 import { downloadManager } from './services/downloadManager';
 import {
   isFirestoreAudioUrl,
@@ -883,13 +887,54 @@ function AppContent() {
     );
   }, [recitations, selectedSurahNumber]);
 
+  const activeBlobUrlRef = useRef<string | null>(null);
+  const currentTrackKeyRef = useRef<string>('');
+  const loadedFirestoreKeyRef = useRef<string>('');
+  const blobRecoveryAttemptedRef = useRef<string>('');
+  const blobRecoveryInFlightRef = useRef<boolean>(false);
+
+  const replaceActiveBlobUrl = useCallback((nextBlobUrl: string | null) => {
+    const prev = activeBlobUrlRef.current;
+    if (prev && prev !== nextBlobUrl) {
+      try {
+        URL.revokeObjectURL(prev);
+      } catch {
+        // ignore
+      }
+    }
+    activeBlobUrlRef.current = nextBlobUrl;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (activeBlobUrlRef.current) {
+        try {
+          URL.revokeObjectURL(activeBlobUrlRef.current);
+        } catch {
+          // ignore
+        }
+        activeBlobUrlRef.current = null;
+      }
+    };
+  }, []);
+
   // Resolve cached audio URL when recitation changes & load into audioEngine
   useEffect(() => {
     let active = true;
-    let objUrlToRevoke: string | null = null;
-    clearAbLoop();
+    const trackKey = currentRecitation?.audioUrl
+      ? `${currentRecitation.id}:${currentRecitation.audioUrl}`
+      : '';
+    const isTrackChange = currentTrackKeyRef.current !== trackKey;
+    currentTrackKeyRef.current = trackKey;
+    if (isTrackChange) {
+      blobRecoveryAttemptedRef.current = '';
+      loadedFirestoreKeyRef.current = '';
+      clearAbLoop();
+    }
 
     if (!currentRecitation?.audioUrl) {
+      loadedFirestoreKeyRef.current = '';
+      replaceActiveBlobUrl(null);
       setResolvedAudioUrl('');
       setIsPlaying(false);
       setDurationSec(0);
@@ -902,6 +947,8 @@ function AppContent() {
     const shouldStreamDirectly = isBundledLocal || (isLocalPath && !isOffline);
 
     if (shouldStreamDirectly) {
+      loadedFirestoreKeyRef.current = '';
+      replaceActiveBlobUrl(null);
       const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
       const cleanRel = currentRecitation.audioUrl.replace(/^\/+/, '');
       const resolvedLocal =
@@ -922,6 +969,17 @@ function AppContent() {
     }
 
     if (isFirestoreAudioUrl(currentRecitation.audioUrl)) {
+      if (!isTrackChange && loadedFirestoreKeyRef.current === trackKey) {
+        // Avoid tearing down an active Firestore audio track on duration/isOffline flickers
+        if (currentRecitation.duration) {
+          setDurationSec(currentRecitation.duration);
+        }
+        return () => {
+          active = false;
+        };
+      }
+      loadedFirestoreKeyRef.current = '';
+      replaceActiveBlobUrl(null);
       // Clear any previous surah audio immediately while the new surah resolves
       audioEngine.loadTrack('');
       setResolvedAudioUrl('');
@@ -932,6 +990,7 @@ function AppContent() {
       })
         .then((url) => {
           if (!active) return;
+          loadedFirestoreKeyRef.current = trackKey;
           // Note: memory blob URLs are managed & evicted by firestoreAudioStore
           setResolvedAudioUrl(url);
           setDurationSec(currentRecitation.duration || 0);
@@ -944,6 +1003,7 @@ function AppContent() {
         })
         .catch(() => {
           if (!active) return;
+          loadedFirestoreKeyRef.current = '';
           setResolvedAudioUrl('');
           setIsPlaying(false);
           setDurationSec(0);
@@ -956,7 +1016,19 @@ function AppContent() {
       };
     }
 
+    // If the exact same track already holds an active cached blob URL, keep it alive across metadata/network flickers
+    if (!isTrackChange && activeBlobUrlRef.current) {
+      if (currentRecitation.duration) {
+        setDurationSec(currentRecitation.duration);
+      }
+      return () => {
+        active = false;
+      };
+    }
+
     // Clear any previous surah audio immediately while resolving cached/remote audio
+    loadedFirestoreKeyRef.current = '';
+    replaceActiveBlobUrl(null);
     audioEngine.loadTrack('');
     setResolvedAudioUrl('');
     setDurationSec(currentRecitation.duration || 0);
@@ -966,7 +1038,7 @@ function AppContent() {
           if (url.startsWith('blob:')) URL.revokeObjectURL(url);
           return;
         }
-        if (url.startsWith('blob:')) objUrlToRevoke = url;
+        replaceActiveBlobUrl(url.startsWith('blob:') ? url : null);
         const driveId = extractGoogleDriveFileId(currentRecitation.audioUrl);
         const driveFallbacks = driveId
           ? getGoogleDrivePlaybackCandidates(currentRecitation.audioUrl)
@@ -1004,7 +1076,6 @@ function AppContent() {
 
     return () => {
       active = false;
-      if (objUrlToRevoke) URL.revokeObjectURL(objUrlToRevoke);
     };
   }, [
     currentRecitation?.id,
@@ -1017,6 +1088,7 @@ function AppContent() {
     setIsPlaying,
     setDurationSec,
     clearAbLoop,
+    replaceActiveBlobUrl,
     showToast,
   ]);
 
@@ -1458,6 +1530,67 @@ function AppContent() {
           handleNextSurah();
         }
       },
+      onBlobRecovery: async ({ resumeAtSec, autoPlay }) => {
+        if (!currentRecitation?.audioUrl || blobRecoveryInFlightRef.current) {
+          return false;
+        }
+        const trackKey = `${currentRecitation.id}:${currentRecitation.audioUrl}`;
+        if (blobRecoveryAttemptedRef.current === trackKey) {
+          return false;
+        }
+        blobRecoveryAttemptedRef.current = trackKey;
+        blobRecoveryInFlightRef.current = true;
+        try {
+          if (isFirestoreAudioUrl(currentRecitation.audioUrl)) {
+            const freshUrl = await resolvePlayableFirestoreAudioUrl(currentRecitation.audioUrl, {
+              chunkCount: currentRecitation.audioChunkCount,
+              mimeType: currentRecitation.audioMimeType,
+              forceRefresh: true,
+            });
+            if (currentTrackKeyRef.current !== trackKey) return true;
+            setResolvedAudioUrl(freshUrl);
+            audioEngine.loadTrack(freshUrl, {
+              autoPlay,
+              initialSeekSec: resumeAtSec > 0 ? resumeAtSec : undefined,
+              durationHintSec: currentRecitation.duration || 0,
+            });
+            return true;
+          }
+
+          await removeCachedAudio(currentRecitation.audioUrl);
+          if (currentTrackKeyRef.current !== trackKey) return true;
+          replaceActiveBlobUrl(null);
+          const driveId = extractGoogleDriveFileId(currentRecitation.audioUrl);
+          const driveFallbacks = driveId
+            ? getGoogleDrivePlaybackCandidates(currentRecitation.audioUrl)
+            : [];
+          const isRawDrivePrefix = /^gdrive:/i.test(currentRecitation.audioUrl.trim());
+          const primaryUrl =
+            isRawDrivePrefix && driveFallbacks.length > 0
+              ? driveFallbacks[0]
+              : currentRecitation.audioUrl;
+          const fallbackUrls = Array.from(
+            new Set(
+              [
+                ...driveFallbacks,
+                ...(!isRawDrivePrefix ? [currentRecitation.audioUrl] : []),
+              ].filter((u) => u && u !== primaryUrl)
+            )
+          );
+          setResolvedAudioUrl(primaryUrl);
+          audioEngine.loadTrack(primaryUrl, {
+            autoPlay,
+            initialSeekSec: resumeAtSec > 0 ? resumeAtSec : undefined,
+            durationHintSec: currentRecitation.duration || 0,
+            fallbackUrls,
+          });
+          return true;
+        } catch {
+          return false;
+        } finally {
+          blobRecoveryInFlightRef.current = false;
+        }
+      },
       onError: (msg) => {
         showToast(msg, 'danger');
         if (!/التشغيل التلقائي|اضغط زر التشغيل/.test(msg)) {
@@ -1477,9 +1610,11 @@ function AppContent() {
     settings.autoPlayNextSurah,
     setIsPlaying,
     setDurationSec,
+    setResolvedAudioUrl,
     clearSleepTimer,
     handleNextSurah,
     recordHistory,
+    replaceActiveBlobUrl,
     showToast,
   ]);
 

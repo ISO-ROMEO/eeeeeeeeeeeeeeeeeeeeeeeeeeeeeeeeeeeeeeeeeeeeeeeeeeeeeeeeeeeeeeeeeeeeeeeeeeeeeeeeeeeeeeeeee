@@ -5,6 +5,8 @@ import { auth, db } from './firebase';
 export const PUBLIC_RELEASES_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
 export const PUBLIC_RELEASES_BASE_URL =
   `https://github.com/${PUBLIC_RELEASES_REPO}/releases/latest/download`;
+export const PUBLIC_RELEASES_PAGES_MANIFEST_URL =
+  'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/update-manifest.json';
 export const PUBLIC_RELEASES_API_URL =
   `https://api.github.com/repos/${PUBLIC_RELEASES_REPO}/releases/latest`;
 
@@ -260,6 +262,37 @@ function sanitizeHttpsUrl(raw?: string): string {
   }
 }
 
+export function parseAssetSha256Digest(raw?: string): string {
+  if (!raw || typeof raw !== 'string') return '';
+  const cleaned = raw.trim().toLowerCase().replace(/^sha256:/, '');
+  return /^[0-9a-f]{64}$/.test(cleaned) ? cleaned : '';
+}
+
+async function fetchManifestFromUrl(url: string, timeoutMs: number): Promise<UpdateManifest | null> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(`${url}?t=${Date.now()}`, {
+      cache: 'no-store',
+      signal: controller?.signal,
+    });
+    if (!res.ok) return null;
+    const m = (await res.json()) as UpdateManifest;
+    return m && Number.isFinite(m.versionCode) && m.versionName ? m : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function fetchLatestManifestJson(timeoutMs = 6000): Promise<UpdateManifest | null> {
+  // Prefer the CORS-enabled GitHub Pages mirror; release-assets.githubusercontent.com omits ACAO headers in WebViews
+  const pagesManifest = await fetchManifestFromUrl(PUBLIC_RELEASES_PAGES_MANIFEST_URL, timeoutMs);
+  if (pagesManifest) return pagesManifest;
+  return fetchManifestFromUrl(`${PUBLIC_RELEASES_BASE_URL}/update-manifest.json`, timeoutMs);
+}
+
 export function evaluateAppUpdate(
   current: AppVersionInfo,
   manifest: UpdateManifest,
@@ -506,7 +539,7 @@ async function fetchServerUpdateProxy(): Promise<{
   }
 }
 
-async function fetchDirectReleaseFromApi(current: AppVersionInfo): Promise<UpdateEvaluation | null> {
+export async function fetchDirectReleaseFromApi(current: AppVersionInfo): Promise<UpdateEvaluation | null> {
   try {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
@@ -521,7 +554,7 @@ async function fetchDirectReleaseFromApi(current: AppVersionInfo): Promise<Updat
     const rel = (await res.json()) as {
       tag_name?: string;
       body?: string;
-      assets?: Array<{ name?: string; size?: number; browser_download_url?: string }>;
+      assets?: Array<{ name?: string; size?: number; digest?: string; browser_download_url?: string }>;
     };
     const latestName = String(rel.tag_name || '').trim().replace(/^v/i, '').slice(0, 40);
     if (!latestName) return null;
@@ -530,47 +563,48 @@ async function fetchDirectReleaseFromApi(current: AppVersionInfo): Promise<Updat
 
     let fullApkUrl = `${PUBLIC_RELEASES_BASE_URL}/${buildVersionedFilename('android', latestName)}`;
     let fullApkBytes = 0;
+    let fullApkSha256 = '';
     let deltaUrl = '';
     let deltaBytes = 0;
+    let deltaSha256 = '';
     let manifestUrl = '';
     if (Array.isArray(rel.assets)) {
       for (const asset of rel.assets) {
         const lower = String(asset.name || '').toLowerCase();
         const dl = sanitizeHttpsUrl(asset.browser_download_url);
         if (!dl) continue;
+        const digestSha = parseAssetSha256Digest(asset.digest);
         if (lower.endsWith('.apk')) {
           fullApkUrl = dl;
           fullApkBytes = typeof asset.size === 'number' && asset.size > 0 ? Math.round(asset.size) : 0;
+          if (digestSha) fullApkSha256 = digestSha;
         } else if (lower.includes('delta-web') && lower.endsWith('.zip')) {
           deltaUrl = dl;
           deltaBytes = typeof asset.size === 'number' && asset.size > 0 ? Math.round(asset.size) : 0;
+          if (digestSha) deltaSha256 = digestSha;
         } else if (lower === 'update-manifest.json') {
           manifestUrl = dl;
         }
       }
     }
 
-    // If this release contains update-manifest.json, fetch it for exact SHA-256 & minNativeVersionCode
-    if (manifestUrl) {
-      try {
-        const mRes = await fetch(`${manifestUrl}?t=${Date.now()}`, { cache: 'no-store' });
-        if (mRes.ok) {
-          const m = (await mRes.json()) as UpdateManifest;
-          if (m && Number.isFinite(m.versionCode)) {
-            const evaluated = evaluateAppUpdate(current, m);
-            return {
-              ...evaluated,
-              fullApkUrl: fullApkUrl || evaluated.fullApkUrl,
-              fullApkBytes: fullApkBytes || evaluated.fullApkBytes,
-              deltaUrl: deltaUrl || evaluated.deltaUrl,
-              deltaBytes: deltaBytes || evaluated.deltaBytes,
-              releaseNotes: rel.body ? String(rel.body).trim().slice(0, 800) : undefined,
-              source: 'manifest',
-            };
-          }
-        }
-      } catch {
-        // Fallback to release metadata below
+    // Try CORS-enabled Pages manifest first (then release asset URL) for exact minNativeVersionCode & hashes
+    const candidates = [PUBLIC_RELEASES_PAGES_MANIFEST_URL, manifestUrl].filter(Boolean);
+    for (const url of candidates) {
+      const m = await fetchManifestFromUrl(url, 5000);
+      if (m && compareSemver(m.versionName, latestName) === 0) {
+        const evaluated = evaluateAppUpdate(current, m);
+        return {
+          ...evaluated,
+          fullApkUrl: fullApkUrl || evaluated.fullApkUrl,
+          fullApkBytes: fullApkBytes || evaluated.fullApkBytes,
+          fullApkSha256: evaluated.fullApkSha256 || fullApkSha256,
+          deltaUrl: deltaUrl || evaluated.deltaUrl,
+          deltaBytes: deltaBytes || evaluated.deltaBytes,
+          deltaSha256: evaluated.deltaSha256 || deltaSha256,
+          releaseNotes: rel.body ? String(rel.body).trim().slice(0, 800) : undefined,
+          source: 'manifest',
+        };
       }
     }
 
@@ -581,9 +615,9 @@ async function fetchDirectReleaseFromApi(current: AppVersionInfo): Promise<Updat
       latestVersionName: latestName,
       deltaBytes,
       deltaUrl,
-      deltaSha256: '',
+      deltaSha256,
       fullApkUrl,
-      fullApkSha256: '',
+      fullApkSha256,
       fullApkBytes,
       releaseNotes: rel.body ? String(rel.body).trim().slice(0, 800) : undefined,
       source: 'github-api',
@@ -630,33 +664,37 @@ export async function checkForLightweightUpdate(): Promise<{
   if (firebaseDoc) {
     firebaseEval = evaluateFirebaseAppUpdate(current, firebaseDoc);
     if (firebaseEval.status !== 'up_to_date') {
-      // Cross-check the live release manifest when available so a stale SHA-256 in Firestore never blocks installs
+      // Cross-check the live release manifest and API digests so stale/missing SHA-256 in Firestore never blocks installs
       if (isDeltaUpdaterSupported() || isTauriDesktopRuntime()) {
-        try {
-          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
-          const mRes = await fetch(`${PUBLIC_RELEASES_BASE_URL}/update-manifest.json?t=${Date.now()}`, {
-            cache: 'no-store',
-            signal: controller?.signal,
-          }).finally(() => {
-            if (timer) clearTimeout(timer);
-          });
-          if (mRes.ok) {
-            const manifest = (await mRes.json()) as UpdateManifest;
-            if (manifest && compareSemver(manifest.versionName, firebaseEval.latestVersionName) === 0) {
-              const liveDeltaSha = String(manifest.updateStrategy?.deltaUiOnly?.sha256 || '').trim().toLowerCase();
-              const liveApkSha = String(manifest.updateStrategy?.fullNativeApk?.sha256 || '').trim().toLowerCase();
-              firebaseEval = {
-                ...firebaseEval,
-                deltaSha256: liveDeltaSha || firebaseEval.deltaSha256,
-                fullApkSha256: liveApkSha || firebaseEval.fullApkSha256,
-                deltaBytes: manifest.updateStrategy?.deltaUiOnly?.estimatedBytes || firebaseEval.deltaBytes,
-                fullApkBytes: manifest.updateStrategy?.fullNativeApk?.sizeBytes || firebaseEval.fullApkBytes,
-              };
-            }
+        const manifest = await fetchLatestManifestJson(5000);
+        if (manifest && compareSemver(manifest.versionName, firebaseEval.latestVersionName) === 0) {
+          const liveDeltaSha = parseAssetSha256Digest(manifest.updateStrategy?.deltaUiOnly?.sha256);
+          const liveApkSha = parseAssetSha256Digest(manifest.updateStrategy?.fullNativeApk?.sha256);
+          firebaseEval = {
+            ...firebaseEval,
+            deltaSha256: liveDeltaSha || firebaseEval.deltaSha256,
+            fullApkSha256: liveApkSha || firebaseEval.fullApkSha256,
+            deltaBytes: manifest.updateStrategy?.deltaUiOnly?.estimatedBytes || firebaseEval.deltaBytes,
+            fullApkBytes: manifest.updateStrategy?.fullNativeApk?.sizeBytes || firebaseEval.fullApkBytes,
+          };
+        }
+        if (
+          !parseAssetSha256Digest(firebaseEval.fullApkSha256) ||
+          !parseAssetSha256Digest(firebaseEval.deltaSha256)
+        ) {
+          const apiFallback = await fetchDirectReleaseFromApi(current);
+          if (
+            apiFallback &&
+            compareSemver(apiFallback.latestVersionName, firebaseEval.latestVersionName) === 0
+          ) {
+            firebaseEval = {
+              ...firebaseEval,
+              deltaSha256: firebaseEval.deltaSha256 || apiFallback.deltaSha256,
+              fullApkSha256: firebaseEval.fullApkSha256 || apiFallback.fullApkSha256,
+              deltaBytes: firebaseEval.deltaBytes || apiFallback.deltaBytes,
+              fullApkBytes: firebaseEval.fullApkBytes || apiFallback.fullApkBytes,
+            };
           }
-        } catch {
-          // Keep Firestore evaluation when manifest cannot be reached
         }
       }
       return {
@@ -726,29 +764,15 @@ export async function checkForLightweightUpdate(): Promise<{
     return { ok: true, current, evaluation: firebaseEval || proxyEval };
   }
 
-  // 3. Direct release manifest & Releases API check (works on native Android & Tauri Desktop)
+  // 3. Direct CORS-enabled Pages manifest & Releases API check (works on native Android & Tauri Desktop)
   if (isDeltaUpdaterSupported() || isTauriDesktopRuntime()) {
-    try {
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 7000) : null;
-      const res = await fetch(`${PUBLIC_RELEASES_BASE_URL}/update-manifest.json?t=${Date.now()}`, {
-        cache: 'no-store',
-        signal: controller?.signal,
-      }).finally(() => {
-        if (timer) clearTimeout(timer);
-      });
-      if (res.ok) {
-        const manifest = (await res.json()) as UpdateManifest;
-        if (manifest && Number.isFinite(manifest.versionCode)) {
-          const manifestEval = evaluateAppUpdate(current, manifest);
-          if (manifestEval.status !== 'up_to_date') {
-            return { ok: true, current, evaluation: manifestEval };
-          }
-          return { ok: true, current, evaluation: firebaseEval || manifestEval };
-        }
+    let manifestEval: UpdateEvaluation | null = null;
+    const manifest = await fetchLatestManifestJson(7000);
+    if (manifest) {
+      manifestEval = evaluateAppUpdate(current, manifest);
+      if (manifestEval.status !== 'up_to_date') {
+        return { ok: true, current, evaluation: manifestEval };
       }
-    } catch {
-      // Fall through to Releases API
     }
 
     const apiEval = await fetchDirectReleaseFromApi(current);
@@ -756,7 +780,10 @@ export async function checkForLightweightUpdate(): Promise<{
       if (apiEval.status !== 'up_to_date') {
         return { ok: true, current, evaluation: apiEval };
       }
-      return { ok: true, current, evaluation: firebaseEval || apiEval };
+      return { ok: true, current, evaluation: firebaseEval || manifestEval || apiEval };
+    }
+    if (manifestEval) {
+      return { ok: true, current, evaluation: firebaseEval || manifestEval };
     }
   }
 

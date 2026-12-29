@@ -105,8 +105,10 @@ jobs:
   android:
     name: Android Installer (APK)
     needs: [resolve_version]
-    timeout-minutes: 25
+    timeout-minutes: 35
     runs-on: ubuntu-latest
+    outputs:
+      built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -308,7 +310,8 @@ jobs:
           fi
           node scripts/build-update-pack.mjs --out release-files
           ls -lh release-files/
-      - uses: actions/upload-artifact@v4
+      - id: upload_artifact
+        uses: actions/upload-artifact@v4
         with:
           name: release-android
           path: release-files/*
@@ -319,8 +322,10 @@ jobs:
     needs: [resolve_version]
     if: ${{ !inputs.skip_apple }}
     continue-on-error: true
-    timeout-minutes: 30
+    timeout-minutes: 360
     runs-on: macos-15
+    outputs:
+      built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -461,25 +466,22 @@ jobs:
           IPA_NAME="FareedHusseinQuran-v${APP_VER}.ipa"
           (cd build && zip -ry "../../../release-files/${IPA_NAME}" Payload)
           ls -lh ../../release-files/
-      - uses: actions/upload-artifact@v4
+      - id: upload_artifact
+        uses: actions/upload-artifact@v4
         with:
           name: release-ios
           path: release-files/FareedHusseinQuran-v*.ipa
           if-no-files-found: error
 
-  desktop:
-    name: Desktop Installer (${{ matrix.label }})
+  windows:
+    name: Desktop Installer (windows)
     needs: [resolve_version]
-    continue-on-error: ${{ matrix.platform == 'macos-15' }}
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(inputs.skip_apple && '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","label":"windows"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","label":"linux"}]' || '[{"platform":"windows-latest","rust_targets":"x86_64-pc-windows-msvc","tauri_target":"x86_64-pc-windows-msvc","bundles":"nsis","label":"windows"},{"platform":"macos-15","rust_targets":"aarch64-apple-darwin,x86_64-apple-darwin","tauri_target":"universal-apple-darwin","bundles":"dmg","label":"macos"},{"platform":"ubuntu-latest","rust_targets":"x86_64-unknown-linux-gnu","tauri_target":"x86_64-unknown-linux-gnu","bundles":"appimage","label":"linux"}]') }}
-    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 45
+    runs-on: windows-latest
+    outputs:
+      built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
     steps:
       - name: Enable Windows long paths before checkout
-        if: matrix.platform == 'windows-latest'
         shell: pwsh
         run: |
           git config --system core.longpaths true
@@ -496,17 +498,10 @@ jobs:
           key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
-      - name: Install Linux Tauri system dependencies
-        if: matrix.platform == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev libglib2.0-dev libgdk-pixbuf-2.0-dev libpango1.0-dev libcairo2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev curl wget file
-          sudo apt-get install -y --no-install-recommends libfuse2t64 || sudo apt-get install -y --no-install-recommends libfuse2
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.rust_targets }}
+          targets: x86_64-pc-windows-msvc
       - name: Configure short Cargo target dir on Windows
-        if: matrix.platform == 'windows-latest'
         shell: bash
         run: |
           if [ -d /d ]; then
@@ -519,7 +514,182 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: 'src-tauri -> target'
-          key: ${{ matrix.tauri_target }}
+          key: x86_64-pc-windows-msvc
+          cache-on-failure: true
+      - name: Verify Tauri desktop PNG icons are 8-bit RGBA
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const icons = [
+              "src-tauri/icons/32x32.png",
+              "src-tauri/icons/128x128.png",
+              "src-tauri/icons/128x128@2x.png",
+              "src-tauri/icons/icon.png",
+            ];
+            for (const f of icons) {
+              const b = fs.readFileSync(f);
+              const bit = b[24];
+              const colorType = b[25];
+              if (bit !== 8 || colorType !== 6) {
+                console.error(`::error::${f} must be 8-bit RGBA (bit=8, colorType=6), got bit=${bit}, colorType=${colorType}.`);
+                process.exit(1);
+              }
+            }
+            console.log("Verified all Tauri desktop PNG icons are 8-bit RGBA (colorType=6).");
+          '
+      - name: Sync version, install dependencies & build Tauri installer
+        shell: bash
+        env:
+          CI: 'true'
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          CARGO_INCREMENTAL: '0'
+        run: |
+          node scripts/set-version.mjs "$APP_VER"
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm install --no-save --prefer-online --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
+          if [ -n "${CARGO_TARGET_DIR:-}" ]; then
+            BUNDLE_DIR="${CARGO_TARGET_DIR}/x86_64-pc-windows-msvc/release/bundle"
+          else
+            BUNDLE_DIR="src-tauri/target/x86_64-pc-windows-msvc/release/bundle"
+          fi
+          npx tauri build --ci --target x86_64-pc-windows-msvc --bundles nsis
+          if [ ! -d "$BUNDLE_DIR" ]; then
+            echo "::error::Bundle directory not found: $BUNDLE_DIR"
+            exit 1
+          fi
+          mkdir -p release-files
+          SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.exe" | head -n 1)"
+          if [ -z "$SRC" ]; then
+            echo "::error::No .exe installer found under $BUNDLE_DIR"
+            exit 1
+          fi
+          cp "$SRC" "release-files/FareedHusseinQuran-Setup-v${APP_VER}.exe"
+          ls -lh release-files/
+      - id: upload_artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: release-files/*
+          if-no-files-found: error
+
+  linux:
+    name: Desktop Installer (linux)
+    needs: [resolve_version]
+    timeout-minutes: 35
+    runs-on: ubuntu-latest
+    outputs:
+      built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+      - name: Install Linux Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev libglib2.0-dev libgdk-pixbuf-2.0-dev libpango1.0-dev libcairo2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev curl wget file
+          sudo apt-get install -y --no-install-recommends libfuse2t64 || sudo apt-get install -y --no-install-recommends libfuse2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+          key: x86_64-unknown-linux-gnu
+          cache-on-failure: true
+      - name: Verify Tauri desktop PNG icons are 8-bit RGBA
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const icons = [
+              "src-tauri/icons/32x32.png",
+              "src-tauri/icons/128x128.png",
+              "src-tauri/icons/128x128@2x.png",
+              "src-tauri/icons/icon.png",
+            ];
+            for (const f of icons) {
+              const b = fs.readFileSync(f);
+              const bit = b[24];
+              const colorType = b[25];
+              if (bit !== 8 || colorType !== 6) {
+                console.error(`::error::${f} must be 8-bit RGBA (bit=8, colorType=6), got bit=${bit}, colorType=${colorType}.`);
+                process.exit(1);
+              }
+            }
+            console.log("Verified all Tauri desktop PNG icons are 8-bit RGBA (colorType=6).");
+          '
+      - name: Sync version, install dependencies & build Tauri installer
+        shell: bash
+        env:
+          CI: 'true'
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: 'true'
+          CARGO_INCREMENTAL: '0'
+        run: |
+          node scripts/set-version.mjs "$APP_VER"
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm install --no-save --prefer-online --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
+          BUNDLE_DIR="src-tauri/target/x86_64-unknown-linux-gnu/release/bundle"
+          npx tauri build --ci --target x86_64-unknown-linux-gnu --bundles appimage
+          if [ ! -d "$BUNDLE_DIR" ]; then
+            echo "::error::Bundle directory not found: $BUNDLE_DIR"
+            exit 1
+          fi
+          mkdir -p release-files
+          SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.AppImage" | head -n 1)"
+          if [ -z "$SRC" ]; then
+            echo "::error::No .AppImage installer found under $BUNDLE_DIR"
+            exit 1
+          fi
+          cp "$SRC" "release-files/FareedHusseinQuran-v${APP_VER}.AppImage"
+          ls -lh release-files/
+      - id: upload_artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: release-files/*
+          if-no-files-found: error
+
+  macos:
+    name: Desktop Installer (macos)
+    needs: [resolve_version]
+    if: ${{ !inputs.skip_apple }}
+    continue-on-error: true
+    timeout-minutes: 360
+    runs-on: macos-15
+    outputs:
+      built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+          key: universal-apple-darwin
           cache-on-failure: true
       - name: Verify Tauri desktop PNG icons are 8-bit RGBA
         shell: bash
@@ -549,122 +719,97 @@ jobs:
           CI: 'true'
           APP_VER: ${{ needs.resolve_version.outputs.version }}
           TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
-          APPIMAGE_EXTRACT_AND_RUN: '1'
-          NO_STRIP: 'true'
           CARGO_INCREMENTAL: '0'
         run: |
           node scripts/set-version.mjs "$APP_VER"
           npm install --no-audit --no-fund --legacy-peer-deps
           npm install --no-save --prefer-online --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
-          if [ -n "${CARGO_TARGET_DIR:-}" ]; then
-            BUNDLE_DIR="${CARGO_TARGET_DIR}/${{ matrix.tauri_target }}/release/bundle"
-          else
-            BUNDLE_DIR="src-tauri/target/${{ matrix.tauri_target }}/release/bundle"
+          BUNDLE_DIR="src-tauri/target/universal-apple-darwin/release/bundle"
+          npx tauri build --ci --target universal-apple-darwin --bundles app
+          APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
+          if [ -z "$APP_SRC" ]; then
+            echo "::error::No .app bundle found under $BUNDLE_DIR/macos"
+            exit 1
           fi
-          if [ "${{ matrix.platform }}" = "macos-15" ]; then
-            npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles app
-            APP_SRC="$(find "$BUNDLE_DIR/macos" -maxdepth 2 -type d -name "*.app" | head -n 1)"
-            if [ -z "$APP_SRC" ]; then
-              echo "::error::No .app bundle found under $BUNDLE_DIR/macos"
-              exit 1
+          # Ad-hoc sign the universal bundle so Apple Silicon does not report "App is damaged"
+          xattr -cr "$APP_SRC" || true
+          codesign --force --deep --sign - --timestamp=none "$APP_SRC"
+          codesign --verify --deep --strict "$APP_SRC" || echo "::warning::Ad-hoc codesign verify reported warnings; continuing."
+          mkdir -p "$BUNDLE_DIR/dmg"
+          OUT_DMG="$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
+          rm -f "$OUT_DMG"
+          STAGE_DIR="/tmp/dmg-stage-fareed"
+          TMP_RW_DMG="/tmp/FareedHusseinQuran-rw.dmg"
+          MOUNT_PT="/tmp/dmg-mnt-fareed"
+          hdiutil detach "$MOUNT_PT" -force >/dev/null 2>&1 || true
+          chmod -R u+w "$STAGE_DIR" 2>/dev/null || true
+          rm -rf "$STAGE_DIR" "$TMP_RW_DMG" "$MOUNT_PT"
+          mkdir -p "$STAGE_DIR"
+          ditto --noextattr --noqtn "$APP_SRC" "$STAGE_DIR/$(basename "$APP_SRC")"
+          ln -s /Applications "$STAGE_DIR/Applications"
+          FREE_MB="$(df -m /tmp | awk 'NR==2 {print $4}')"
+          if [ -n "$FREE_MB" ] && [ "$FREE_MB" -lt 5120 ]; then
+            echo "::warning::Low disk space (${FREE_MB} MB free on /tmp); clearing intermediate arch targets."
+            rm -rf src-tauri/target/aarch64-apple-darwin src-tauri/target/x86_64-apple-darwin || true
+          fi
+          df -h /tmp "$PWD" || true
+          APP_MB="$(du -sm "$STAGE_DIR" | awk '{print $1}')"
+          VOL_MB=$(( APP_MB + 128 ))
+          if [ "$VOL_MB" -lt 192 ]; then VOL_MB=192; fi
+          echo "Creating macOS DMG (${VOL_MB}m, stage: ${APP_MB}m)..."
+          DMG_OK=0
+          for ATTEMPT in 1 2; do
+            rm -f "$TMP_RW_DMG" "$OUT_DMG"
+            if hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$STAGE_DIR" -fs HFS+ -ov -format UDZO -imagekey zlib-level=9 "$OUT_DMG"; then
+              DMG_OK=1
+              break
             fi
-            # Ad-hoc sign the universal bundle so Apple Silicon does not report "App is damaged"
-            xattr -cr "$APP_SRC" || true
-            codesign --force --deep --sign - --timestamp=none "$APP_SRC"
-            codesign --verify --deep --strict "$APP_SRC" || echo "::warning::Ad-hoc codesign verify reported warnings; continuing."
-            mkdir -p "$BUNDLE_DIR/dmg"
-            OUT_DMG="$BUNDLE_DIR/dmg/FareedHusseinQuran.dmg"
-            rm -f "$OUT_DMG"
-            STAGE_DIR="/tmp/dmg-stage-fareed"
-            TMP_RW_DMG="/tmp/FareedHusseinQuran-rw.dmg"
-            MOUNT_PT="/tmp/dmg-mnt-fareed"
+            sleep 3
+          done
+          if [ "$DMG_OK" -ne 1 ]; then
+            echo "::warning::Direct HFS+ UDZO failed; retrying via explicit writable HFS+ image + ditto..."
+            BIG_MB=$(( APP_MB + 256 ))
+            rm -f "$TMP_RW_DMG" "$OUT_DMG"
+            mkdir -p "$MOUNT_PT"
+            if hdiutil create -volname "Fareed Hussein Quran" -fs HFS+ -size "${BIG_MB}m" -ov "$TMP_RW_DMG" \
+              && hdiutil attach "$TMP_RW_DMG" -mountpoint "$MOUNT_PT" -nobrowse -noverify; then
+              ditto "$STAGE_DIR" "$MOUNT_PT"
+              sync
+              hdiutil detach "$MOUNT_PT" -force || { sleep 3; hdiutil detach "$MOUNT_PT" -force || true; }
+              hdiutil convert "$TMP_RW_DMG" -format UDZO -imagekey zlib-level=9 -ov -o "$OUT_DMG" && DMG_OK=1
+            fi
+          fi
+          if [ "$DMG_OK" -ne 1 ]; then
+            echo "::warning::HFS+ DMG strategies failed; falling back to APFS UDZO..."
             hdiutil detach "$MOUNT_PT" -force >/dev/null 2>&1 || true
-            chmod -R u+w "$STAGE_DIR" 2>/dev/null || true
-            rm -rf "$STAGE_DIR" "$TMP_RW_DMG" "$MOUNT_PT"
-            mkdir -p "$STAGE_DIR"
-            ditto --noextattr --noqtn "$APP_SRC" "$STAGE_DIR/$(basename "$APP_SRC")"
-            ln -s /Applications "$STAGE_DIR/Applications"
-            FREE_MB="$(df -m /tmp | awk 'NR==2 {print $4}')"
-            if [ -n "$FREE_MB" ] && [ "$FREE_MB" -lt 5120 ]; then
-              echo "::warning::Low disk space (${FREE_MB} MB free on /tmp); clearing intermediate arch targets."
-              rm -rf src-tauri/target/aarch64-apple-darwin src-tauri/target/x86_64-apple-darwin || true
-            fi
-            df -h /tmp "$PWD" || true
-            APP_MB="$(du -sm "$STAGE_DIR" | awk '{print $1}')"
-            VOL_MB=$(( APP_MB + 128 ))
-            if [ "$VOL_MB" -lt 192 ]; then VOL_MB=192; fi
-            echo "Creating macOS DMG (${VOL_MB}m, stage: ${APP_MB}m)..."
-            DMG_OK=0
-            for ATTEMPT in 1 2; do
-              rm -f "$TMP_RW_DMG" "$OUT_DMG"
-              if hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$STAGE_DIR" -fs HFS+ -ov -format UDZO -imagekey zlib-level=9 "$OUT_DMG"; then
-                DMG_OK=1
-                break
-              fi
-              sleep 3
-            done
-            if [ "$DMG_OK" -ne 1 ]; then
-              echo "::warning::Direct HFS+ UDZO failed; retrying via explicit writable HFS+ image + ditto..."
-              BIG_MB=$(( APP_MB + 256 ))
-              rm -f "$TMP_RW_DMG" "$OUT_DMG"
-              mkdir -p "$MOUNT_PT"
-              if hdiutil create -volname "Fareed Hussein Quran" -fs HFS+ -size "${BIG_MB}m" -ov "$TMP_RW_DMG" \
-                && hdiutil attach "$TMP_RW_DMG" -mountpoint "$MOUNT_PT" -nobrowse -noverify; then
-                ditto "$STAGE_DIR" "$MOUNT_PT"
-                sync
-                hdiutil detach "$MOUNT_PT" -force || { sleep 3; hdiutil detach "$MOUNT_PT" -force || true; }
-                hdiutil convert "$TMP_RW_DMG" -format UDZO -imagekey zlib-level=9 -ov -o "$OUT_DMG" && DMG_OK=1
-              fi
-            fi
-            if [ "$DMG_OK" -ne 1 ]; then
-              echo "::warning::HFS+ DMG strategies failed; falling back to APFS UDZO..."
-              hdiutil detach "$MOUNT_PT" -force >/dev/null 2>&1 || true
-              rm -f "$TMP_RW_DMG" "$OUT_DMG"
-              hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$STAGE_DIR" -fs APFS -ov -format UDZO "$OUT_DMG"
-            fi
-            chmod -R u+w "$STAGE_DIR" 2>/dev/null || true
-            rm -rf "$STAGE_DIR" "$TMP_RW_DMG" "$MOUNT_PT"
-          else
-            npx tauri build --ci --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
+            rm -f "$TMP_RW_DMG" "$OUT_DMG"
+            hdiutil create -volname "Fareed Hussein Quran" -srcfolder "$STAGE_DIR" -fs APFS -ov -format UDZO "$OUT_DMG"
           fi
+          chmod -R u+w "$STAGE_DIR" 2>/dev/null || true
+          rm -rf "$STAGE_DIR" "$TMP_RW_DMG" "$MOUNT_PT"
           if [ ! -d "$BUNDLE_DIR" ]; then
             echo "::error::Bundle directory not found: $BUNDLE_DIR"
             exit 1
           fi
           mkdir -p release-files
-          if [ "${{ matrix.platform }}" = "windows-latest" ]; then
-            SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.exe" | head -n 1)"
-            if [ -z "$SRC" ]; then
-              echo "::error::No .exe installer found under $BUNDLE_DIR"
-              exit 1
-            fi
-            cp "$SRC" "release-files/FareedHusseinQuran-Setup-v${APP_VER}.exe"
-          elif [ "${{ matrix.platform }}" = "macos-15" ]; then
-            SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.dmg" | head -n 1)"
-            if [ -z "$SRC" ]; then
-              echo "::error::No .dmg installer found under $BUNDLE_DIR"
-              exit 1
-            fi
-            cp "$SRC" "release-files/FareedHusseinQuran-v${APP_VER}.dmg"
-          else
-            SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.AppImage" | head -n 1)"
-            if [ -z "$SRC" ]; then
-              echo "::error::No .AppImage installer found under $BUNDLE_DIR"
-              exit 1
-            fi
-            cp "$SRC" "release-files/FareedHusseinQuran-v${APP_VER}.AppImage"
+          SRC="$(find "$BUNDLE_DIR" -maxdepth 3 -type f -name "*.dmg" | head -n 1)"
+          if [ -z "$SRC" ]; then
+            echo "::error::No .dmg installer found under $BUNDLE_DIR"
+            exit 1
           fi
+          cp "$SRC" "release-files/FareedHusseinQuran-v${APP_VER}.dmg"
           ls -lh release-files/
-      - uses: actions/upload-artifact@v4
+      - id: upload_artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: release-${{ matrix.label }}
+          name: release-macos
           path: release-files/*
           if-no-files-found: error
 
-  publish-release:
-    name: Publish Installers Only & 3D Download Page
-    needs: [resolve_version, verify, android, ios, desktop]
-    if: ${{ always() && needs.verify.result == 'success' && (needs.android.result == 'success' || needs.ios.result == 'success' || needs.desktop.result == 'success') }}
+  publish_android:
+    name: Publish Android Immediately
+    needs: [resolve_version, verify, android]
+    if: ${{ always() && needs.verify.result == 'success' && needs.android.outputs.built == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -673,6 +818,7 @@ jobs:
           sparse-checkout: |
             package.json
             scripts/set-version.mjs
+            scripts/publish-release-asset.mjs
             public/download.html
             public/.well-known
             public/app-icon-512.png
@@ -685,199 +831,188 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - id: resolve_tag
-        name: Resolve release tag & version dynamically
-        env:
-          APP_VER: ${{ needs.resolve_version.outputs.version }}
-          RESOLVED_TAG: ${{ needs.resolve_version.outputs.tag }}
-        run: |
-          echo "version=${APP_VER}" >> "$GITHUB_OUTPUT"
-          echo "tag=${RESOLVED_TAG}" >> "$GITHUB_OUTPUT"
-          echo "Resolved release version: ${APP_VER}, tag: ${RESOLVED_TAG}"
       - uses: actions/download-artifact@v4
         with:
-          path: all-release-files
-          merge-multiple: true
-      - name: Collect installers and OTA update manifest
-        run: |
-          mkdir -p installers-only
-          find all-release-files -type f \( -iname "*.apk" -o -iname "*.ipa" -o -iname "*.exe" -o -iname "*.dmg" -o -iname "*.appimage" -o -name "update-manifest.json" -o -iname "FareedHusseinQuran-delta-web*.zip" \) -exec cp -f {} installers-only/ \;
-          echo "=== Verified release packages ==="
-          ls -lh installers-only/
-          {
-            echo "### Published Release Status"
-            echo "- Version: \`${{ steps.resolve_tag.outputs.version }}\`"
-            echo "- Tag: \`${{ steps.resolve_tag.outputs.tag }}\`"
-            echo "- Android job: \`${{ needs.android.result }}\`"
-            echo "- iOS job: \`${{ needs.ios.result }}\`"
-            echo "- Desktop matrix job: \`${{ needs.desktop.result }}\`"
-            echo ""
-            echo "#### Included Files"
-            ls -1 installers-only/ | sed 's/^/- /'
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ -z "$(ls -A installers-only)" ]; then
-            echo "::error::No native installer files found!"
-            exit 1
-          fi
-      - name: Publish GitHub Release (Installers Only)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.resolve_tag.outputs.tag }}
-          files: installers-only/*
-          fail_on_unmatched_files: false
-          make_latest: "true"
-          generate_release_notes: true
-      - name: Mirror installers & download hub to public releases repo (if configured)
+          name: release-android
+          path: installers-only
+      - name: Sync version & publish Android immediately
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
-          RELEASE_TAG: ${{ steps.resolve_tag.outputs.tag }}
-          APP_VER: ${{ steps.resolve_tag.outputs.version }}
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
+          PLATFORM_LABEL: android
+          RELEASE_FILES_DIR: installers-only
+          CLEANUP_OLD_RELEASES: 'true'
         run: |
-          if [ -z "$PUBLIC_RELEASES_TOKEN" ]; then
-            echo "PUBLIC_RELEASES_TOKEN not configured; skipping public mirror to ${PUBLIC_RELEASES_REPO}."
-            exit 0
-          fi
           node scripts/set-version.mjs "$APP_VER"
-          rm -rf /tmp/public-download-site
-          mkdir -p /tmp/public-download-site/assets/images /tmp/public-download-site/.well-known
-          BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          BUILD_EPOCH="$(date -u +%s)000"
-          sed -e "s|__RELEASES_REPO__|${PUBLIC_RELEASES_REPO}|g" -e "s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" public/download.html > /tmp/public-download-site/index.html
-          [ -f public/app-icon-512.png ] && cp public/app-icon-512.png /tmp/public-download-site/app-icon-512.png || true
-          [ -f public/apple-touch-icon.png ] && cp public/apple-touch-icon.png /tmp/public-download-site/apple-touch-icon.png || true
-          [ -f public/icon.svg ] && cp public/icon.svg /tmp/public-download-site/icon.svg || true
-          [ -f public/pwa-192x192.png ] && cp public/pwa-192x192.png /tmp/public-download-site/pwa-192x192.png || true
-          [ -d public/assets/images/screens ] && cp -r public/assets/images/screens /tmp/public-download-site/assets/images/screens || true
-          [ -d public/assets/images/showcase ] && cp -r public/assets/images/showcase /tmp/public-download-site/assets/images/showcase || true
-          [ -d public/assets/images/gallery ] && cp -r public/assets/images/gallery /tmp/public-download-site/assets/images/gallery || true
-          if [ -f all-release-files/assetlinks.json ]; then
-            cp -f all-release-files/assetlinks.json /tmp/public-download-site/.well-known/assetlinks.json
-          elif [ -f public/.well-known/assetlinks.json ]; then
-            cp -f public/.well-known/assetlinks.json /tmp/public-download-site/.well-known/assetlinks.json
-          fi
-          [ -f public/.well-known/apple-app-site-association ] && cp -f public/.well-known/apple-app-site-association /tmp/public-download-site/.well-known/apple-app-site-association || true
-          printf '{"builtAt":"%s","epochMs":%s,"version":"%s","tag":"%s","source":"github-release"}\n' "$BUILD_TS" "$BUILD_EPOCH" "$APP_VER" "$RELEASE_TAG" > /tmp/public-download-site/build-info.json
-          touch /tmp/public-download-site/.nojekyll
-          (
-            cd /tmp/public-download-site
-            git init -b gh-pages
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .
-            git commit -m "chore: update download hub for ${RELEASE_TAG}"
-            git push --force "https://x-access-token:${PUBLIC_RELEASES_TOKEN}@github.com/${PUBLIC_RELEASES_REPO}.git" gh-pages
-          ) || {
-            echo "::error::Failed pushing gh-pages to ${PUBLIC_RELEASES_REPO}. Verify PUBLIC_RELEASES_TOKEN has Contents: Read and write permission."
-            exit 1
-          }
-          node -e '
-            const fs = require("node:fs");
-            const path = require("node:path");
-            (async () => {
-              const repo = process.env.PUBLIC_RELEASES_REPO;
-              const token = process.env.PUBLIC_RELEASES_TOKEN;
-              const tag = process.env.RELEASE_TAG;
-              const headers = {
-                Authorization: `Bearer ${token}`,
-                Accept: "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-                "User-Agent": "fareed-hussein-release-mirror"
-              };
-              const failWithHint = async (label, res) => {
-                const body = await res.text();
-                if (res.status === 403 || res.status === 401) {
-                  console.error(`::error::${label} (${res.status}). Update PUBLIC_RELEASES_TOKEN in GitHub Secrets: Fine-grained PAT must select ONLY ${repo} and grant Repository permissions -> Contents: Read and write (or Classic PAT with repo scope).`);
-                }
-                throw new Error(`${label}: ${res.status} ${body}`);
-              };
-              let res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`, { headers });
-              let release;
-              if (res.status === 404) {
-                res = await fetch(`https://api.github.com/repos/${repo}/releases`, {
-                  method: "POST",
-                  headers: { ...headers, "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    tag_name: tag,
-                    target_commitish: "gh-pages",
-                    name: `القارئ فريد حسين — ${tag}`,
-                    draft: false,
-                    prerelease: false
-                  })
-                });
-                if (!res.ok) await failWithHint("Create release failed", res);
-                release = await res.json();
-              } else if (res.ok) {
-                release = await res.json();
-              } else {
-                await failWithHint("Fetch release failed", res);
-              }
-              const uploadBase = release.upload_url.replace(/\{.*$/, "");
-              const existing = Array.isArray(release.assets) ? release.assets : [];
-              const dir = "installers-only";
-              const allowed = /\.(apk|ipa|exe|dmg|appimage)$|^update-manifest\.json$|^FareedHusseinQuran-delta-web.*\.zip$/i;
-              const fetchWithRetry = async (url, options, label, attempts = 3) => {
-                let lastErr;
-                for (let i = 1; i <= attempts; i++) {
-                  try {
-                    const r = await fetch(url, options);
-                    if (r.ok || r.status === 404) return r;
-                    if (r.status >= 500 || r.status === 429) {
-                      console.warn(`::warning::${label} attempt ${i}/${attempts} got HTTP ${r.status}; retrying...`);
-                      await new Promise((res) => setTimeout(res, 1500 * i));
-                      continue;
-                    }
-                    return r;
-                  } catch (err) {
-                    lastErr = err;
-                    console.warn(`::warning::${label} attempt ${i}/${attempts} network error: ${err.message}`);
-                    if (i < attempts) await new Promise((res) => setTimeout(res, 1500 * i));
-                  }
-                }
-                throw lastErr || new Error(`${label} failed after ${attempts} attempts`);
-              };
-              const currentFiles = fs
-                .readdirSync(dir)
-                .filter((f) => allowed.test(f) && fs.statSync(path.join(dir, f)).isFile());
-              const currentFileSet = new Set(currentFiles);
+          node scripts/publish-release-asset.mjs
 
-              // Remove ANY asset in this release that is not part of the current latest version
-              for (const old of existing) {
-                if (!currentFileSet.has(old.name || "")) {
-                  const del = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers }, `Delete superseded asset ${old.name}`);
-                  if (del.ok || del.status === 404) console.log(`Removed superseded/legacy asset: ${old.name}`);
-                }
-              }
-              for (const file of currentFiles) {
-                const full = path.join(dir, file);
-                const old = existing.find((a) => a.name === file);
-                if (old) {
-                  const del = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/assets/${old.id}`, { method: "DELETE", headers }, `Delete existing ${file}`);
-                  if (!del.ok && del.status !== 404) {
-                    console.warn(`::warning::Could not delete previous asset ${file} (HTTP ${del.status}); attempting upload anyway.`);
-                  }
-                }
-                const data = fs.readFileSync(full);
-                const up = await fetchWithRetry(`${uploadBase}?name=${encodeURIComponent(file)}`, {
-                  method: "POST",
-                  headers: { ...headers, "Content-Type": "application/octet-stream", "Content-Length": String(data.length) },
-                  body: data
-                }, `Upload ${file}`);
-                if (!up.ok) await failWithHint(`Upload ${file} failed`, up);
-                console.log(`Mirrored ${file} (${data.length} bytes) to ${repo}@${tag}`);
-              }
+  publish_windows:
+    name: Publish Windows Immediately
+    needs: [resolve_version, verify, windows]
+    if: ${{ always() && needs.verify.result == 'success' && needs.windows.outputs.built == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            package.json
+            scripts/set-version.mjs
+            scripts/publish-release-asset.mjs
+            public/download.html
+            public/.well-known
+            public/app-icon-512.png
+            public/apple-touch-icon.png
+            public/icon.svg
+            public/pwa-192x192.png
+            public/assets/images/screens
+            public/assets/images/showcase
+            public/assets/images/gallery
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-windows
+          path: installers-only
+      - name: Sync version & publish Windows immediately
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
+          PLATFORM_LABEL: windows
+          RELEASE_FILES_DIR: installers-only
+        run: |
+          node scripts/set-version.mjs "$APP_VER"
+          node scripts/publish-release-asset.mjs
 
-              // Replace older releases on the public releases repo so ONLY the single latest update release exists
-              const listRes = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases?per_page=100`, { headers }, "List public releases");
-              if (listRes.ok) {
-                const allReleases = await listRes.json();
-                for (const rel of Array.isArray(allReleases) ? allReleases : []) {
-                  if (rel.id === release.id || rel.tag_name === tag) continue;
-                  const delRel = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/${rel.id}`, { method: "DELETE", headers }, `Delete old release ${rel.tag_name}`);
-                  if (delRel.ok || delRel.status === 404) {
-                    console.log(`Replaced & removed old release: ${rel.tag_name}`);
-                  }
-                }
-              }
-            })().catch((err) => { console.error(err); process.exit(1); });
-          '
+  publish_linux:
+    name: Publish Linux Immediately
+    needs: [resolve_version, verify, linux]
+    if: ${{ always() && needs.verify.result == 'success' && needs.linux.outputs.built == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            package.json
+            scripts/set-version.mjs
+            scripts/publish-release-asset.mjs
+            public/download.html
+            public/.well-known
+            public/app-icon-512.png
+            public/apple-touch-icon.png
+            public/icon.svg
+            public/pwa-192x192.png
+            public/assets/images/screens
+            public/assets/images/showcase
+            public/assets/images/gallery
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-linux
+          path: installers-only
+      - name: Sync version & publish Linux immediately
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
+          PLATFORM_LABEL: linux
+          RELEASE_FILES_DIR: installers-only
+        run: |
+          node scripts/set-version.mjs "$APP_VER"
+          node scripts/publish-release-asset.mjs
+
+  publish_ios:
+    name: Publish iOS Immediately
+    needs: [resolve_version, verify, ios]
+    if: ${{ always() && needs.verify.result == 'success' && needs.ios.outputs.built == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            package.json
+            scripts/set-version.mjs
+            scripts/publish-release-asset.mjs
+            public/download.html
+            public/.well-known
+            public/app-icon-512.png
+            public/apple-touch-icon.png
+            public/icon.svg
+            public/pwa-192x192.png
+            public/assets/images/screens
+            public/assets/images/showcase
+            public/assets/images/gallery
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-ios
+          path: installers-only
+      - name: Sync version & publish iOS immediately
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
+          PLATFORM_LABEL: ios
+          RELEASE_FILES_DIR: installers-only
+        run: |
+          node scripts/set-version.mjs "$APP_VER"
+          node scripts/publish-release-asset.mjs
+
+  publish_macos:
+    name: Publish macOS Immediately
+    needs: [resolve_version, verify, macos]
+    if: ${{ always() && needs.verify.result == 'success' && needs.macos.outputs.built == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            package.json
+            scripts/set-version.mjs
+            scripts/publish-release-asset.mjs
+            public/download.html
+            public/.well-known
+            public/app-icon-512.png
+            public/apple-touch-icon.png
+            public/icon.svg
+            public/pwa-192x192.png
+            public/assets/images/screens
+            public/assets/images/showcase
+            public/assets/images/gallery
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-macos
+          path: installers-only
+      - name: Sync version & publish macOS immediately
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+          APP_VER: ${{ needs.resolve_version.outputs.version }}
+          RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
+          PLATFORM_LABEL: macos
+          RELEASE_FILES_DIR: installers-only
+        run: |
+          node scripts/set-version.mjs "$APP_VER"
+          node scripts/publish-release-asset.mjs
