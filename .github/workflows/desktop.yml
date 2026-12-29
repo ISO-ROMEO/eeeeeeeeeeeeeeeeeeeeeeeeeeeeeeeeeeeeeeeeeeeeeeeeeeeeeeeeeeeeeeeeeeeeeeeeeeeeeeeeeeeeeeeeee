@@ -99,8 +99,8 @@ jobs:
       - name: Install npm dependencies
         shell: bash
         run: |
-          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
-          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm install --no-save --prefer-online --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
       - name: Build Tauri bundle
         shell: bash
         env:

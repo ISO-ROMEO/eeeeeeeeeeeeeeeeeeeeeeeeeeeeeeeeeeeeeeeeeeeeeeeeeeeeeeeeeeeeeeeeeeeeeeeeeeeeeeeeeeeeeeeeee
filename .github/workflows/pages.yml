@@ -30,7 +30,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-
       - name: Install dependencies
-        run: npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
+        run: npm install --no-audit --no-fund --legacy-peer-deps
       - name: Build Web App for GitHub Pages (with 404.html, PWA & timestamped download page)
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/

@@ -88,7 +88,7 @@ jobs:
           APP_VER: ${{ needs.resolve_version.outputs.version }}
         run: node scripts/set-version.mjs "$APP_VER"
       - name: Install dependencies
-        run: npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
+        run: npm install --no-audit --no-fund --legacy-peer-deps
       - name: Verify Quran data
         run: npm run verify:quran
       - name: Check WCAG contrast
@@ -141,7 +141,7 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           node scripts/set-version.mjs "$APP_VER"
-          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
+          npm install --no-audit --no-fund --legacy-peer-deps
           if [ -n "$RECITER_ICON_URL" ]; then
             sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
             curl -fsSL "$RECITER_ICON_URL" -o /tmp/reciter-latest-icon
@@ -166,7 +166,7 @@ jobs:
           fi
           echo "Installed Android SDK platforms:"
           ls -la "$SDK_ROOT/platforms" || true
-          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/android@^9.2.0 @capacitor/assets@^4.0.0
+          npm install --no-save --prefer-online --no-audit --no-fund --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/android@^9.2.0 @capacitor/assets@^4.0.0
           rm -rf android
           npx cap add android
           if [ -n "$GOOGLE_SERVICES_JSON" ] || [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
@@ -363,7 +363,7 @@ jobs:
           APP_VER: ${{ needs.resolve_version.outputs.version }}
         run: |
           node scripts/set-version.mjs "$APP_VER"
-          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
+          npm install --no-audit --no-fund --legacy-peer-deps
           CAPACITOR_BUILD=true npm run build
       - name: Prepare Capacitor iOS project
         env:
@@ -371,7 +371,7 @@ jobs:
           IOS_BUILD_NUMBER: ${{ needs.resolve_version.outputs.version_code }}
           GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
         run: |
-          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/ios@^9.2.0 @capacitor/assets@^4.0.0
+          npm install --no-save --prefer-online --no-audit --no-fund --legacy-peer-deps @capacitor/cli@^9.2.0 @capacitor/ios@^9.2.0 @capacitor/assets@^4.0.0
           rm -rf ios
           npx cap add ios
           if [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
@@ -554,8 +554,8 @@ jobs:
           CARGO_INCREMENTAL: '0'
         run: |
           node scripts/set-version.mjs "$APP_VER"
-          npm install --prefer-offline --no-audit --no-fund --legacy-peer-deps
-          npm install --no-save --prefer-offline --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm install --no-save --prefer-online --no-audit --no-fund --legacy-peer-deps @tauri-apps/cli@^2
           if [ -n "${CARGO_TARGET_DIR:-}" ]; then
             BUNDLE_DIR="${CARGO_TARGET_DIR}/${{ matrix.tauri_target }}/release/bundle"
           else
