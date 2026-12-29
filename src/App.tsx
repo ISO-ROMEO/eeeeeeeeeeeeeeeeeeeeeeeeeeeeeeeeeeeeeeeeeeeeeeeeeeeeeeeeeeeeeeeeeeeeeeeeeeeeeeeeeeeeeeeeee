@@ -53,7 +53,7 @@ import {
   LOCAL_AZKAR_AUDIO,
   resolveAdhanVoiceForPrayer,
 } from './data/adhanVoices';
-import { audioEngine, syncEngine } from './engines';
+import { audioEngine, externalAudioEngine, syncEngine } from './engines';
 import { adhanEngine } from './services/adhanEngine';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -135,10 +135,10 @@ const PrayerTimesPage = lazyWithRetry(() =>
   import('./pages/PrayerTimesPage').then((m) => ({ default: m.PrayerTimesPage }))
 );
 const QiblaPage = lazyWithRetry(() =>
-  import('./pages/PrayerTimesPage').then((m) => ({ default: m.QiblaPage }))
+  import('./features/prayer/QiblaPage').then((m) => ({ default: m.QiblaPage }))
 );
 const MonthlyPrayerPage = lazyWithRetry(() =>
-  import('./pages/PrayerTimesPage').then((m) => ({ default: m.MonthlyPrayerPage }))
+  import('./features/prayer/MonthlyPrayerPage').then((m) => ({ default: m.MonthlyPrayerPage }))
 );
 const AzkarPage = lazyWithRetry(() =>
   import('./pages/AzkarPage').then((m) => ({ default: m.AzkarPage }))
@@ -388,8 +388,8 @@ function AppContent() {
           // On web browsers, never hijack the first click with a blocking modal; offer a non-blocking action toast instead
           try {
             localStorage.setItem(NOTIF_PROMPT_DISMISSED_KEY, String(Date.now()));
-          } catch {
-            // ignore
+          } catch (err) {
+            console.warn('[App] failed to persist notification prompt cooldown:', err);
           }
           showToast(
             'يمكنك تفعيل الموقع والتنبيهات لتحديد مواقيت الصلاة بدقة.',
@@ -480,7 +480,9 @@ function AppContent() {
       .then((profile) => {
         if (profile && authSessionSeqRef.current === 0) setUser(profile);
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.warn('[App] completeGoogleRedirectLogin failed:', err);
+      });
 
     const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
       const mySeq = ++authSessionSeqRef.current;
@@ -592,8 +594,8 @@ function AppContent() {
     if (!seen) {
       try {
         localStorage.setItem(key, '1');
-      } catch {
-        // ignore
+      } catch (err) {
+        console.warn('[App] failed to persist role tour flag:', err);
       }
       const t = window.setTimeout(() => {
         setRoleTourOverride(role);
@@ -608,10 +610,25 @@ function AppContent() {
 
   useEffect(() => {
     const detach = attachAdhanNotificationActionListener({
-      onPlayPrayer: (label) => {
+      onPlayPrayer: (label, explicitKey) => {
         const { adhanVoices, selectedAdhanVoiceId } = usePlayerStore.getState();
         const prefs = loadStoredPrayerPrefs();
-        const prayerKey = label.includes('الفجر') ? 'fajr' : 'dhuhr';
+        const prayerKey =
+          explicitKey === 'fajr' ||
+          explicitKey === 'dhuhr' ||
+          explicitKey === 'asr' ||
+          explicitKey === 'maghrib' ||
+          explicitKey === 'isha'
+            ? explicitKey
+            : label.includes('الفجر')
+              ? 'fajr'
+              : label.includes('العصر')
+                ? 'asr'
+                : label.includes('المغرب')
+                  ? 'maghrib'
+                  : label.includes('العشاء')
+                    ? 'isha'
+                    : 'dhuhr';
         const active = resolveAdhanVoiceForPrayer(adhanVoices, selectedAdhanVoiceId, prayerKey, prefs.prayerVoiceIds);
         void adhanEngine.playAdhan(active, { label });
       },
@@ -619,12 +636,27 @@ function AppContent() {
         adhanEngine.stop();
         showToast('تم إيقاف الأذان.', 'info');
       },
-      onSnoozeAdhan: (label, minutes) => {
+      onSnoozeAdhan: (label, minutes, explicitKey) => {
         adhanEngine.stop();
         void scheduleSnoozedAdhanNotification(label, minutes, () => {
           const { adhanVoices, selectedAdhanVoiceId } = usePlayerStore.getState();
           const prefs = loadStoredPrayerPrefs();
-          const prayerKey = label.includes('الفجر') ? 'fajr' : 'dhuhr';
+          const prayerKey =
+            explicitKey === 'fajr' ||
+            explicitKey === 'dhuhr' ||
+            explicitKey === 'asr' ||
+            explicitKey === 'maghrib' ||
+            explicitKey === 'isha'
+              ? explicitKey
+              : label.includes('الفجر')
+                ? 'fajr'
+                : label.includes('العصر')
+                  ? 'asr'
+                  : label.includes('المغرب')
+                    ? 'maghrib'
+                    : label.includes('العشاء')
+                      ? 'isha'
+                      : 'dhuhr';
           const active = resolveAdhanVoiceForPrayer(adhanVoices, selectedAdhanVoiceId, prayerKey, prefs.prayerVoiceIds);
           void adhanEngine.playAdhan(active, { label: `تذكير: ${label}` });
         }).then((res) => {
@@ -676,8 +708,16 @@ function AppContent() {
           }
           audioEngine.pause();
           usePlayerStore.getState().setIsPlaying(false);
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[App] power silence failed for audioEngine:', err);
+        }
+        try {
+          if (externalAudioEngine.getSnapshot().isPlaying) {
+            stoppedAny = true;
+          }
+          externalAudioEngine.pause();
+        } catch (err) {
+          console.warn('[App] power silence failed for externalAudioEngine:', err);
         }
         try {
           if (adhanEngine.getState().isPlaying || reason === 'native-power') {
@@ -685,8 +725,8 @@ function AppContent() {
           }
           adhanEngine.stop();
           void stopNativeAdhan();
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[App] power silence failed for adhanEngine:', err);
         }
         try {
           document.querySelectorAll('audio, video').forEach((node) => {
@@ -696,8 +736,8 @@ function AppContent() {
               stoppedAny = true;
             }
           });
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[App] power silence failed for DOM media:', err);
         }
         if (stoppedAny) {
           showToast('تم إيقاف الصوت فورًا.', 'info', 2500);
@@ -846,8 +886,8 @@ function AppContent() {
             );
           }
         }
-      } catch {
-        // Non-blocking background check
+      } catch (err) {
+        console.warn('[App] checkPrayerAndAzkarNow failed:', err);
       }
     };
 
@@ -1198,7 +1238,8 @@ function AppContent() {
           }
         }
       })
-      .catch(() => {
+      .catch((err) => {
+        console.warn('[App] failed to load verses/timing for sync:', err);
         if (active) syncEngine.setTiming(null, settings.syncOffsetMs);
       });
 
@@ -1271,7 +1312,7 @@ function AppContent() {
         !listenedSessionSetRef.current.has(currentRecitation.id)
       ) {
         listenedSessionSetRef.current.add(currentRecitation.id);
-        incrementRecitationListenCount(currentRecitation.id);
+        void incrementRecitationListenCount(currentRecitation.id);
       }
       const now = Date.now();
       if (sec > 1 && now - lastHistorySaveAtRef.current > 10_000) {
@@ -1585,7 +1626,8 @@ function AppContent() {
             fallbackUrls,
           });
           return true;
-        } catch {
+        } catch (err) {
+          console.warn('[App] onBlobRecovery failed:', err);
           return false;
         } finally {
           blobRecoveryInFlightRef.current = false;
@@ -1685,6 +1727,7 @@ function AppContent() {
     isPlaying,
     durationSec,
     settings.playbackRate,
+    settings.theme,
     handlePrevSurah,
     handleNextSurah,
     handleSeekSec,
@@ -1833,8 +1876,8 @@ function AppContent() {
           if (cooldownDays > 0) {
             try {
               localStorage.setItem(NOTIF_PROMPT_DISMISSED_KEY, String(Date.now()));
-            } catch {
-              // ignore
+            } catch (err) {
+              console.warn('[App] failed to persist notification prompt cooldown:', err);
             }
           }
         }}

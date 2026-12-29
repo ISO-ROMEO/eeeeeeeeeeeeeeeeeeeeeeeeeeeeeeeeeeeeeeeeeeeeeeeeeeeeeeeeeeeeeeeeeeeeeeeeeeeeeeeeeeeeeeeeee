@@ -852,18 +852,24 @@ export async function deleteReel(reel: ReelItem, actorUid: string): Promise<void
   }
 
   // Best-effort cleanup of uploaded files (Google Drive or server storage)
+  const warnCleanup = (label: string, pathStr: string) => (err: unknown) => {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'not-found') {
+      console.warn(`[communityContent] failed to delete ${label}:`, pathStr, err instanceof Error ? err.message : String(err));
+    }
+  };
   if (reel.videoStoragePath) {
     if (isGoogleDriveStoragePath(reel.videoStoragePath)) {
-      await deleteGoogleDriveFile(reel.videoStoragePath).catch(() => {});
+      await deleteGoogleDriveFile(reel.videoStoragePath).catch(warnCleanup('reel video (Drive)', reel.videoStoragePath));
     } else {
-      await deleteMediaFile(reel.videoStoragePath).catch(() => {});
+      await deleteMediaFile(reel.videoStoragePath).catch(warnCleanup('reel video', reel.videoStoragePath));
     }
   }
   if (reel.thumbnailStoragePath) {
     if (isGoogleDriveStoragePath(reel.thumbnailStoragePath)) {
-      await deleteGoogleDriveFile(reel.thumbnailStoragePath).catch(() => {});
+      await deleteGoogleDriveFile(reel.thumbnailStoragePath).catch(warnCleanup('reel thumbnail (Drive)', reel.thumbnailStoragePath));
     } else {
-      await deleteMediaFile(reel.thumbnailStoragePath).catch(() => {});
+      await deleteMediaFile(reel.thumbnailStoragePath).catch(warnCleanup('reel thumbnail', reel.thumbnailStoragePath));
     }
   }
 
@@ -910,7 +916,11 @@ export async function incrementReelView(reelId: string): Promise<boolean> {
       markCachedReelView(reelId);
     }
     return counted;
-  } catch {
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'unavailable') {
+      console.warn('[communityContent] incrementReelView failed:', code || err);
+    }
     // Non-blocking when offline or transient failure; do NOT mark cached so it can retry later
     return false;
   } finally {
@@ -950,7 +960,11 @@ export async function recordReelShare(reelId: string): Promise<boolean> {
       markCachedReelShare(reelId);
     }
     return counted;
-  } catch {
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'unavailable') {
+      console.warn('[communityContent] recordReelShare failed:', code || err);
+    }
     return false;
   } finally {
     inFlightShareIds.delete(reelId);
@@ -1245,7 +1259,11 @@ export async function fetchSavedReelsCount(userId: string): Promise<number> {
       userId
     );
     return savedIds.size;
-  } catch {
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'unavailable') {
+      console.warn('[communityContent] fetchSavedReelsCount failed:', code || err);
+    }
     return 0;
   }
 }

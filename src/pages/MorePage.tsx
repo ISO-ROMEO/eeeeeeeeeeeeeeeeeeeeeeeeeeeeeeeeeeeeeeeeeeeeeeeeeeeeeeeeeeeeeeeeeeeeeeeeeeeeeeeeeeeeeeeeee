@@ -26,8 +26,8 @@ import {
   Tv,
   User as UserIcon,
 } from 'lucide-react';
-import mishkahArchwayImg from '../assets/images/mishkah_archway_frame_1798233262390.jpg';
-import mishkahBannerWideImg from '../assets/images/mishkah_banner_wide_1798233264093.jpg';
+import mishkahArchwayImg from '../assets/images/mishkah_archway_frame_1798233262390.webp';
+import mishkahBannerWideImg from '../assets/images/mishkah_banner_wide_1798233264093.webp';
 import {
   AUDIO_CACHE_UPDATED_EVENT,
   getCachedStorageBytes,
@@ -50,6 +50,7 @@ import {
 import { toArabicDigits } from '../utils/arabicNumbers';
 import { getEffectiveShareConfig } from '../utils/shareApp';
 import { prefetchRoute } from '../utils/routePrefetch';
+import { sanitizeSafeHttpsUrl } from '../utils/universalShare';
 import { MakerSignature } from '../brand';
 import { PWAInstallRow } from '../components/PWAInstallButton';
 import { ReciterPortrait } from '../components/ReciterPortrait';
@@ -103,16 +104,22 @@ export const MorePage: React.FC = () => {
   }, [user?.photoURL]);
 
   useEffect(() => {
+    let alive = true;
     const refresh = () => {
       getCachedStorageBytes()
         .then((bytes) => {
-          setCachedMb(bytes > 0 ? (bytes / (1024 * 1024)).toFixed(1) : null);
+          if (alive) setCachedMb(bytes > 0 ? (bytes / (1024 * 1024)).toFixed(1) : null);
         })
-        .catch(() => {});
+        .catch((err) => {
+          console.warn('[MorePage] failed to read cached audio bytes:', err);
+        });
     };
     refresh();
     window.addEventListener(AUDIO_CACHE_UPDATED_EVENT, refresh);
-    return () => window.removeEventListener(AUDIO_CACHE_UPDATED_EVENT, refresh);
+    return () => {
+      alive = false;
+      window.removeEventListener(AUDIO_CACHE_UPDATED_EVENT, refresh);
+    };
   }, [downloadedCount]);
 
   useEffect(() => {
@@ -333,7 +340,8 @@ export const MorePage: React.FC = () => {
                   try {
                     await resendCurrentUserVerification();
                     showToast('تم إرسال رابط التوثيق إلى بريدك الإلكتروني.', 'success');
-                  } catch {
+                  } catch (err) {
+                    console.warn('[MorePage] failed to resend verification email:', err);
                     showToast('تعذر إرسال الرابط حاليًا، انتظر دقيقة ثم أعد المحاولة.', 'warning');
                   } finally {
                     setSendingVerify(false);
@@ -359,7 +367,8 @@ export const MorePage: React.FC = () => {
                         refreshed.emailVerified ? 'success' : 'info'
                       );
                     }
-                  } catch {
+                  } catch (err) {
+                    console.warn('[MorePage] failed to refresh user profile:', err);
                     showToast('تعذر تحديث حالة الحساب حاليًا.', 'warning');
                   } finally {
                     setRefreshingVerify(false);
@@ -710,13 +719,19 @@ export const MorePage: React.FC = () => {
           {visibleChannels.length > 0 && (
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               {visibleChannels.map((ch) => {
+                const rawVal = (ch.value || '').trim();
                 const isEmail =
-                  ch.platform === 'email' || (!ch.value.startsWith('http') && ch.value.includes('@'));
-                const href = isEmail
-                  ? `mailto:${ch.value}`
-                  : /^https?:\/\//i.test(ch.value)
-                    ? ch.value
-                    : `https://${ch.value}`;
+                  ch.platform === 'email' || (!rawVal.startsWith('http') && rawVal.includes('@'));
+                let href: string | null = null;
+                if (isEmail) {
+                  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawVal)) {
+                    href = `mailto:${rawVal}`;
+                  }
+                } else {
+                  const candidate = /^https?:\/\//i.test(rawVal) ? rawVal : `https://${rawVal}`;
+                  href = sanitizeSafeHttpsUrl(candidate);
+                }
+                if (!href) return null;
                 return (
                   <a
                     key={ch.id}

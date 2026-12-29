@@ -25,7 +25,8 @@ export function loadBookmarkTombstones(): Record<string, number> {
   try {
     const raw = localStorage.getItem(TOMBSTONE_KEY);
     return raw ? (JSON.parse(raw) as Record<string, number>) : {};
-  } catch {
+  } catch (err) {
+    console.warn('[userSync] failed to read bookmark tombstones:', err instanceof Error ? err.message : String(err));
     return {};
   }
 }
@@ -35,8 +36,8 @@ export function recordBookmarkTombstone(id: string): Record<string, number> {
   const next = { ...current, [id]: Date.now() };
   try {
     localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore
+  } catch (err) {
+    console.warn('[userSync] failed to persist bookmark tombstone:', err instanceof Error ? err.message : String(err));
   }
   return next;
 }
@@ -127,8 +128,8 @@ export async function pullAndMergeUserCloudData(
     );
     try {
       localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(mergedBookmarks.tombstones));
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[userSync] failed to update merged tombstones:', err instanceof Error ? err.message : String(err));
     }
 
     const cloudHistory = historySnap.exists()
@@ -136,7 +137,7 @@ export async function pullAndMergeUserCloudData(
       : [];
     const mergedHistory = mergeHistoryItems(localState.history, cloudHistory);
 
-    // Push merged truth back silently
+    // Push merged truth back without blocking UI when offline
     const now = Date.now();
     await Promise.all([
       setDoc(
@@ -158,14 +159,23 @@ export async function pullAndMergeUserCloudData(
         { items: mergedHistory, updatedAt: now },
         { merge: true }
       ),
-    ]).catch(() => {});
+    ]).catch((err) => {
+      const code = (err as { code?: string } | null)?.code;
+      if (code !== 'unavailable') {
+        console.warn('[userSync] failed to push merged cloud data:', code || err);
+      }
+    });
 
     return {
       favorites: mergedFavorites,
       bookmarks: mergedBookmarks.items,
       history: mergedHistory,
     };
-  } catch {
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'unavailable') {
+      console.warn('[userSync] pullAndMergeUserCloudData fell back to local state:', code || err);
+    }
     return {
       favorites: localState.favorites,
       bookmarks: localState.bookmarks,
@@ -201,5 +211,10 @@ export async function pushUserCloudData(
       { items: payload.history, updatedAt: now },
       { merge: true }
     ),
-  ]).catch(() => {});
+  ]).catch((err) => {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'unavailable') {
+      console.warn('[userSync] pushUserCloudData failed:', code || err);
+    }
+  });
 }

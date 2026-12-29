@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -110,6 +110,17 @@ export const HadithPage: React.FC = () => {
   const [openedBook, setOpenedBook] = useState<StoredHadithBook | null>(null);
   const [bookSearch, setBookSearch] = useState('');
   const [bookPage, setBookPage] = useState(1);
+  const encReqIdRef = useRef(0);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const dailyHadith = useMemo(() => getDailyHadith(), []);
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
@@ -151,18 +162,21 @@ export const HadithPage: React.FC = () => {
   const loadEncCategoryItems = useCallback(
     async (catId: string, pageNum: number, append: boolean) => {
       if (!catId) return;
+      const reqId = ++encReqIdRef.current;
       setEncLoading(true);
       setEncError(null);
       setEncSearchMode(false);
       try {
         const res = await fetchHadeethEncByCategory(catId, pageNum, 24);
+        if (encReqIdRef.current !== reqId) return;
         setEncItems((prev) => (append ? [...prev, ...res.items] : res.items));
         setEncPage(pageNum);
         setEncLastPage(Math.max(1, res.lastPage));
       } catch (err) {
+        if (encReqIdRef.current !== reqId) return;
         setEncError(err instanceof Error ? err.message : 'تعذّر تحميل الأحاديث.');
       } finally {
-        setEncLoading(false);
+        if (encReqIdRef.current === reqId) setEncLoading(false);
       }
     },
     []
@@ -181,6 +195,7 @@ export const HadithPage: React.FC = () => {
       if (encCatId) void loadEncCategoryItems(encCatId, 1, false);
       return;
     }
+    const reqId = ++encReqIdRef.current;
     setMainTab('encyclopedia');
     setEncSearch(clean);
     setEncSearchMode(true);
@@ -188,13 +203,15 @@ export const HadithPage: React.FC = () => {
     setEncError(null);
     try {
       const results = await searchHadeethEnc(clean);
+      if (encReqIdRef.current !== reqId) return;
       setEncItems(results);
       setEncLastPage(1);
     } catch (err) {
+      if (encReqIdRef.current !== reqId) return;
       setEncError(err instanceof Error ? err.message : 'تعذّر البحث في موسوعة الحديث.');
       setEncItems([]);
     } finally {
-      setEncLoading(false);
+      if (encReqIdRef.current === reqId) setEncLoading(false);
     }
   };
 
@@ -234,21 +251,31 @@ export const HadithPage: React.FC = () => {
 
   const handleDeleteBook = async (slug: string, title: string) => {
     triggerHaptic('light', settings.hapticsEnabled);
-    await deleteHadithBookOffline(slug);
-    await refreshBooksMeta();
-    if (openedBook?.slug === slug) setOpenedBook(null);
-    showToast(`حُذف ${title} من الجهاز.`, 'info');
+    try {
+      await deleteHadithBookOffline(slug);
+      await refreshBooksMeta();
+      if (openedBook?.slug === slug) setOpenedBook(null);
+      showToast(`حُذف ${title} من الجهاز.`, 'info');
+    } catch (err) {
+      console.warn('[HadithPage] deleteHadithBookOffline failed:', err);
+      showToast(`تعذّر حذف ${title} من الذاكرة المحلية.`, 'danger');
+    }
   };
 
   const handleOpenBook = async (slug: string) => {
-    const book = await openOfflineHadithBook(slug);
-    if (!book) {
-      showToast('نزّل الكتاب أولًا لتصفحه دون إنترنت.', 'warning');
-      return;
+    try {
+      const book = await openOfflineHadithBook(slug);
+      if (!book) {
+        showToast('نزّل الكتاب أولًا لتصفحه دون إنترنت.', 'warning');
+        return;
+      }
+      setOpenedBook(book);
+      setBookSearch('');
+      setBookPage(1);
+    } catch (err) {
+      console.warn('[HadithPage] openOfflineHadithBook failed:', err);
+      showToast('تعذّر فتح الكتاب المحلي حاليًا.', 'danger');
     }
-    setOpenedBook(book);
-    setBookSearch('');
-    setBookPage(1);
   };
 
   const handleFontScale = (scale: FontScale) => {
@@ -283,10 +310,13 @@ export const HadithPage: React.FC = () => {
       await navigator.clipboard.writeText(payload);
       setCopiedId(item.id);
       showToast('تم نسخ الحديث بنجاح', 'success');
-      window.setTimeout(() => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => {
+        copiedTimerRef.current = null;
         setCopiedId((cur) => (cur === item.id ? null : cur));
       }, 1800);
-    } catch {
+    } catch (err) {
+      console.warn('[HadithPage] clipboard write failed:', err);
       showToast('تعذّر النسخ التلقائي على هذا الجهاز', 'warning');
     }
   };
@@ -302,7 +332,9 @@ export const HadithPage: React.FC = () => {
     if (res === 'copied') {
       setCopiedId(item.id);
       showToast('تم نسخ الحديث للمشاركة', 'success');
-      window.setTimeout(() => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => {
+        copiedTimerRef.current = null;
         setCopiedId((cur) => (cur === item.id ? null : cur));
       }, 1800);
     } else if (res === 'failed') {

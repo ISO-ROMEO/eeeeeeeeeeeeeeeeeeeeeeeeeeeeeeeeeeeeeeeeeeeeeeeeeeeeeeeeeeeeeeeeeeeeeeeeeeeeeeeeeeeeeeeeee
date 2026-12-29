@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   BookOpen,
@@ -42,6 +42,15 @@ export const SharedAyahPage: React.FC<SharedAyahPageProps> = ({ onSelectSurah })
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   const matchingRecitation = recitations.find((r) => r.surahNumber === surahNumber);
   const isNative = isNativePlatform();
@@ -56,13 +65,19 @@ export const SharedAyahPage: React.FC<SharedAyahPageProps> = ({ onSelectSurah })
         const found = list.find((v) => v.id === ayahNumber) || list[0] || null;
         setVerse(found);
       })
+      .catch((err) => {
+        console.warn('[SharedAyahPage] failed to load surah verses:', err);
+        if (!alive) return;
+        setVerse(null);
+        showToast('تعذّر تحميل نص الآية الآن.', 'warning');
+      })
       .finally(() => {
         if (alive) setLoading(false);
       });
     return () => {
       alive = false;
     };
-  }, [surahNumber, ayahNumber]);
+  }, [surahNumber, ayahNumber, showToast]);
 
   const handleCopy = async () => {
     if (!verse) return;
@@ -71,8 +86,12 @@ export const SharedAyahPage: React.FC<SharedAyahPageProps> = ({ onSelectSurah })
       await navigator.clipboard.writeText(text);
       setCopied(true);
       showToast('تم نسخ الآية ورابطها المباشر', 'success');
-      window.setTimeout(() => setCopied(false), 2500);
-    } catch {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2500);
+    } catch (err) {
+      console.warn('[SharedAyahPage] clipboard copy failed:', err);
       showToast('تعذّر نسخ النص الآن', 'warning');
     }
   };

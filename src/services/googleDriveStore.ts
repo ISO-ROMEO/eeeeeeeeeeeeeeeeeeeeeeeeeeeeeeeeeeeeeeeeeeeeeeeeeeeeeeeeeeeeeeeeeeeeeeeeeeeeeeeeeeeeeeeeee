@@ -1507,7 +1507,9 @@ export async function uploadMediaFileToDrive(params: {
   try {
     await makeDriveFilePublicReadable(fileId);
   } catch (permErr) {
-    await deleteGoogleDriveFile(fileId).catch(() => {});
+    await deleteGoogleDriveFile(fileId).catch((cleanupErr) => {
+      console.warn('[googleDriveStore] rollback delete failed for file:', fileId, cleanupErr);
+    });
     notifyUploadProgress(
       uploadNotifId,
       uploadNotifLabel,

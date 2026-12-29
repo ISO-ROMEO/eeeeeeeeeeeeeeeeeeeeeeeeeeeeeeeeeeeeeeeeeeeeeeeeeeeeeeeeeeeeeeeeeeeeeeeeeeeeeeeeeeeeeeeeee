@@ -310,7 +310,8 @@ export function loadStoredPrayerPrefs(): StoredPrayerPrefs {
       enabledPrayers: { ...defaults.enabledPrayers, ...(parsed.enabledPrayers || {}) },
       prayerVoiceIds: { ...(parsed.prayerVoiceIds || {}) },
     };
-  } catch {
+  } catch (err) {
+    console.warn('[prayerTimes] loadStoredPrayerPrefs failed:', err);
     return defaults;
   }
 }
@@ -328,9 +329,17 @@ export function getResolvedPrayerTimesFromPrefs(
 ): { prefs: StoredPrayerPrefs; city: PrayerCity; prayerTimes: PrayerTimesData } {
   const prefs = loadStoredPrayerPrefs();
   const city = getResolvedCityFromPrefs(prefs);
-  const lat = prefs.customCoords ? prefs.customCoords.lat : city.latitude;
-  const lng = prefs.customCoords ? prefs.customCoords.lng : city.longitude;
-  const timeZone = prefs.customCoords ? prefs.customCoords.timeZone : city.timeZone;
+  const hasValidCoords =
+    prefs.customCoords &&
+    Number.isFinite(prefs.customCoords.lat) &&
+    Number.isFinite(prefs.customCoords.lng) &&
+    prefs.customCoords.lat >= -90 &&
+    prefs.customCoords.lat <= 90 &&
+    prefs.customCoords.lng >= -180 &&
+    prefs.customCoords.lng <= 180;
+  const lat = hasValidCoords ? prefs.customCoords!.lat : city.latitude;
+  const lng = hasValidCoords ? prefs.customCoords!.lng : city.longitude;
+  const timeZone = (hasValidCoords ? prefs.customCoords!.timeZone : city.timeZone) || city.timeZone;
   return {
     prefs,
     city,

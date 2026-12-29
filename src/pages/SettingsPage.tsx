@@ -60,6 +60,7 @@ import {
 } from '../services/appUpdateChecker';
 import { getLegalFontOption } from '../services/legalConfig';
 import { normalizeReaderMode } from '../features/reader/readerPrefs';
+import { sanitizeSafeHttpsUrl } from '../utils/universalShare';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
 
 export const SettingsPage: React.FC = () => {
@@ -98,36 +99,70 @@ export const SettingsPage: React.FC = () => {
   const activeThemeMode = mapLegacyThemeToSakina(settings.theme);
 
   useEffect(() => {
+    let alive = true;
     const refreshBytes = () => {
-      getCachedStorageBytes().then(setCachedBytes).catch(() => {});
+      getCachedStorageBytes()
+        .then((bytes) => {
+          if (alive) setCachedBytes(bytes);
+        })
+        .catch((err) => {
+          console.warn('[SettingsPage] failed to read cached audio bytes:', err);
+        });
     };
     refreshBytes();
     window.addEventListener(AUDIO_CACHE_UPDATED_EVENT, refreshBytes);
-    return () => window.removeEventListener(AUDIO_CACHE_UPDATED_EVENT, refreshBytes);
+    return () => {
+      alive = false;
+      window.removeEventListener(AUDIO_CACHE_UPDATED_EVENT, refreshBytes);
+    };
   }, []);
 
   const handleClearCache = async () => {
-    await clearAllCachedAudio();
-    setCachedBytes(0);
-    showToast('تم تفريغ ذاكرة السور المحفوظة بنجاح', 'success');
+    try {
+      await clearAllCachedAudio();
+      setCachedBytes(0);
+      showToast('تم تفريغ ذاكرة السور المحفوظة بنجاح', 'success');
+    } catch (err) {
+      console.warn('[SettingsPage] failed to clear cached audio:', err);
+      showToast('تعذّر تفريغ ذاكرة السور المحفوظة الآن', 'danger');
+    }
   };
 
   useEffect(() => {
-    void getNotificationPermissionState().then(setNotifPermission).catch(() => {});
+    let alive = true;
+    void getNotificationPermissionState()
+      .then((state) => {
+        if (alive) setNotifPermission(state);
+      })
+      .catch((err) => {
+        console.warn('[SettingsPage] failed to read notification permission:', err);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!showNativeUpdater) return;
+    let alive = true;
     const refreshUpdaterState = () => {
       void getInstalledVersionInfo()
         .then((info) => {
-          if (info?.effectiveVersionName) setInstalledVersion(info.effectiveVersionName);
+          if (alive && info?.effectiveVersionName) {
+            setInstalledVersion(info.effectiveVersionName);
+          }
         })
-        .catch(() => {});
+        .catch((err) => {
+          console.warn('[SettingsPage] failed to read installed version:', err);
+        });
       if (isAndroidNative) {
         void canRequestInstallPackages()
-          .then((allowed) => setCanInstallUnknown(allowed))
-          .catch(() => {});
+          .then((allowed) => {
+            if (alive) setCanInstallUnknown(allowed);
+          })
+          .catch((err) => {
+            console.warn('[SettingsPage] failed to check install permission:', err);
+          });
       }
     };
     refreshUpdaterState();
@@ -135,7 +170,10 @@ export const SettingsPage: React.FC = () => {
       if (document.visibilityState === 'visible') refreshUpdaterState();
     };
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [showNativeUpdater, isAndroidNative]);
 
   const syncNotificationsIfGranted = async (overrides?: {
@@ -143,19 +181,24 @@ export const SettingsPage: React.FC = () => {
     notifAzkarMorning?: boolean;
     notifAzkarEvening?: boolean;
   }) => {
-    const state = await getNotificationPermissionState();
-    setNotifPermission(state);
-    if (state !== 'granted') return;
-    const prefs = loadStoredPrayerPrefs();
-    const nextAdhan = overrides?.notifAdhan ?? settings.notifAdhan;
-    const nextMorning = overrides?.notifAzkarMorning ?? settings.notifAzkarMorning;
-    const nextEvening = overrides?.notifAzkarEvening ?? settings.notifAzkarEvening;
-    await planRollingNotifications({
-      enabledPrayers: nextAdhan ? prefs.enabledPrayers : {},
-      azkarMorning: nextMorning,
-      azkarEvening: nextEvening,
-      days: 7,
-    });
+    try {
+      const state = await getNotificationPermissionState();
+      setNotifPermission(state);
+      if (state !== 'granted') return;
+      const prefs = loadStoredPrayerPrefs();
+      const nextAdhan = overrides?.notifAdhan ?? settings.notifAdhan;
+      const nextMorning = overrides?.notifAzkarMorning ?? settings.notifAzkarMorning;
+      const nextEvening = overrides?.notifAzkarEvening ?? settings.notifAzkarEvening;
+      await planRollingNotifications({
+        enabledPrayers: nextAdhan ? prefs.enabledPrayers : {},
+        azkarMorning: nextMorning,
+        azkarEvening: nextEvening,
+        days: 7,
+      });
+    } catch (err) {
+      console.warn('[SettingsPage] failed to sync notifications:', err);
+      showToast('تعذّر تحديث جدولة التنبيهات الآن.', 'warning');
+    }
   };
 
   const handleScheduleNotifications = async () => {
@@ -210,7 +253,8 @@ export const SettingsPage: React.FC = () => {
     try {
       await resendCurrentUserVerification();
       showToast('تم إرسال رابط التفعيل إلى بريدك الإلكتروني', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[SettingsPage] failed to resend verification email:', err);
       showToast('تعذر إرسال رابط التفعيل الآن', 'danger');
     } finally {
       setVerifyingBusy(false);
@@ -230,7 +274,8 @@ export const SettingsPage: React.FC = () => {
           updated.emailVerified ? 'success' : 'warning'
         );
       }
-    } catch {
+    } catch (err) {
+      console.warn('[SettingsPage] failed to refresh verification status:', err);
       showToast('تعذر التحقق من حالة التفعيل الآن', 'danger');
     } finally {
       setVerifyingBusy(false);
@@ -248,6 +293,9 @@ export const SettingsPage: React.FC = () => {
       } else {
         showToast(res.error || 'تعذر التحقق من التحديثات الآن.', 'warning');
       }
+    } catch (err) {
+      console.warn('[SettingsPage] update check failed:', err);
+      showToast('تعذر التحقق من التحديثات الآن.', 'warning');
     } finally {
       setCheckingUpdate(false);
     }
@@ -268,11 +316,19 @@ export const SettingsPage: React.FC = () => {
       if ('needsPermission' in res && res.needsPermission) {
         showToast(res.message, 'warning', 6500, {
           label: 'فتح الإذن',
-          onClick: () => void openInstallPermissionSettings(),
+          onClick: () => {
+            void openInstallPermissionSettings().catch((err) => {
+              console.warn('[SettingsPage] failed to open install permission settings:', err);
+              showToast('تعذّر فتح شاشة الأذونات تلقائيًا.', 'warning');
+            });
+          },
         });
         return;
       }
       showToast(res.message, res.ok ? 'success' : 'warning');
+    } catch (err) {
+      console.warn('[SettingsPage] update install failed:', err);
+      showToast('تعذّر تنزيل أو تثبيت التحديث الآن.', 'danger');
     } finally {
       setInstallingUpdate(false);
     }
@@ -674,8 +730,16 @@ export const SettingsPage: React.FC = () => {
                   size="sm"
                   icon={<Shield className="w-4 h-4" />}
                   onClick={async () => {
-                    const opened = await openInstallPermissionSettings();
-                    if (!opened) {
+                    try {
+                      const opened = await openInstallPermissionSettings();
+                      if (!opened) {
+                        showToast(
+                          'تعذّر فتح شاشة الأذونات تلقائيًا. فعّل «تثبيت التطبيقات غير المعروفة» من إعدادات الهاتف.',
+                          'warning'
+                        );
+                      }
+                    } catch (err) {
+                      console.warn('[SettingsPage] openInstallPermissionSettings error:', err);
                       showToast(
                         'تعذّر فتح شاشة الأذونات تلقائيًا. فعّل «تثبيت التطبيقات غير المعروفة» من إعدادات الهاتف.',
                         'warning'
@@ -732,9 +796,9 @@ export const SettingsPage: React.FC = () => {
                       >
                         تنزيل وتثبيت التحديث مباشرة
                       </Button>
-                    ) : updateEval.fullApkUrl ? (
+                    ) : sanitizeSafeHttpsUrl(updateEval.fullApkUrl) ? (
                       <a
-                        href={updateEval.fullApkUrl}
+                        href={sanitizeSafeHttpsUrl(updateEval.fullApkUrl) || '#'}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-[var(--primary)] font-semibold underline"

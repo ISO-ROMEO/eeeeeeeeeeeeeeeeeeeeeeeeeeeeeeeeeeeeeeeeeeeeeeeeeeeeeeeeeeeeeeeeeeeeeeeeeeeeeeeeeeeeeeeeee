@@ -926,7 +926,9 @@ export async function downloadAndInstallFullApk(
     return { ok: false, message: localizeUpdateError(raw, 'تعذّر تنزيل التحديث الكامل.') };
   } finally {
     if (sub) {
-      await sub.remove().catch(() => {});
+      await sub.remove().catch((err) => {
+        console.warn('[appUpdateChecker] deltaProgress listener cleanup failed (APK):', err);
+      });
     }
   }
 }
@@ -961,7 +963,9 @@ export async function installLightweightDeltaUpdate(
     return { ok: false, message: localizeUpdateError(raw, 'تعذر تثبيت التحديث الخفيف.') };
   } finally {
     if (sub) {
-      await sub.remove().catch(() => {});
+      await sub.remove().catch((err) => {
+        console.warn('[appUpdateChecker] deltaProgress listener cleanup failed (delta):', err);
+      });
     }
   }
 }

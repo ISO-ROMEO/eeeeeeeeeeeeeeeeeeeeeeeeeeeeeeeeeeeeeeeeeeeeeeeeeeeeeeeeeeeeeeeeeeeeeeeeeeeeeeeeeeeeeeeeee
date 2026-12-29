@@ -293,10 +293,12 @@ export async function getCachedAudioUrl(url: string): Promise<string> {
         return URL.createObjectURL(blob);
       }
       // Remove corrupt/empty cache entry and fall back to live URL
-      await cache.delete(normalizedUrl).catch(() => {});
+      await cache.delete(normalizedUrl).catch((err) => {
+        console.warn('[audioCache] failed to delete corrupt cache entry:', err);
+      });
     }
-  } catch {
-    // ignore
+  } catch (err) {
+    console.warn('[audioCache] cache lookup failed:', err instanceof Error ? err.message : String(err));
   }
   if (extractGoogleDriveFileId(url)) {
     const candidates = getGoogleDrivePlaybackCandidates(url);
@@ -345,7 +347,9 @@ export async function getCachedAudioList(urls: string[]): Promise<Record<string,
 }
 
 export async function clearAllCachedAudio(): Promise<void> {
-  await idbClearAllFirestoreAudio().catch(() => {});
+  await idbClearAllFirestoreAudio().catch((err) => {
+    console.warn('[audioCache] idbClearAllFirestoreAudio failed:', err);
+  });
   if (Capacitor.isNativePlatform()) {
     try {
       await Filesystem.rmdir({
@@ -353,14 +357,19 @@ export async function clearAllCachedAudio(): Promise<void> {
         directory: Directory.Data,
         recursive: true,
       });
-    } catch {
-      // ignore
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/not exist|ENOENT|not found/i.test(msg)) {
+        console.warn('[audioCache] native rmdir failed:', msg);
+      }
     }
     notifyAudioCacheUpdated();
     return;
   }
   if ('caches' in window) {
-    await caches.delete(AUDIO_CACHE_NAME).catch(() => {});
+    await caches.delete(AUDIO_CACHE_NAME).catch((err) => {
+      console.warn('[audioCache] caches.delete failed:', err);
+    });
     notifyAudioCacheUpdated();
   }
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   BookOpen,
@@ -114,6 +114,16 @@ export const DuasPage: React.FC = () => {
   const [counts, setCounts] = useState<Record<string, number>>(() => loadDailyCounts());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [fontScale, setFontScale] = useState<FontScale>(() => loadFontScale());
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -124,7 +134,8 @@ export const DuasPage: React.FC = () => {
           setLoadingQuranic(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
+        console.warn('[DuasPage] loadAllDuas failed:', err);
         if (mounted) setLoadingQuranic(false);
       });
     return () => {
@@ -202,10 +213,13 @@ export const DuasPage: React.FC = () => {
       await navigator.clipboard.writeText(payload);
       setCopiedId(dua.id);
       showToast('تم نسخ الدعاء بنجاح', 'success');
-      window.setTimeout(() => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => {
+        copiedTimerRef.current = null;
         setCopiedId((cur) => (cur === dua.id ? null : cur));
       }, 1800);
-    } catch {
+    } catch (err) {
+      console.warn('[DuasPage] clipboard write failed:', err);
       showToast('تعذّر النسخ التلقائي على هذا الجهاز', 'warning');
     }
   };
@@ -221,7 +235,9 @@ export const DuasPage: React.FC = () => {
     if (res === 'copied') {
       setCopiedId(dua.id);
       showToast('تم نسخ الدعاء ورابطه المباشر', 'success');
-      window.setTimeout(() => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => {
+        copiedTimerRef.current = null;
         setCopiedId((cur) => (cur === dua.id ? null : cur));
       }, 1800);
     } else if (res === 'failed') {

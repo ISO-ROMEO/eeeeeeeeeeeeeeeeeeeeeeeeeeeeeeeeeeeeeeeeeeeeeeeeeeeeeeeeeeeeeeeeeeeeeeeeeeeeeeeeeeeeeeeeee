@@ -237,7 +237,15 @@ class AudioEngineSingleton {
       el.load();
       if (shouldResume) {
         this.pendingAutoPlay = true;
-        el.play().catch(() => {});
+        el.play().catch((err) => {
+          const name = (err as { name?: string } | null)?.name;
+          if (name === 'NotAllowedError') {
+            this.pendingAutoPlay = false;
+            this.callbacks.onPlayStateChange?.(false);
+          } else if (name !== 'AbortError') {
+            console.warn('[audioEngine] fallback autoplay failed:', err instanceof Error ? err.message : String(err));
+          }
+        });
       }
       return true;
     }

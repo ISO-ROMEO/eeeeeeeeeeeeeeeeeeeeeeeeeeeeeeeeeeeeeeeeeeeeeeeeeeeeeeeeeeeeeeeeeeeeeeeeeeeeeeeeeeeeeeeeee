@@ -25,8 +25,8 @@ import {
   Sparkles,
   Tv,
 } from 'lucide-react';
-import mishkahArchwayImg from '../assets/images/mishkah_archway_frame_1798233262390.jpg';
-import mishkahBannerWideImg from '../assets/images/mishkah_banner_wide_1798233264093.jpg';
+import mishkahArchwayImg from '../assets/images/mishkah_archway_frame_1798233262390.webp';
+import mishkahBannerWideImg from '../assets/images/mishkah_banner_wide_1798233264093.webp';
 import type { Recitation } from '../types';
 import { getSurahMeta, SURAHS_META } from '../data/quranData';
 import { getResolvedPrayerTimesFromPrefs } from '../services/prayerTimes';

@@ -624,6 +624,20 @@ function canQuerySameOriginIslamiyatApi(): boolean {
   return true;
 }
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 10000
+): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, controller ? { ...init, signal: controller.signal } : init);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
 function classifyClientVideo(
   channelId: string,
   title: string,
@@ -661,10 +675,11 @@ async function fetchViaClientRssProxy(channelIds: string[]): Promise<YouTubeVide
       const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
       const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
       try {
-        const resp = await fetch(proxyUrl, {
-          headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(7000),
-        });
+        const resp = await fetchWithTimeout(
+          proxyUrl,
+          { headers: { Accept: 'application/json' } },
+          7000
+        );
         if (!resp.ok) return [];
         const data = (await resp.json()) as {
           status?: string;
@@ -723,7 +738,8 @@ async function fetchViaClientRssProxy(channelIds: string[]): Promise<YouTubeVide
             return isIslamicVideoSafe(candidate) ? candidate : null;
           })
           .filter((v): v is YouTubeVideoItem => v !== null);
-      } catch {
+      } catch (err) {
+        console.warn('[islamiyatYouTube] RSS proxy failed for channel:', channelId, err);
         return [];
       }
     })
@@ -784,11 +800,14 @@ export async function fetchYouTubeIslamiyatFeed(options?: {
     const url = `${base}/api/islamiyat/feed${params.toString() ? `?${params.toString()}` : ''}`;
 
     try {
-      const resp = await fetch(url, {
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(12000),
-      });
+      const resp = await fetchWithTimeout(
+        url,
+        {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        },
+        12000
+      );
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const json = (await resp.json()) as {
         videos?: YouTubeVideoItem[];
@@ -859,7 +878,7 @@ export async function fetchYouTubeIslamiyatFeed(options?: {
       }
       const merged = Array.from(mergedMap.values())
         .filter(isIslamicVideoSafe)
-        .sort((a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || ''))
+        .sort((a, b) => (Date.parse(b.publishedAt || '') || 0) - (Date.parse(a.publishedAt || '') || 0))
         .slice(0, 600);
       const payload: YouTubeFeedResponse = {
         videos: merged,

@@ -50,6 +50,10 @@ function normalizeReadingMode(raw: string | null | undefined): RecitationReading
   return 'mushaf';
 }
 
+function normalizeDigitsMode(raw: unknown): SettingsState['digitsMode'] {
+  return raw === 'latin' ? 'latin' : 'arabic';
+}
+
 const VALID_TAP_PROFILES = [
   'wood_bead',
   'amber_bead',
@@ -77,6 +81,7 @@ export function loadSettings(): SettingsState {
         version: 2,
         theme: normalizeTheme(parsed.theme),
         readingMode: normalizeReadingMode(parsed.readingMode),
+        digitsMode: normalizeDigitsMode(parsed.digitsMode),
         masbahaSoundProfile: normalizeTapProfile(parsed.masbahaSoundProfile),
         masbahaSoundVolume: clampNumber(parsed.masbahaSoundVolume ?? 0.75, 0.05, 1),
         syncOffsetMs: clampNumber(parsed.syncOffsetMs ?? 0, -500, 500),
@@ -106,7 +111,8 @@ export function loadSettings(): SettingsState {
     saveSettings(migrated);
     setGlobalDigitsMode(migrated.digitsMode);
     return migrated;
-  } catch {
+  } catch (err) {
+    console.warn('[settingsStore] loadSettings failed:', err);
     setGlobalDigitsMode(DEFAULT_SETTINGS.digitsMode);
     return DEFAULT_SETTINGS;
   }
@@ -119,6 +125,7 @@ export function saveSettings(next: SettingsState): SettingsState {
     version: 2,
     theme: normalizeTheme(next.theme),
     readingMode: normalizeReadingMode(next.readingMode),
+    digitsMode: normalizeDigitsMode(next.digitsMode),
     masbahaSoundProfile: normalizeTapProfile(next.masbahaSoundProfile),
     masbahaSoundVolume: clampNumber(next.masbahaSoundVolume ?? 0.75, 0.05, 1),
     syncOffsetMs: clampNumber(next.syncOffsetMs, -500, 500),
@@ -130,8 +137,8 @@ export function saveSettings(next: SettingsState): SettingsState {
   setGlobalDigitsMode(sanitized.digitsMode);
   try {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(sanitized));
-  } catch {
-    // Ignore storage quota errors
+  } catch (err) {
+    console.warn('[settingsStore] saveSettings failed:', err);
   }
   return sanitized;
 }

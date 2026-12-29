@@ -101,7 +101,14 @@ export async function fetchSurahTafsir(
   }
 
   const url = `${TAFSIR_CDN_BASE}/${encodeURIComponent(editionSlug)}/${surahNumber}.json`;
-  const resp = await fetch(url);
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+  let resp: Response;
+  try {
+    resp = await fetch(url, controller ? { signal: controller.signal } : undefined);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
   if (!resp.ok) {
     throw new Error('تعذّر تحميل تفسير السورة حاليًا.');
   }

@@ -200,7 +200,8 @@ function readCachedMakerConfig(): AppMakerConfig {
     if (!raw) return DEFAULT_MAKER_CONFIG;
     const parsed = JSON.parse(raw) as Partial<AppMakerConfig>;
     return normalizeMakerConfig(parsed);
-  } catch {
+  } catch (err) {
+    console.warn('Could not read cached maker config:', err instanceof Error ? err.message : String(err));
     return DEFAULT_MAKER_CONFIG;
   }
 }
@@ -208,8 +209,8 @@ function readCachedMakerConfig(): AppMakerConfig {
 export function cacheMakerConfig(config: AppMakerConfig): void {
   try {
     localStorage.setItem(MAKER_CONFIG_CACHE_KEY, JSON.stringify(config));
-  } catch {
-    // ignore storage errors
+  } catch (err) {
+    console.warn('Could not persist maker config cache:', err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -349,8 +350,8 @@ export function normalizeReciterProfile(data?: Partial<ReciterProfile>): Reciter
 export function cacheReciterProfile(profile: ReciterProfile): void {
   try {
     localStorage.setItem(RECITER_PROFILE_CACHE_KEY, JSON.stringify(profile));
-  } catch {
-    // ignore storage quota errors
+  } catch (err) {
+    console.warn('Could not persist reciter profile cache:', err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -359,7 +360,8 @@ export function readCachedReciterProfile(): ReciterProfile {
     const raw = localStorage.getItem(RECITER_PROFILE_CACHE_KEY);
     if (!raw) return DEFAULT_RECITER_PROFILE;
     return normalizeReciterProfile(JSON.parse(raw) as Partial<ReciterProfile>);
-  } catch {
+  } catch (err) {
+    console.warn('Could not read cached reciter profile:', err instanceof Error ? err.message : String(err));
     return DEFAULT_RECITER_PROFILE;
   }
 }
@@ -406,7 +408,10 @@ export function handleFirestoreError(
  * so the owner can demote or revoke even the bootstrap reader account.
  * All writes remain strictly enforced by `firestore.rules`.
  */
-export async function resolveUserRole(user: User): Promise<UserRole> {
+async function resolveRoleFromSnapshot(
+  user: User,
+  roleSnap: { exists: () => boolean; data: () => Record<string, unknown> | undefined } | null
+): Promise<UserRole> {
   if (
     user.emailVerified === true &&
     user.email?.toLowerCase() === BOOTSTRAP_OWNER_EMAIL
@@ -414,18 +419,10 @@ export async function resolveUserRole(user: User): Promise<UserRole> {
     return 'owner';
   }
 
-  try {
-    const roleSnap = await getDoc(doc(db, 'roles', user.uid));
-    if (roleSnap.exists()) {
-      const r = roleSnap.data()?.role;
-      if (r === 'owner' || r === 'reader' || r === 'listener') {
-        return r;
-      }
-    }
-  } catch (err) {
-    const code = (err as { code?: string })?.code;
-    if (code !== 'unavailable') {
-      console.warn('Could not read roles/{uid} document:', code || err);
+  if (roleSnap?.exists()) {
+    const r = roleSnap.data()?.role;
+    if (r === 'owner' || r === 'reader' || r === 'listener') {
+      return r;
     }
   }
 
@@ -439,11 +436,32 @@ export async function resolveUserRole(user: User): Promise<UserRole> {
     if (claimRole === 'owner' || claimRole === 'reader') {
       return claimRole;
     }
-  } catch {
-    // ignore claim fetch issues
+  } catch (err) {
+    console.warn('Could not read ID token claims for role:', err instanceof Error ? err.message : String(err));
   }
 
   return 'listener';
+}
+
+export async function resolveUserRole(user: User): Promise<UserRole> {
+  if (
+    user.emailVerified === true &&
+    user.email?.toLowerCase() === BOOTSTRAP_OWNER_EMAIL
+  ) {
+    return 'owner';
+  }
+
+  let roleSnap: { exists: () => boolean; data: () => Record<string, unknown> | undefined } | null = null;
+  try {
+    roleSnap = await getDoc(doc(db, 'roles', user.uid));
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code !== 'unavailable') {
+      console.warn('Could not read roles/{uid} document:', code || err);
+    }
+  }
+
+  return resolveRoleFromSnapshot(user, roleSnap);
 }
 
 export function subscribeToCurrentUserRole(
@@ -453,35 +471,8 @@ export function subscribeToCurrentUserRole(
   return onSnapshot(
     doc(db, 'roles', user.uid),
     async (roleSnap) => {
-      if (
-        user.emailVerified === true &&
-        user.email?.toLowerCase() === BOOTSTRAP_OWNER_EMAIL
-      ) {
-        onRoleChange('owner');
-        return;
-      }
-      if (roleSnap.exists()) {
-        const r = roleSnap.data()?.role;
-        if (r === 'owner' || r === 'reader' || r === 'listener') {
-          onRoleChange(r);
-          return;
-        }
-      }
-      if (user.emailVerified === true && user.email?.toLowerCase() === BOOTSTRAP_READER_EMAIL) {
-        onRoleChange('reader');
-        return;
-      }
-      try {
-        const tokenResult = await user.getIdTokenResult();
-        const claimRole = tokenResult.claims?.role;
-        if (claimRole === 'owner' || claimRole === 'reader') {
-          onRoleChange(claimRole);
-          return;
-        }
-      } catch {
-        // ignore claim fetch issues
-      }
-      onRoleChange('listener');
+      const resolved = await resolveRoleFromSnapshot(user, roleSnap);
+      onRoleChange(resolved);
     },
     (err) => {
       const code = (err as { code?: string })?.code;
@@ -544,7 +535,12 @@ export async function ensureUserProfile(
           displayName: nextName,
           ...(user.email ? { email: user.email } : {}),
           ...(user.photoURL ? { photoURL: user.photoURL } : {}),
-        }).catch(() => {});
+        }).catch((err) => {
+          const code = (err as { code?: string })?.code;
+          if (code !== 'unavailable') {
+            console.warn('Could not backfill user profile:', code || err);
+          }
+        });
       }
 
       return {
@@ -574,7 +570,11 @@ export async function ensureUserProfile(
       emailVerified: user.emailVerified,
       providerId,
     };
-  } catch {
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code !== 'unavailable') {
+      console.warn('ensureUserProfile fell back to local auth state:', code || err);
+    }
     return {
       uid: user.uid,
       email: user.email,
@@ -837,7 +837,9 @@ async function tryNativeGoogleIdToken(): Promise<string | null> {
         clientId: webClientId,
         scopes: ['profile', 'email'],
         grantOfflineAccess: false,
-      }).catch(() => {});
+      }).catch((err) => {
+        console.warn('[firebase] GoogleAuth.initialize warning:', err instanceof Error ? err.message : String(err));
+      });
     }
     const res = await plugins.GoogleAuth.signIn();
     const token = res?.authentication?.idToken || res?.idToken;
@@ -849,7 +851,9 @@ async function tryNativeGoogleIdToken(): Promise<string | null> {
     if (plugins.SocialLogin.initialize && webClientId) {
       await plugins.SocialLogin.initialize({
         google: { webClientId },
-      }).catch(() => {});
+      }).catch((err) => {
+        console.warn('[firebase] SocialLogin.initialize warning:', err instanceof Error ? err.message : String(err));
+      });
     }
     const res = await plugins.SocialLogin.login({ provider: 'google', options: {} });
     const token = res?.result?.idToken;
@@ -964,7 +968,9 @@ export const registerWithEmail = async (
   const cleanName = deriveDisplayName(displayName, email);
   const result = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(result.user, { displayName: cleanName });
-  await sendVerificationEmailSafe(result.user).catch(() => {});
+  await sendVerificationEmailSafe(result.user).catch((err) => {
+    console.warn('[firebase] verification email send warning:', err instanceof Error ? err.message : String(err));
+  });
   return ensureUserProfile(result.user, cleanName);
 };
 
@@ -978,7 +984,9 @@ export const refreshCurrentUserProfile = async (): Promise<UserProfile | null> =
   const current = auth.currentUser;
   if (!current) return null;
   await current.reload();
-  await current.getIdToken(true).catch(() => {});
+  await current.getIdToken(true).catch((err) => {
+    console.warn('[firebase] token refresh warning:', err instanceof Error ? err.message : String(err));
+  });
   return ensureUserProfile(current);
 };
 
@@ -998,7 +1006,9 @@ export const requestPasswordReset = async (email: string) => {
 export const logoutUser = async () => {
   if (isNativePlatform()) {
     const webClientId = (firebaseConfig as { oAuthClientId?: string }).oAuthClientId || '';
-    await NativeGoogleAuth.signOut({ webClientId }).catch(() => {});
+    await NativeGoogleAuth.signOut({ webClientId }).catch((err) => {
+      console.warn('[firebase] NativeGoogleAuth.signOut warning:', err instanceof Error ? err.message : String(err));
+    });
   }
   await signOut(auth);
 };
@@ -1007,7 +1017,12 @@ export const deleteCurrentUserAccount = async () => {
   const current = auth.currentUser;
   if (!current) throw new Error('لا يوجد مستخدم مسجّل حاليًا.');
   const uid = current.uid;
-  await deleteDoc(doc(db, 'users', uid)).catch(() => {});
+  await deleteDoc(doc(db, 'users', uid)).catch((err) => {
+    const code = (err as { code?: string })?.code;
+    if (code !== 'not-found') {
+      console.warn('Could not delete user profile document before account deletion:', code || err);
+    }
+  });
   await deleteUser(current);
 };
 
@@ -1066,7 +1081,13 @@ export function subscribeToReciterProfile(onData: (profile: ReciterProfile) => v
         onData(readCachedReciterProfile());
       }
     },
-    () => onData(readCachedReciterProfile())
+    (err) => {
+      const code = (err as { code?: string })?.code;
+      if (code !== 'unavailable') {
+        console.warn('Reciter profile snapshot unavailable:', code || err.message);
+      }
+      onData(readCachedReciterProfile());
+    }
   );
 }
 
@@ -1099,7 +1120,13 @@ export function subscribeToMakerConfig(onData: (config: AppMakerConfig) => void)
         onData(readCachedMakerConfig());
       }
     },
-    () => onData(readCachedMakerConfig())
+    (err) => {
+      const code = (err as { code?: string })?.code;
+      if (code !== 'unavailable') {
+        console.warn('Maker config snapshot unavailable:', code || err.message);
+      }
+      onData(readCachedMakerConfig());
+    }
   );
 }
 
@@ -1165,8 +1192,11 @@ export async function appendAuditLog(entry: Omit<AuditLogEntry, 'id' | 'timestam
       ...entry,
       timestamp: Date.now(),
     });
-  } catch {
-    // Non-blocking audit log
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code !== 'unavailable') {
+      console.warn('Audit log write failed:', code || err);
+    }
   }
 }
 
@@ -1182,7 +1212,11 @@ export async function fetchAuditLogs(maxEntries = 30): Promise<AuditLogEntry[]> 
       id: d.id,
       ...(d.data() as Omit<AuditLogEntry, 'id'>),
     }));
-  } catch {
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code !== 'unavailable') {
+      console.warn('Audit log fetch failed:', code || err);
+    }
     return [];
   }
 }
@@ -1247,7 +1281,11 @@ export function subscribeToAdhanVoices(onChange: (voices: AdhanVoice[]) => void)
       });
       onChange(mergeAdhanVoices(cloudList));
     },
-    () => {
+    (err) => {
+      const code = (err as { code?: string })?.code;
+      if (code !== 'unavailable') {
+        console.warn('Adhan voices snapshot unavailable:', code || err.message);
+      }
       onChange(DEFAULT_ADHAN_VOICES);
     }
   );
@@ -1296,7 +1334,12 @@ export async function deleteAdhanVoice(voice: AdhanVoice): Promise<void> {
   await deleteDoc(doc(db, 'adhanVoices', voice.id));
   if (voice.storagePath?.startsWith('uploads/')) {
     const { deleteMediaFile } = await import('./mediaUpload');
-    await deleteMediaFile(voice.storagePath).catch(() => {});
+    await deleteMediaFile(voice.storagePath).catch((err) => {
+      const code = (err as { code?: string })?.code;
+      if (code !== 'not-found') {
+        console.warn('Could not delete adhan voice media file:', voice.storagePath, code || err);
+      }
+    });
   }
 }
 

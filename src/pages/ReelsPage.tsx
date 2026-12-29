@@ -11,8 +11,8 @@ import {
   RefreshCw,
   SkipForward,
 } from 'lucide-react';
-import mishkahArchwayImg from '../assets/images/mishkah_archway_frame_1798233262390.jpg';
-import mishkahBannerImg from '../assets/images/mishkah_banner_wide_1798233264093.jpg';
+import mishkahArchwayImg from '../assets/images/mishkah_archway_frame_1798233262390.webp';
+import mishkahBannerImg from '../assets/images/mishkah_banner_wide_1798233264093.webp';
 import type { ReelCategory, ReelComment, ReelItem } from '../types';
 import { SURAHS_META, getSurahMeta, getSurahVerses } from '../data/quranData';
 import {
@@ -118,8 +118,8 @@ export const ReelsPage: React.FC = () => {
           setLoadingReflection(false);
           return;
         }
-      } catch {
-        // Gracefully fall back to curated gems
+      } catch (err) {
+        console.warn('[ReelsPage] dynamic reflection fetch failed:', err);
       } finally {
         setLoadingReflection(false);
       }
@@ -190,11 +190,15 @@ export const ReelsPage: React.FC = () => {
     }
     let active = true;
     const ids = reelIdsKey.split(',');
-    fetchUserReelInteractionFlags(ids, user?.uid || null).then(({ likedIds: l, savedIds: s }) => {
-      if (!active) return;
-      setLikedIds(l);
-      setSavedIds(s);
-    });
+    fetchUserReelInteractionFlags(ids, user?.uid || null)
+      .then(({ likedIds: l, savedIds: s }) => {
+        if (!active) return;
+        setLikedIds(l);
+        setSavedIds(s);
+      })
+      .catch((err) => {
+        console.warn('[ReelsPage] failed to fetch interaction flags:', err);
+      });
     return () => {
       active = false;
     };
@@ -286,9 +290,13 @@ export const ReelsPage: React.FC = () => {
       return;
     }
     let active = true;
-    fetchUserLikedCommentIds(commentsReel.id, commentIdsKey.split(','), user.uid).then((ids) => {
-      if (active) setLikedCommentIds(ids);
-    });
+    fetchUserLikedCommentIds(commentsReel.id, commentIdsKey.split(','), user.uid)
+      .then((ids) => {
+        if (active) setLikedCommentIds(ids);
+      })
+      .catch((err) => {
+        console.warn('[ReelsPage] failed to fetch liked comment ids:', err);
+      });
     return () => {
       active = false;
     };
@@ -340,7 +348,8 @@ export const ReelsPage: React.FC = () => {
       );
       try {
         await toggleReelLike(reel.id);
-      } catch {
+      } catch (err) {
+        console.warn('[ReelsPage] toggleReelLike failed:', err);
         setLikedIds((prev) => {
           const next = new Set(prev);
           if (wasLiked) next.add(reel.id);
@@ -387,7 +396,8 @@ export const ReelsPage: React.FC = () => {
       try {
         const nowSaved = await toggleReelSave(reel.id, user.uid);
         showToast(nowSaved ? 'حُفظ المقطع في محفوظاتك.' : 'أُزيل من المحفوظات.', 'success');
-      } catch {
+      } catch (err) {
+        console.warn('[ReelsPage] toggleReelSave failed:', err);
         setSavedIds((prev) => {
           const next = new Set(prev);
           if (wasSaved) next.add(reel.id);
@@ -419,17 +429,21 @@ export const ReelsPage: React.FC = () => {
         if (res === 'copied') {
           showToast('تم نسخ رابط المقطع للمشاركة.', 'success');
         }
-        void recordReelShare(reel.id).then((counted) => {
-          if (counted) {
-            setAllReels((prev) =>
-              prev.map((item) =>
-                item.id === reel.id
-                  ? { ...item, shareCount: (item.shareCount || 0) + 1 }
-                  : item
-              )
-            );
-          }
-        });
+        void recordReelShare(reel.id)
+          .then((counted) => {
+            if (counted) {
+              setAllReels((prev) =>
+                prev.map((item) =>
+                  item.id === reel.id
+                    ? { ...item, shareCount: (item.shareCount || 0) + 1 }
+                    : item
+                )
+              );
+            }
+          })
+          .catch((err) => {
+            console.warn('[ReelsPage] recordReelShare failed:', err);
+          });
       } else if (res === 'failed') {
         showToast('تعذّرت مشاركة المقطع حاليًا.', 'warning');
       }
@@ -457,8 +471,8 @@ export const ReelsPage: React.FC = () => {
     setAutoAdvance(next);
     try {
       window.localStorage.setItem(AUTO_ADVANCE_KEY, next ? '1' : '0');
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      console.warn('[ReelsPage] failed to persist autoAdvance:', err);
     }
     showToast(
       next ? 'سيتم الانتقال تلقائيًا للمقطع التالي عند النهاية.' : 'تم تفعيل تكرار المقطع الحالي.',
@@ -472,8 +486,8 @@ export const ReelsPage: React.FC = () => {
     setPlaybackSpeed(next);
     try {
       window.localStorage.setItem(SPEED_KEY, String(next));
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      console.warn('[ReelsPage] failed to persist playbackSpeed:', err);
     }
     showToast(`سرعة العرض: ${toArabicDigits(next, settings.digitsMode)}×`, 'info');
   }, [playbackSpeed, settings.digitsMode, showToast]);
@@ -533,7 +547,8 @@ export const ReelsPage: React.FC = () => {
       setCommentText('');
       setReplyTarget(null);
       showToast(replyTarget ? 'تم نشر ردك.' : 'تم نشر تعليقك.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[ReelsPage] addReelComment failed:', err);
       showToast('تعذر نشر التعليق حاليًا.', 'danger');
     } finally {
       setPostingComment(false);
@@ -561,7 +576,8 @@ export const ReelsPage: React.FC = () => {
       );
       try {
         await toggleCommentLike(reelId, comment.id, user.uid);
-      } catch {
+      } catch (err) {
+        console.warn('[ReelsPage] toggleCommentLike failed:', err);
         setLikedCommentIds((prev) => {
           const next = new Set(prev);
           if (wasLiked) next.add(comment.id);
@@ -596,7 +612,8 @@ export const ReelsPage: React.FC = () => {
       await deleteReel(deleteTarget, user.uid);
       showToast('تم حذف المقطع بنجاح.', 'info');
       setDeleteTarget(null);
-    } catch {
+    } catch (err) {
+      console.warn('[ReelsPage] deleteReel failed:', err);
       showToast('تعذر حذف المقطع.', 'danger');
     } finally {
       setDeleting(false);
@@ -1081,7 +1098,8 @@ export const ReelsPage: React.FC = () => {
         onChangeCommentText={setCommentText}
         onPostComment={handlePostComment}
         onDeleteComment={(reelId, commentId) => {
-          void deleteReelComment(reelId, commentId).catch(() => {
+          void deleteReelComment(reelId, commentId).catch((err) => {
+            console.warn('[ReelsPage] deleteReelComment failed:', err);
             showToast('تعذر حذف التعليق حاليًا.', 'danger');
           });
         }}

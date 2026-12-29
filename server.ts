@@ -11,6 +11,12 @@ import dotenv from 'dotenv';
 
 const execFileAsync = promisify(execFile);
 
+function logUnexpectedFsError(context: string, err: unknown, ignoreEnoent = false): void {
+  const code = (err as { code?: string } | null)?.code;
+  if (ignoreEnoent && code === 'ENOENT') return;
+  console.warn(`[fs] ${context}:`, err instanceof Error ? err.message : String(err));
+}
+
 dotenv.config();
 
 type UploadCategory = 'recitations' | 'adhan' | 'reels' | 'images';
@@ -256,7 +262,9 @@ async function startServer() {
 
   await Promise.all(
     (Object.keys(ALLOWED_CATEGORIES) as UploadCategory[]).map((cat) =>
-      fsp.mkdir(path.resolve(UPLOADS_ROOT, cat), { recursive: true }).catch(() => {})
+      fsp.mkdir(path.resolve(UPLOADS_ROOT, cat), { recursive: true }).catch((err) => {
+        logUnexpectedFsError(`mkdir uploads/${cat}`, err);
+      })
     )
   );
 
@@ -706,7 +714,7 @@ async function startServer() {
       });
 
       if (tooLarge) {
-        await fsp.unlink(tmpPath).catch(() => {});
+        await fsp.unlink(tmpPath).catch((err) => logUnexpectedFsError('unlink oversized upload tmp', err, true));
         return res.status(413).json({
           error:
             'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم التخزين السحابي لرفع الملفات حتى ٢ جيجابايت.',
@@ -714,7 +722,7 @@ async function startServer() {
       }
 
       if (totalBytes === 0) {
-        await fsp.unlink(tmpPath).catch(() => {});
+        await fsp.unlink(tmpPath).catch((err) => logUnexpectedFsError('unlink empty upload tmp', err, true));
         return res.status(400).json({ error: 'الملف فارغ، يرجى اختيار ملف صالح.' });
       }
 
@@ -772,13 +780,14 @@ async function startServer() {
               finalExt = optExt;
               finalSize = st.size;
               await fsp.rename(optPath, finalPath);
-              await fsp.unlink(tmpPath).catch(() => {});
+              await fsp.unlink(tmpPath).catch((err) => logUnexpectedFsError('unlink original tmp after optimization', err, true));
               compressed = true;
             } else {
-              await fsp.unlink(optPath).catch(() => {});
+              await fsp.unlink(optPath).catch((err) => logUnexpectedFsError('unlink larger optimized output', err, true));
             }
-          } catch {
-            await fsp.unlink(optPath).catch(() => {});
+          } catch (err) {
+            logUnexpectedFsError('ffmpeg optimization skipped', err);
+            await fsp.unlink(optPath).catch((unlinkErr) => logUnexpectedFsError('unlink failed optimized output', unlinkErr, true));
           }
         }
       }
@@ -806,7 +815,7 @@ async function startServer() {
         sha256,
       });
     } catch (err) {
-      await fsp.unlink(tmpPath).catch(() => {});
+      await fsp.unlink(tmpPath).catch((unlinkErr) => logUnexpectedFsError('unlink failed upload tmp', unlinkErr, true));
       if (err instanceof Error && err.message === 'FILE_TOO_LARGE') {
         return res.status(413).json({
           error:
@@ -1369,6 +1378,15 @@ async function startServer() {
         if (recent.length === 0) islamiyatSyncRateMap.delete(key);
         else islamiyatSyncRateMap.set(key, recent);
       }
+      if (islamiyatSyncRateMap.size > 1000) {
+        const overflow = islamiyatSyncRateMap.size - 1000;
+        let removed = 0;
+        for (const key of islamiyatSyncRateMap.keys()) {
+          islamiyatSyncRateMap.delete(key);
+          removed += 1;
+          if (removed >= overflow) break;
+        }
+      }
     }
 
     const recentHits = (islamiyatSyncRateMap.get(ip) || []).filter(
@@ -1394,13 +1412,6 @@ async function startServer() {
       return res.json({ videos: [], source: 'rss' });
     }
     const feed = await syncAllVerifiedChannels(false);
-    const norm = q
-      .toLowerCase()
-      .replace(/[\u064B-\u065F\u0670]/g, '')
-      .replace(/[أإآ]/g, 'ا')
-      .replace(/ة/g, 'ه')
-      .replace(/ى/g, 'ي');
-
     const normalize = (s: string) =>
       s
         .toLowerCase()
@@ -1408,6 +1419,8 @@ async function startServer() {
         .replace(/[أإآ]/g, 'ا')
         .replace(/ة/g, 'ه')
         .replace(/ى/g, 'ي');
+
+    const norm = normalize(q);
 
     const matched = feed.videos.filter(
       (v) =>
@@ -2111,7 +2124,6 @@ async function startServer() {
     let publishedAt: string | null = null;
     let releaseNotes = '';
     let source: CachedLatestUpdate['payload']['source'] = 'fallback';
-    let deltaSha256 = '';
 
     const assetMap = {} as CachedLatestUpdate['payload']['assets'];
     (Object.keys(PLATFORM_ASSET_SPEC) as UpdatePlatformKey[]).forEach((key) => {
@@ -2161,8 +2173,7 @@ async function startServer() {
           assetMap.delta.sizeBytes = Math.round(m.updateStrategy.deltaUiOnly.estimatedBytes);
         }
         if (m.updateStrategy?.deltaUiOnly?.sha256) {
-          deltaSha256 = String(m.updateStrategy.deltaUiOnly.sha256).trim().toLowerCase();
-          assetMap.delta.sha256 = deltaSha256;
+          assetMap.delta.sha256 = String(m.updateStrategy.deltaUiOnly.sha256).trim().toLowerCase();
         }
         if (m.updateStrategy?.fullNativeApk?.sizeBytes) {
           assetMap.android.sizeBytes = Math.round(m.updateStrategy.fullNativeApk.sizeBytes);
@@ -2172,8 +2183,8 @@ async function startServer() {
         }
         source = 'local-manifest';
         break;
-      } catch {
-        // ignore invalid local manifest
+      } catch (err) {
+        logUnexpectedFsError(`parse local update manifest ${candidate}`, err);
       }
     }
 
@@ -2258,34 +2269,39 @@ async function startServer() {
             fullNativeApk?: { sizeBytes?: number; sha256?: string };
           };
         };
-        if (m.versionName) {
-          const candidateVer = sanitizeVersionToken(m.versionName);
-          if (compareSemverLocal(candidateVer, versionName) >= 0) {
-            versionName = candidateVer;
+        const candidateVer = m.versionName ? sanitizeVersionToken(m.versionName) : '';
+        const verCmp = candidateVer ? compareSemverLocal(candidateVer, versionName) : -1;
+        const isSameOrNewer = verCmp >= 0;
+        const isStrictlyNewer = verCmp > 0;
+        if (isStrictlyNewer) {
+          versionName = candidateVer;
+          assetMap.delta.sha256 = '';
+          assetMap.android.sha256 = '';
+        }
+        if (isSameOrNewer) {
+          if (typeof m.versionCode === 'number' && Number.isFinite(m.versionCode)) {
+            versionCode = Math.max(versionCode, Math.round(m.versionCode));
+          }
+          if (typeof m.minNativeVersionCode === 'number' && Number.isFinite(m.minNativeVersionCode)) {
+            minNativeVersionCode = Math.max(localVersionCode, Math.round(m.minNativeVersionCode));
+          }
+          if (m.builtAt && !publishedAt) publishedAt = String(m.builtAt);
+          if (m.updateStrategy?.deltaUiOnly?.estimatedBytes && (isStrictlyNewer || assetMap.delta.sizeBytes === 0)) {
+            assetMap.delta.sizeBytes = Math.round(m.updateStrategy.deltaUiOnly.estimatedBytes);
+          }
+          if (m.updateStrategy?.deltaUiOnly?.sha256 && (isStrictlyNewer || !assetMap.delta.sha256)) {
+            assetMap.delta.sha256 = String(m.updateStrategy.deltaUiOnly.sha256).trim().toLowerCase();
+          }
+          if (m.updateStrategy?.fullNativeApk?.sizeBytes && (isStrictlyNewer || assetMap.android.sizeBytes === 0)) {
+            assetMap.android.sizeBytes = Math.round(m.updateStrategy.fullNativeApk.sizeBytes);
+          }
+          if (m.updateStrategy?.fullNativeApk?.sha256 && (isStrictlyNewer || !assetMap.android.sha256)) {
+            assetMap.android.sha256 = String(m.updateStrategy.fullNativeApk.sha256).trim().toLowerCase();
           }
         }
-        if (typeof m.versionCode === 'number' && Number.isFinite(m.versionCode)) {
-          versionCode = Math.max(versionCode, Math.round(m.versionCode));
-        }
-        if (typeof m.minNativeVersionCode === 'number' && Number.isFinite(m.minNativeVersionCode)) {
-          minNativeVersionCode = Math.max(localVersionCode, Math.round(m.minNativeVersionCode));
-        }
-        if (m.builtAt && !publishedAt) publishedAt = String(m.builtAt);
-        if (m.updateStrategy?.deltaUiOnly?.estimatedBytes) {
-          assetMap.delta.sizeBytes = Math.round(m.updateStrategy.deltaUiOnly.estimatedBytes);
-        }
-        if (m.updateStrategy?.deltaUiOnly?.sha256) {
-          assetMap.delta.sha256 = String(m.updateStrategy.deltaUiOnly.sha256).trim().toLowerCase();
-        }
-        if (m.updateStrategy?.fullNativeApk?.sizeBytes && assetMap.android.sizeBytes === 0) {
-          assetMap.android.sizeBytes = Math.round(m.updateStrategy.fullNativeApk.sizeBytes);
-        }
-        if (m.updateStrategy?.fullNativeApk?.sha256) {
-          assetMap.android.sha256 = String(m.updateStrategy.fullNativeApk.sha256).trim().toLowerCase();
-        }
       }
-    } catch {
-      // Non-fatal
+    } catch (err) {
+      console.warn('[app-update] remote update-manifest.json fetch skipped:', err instanceof Error ? err.message : String(err));
     }
 
     // Ensure every filename includes the resolved version string
@@ -2338,12 +2354,19 @@ async function startServer() {
         : `https://github.com/${APP_RELEASES_REPO}/releases/latest/download/${spec.canonical}`;
       const filename = buildVersionedAssetFilename(platform, latest.versionName);
 
-      // Try streaming with versioned Content-Disposition filename so browsers never rename to duplicates
-      const upstream = await fetch(upstreamUrl, {
-        headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/2.0.0' },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(25000),
-      });
+      // Connection timeout only so large installers finish streaming on slow links
+      const connectController = new AbortController();
+      const connectTimer = setTimeout(() => connectController.abort(), 25000);
+      let upstream: globalThis.Response;
+      try {
+        upstream = await fetch(upstreamUrl, {
+          headers: { 'User-Agent': 'FareedHusseinQuran-UpdateProxy/2.0.0' },
+          redirect: 'follow',
+          signal: connectController.signal,
+        });
+      } finally {
+        clearTimeout(connectTimer);
+      }
 
       if (!upstream.ok || !upstream.body) {
         return res.redirect(302, upstreamUrl);
@@ -2359,18 +2382,21 @@ async function startServer() {
         res.setHeader('Content-Length', contentLen);
       }
 
-      const reader = upstream.body.getReader();
-      req.on('close', () => {
-        reader.cancel().catch(() => {});
+      const nodeStream = Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream);
+      const cleanup = () => {
+        if (!nodeStream.destroyed) nodeStream.destroy();
+      };
+      req.on('close', cleanup);
+      res.on('close', cleanup);
+      nodeStream.on('error', (streamErr) => {
+        console.warn(`[app-update] download stream interrupted (${platform}):`, streamErr instanceof Error ? streamErr.message : String(streamErr));
+        if (!res.headersSent) res.redirect(302, upstreamUrl);
+        else res.end();
       });
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) res.write(Buffer.from(value));
-      }
-      return res.end();
-    } catch {
+      nodeStream.pipe(res);
+      return;
+    } catch (err) {
+      console.warn(`[app-update] download proxy fallback (${platform}):`, err instanceof Error ? err.message : String(err));
       const fallbackUrl = `https://github.com/${APP_RELEASES_REPO}/releases/latest/download/${spec.canonical}`;
       if (!res.headersSent) {
         return res.redirect(302, fallbackUrl);

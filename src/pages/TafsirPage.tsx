@@ -105,6 +105,8 @@ export const TafsirPage: React.FC = () => {
     total: 114,
   });
   const abortRef = useRef<AbortController | null>(null);
+  const loadReqIdRef = useRef(0);
+  const copiedTimerRef = useRef<number | null>(null);
 
   const activeEdition = useMemo(
     () =>
@@ -136,10 +138,15 @@ export const TafsirPage: React.FC = () => {
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = null;
+      }
     };
   }, []);
 
   const loadCurrent = useCallback(async () => {
+    const reqId = ++loadReqIdRef.current;
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -147,6 +154,7 @@ export const TafsirPage: React.FC = () => {
         getSurahVerses(surahNumber),
         fetchSurahTafsir(editionSlug, surahNumber),
       ]);
+      if (loadReqIdRef.current !== reqId) return;
       setVerses(loadedVerses);
       setTafsirAyahs(loadedTafsir.ayahs);
       setFromCache(loadedTafsir.fromCache);
@@ -154,6 +162,8 @@ export const TafsirPage: React.FC = () => {
         void refreshSummary();
       }
     } catch (err) {
+      if (loadReqIdRef.current !== reqId) return;
+      console.warn('[TafsirPage] loadCurrent failed:', err);
       setErrorMsg(
         err instanceof Error
           ? err.message
@@ -161,7 +171,7 @@ export const TafsirPage: React.FC = () => {
       );
       setTafsirAyahs([]);
     } finally {
-      setLoading(false);
+      if (loadReqIdRef.current === reqId) setLoading(false);
     }
   }, [editionSlug, surahNumber, refreshSummary]);
 
@@ -219,26 +229,32 @@ export const TafsirPage: React.FC = () => {
     const existingSet = new Set(summary[activeEdition.slug]?.surahs || []);
     setDownloadProgress({ done: existingSet.size, total: 114 });
 
-    const res = await downloadFullTafsirEdition(
-      activeEdition.slug,
-      existingSet,
-      (done, total) => setDownloadProgress({ done, total }),
-      ctrl.signal
-    );
-
-    abortRef.current = null;
-    setDownloadingSlug(null);
-    await refreshSummary();
-
-    if (ctrl.signal.aborted) {
-      showToast('تم إيقاف تنزيل التفسير مؤقتًا. السور المحمّلة محفوظة.', 'info');
-    } else if (res.failed === 0) {
-      showToast(`اكتمل تنزيل ${activeEdition.name} بالكامل للعمل دون إنترنت.`, 'success');
-    } else {
-      showToast(
-        `حُفظت ${toArabicDigits(114 - res.failed, settings.digitsMode)} سورة، وتعذّر ${toArabicDigits(res.failed, settings.digitsMode)} سورة. أعد المحاولة لاحقًا.`,
-        'warning'
+    try {
+      const res = await downloadFullTafsirEdition(
+        activeEdition.slug,
+        existingSet,
+        (done, total) => setDownloadProgress({ done, total }),
+        ctrl.signal
       );
+
+      await refreshSummary();
+
+      if (ctrl.signal.aborted) {
+        showToast('تم إيقاف تنزيل التفسير مؤقتًا. السور المحمّلة محفوظة.', 'info');
+      } else if (res.failed === 0) {
+        showToast(`اكتمل تنزيل ${activeEdition.name} بالكامل للعمل دون إنترنت.`, 'success');
+      } else {
+        showToast(
+          `حُفظت ${toArabicDigits(114 - res.failed, settings.digitsMode)} سورة، وتعذّر ${toArabicDigits(res.failed, settings.digitsMode)} سورة. أعد المحاولة لاحقًا.`,
+          'warning'
+        );
+      }
+    } catch (err) {
+      console.warn('[TafsirPage] downloadFullTafsirEdition failed:', err);
+      showToast('تعذّر إكمال تنزيل التفسير حاليًا.', 'danger');
+    } finally {
+      abortRef.current = null;
+      setDownloadingSlug(null);
     }
   };
 
@@ -248,10 +264,15 @@ export const TafsirPage: React.FC = () => {
 
   const handleDeleteEdition = async () => {
     triggerHaptic('light', settings.hapticsEnabled);
-    await deleteTafsirEdition(activeEdition.slug);
-    await refreshSummary();
-    setFromCache(false);
-    showToast(`حُذفت نسخة ${activeEdition.name} من الذاكرة المحلية.`, 'info');
+    try {
+      await deleteTafsirEdition(activeEdition.slug);
+      await refreshSummary();
+      setFromCache(false);
+      showToast(`حُذفت نسخة ${activeEdition.name} من الذاكرة المحلية.`, 'info');
+    } catch (err) {
+      console.warn('[TafsirPage] deleteTafsirEdition failed:', err);
+      showToast('تعذّر حذف التفسير من الذاكرة المحلية.', 'danger');
+    }
   };
 
   const handleCopyAyah = async (ayahNum: number, quranText: string, tafsirText: string) => {
@@ -260,10 +281,13 @@ export const TafsirPage: React.FC = () => {
       await navigator.clipboard.writeText(payload);
       setCopiedAyah(ayahNum);
       showToast('تم نسخ الآية مع التفسير', 'success');
-      window.setTimeout(() => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => {
+        copiedTimerRef.current = null;
         setCopiedAyah((cur) => (cur === ayahNum ? null : cur));
       }, 1800);
-    } catch {
+    } catch (err) {
+      console.warn('[TafsirPage] clipboard write failed:', err);
       showToast('تعذّر النسخ التلقائي على هذا الجهاز', 'warning');
     }
   };
@@ -279,7 +303,9 @@ export const TafsirPage: React.FC = () => {
     if (res === 'copied') {
       setCopiedAyah(ayahNum);
       showToast('تم نسخ التفسير للمشاركة', 'success');
-      window.setTimeout(() => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => {
+        copiedTimerRef.current = null;
         setCopiedAyah((cur) => (cur === ayahNum ? null : cur));
       }, 1800);
     } else if (res === 'failed') {

@@ -245,7 +245,8 @@ export const NasheedsPage: React.FC = () => {
       if (reqId !== collectionRequestIdRef.current) return;
       setTracks(res.tracks);
       setTracksFromCache(res.fromCache);
-    } catch {
+    } catch (err) {
+      console.warn('[NasheedsPage] fetchMunshidTracks failed:', err);
       if (reqId !== collectionRequestIdRef.current) return;
       setTracksError('تعذّر تحميل قائمة الأناشيد الآن. تحقق من الاتصال ثم أعد المحاولة.');
     } finally {
@@ -276,7 +277,8 @@ export const NasheedsPage: React.FC = () => {
           setTracks(list);
           setTracksFromCache(false);
         }
-      } catch {
+      } catch (err) {
+        console.warn('[NasheedsPage] fetchCustomArchiveCollection failed:', err);
         if (reqId !== collectionRequestIdRef.current) return;
         setTracksError('تعذّر فتح هذه المجموعة الصوتية الآن.');
       } finally {
@@ -295,7 +297,10 @@ export const NasheedsPage: React.FC = () => {
         const discoveryQuery =
           NASHEED_DISCOVERY_QUERIES[refreshRoundRef.current % NASHEED_DISCOVERY_QUERIES.length];
         refreshRoundRef.current += 1;
-        const extra = await searchAllLiveNasheeds(discoveryQuery, { sort: 'new' }).catch(() => null);
+        const extra = await searchAllLiveNasheeds(discoveryQuery, { sort: 'new' }).catch((err) => {
+          console.warn('[NasheedsPage] discovery search failed:', err);
+          return null;
+        });
 
         const prevYt = latestYtRef.current;
         const seenYt = new Set(prevYt.map((v) => v.videoId));
@@ -365,7 +370,8 @@ export const NasheedsPage: React.FC = () => {
         setLatestSyncedAt(data.syncedAt);
         setLatestChannelsCount(data.totalChannels);
       }
-    } catch {
+    } catch (err) {
+      console.warn('[NasheedsPage] fetchLatestNasheeds failed:', err);
       if (force) {
         showToast('تعذّر تحديث أحدث الأناشيد الآن. تحقق من الاتصال.', 'warning');
       }
@@ -396,7 +402,8 @@ export const NasheedsPage: React.FC = () => {
       if (res.youtube.length === 0 && res.archive.length === 0 && res.itunes.length === 0) {
         showToast('لم تُعثر على نتائج إضافية مطابقة حاليًا.', 'info');
       }
-    } catch {
+    } catch (err) {
+      console.warn('[NasheedsPage] searchAllLiveNasheeds failed:', err);
       showToast('تعذّر الاتصال بمحرك البحث الحيّ. تحقق من الإنترنت.', 'warning');
     } finally {
       setOnlineSearching(false);
@@ -457,39 +464,51 @@ export const NasheedsPage: React.FC = () => {
       if (downloadingUrls[track.url]) return;
 
       if (savedUrlSet.has(track.url)) {
-        await removeExternalTrackInApp(track.url);
-        showToast('تم حذف النشيد من التنزيلات داخل التطبيق', 'info');
+        try {
+          await removeExternalTrackInApp(track.url);
+          showToast('تم حذف النشيد من التنزيلات داخل التطبيق', 'info');
+        } catch (err) {
+          console.warn('[NasheedsPage] removeExternalTrackInApp failed:', err);
+          showToast('تعذّر حذف النشيد المحفوظ الآن.', 'danger');
+        }
         return;
       }
 
       setDownloadingUrls((prev) => ({ ...prev, [track.url]: true }));
       setDownloadProgress((prev) => ({ ...prev, [track.url]: 5 }));
-      const ok = await downloadExternalTrackInApp(
-        {
-          url: track.url,
-          kind: 'nasheed',
-          title: track.title,
-          artist: track.artist,
-          subtitle: track.albumTitle || 'أناشيد إسلامية',
-          sizeBytes: track.sizeBytes,
-          meta: {
-            munshidId: track.munshidId,
-            identifier: track.identifier,
-            durationSec: track.durationSec || 0,
+      let ok = false;
+      try {
+        ok = await downloadExternalTrackInApp(
+          {
+            url: track.url,
+            kind: 'nasheed',
+            title: track.title,
+            artist: track.artist,
+            subtitle: track.albumTitle || 'أناشيد إسلامية',
+            sizeBytes: track.sizeBytes,
+            meta: {
+              munshidId: track.munshidId,
+              identifier: track.identifier,
+              durationSec: track.durationSec || 0,
+            },
           },
-        },
-        (pct) => setDownloadProgress((prev) => ({ ...prev, [track.url]: pct }))
-      );
-      setDownloadingUrls((prev) => {
-        const next = { ...prev };
-        delete next[track.url];
-        return next;
-      });
-      setDownloadProgress((prev) => {
-        const next = { ...prev };
-        delete next[track.url];
-        return next;
-      });
+          (pct) => setDownloadProgress((prev) => ({ ...prev, [track.url]: pct }))
+        );
+      } catch (err) {
+        console.warn('[NasheedsPage] downloadExternalTrackInApp failed:', err);
+        ok = false;
+      } finally {
+        setDownloadingUrls((prev) => {
+          const next = { ...prev };
+          delete next[track.url];
+          return next;
+        });
+        setDownloadProgress((prev) => {
+          const next = { ...prev };
+          delete next[track.url];
+          return next;
+        });
+      }
       if (ok) {
         triggerHaptic('medium', settings.hapticsEnabled);
         showToast(`تم تنزيل «${track.title}» داخل التطبيق ويعمل بدون إنترنت`, 'success');

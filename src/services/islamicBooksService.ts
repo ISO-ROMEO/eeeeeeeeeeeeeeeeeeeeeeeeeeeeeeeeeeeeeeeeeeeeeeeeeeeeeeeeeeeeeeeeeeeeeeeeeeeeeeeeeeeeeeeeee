@@ -1,5 +1,15 @@
 const ISLAMHOUSE_BASE = 'https://api3.islamhouse.com/v3/paV29H2gm56kvLP/main';
 
+async function fetchWithTimeout(url: string, timeoutMs = 15000): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, controller ? { signal: controller.signal } : undefined);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
 export type IslamicMediaType = 'books' | 'videos' | 'articles' | 'audios';
 
 export interface IslamicLibraryAttachment {
@@ -76,7 +86,7 @@ function normalizeItem(raw: Record<string, unknown>, fallbackType: IslamicLibrar
     typeof raw.url === 'string' && /^https:\/\//i.test(raw.url)
       ? raw.url
       : raw.id
-        ? `https://islamhouse.com/ar/item/${raw.id}`
+        ? `https://islamhouse.com/ar/item/${encodeURIComponent(String(raw.id))}`
         : undefined;
 
   return {
@@ -98,7 +108,7 @@ export async function fetchIslamHouseList(
   limit = 20
 ): Promise<{ items: IslamicLibraryItem[]; totalPages: number; totalItems: number }> {
   const url = `${ISLAMHOUSE_BASE}/${mediaType}/ar/ar/${page}/${limit}/json`;
-  const resp = await fetch(url);
+  const resp = await fetchWithTimeout(url, 15000);
   if (!resp.ok) {
     throw new Error('تعذّر تحميل محتوى المكتبة الإسلامية حاليًا.');
   }
@@ -131,7 +141,7 @@ export async function fetchIslamHouseItemDetail(
   fallbackType: IslamicLibraryItem['type'] = 'book'
 ): Promise<IslamicLibraryItem | null> {
   const url = `${ISLAMHOUSE_BASE}/get-item/${encodeURIComponent(id)}/ar/json`;
-  const resp = await fetch(url);
+  const resp = await fetchWithTimeout(url, 15000);
   if (!resp.ok) return null;
   const raw = await resp.json();
   if (!raw || typeof raw !== 'object') return null;
@@ -152,7 +162,8 @@ export async function loadIslamicLibrarySnapshot(
       if (!resp.ok) return [];
       const json = (await resp.json()) as Partial<Record<IslamicMediaType, IslamicLibraryItem[]>>;
       cachedLibrarySnapshot = json || {};
-    } catch {
+    } catch (err) {
+      console.warn('[islamicBooksService] loadIslamicLibrarySnapshot failed:', err);
       return [];
     }
   }

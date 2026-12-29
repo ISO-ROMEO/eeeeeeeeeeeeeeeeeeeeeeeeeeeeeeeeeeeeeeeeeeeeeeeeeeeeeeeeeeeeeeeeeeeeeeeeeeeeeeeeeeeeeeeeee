@@ -80,7 +80,8 @@ export async function scheduleNativeAlarms(
       scheduled: res?.scheduled ?? alarms.length,
       exactAllowed: res?.exactAllowed ?? true,
     };
-  } catch {
+  } catch (err) {
+    console.warn('[nativeAdhan] scheduleNativeAlarms failed:', err);
     return { ok: false, scheduled: 0, exactAllowed: false };
   }
 }
@@ -115,7 +116,8 @@ export async function playNativeLocalAlarm(options: {
   try {
     const res = await NativeAdhan.playLocalAlarm(options);
     return Boolean(res?.ok);
-  } catch {
+  } catch (err) {
+    console.warn('[nativeAdhan] playNativeLocalAlarm failed:', err);
     return false;
   }
 }
@@ -151,7 +153,8 @@ export async function getNativeCurrentLocation(): Promise<NativeLocationResult |
   if (!isAndroidNative()) return null;
   try {
     return await NativeAdhan.getCurrentLocation();
-  } catch {
+  } catch (err) {
+    console.warn('[nativeAdhan] getNativeCurrentLocation failed:', err);
     return null;
   }
 }

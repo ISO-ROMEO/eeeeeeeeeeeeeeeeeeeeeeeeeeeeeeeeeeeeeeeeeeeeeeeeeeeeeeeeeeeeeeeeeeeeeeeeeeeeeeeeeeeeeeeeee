@@ -26,9 +26,59 @@ const MAX_CLOUD_REPORTS_PER_SESSION = 8;
 const FINGERPRINT_COOLDOWN_MS = 60_000;
 
 const sessionReportedAt = new Map<string, number>();
+const pendingCloudWrites = new Map<string, { report: ErrorReportRecord; payload: Record<string, unknown>; bypassRateLimit?: boolean }>();
 let sessionCloudCount = 0;
 let handlersInstalled = false;
-let isReportingNow = false;
+let isFlushingPendingQueue = false;
+let activeCloudWrites = 0;
+
+function isBenignOfflineError(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code;
+  if (code === 'unavailable' || code === 'failed-precondition') return true;
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return /offline|network error|failed to fetch/i.test(msg);
+}
+
+function enqueuePendingCloudWrite(
+  report: ErrorReportRecord,
+  payload: Record<string, unknown>,
+  bypassRateLimit?: boolean
+): void {
+  if (pendingCloudWrites.size >= MAX_LOCAL_REPORTS) {
+    const oldestKey = pendingCloudWrites.keys().next().value;
+    if (oldestKey) pendingCloudWrites.delete(oldestKey);
+  }
+  pendingCloudWrites.set(report.id, { report, payload, bypassRateLimit });
+}
+
+async function flushPendingCloudReports(): Promise<void> {
+  if (isFlushingPendingQueue || pendingCloudWrites.size === 0) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  isFlushingPendingQueue = true;
+  try {
+    const entries = Array.from(pendingCloudWrites.entries());
+    for (const [id, entry] of entries) {
+      if (!entry.bypassRateLimit && sessionCloudCount >= MAX_CLOUD_REPORTS_PER_SESSION) {
+        break;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        break;
+      }
+      try {
+        await setDoc(doc(db, 'errorReports', id), entry.payload);
+        sessionCloudCount += 1;
+        pendingCloudWrites.delete(id);
+      } catch (err) {
+        if (!isBenignOfflineError(err)) {
+          console.warn('[errorReporter] Failed to retry cloud report:', id, err instanceof Error ? err.message : String(err));
+        }
+        break;
+      }
+    }
+  } finally {
+    isFlushingPendingQueue = false;
+  }
+}
 
 const IGNORED_ERROR_PATTERNS = [
   /ResizeObserver loop/i,
@@ -145,7 +195,8 @@ export function getLocalErrorReports(): ErrorReportRecord[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     return Array.isArray(parsed) ? (parsed as ErrorReportRecord[]) : [];
-  } catch {
+  } catch (err) {
+    console.warn('[errorReporter] Failed to read local error log:', err instanceof Error ? err.message : String(err));
     return [];
   }
 }
@@ -155,8 +206,8 @@ function saveLocalErrorReport(report: ErrorReportRecord): void {
     const existing = getLocalErrorReports();
     const next = [report, ...existing.filter((r) => r.id !== report.id)].slice(0, MAX_LOCAL_REPORTS);
     localStorage.setItem(LOCAL_ERROR_LOG_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage quota errors
+  } catch (err) {
+    console.warn('[errorReporter] Failed to persist local error report:', err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -180,7 +231,10 @@ export function formatErrorReportForCopy(report: ErrorReportRecord): string {
 
 export function resetErrorReporterSessionStateForTest(): void {
   sessionReportedAt.clear();
+  pendingCloudWrites.clear();
   sessionCloudCount = 0;
+  isFlushingPendingQueue = false;
+  activeCloudWrites = 0;
 }
 
 export async function reportAppError(params: {
@@ -193,7 +247,7 @@ export async function reportAppError(params: {
   skipIgnoreCheck?: boolean;
   bypassRateLimit?: boolean;
 }): Promise<ErrorReportRecord | null> {
-  if (typeof window === 'undefined' || isReportingNow) return null;
+  if (typeof window === 'undefined') return null;
 
   const rawMessage =
     params.error instanceof Error
@@ -246,45 +300,53 @@ export async function reportAppError(params: {
 
   saveLocalErrorReport(report);
 
-  // Never send cloud report if offline or session cap reached
-  if (
-    !params.bypassRateLimit &&
-    sessionCloudCount >= MAX_CLOUD_REPORTS_PER_SESSION
-  ) {
-    return report;
-  }
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return report;
-  }
-
-  // Prevent infinite recursion if Firestore itself triggers the error
+  // Prevent infinite recursion if errorReports collection itself triggers the error
   if (/errorReports/i.test(message) || /errorReports/i.test(stackSnippet)) {
     return report;
   }
 
-  isReportingNow = true;
+  // Respect session cloud cap for automatic reports
+  if (
+    !params.bypassRateLimit &&
+    sessionCloudCount + activeCloudWrites >= MAX_CLOUD_REPORTS_PER_SESSION
+  ) {
+    return report;
+  }
+
+  const payload: Record<string, unknown> = {
+    fingerprint: report.fingerprint,
+    severity: report.severity,
+    source: report.source,
+    status: 'open',
+    message: report.message,
+    route: report.route,
+    platform: report.platform,
+    appVersion: report.appVersion,
+    userRole: report.userRole,
+    createdAt: report.createdAt,
+  };
+  if (report.stackSnippet) {
+    payload.stackSnippet = report.stackSnippet;
+  }
+
+  // If offline, enqueue for retry as soon as connectivity returns
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    enqueuePendingCloudWrite(report, payload, params.bypassRateLimit);
+    return report;
+  }
+
+  activeCloudWrites += 1;
   try {
-    sessionCloudCount += 1;
-    const payload: Record<string, unknown> = {
-      fingerprint: report.fingerprint,
-      severity: report.severity,
-      source: report.source,
-      status: 'open',
-      message: report.message,
-      route: report.route,
-      platform: report.platform,
-      appVersion: report.appVersion,
-      userRole: report.userRole,
-      createdAt: report.createdAt,
-    };
-    if (report.stackSnippet) {
-      payload.stackSnippet = report.stackSnippet;
-    }
     await setDoc(doc(db, 'errorReports', report.id), payload);
-  } catch {
-    // Non-blocking: local log still captured cleanly
+    sessionCloudCount += 1;
+    pendingCloudWrites.delete(report.id);
+  } catch (err) {
+    enqueuePendingCloudWrite(report, payload, params.bypassRateLimit);
+    if (!isBenignOfflineError(err)) {
+      console.warn('[errorReporter] Cloud report upload failed; queued for retry:', err instanceof Error ? err.message : String(err));
+    }
   } finally {
-    isReportingNow = false;
+    activeCloudWrites = Math.max(0, activeCloudWrites - 1);
   }
 
   return report;
@@ -336,6 +398,10 @@ export async function deleteErrorReport(reportId: string): Promise<void> {
 export function installGlobalErrorHandlers(getRole: () => 'guest' | UserRole): void {
   if (typeof window === 'undefined' || handlersInstalled) return;
   handlersInstalled = true;
+
+  window.addEventListener('online', () => {
+    void flushPendingCloudReports();
+  });
 
   window.addEventListener('error', (event) => {
     // Ignore pure resource 404 errors on optional images/fonts

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   BookOpen,
@@ -52,6 +52,15 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
   const [resolvedDua, setResolvedDua] = useState<DuaItem | null>(null);
   const [duaLoading, setDuaLoading] = useState(false);
   const [cardInput, setCardInput] = useState<ShareCustomCardInput | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   const isNative = isNativePlatform();
   const item = useMemo(() => parseUniversalShareParams(searchParams), [searchParams]);
@@ -79,7 +88,8 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
         if (!alive) return;
         setResolvedDua(all.find((d) => d.id === item.id) || null);
       })
-      .catch(() => {
+      .catch((err) => {
+        console.warn('[SharedContentPage] failed to load duas database:', err);
         if (alive) setResolvedDua(null);
       })
       .finally(() => {
@@ -142,8 +152,12 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
       await navigator.clipboard.writeText(payload);
       setCopied(true);
       showToast('تم نسخ الرابط المباشر بنجاح', 'success');
-      window.setTimeout(() => setCopied(false), 2400);
-    } catch {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2400);
+    } catch (err) {
+      console.warn('[SharedContentPage] clipboard copy failed:', err);
       showToast('تعذّر نسخ الرابط الآن', 'warning');
     }
   };
@@ -154,7 +168,10 @@ export const SharedContentPage: React.FC<SharedContentPageProps> = ({ onSelectSu
     if (res === 'copied') {
       setCopied(true);
       showToast('تم نسخ الرابط للمشاركة', 'success');
-      window.setTimeout(() => setCopied(false), 2400);
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2400);
     } else if (res === 'failed') {
       showToast('تعذّرت المشاركة حاليًا', 'warning');
     }

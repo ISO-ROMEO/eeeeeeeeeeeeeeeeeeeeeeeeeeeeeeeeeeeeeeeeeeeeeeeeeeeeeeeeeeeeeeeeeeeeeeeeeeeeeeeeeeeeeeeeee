@@ -526,13 +526,28 @@ function qualityLabel(
   return { label: 'فيديو (MP4)', shortLabel: 'MP4', rankHeight: 480 };
 }
 
-function createTimeoutSignal(callerSignal?: AbortSignal, timeoutMs = 15000): AbortSignal {
-  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-    const t = AbortSignal.timeout(timeoutMs);
-    if (!callerSignal) return t;
-    if (typeof AbortSignal.any === 'function') return AbortSignal.any([callerSignal, t]);
+async function fetchWithTimeout(
+  url: string,
+  callerSignal?: AbortSignal,
+  timeoutMs = 15000
+): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  if (!controller) {
+    return fetch(url, callerSignal ? { signal: callerSignal } : undefined);
   }
-  return callerSignal ?? new AbortController().signal;
+  const onAbort = () => controller.abort();
+  if (callerSignal?.aborted) {
+    controller.abort();
+  } else if (callerSignal) {
+    callerSignal.addEventListener('abort', onAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    if (callerSignal) callerSignal.removeEventListener('abort', onAbort);
+  }
 }
 
 async function fetchIdentifierEpisodes(
@@ -541,9 +556,11 @@ async function fetchIdentifierEpisodes(
   scholarId: string,
   options: { signal?: AbortSignal; fileFilter?: string } = {}
 ): Promise<IslamicEpisode[]> {
-  const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`, {
-    signal: createTimeoutSignal(options.signal, 15000),
-  });
+  const res = await fetchWithTimeout(
+    `https://archive.org/metadata/${encodeURIComponent(identifier)}`,
+    options.signal,
+    15000
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as {
     metadata?: { description?: string | string[] };
@@ -654,15 +671,28 @@ export async function fetchScholarEpisodes(
   }
 
   const all: IslamicEpisode[] = [];
-  await Promise.allSettled(
+  const settled = await Promise.allSettled(
     scholar.identifiers.map(async (ident) => {
       const eps = await fetchIdentifierEpisodes(ident, scholar.name, scholar.id, {
         signal: options.signal,
         fileFilter: scholar.fileFilter,
       });
-      all.push(...eps);
+      return eps;
     })
   );
+
+  for (let i = 0; i < settled.length; i++) {
+    const r = settled[i];
+    if (r.status === 'fulfilled') {
+      all.push(...r.value);
+    } else if (!options.signal?.aborted) {
+      console.warn('[islamiyatApi] identifier failed:', scholar.identifiers[i], r.reason);
+    }
+  }
+
+  if (options.signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
 
   if (all.length === 0) {
     const fallback = readCachedEpisodes(scholar.id);
@@ -710,9 +740,11 @@ export async function searchArchiveIslamicVideos(
   params.set('rows', '20');
   params.set('output', 'json');
 
-  const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
-    signal: createTimeoutSignal(signal, 15000),
-  });
+  const res = await fetchWithTimeout(
+    `https://archive.org/advancedsearch.php?${params.toString()}`,
+    signal,
+    15000
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as {
     response?: {

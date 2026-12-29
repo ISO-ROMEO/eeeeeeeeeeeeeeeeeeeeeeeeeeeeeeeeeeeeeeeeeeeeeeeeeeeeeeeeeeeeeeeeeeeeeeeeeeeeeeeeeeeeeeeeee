@@ -91,8 +91,8 @@ function loadDailyCounter(): DailyCounter {
 function saveDailyCounter(total: number): void {
   try {
     localStorage.setItem(DAILY_KEY, JSON.stringify({ date: getDateKey(), total: Math.max(0, Math.floor(total)) }));
-  } catch {
-    // ignore storage errors
+  } catch (err) {
+    console.warn('[TasbeehPage] failed to save daily counter:', err);
   }
 }
 
@@ -133,8 +133,8 @@ function loadSession(): TasbeehSession {
 function saveSession(session: TasbeehSession): void {
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  } catch {
-    // ignore storage errors
+  } catch (err) {
+    console.warn('[TasbeehPage] failed to save session:', err);
   }
 }
 
@@ -179,8 +179,8 @@ function bumpStreakOnActivity(current: TasbeehStreak): TasbeehStreak {
   const next: TasbeehStreak = { lastDate: today, days: nextDays };
   try {
     localStorage.setItem(STREAK_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage errors
+  } catch (err) {
+    console.warn('[TasbeehPage] failed to save streak:', err);
   }
   return next;
 }
@@ -339,8 +339,8 @@ export const TasbeehPage: React.FC = () => {
     setLifetime(nextLifetime);
     try {
       localStorage.setItem(LIFETIME_KEY, String(nextLifetime));
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      console.warn('[TasbeehPage] failed to save lifetime counter:', err);
     }
 
     const nextDaily = dailyTotal + 1;
@@ -379,8 +379,8 @@ export const TasbeehPage: React.FC = () => {
     setLifetime(nextLifetime);
     try {
       localStorage.setItem(LIFETIME_KEY, String(nextLifetime));
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      console.warn('[TasbeehPage] failed to update lifetime counter:', err);
     }
     const nextDaily = Math.max(0, dailyTotal - 1);
     setDailyTotal(nextDaily);
@@ -408,8 +408,8 @@ export const TasbeehPage: React.FC = () => {
     setRounds(0);
     try {
       localStorage.setItem(CUSTOM_TARGET_KEY, String(parsed));
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      console.warn('[TasbeehPage] failed to save custom target:', err);
     }
     setCustomTargetSheetOpen(false);
     showToast(`تم ضبط الهدف المخصص على ${toArabicDigits(parsed, settings.digitsMode)}`, 'success');
@@ -425,8 +425,8 @@ export const TasbeehPage: React.FC = () => {
     setGoalDraft(String(parsed));
     try {
       localStorage.setItem(DAILY_GOAL_KEY, String(parsed));
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      console.warn('[TasbeehPage] failed to save daily goal:', err);
     }
     setGoalSheetOpen(false);
     showToast(`تم تحديد الورد اليومي: ${toArabicDigits(parsed, settings.digitsMode)} تسبيحة`, 'success');
@@ -471,7 +471,8 @@ export const TasbeehPage: React.FC = () => {
       setSelectedPhraseId(savedId);
       openPhraseForm();
       showToast(editingId ? 'تم تحديث الذكر في السحابة.' : 'تمت إضافة الذكر للمسبحة.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[TasbeehPage] saveTasbeehPhrase failed:', err);
       showToast('تعذر حفظ الذكر؛ تأكد من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setSavingPhrase(false);
@@ -486,7 +487,8 @@ export const TasbeehPage: React.FC = () => {
         setSelectedPhraseId(BUILT_IN_TASBEEH_PHRASES[0].id);
       }
       showToast('تم حذف الذكر بنجاح.', 'info');
-    } catch {
+    } catch (err) {
+      console.warn('[TasbeehPage] deleteTasbeehPhrase failed:', err);
       showToast('تعذر حذف الذكر.', 'danger');
     }
   };

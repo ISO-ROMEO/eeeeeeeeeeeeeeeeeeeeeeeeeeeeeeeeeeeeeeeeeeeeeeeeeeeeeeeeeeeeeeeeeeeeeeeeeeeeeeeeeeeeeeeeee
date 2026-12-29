@@ -112,6 +112,7 @@ export const AzkarPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    setCardIdx(0);
     return () => {
       if (autoAdvanceTimerRef.current !== null) {
         window.clearTimeout(autoAdvanceTimerRef.current);
@@ -175,7 +176,8 @@ export const AzkarPage: React.FC = () => {
       );
       showToast(editingId ? 'تم تحديث الذكر.' : 'تمت إضافة الذكر للباب بنجاح.', 'success');
       setManageOpen(false);
-    } catch {
+    } catch (err) {
+      console.warn('[AzkarPage] saveCustomDhikr failed:', err);
       showToast('تعذر حفظ الذكر؛ تأكد من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setSavingDhikr(false);
@@ -187,7 +189,8 @@ export const AzkarPage: React.FC = () => {
     try {
       await deleteCustomDhikr(id, title, user.uid);
       showToast('تم حذف الذكر.', 'info');
-    } catch {
+    } catch (err) {
+      console.warn('[AzkarPage] deleteCustomDhikr failed:', err);
       showToast('تعذر حذف الذكر.', 'danger');
     }
   };
@@ -482,8 +485,9 @@ export const AzkarPage: React.FC = () => {
                     try {
                       await navigator.clipboard.writeText(current.text);
                       showToast('تم نسخ الذكر بنجاح', 'success');
-                    } catch {
-                      // ignore
+                    } catch (err) {
+                      console.warn('[AzkarPage] clipboard write failed:', err);
+                      showToast('تعذّر نسخ الذكر تلقائيًا', 'warning');
                     }
                   }}
                   className="w-9 h-9 min-w-[36px] min-h-[36px]"

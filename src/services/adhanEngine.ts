@@ -1,6 +1,7 @@
 import type { AdhanVoice } from '../types';
 import { DEFAULT_ADHAN_VOICES } from '../data/adhanVoices';
 import { audioEngine } from '../engines/audioEngine';
+import { externalAudioEngine } from '../engines/externalAudioEngine';
 import { stopNativeAdhan } from './nativeAdhan';
 
 export interface AdhanPlaybackState {
@@ -231,6 +232,9 @@ class AdhanEngineSingleton {
     if (audioEngine.isPlaying()) {
       audioEngine.pause();
     }
+    if (externalAudioEngine.getSnapshot().isPlaying) {
+      externalAudioEngine.pause();
+    }
 
     const label = options?.label || 'حان وقت الأذان';
     const isTest = Boolean(options?.isTest);
@@ -273,6 +277,9 @@ class AdhanEngineSingleton {
         return { started: false, blocked: false };
       }
       const isAutoplayBlocked = name === 'NotAllowedError';
+      if (!isAutoplayBlocked) {
+        console.warn('[adhanEngine] playAdhan failed:', name || (err instanceof Error ? err.message : String(err)));
+      }
       this.update({
         isPlaying: false,
         isLoading: false,
@@ -289,6 +296,9 @@ class AdhanEngineSingleton {
     if (!this.audio || !this.state.voice) return;
     if (audioEngine.isPlaying()) {
       audioEngine.pause();
+    }
+    if (externalAudioEngine.getSnapshot().isPlaying) {
+      externalAudioEngine.pause();
     }
     try {
       const targetAbs = resolveAbsoluteUrl(this.state.voice.audioUrl);
@@ -311,6 +321,9 @@ class AdhanEngineSingleton {
     } catch (err) {
       const name = (err as { name?: string })?.name || '';
       if (name === 'AbortError') return;
+      if (name !== 'NotAllowedError') {
+        console.warn('[adhanEngine] resume failed:', name || (err instanceof Error ? err.message : String(err)));
+      }
       this.update({
         isPlaying: false,
         isLoading: false,

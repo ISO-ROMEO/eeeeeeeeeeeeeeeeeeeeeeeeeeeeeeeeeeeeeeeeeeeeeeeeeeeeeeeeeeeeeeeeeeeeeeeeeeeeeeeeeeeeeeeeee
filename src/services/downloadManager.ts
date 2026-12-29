@@ -39,19 +39,22 @@ type Listener = (snapshot: {
 }) => void;
 
 function readMetaStorage(): Record<string, DownloadMetadata> {
+  if (typeof localStorage === 'undefined') return {};
   try {
     const raw = localStorage.getItem(META_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Record<string, DownloadMetadata>) : {};
-  } catch {
+  } catch (err) {
+    console.warn('[downloadManager] failed to read metadata:', err instanceof Error ? err.message : String(err));
     return {};
   }
 }
 
 function writeMetaStorage(meta: Record<string, DownloadMetadata>): void {
+  if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
-  } catch {
-    // ignore quota errors
+  } catch (err) {
+    console.warn('[downloadManager] failed to persist metadata:', err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -65,7 +68,8 @@ export async function checkWifiAllowed(wifiOnly: boolean): Promise<boolean> {
     const conn = (navigator as unknown as { connection?: { type?: string } }).connection;
     if (!conn || !conn.type) return navigator.onLine;
     return conn.type === 'wifi' || conn.type === 'ethernet';
-  } catch {
+  } catch (err) {
+    console.warn('[downloadManager] checkWifiAllowed fallback to navigator.onLine:', err instanceof Error ? err.message : String(err));
     return navigator.onLine;
   }
 }
@@ -227,8 +231,9 @@ class DownloadManagerSingleton {
         };
         notifyDownloadProgress(recitation.id, label, 0, 'error', err);
       }
-    } catch {
+    } catch (errObj) {
       if (!controller.signal.aborted) {
+        console.warn('[downloadManager] download failed:', recitation.id, errObj instanceof Error ? errObj.message : String(errObj));
         const err = 'انقطع الاتصال أثناء التنزيل';
         this.tasks[recitation.id] = {
           ...this.tasks[recitation.id],

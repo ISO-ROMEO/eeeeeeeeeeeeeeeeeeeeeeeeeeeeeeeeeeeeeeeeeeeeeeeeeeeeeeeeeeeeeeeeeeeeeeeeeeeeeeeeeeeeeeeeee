@@ -301,7 +301,8 @@ class ExternalAudioEngineSingleton {
     let playableUrl = track.url;
     try {
       playableUrl = await resolveExternalPlayableUrl(track.url);
-    } catch {
+    } catch (err) {
+      console.warn('[externalAudioEngine] cache lookup failed; streaming directly:', err instanceof Error ? err.message : String(err));
       playableUrl = track.url;
     }
 
@@ -335,8 +336,11 @@ class ExternalAudioEngineSingleton {
 
     try {
       await el.play();
-    } catch {
+    } catch (err) {
       if (reqId !== this.playRequestId) return;
+      const name = (err as { name?: string } | null)?.name;
+      if (name === 'AbortError') return;
+      console.warn('[externalAudioEngine] playTrack failed:', name || (err instanceof Error ? err.message : String(err)));
       const errMsg = this.state.isOffline
         ? 'تعذّر تشغيل الملف المحفوظ.'
         : 'تعذّر تشغيل المقطع الآن. تحقق من الاتصال أو نزّله أولًا.';
@@ -353,7 +357,10 @@ class ExternalAudioEngineSingleton {
     claimActiveAudioOwner('external');
     try {
       await el.play();
-    } catch {
+    } catch (err) {
+      const name = (err as { name?: string } | null)?.name;
+      if (name === 'AbortError') return;
+      console.warn('[externalAudioEngine] resume failed:', name || (err instanceof Error ? err.message : String(err)));
       this.state = { ...this.state, isPlaying: false, isBuffering: false };
       this.emitState();
       setNativeMediaPlaying(false);

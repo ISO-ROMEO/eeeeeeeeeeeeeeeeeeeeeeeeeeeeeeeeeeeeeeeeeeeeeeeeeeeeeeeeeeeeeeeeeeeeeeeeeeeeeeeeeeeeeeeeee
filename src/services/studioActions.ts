@@ -110,20 +110,26 @@ export async function probeRemoteAudioDurationSec(url: string): Promise<number |
   if (typeof Audio === 'undefined') return null;
   return new Promise((resolve) => {
     const audio = new Audio();
+    const cleanup = () => {
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
+      audio.removeAttribute('src');
+      audio.load();
+    };
     const timeout = window.setTimeout(() => {
-      audio.src = '';
+      cleanup();
       resolve(null);
     }, 5000);
     audio.preload = 'metadata';
     audio.onloadedmetadata = () => {
       window.clearTimeout(timeout);
       const dur = resolveVerifiedDurationSec(audio.duration);
-      audio.src = '';
+      cleanup();
       resolve(dur);
     };
     audio.onerror = () => {
       window.clearTimeout(timeout);
-      audio.src = '';
+      cleanup();
       resolve(null);
     };
     audio.src = url;
@@ -150,8 +156,11 @@ export async function enqueueOrphanStorageAsset(params: {
         actorUid: params.actorUid,
       })
     );
-  } catch {
-    // Non-blocking if offline or already removed
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'unavailable') {
+      console.warn('[studioActions] enqueueOrphanStorageAsset failed:', code || err);
+    }
   }
 }
 
@@ -187,8 +196,11 @@ export async function createStudioRecitation(params: {
   if (params.file) {
     if (!duration && typeof URL !== 'undefined') {
       const objUrl = URL.createObjectURL(params.file);
-      duration = await probeRemoteAudioDurationSec(objUrl);
-      URL.revokeObjectURL(objUrl);
+      try {
+        duration = await probeRemoteAudioDurationSec(objUrl);
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
     }
     if (!duration) {
       throw new Error(
@@ -267,10 +279,14 @@ export async function createStudioRecitation(params: {
     await setDoc(preallocatedRef, payload);
   } catch (err) {
     if (audioChunkCount) {
-      await deleteFirestoreAudioChunks(recitationId).catch(() => {});
+      await deleteFirestoreAudioChunks(recitationId).catch((cleanupErr) => {
+        console.warn('[studioActions] rollback chunks failed:', recitationId, cleanupErr);
+      });
     }
     if (uploadedDriveFileId) {
-      await deleteGoogleDriveFile(uploadedDriveFileId).catch(() => {});
+      await deleteGoogleDriveFile(uploadedDriveFileId).catch((cleanupErr) => {
+        console.warn('[studioActions] rollback Drive file failed:', uploadedDriveFileId, cleanupErr);
+      });
     }
     throw err;
   }
@@ -278,8 +294,8 @@ export async function createStudioRecitation(params: {
   if (params.timing && params.timing.segments.length > 0) {
     try {
       await saveRecitationTimingV2(recitationId, params.timing, params.actorUid);
-    } catch {
-      // Non-fatal: recitation itself is already published cleanly
+    } catch (err) {
+      console.warn('[studioActions] recitation saved but initial timing write failed:', recitationId, err);
     }
   }
   await appendAuditLog({
@@ -343,8 +359,11 @@ export async function safeReplaceRecitationAudio(params: {
   if (params.file) {
     if (!duration && typeof URL !== 'undefined') {
       const objUrl = URL.createObjectURL(params.file);
-      duration = await probeRemoteAudioDurationSec(objUrl);
-      URL.revokeObjectURL(objUrl);
+      try {
+        duration = await probeRemoteAudioDurationSec(objUrl);
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
     }
     if (!duration) {
       throw new Error('تعذر تحديد مدة الملف الصوتي الجديد قبل الرفع. لم يتم الاستبدال.');
@@ -410,7 +429,9 @@ export async function safeReplaceRecitationAudio(params: {
     });
   } catch (err) {
     if (newDriveFileId) {
-      await deleteGoogleDriveFile(newDriveFileId).catch(() => {});
+      await deleteGoogleDriveFile(newDriveFileId).catch((cleanupErr) => {
+        console.warn('[studioActions] rollback replacement Drive file failed:', newDriveFileId, cleanupErr);
+      });
     }
     throw err;
   }
@@ -421,17 +442,22 @@ export async function safeReplaceRecitationAudio(params: {
   if (oldDriveFileId && oldDriveFileId !== newDriveFileId) {
     try {
       await deleteGoogleDriveFile(oldDriveFileId);
-    } catch {
+    } catch (err) {
+      console.warn('[studioActions] old Drive file cleanup failed:', oldDriveFileId, err);
       warning =
         'تم استبدال التلاوة بنجاح، لكن تعذّر حذف الملف القديم من المساحة السحابية تلقائيًا. يمكنك حذفه يدويًا من مجلد التطبيق.';
     }
   } else if (isFirestoreAudioUrl(recitation.audioUrl) || isFirestoreAudioUrl(recitation.storagePath)) {
     await deleteFirestoreAudioChunks(recitation.id, {
       keepVersion: nextAudioVersion || undefined,
-    }).catch(() => {});
+    }).catch((err) => {
+      console.warn('[studioActions] old chunk cleanup failed:', recitation.id, err);
+    });
   } else if (recitation.storagePath) {
     if (recitation.storagePath.startsWith('uploads/')) {
-      await deleteMediaFile(recitation.storagePath).catch(() => {});
+      await deleteMediaFile(recitation.storagePath).catch((err) => {
+        console.warn('[studioActions] old local media cleanup failed:', recitation.storagePath, err);
+      });
     } else {
       await enqueueOrphanStorageAsset({
         storagePath: recitation.storagePath,
@@ -490,10 +516,14 @@ export async function safeDeleteRecitation(params: {
   if (driveFileId && !skipDriveDelete) {
     await deleteGoogleDriveFile(driveFileId);
   } else if (isFirestoreAudioUrl(recitation.audioUrl) || isFirestoreAudioUrl(recitation.storagePath)) {
-    await deleteFirestoreAudioChunks(recitation.id).catch(() => {});
+    await deleteFirestoreAudioChunks(recitation.id).catch((err) => {
+      console.warn('[studioActions] deleteFirestoreAudioChunks failed:', recitation.id, err);
+    });
   } else if (recitation.storagePath) {
     if (recitation.storagePath.startsWith('uploads/')) {
-      await deleteMediaFile(recitation.storagePath).catch(() => {});
+      await deleteMediaFile(recitation.storagePath).catch((err) => {
+        console.warn('[studioActions] deleteMediaFile failed:', recitation.storagePath, err);
+      });
     } else {
       await enqueueOrphanStorageAsset({
         storagePath: recitation.storagePath,
@@ -546,7 +576,11 @@ export async function fetchOrphanAssets(maxEntries = 50): Promise<OrphanAssetRec
       id: d.id,
       ...(d.data() as Omit<OrphanAssetRecord, 'id'>),
     }));
-  } catch {
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'unavailable') {
+      console.warn('[studioActions] fetchOrphanAssets failed:', code || err);
+    }
     return [];
   }
 }
@@ -579,7 +613,10 @@ export async function recordAlignmentJobStatus(params: {
       },
       { merge: true }
     );
-  } catch {
-    // Non-blocking telemetry
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code !== 'unavailable') {
+      console.warn('[studioActions] recordAlignmentJobStatus failed:', code || err);
+    }
   }
 }

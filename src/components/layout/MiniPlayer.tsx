@@ -46,12 +46,21 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
   };
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty(
-        '--miniplayer-height',
-        hidden ? '0px' : '78px'
-      );
+    if (typeof document === 'undefined') return undefined;
+    const root = document.documentElement;
+    if (!hidden) {
+      root.dataset.miniPlayerOwner = 'quran';
+      root.style.setProperty('--miniplayer-height', '78px');
+    } else if (root.dataset.miniPlayerOwner !== 'external') {
+      root.dataset.miniPlayerOwner = '';
+      root.style.setProperty('--miniplayer-height', '0px');
     }
+    return () => {
+      if (root.dataset.miniPlayerOwner === 'quran') {
+        root.dataset.miniPlayerOwner = '';
+        root.style.setProperty('--miniplayer-height', '0px');
+      }
+    };
   }, [hidden]);
 
   useEffect(() => {

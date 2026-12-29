@@ -89,7 +89,7 @@ export interface NotificationPlanSummary {
 export interface AdhanNotificationCallbacks {
   onPlayPrayer?: (prayerLabel: string, prayerKey?: string) => void;
   onStopAdhan?: () => void;
-  onSnoozeAdhan?: (prayerLabel: string, minutes: number) => void;
+  onSnoozeAdhan?: (prayerLabel: string, minutes: number, prayerKey?: string) => void;
   onSkipPrayer?: (prayerLabel: string, prayerKey?: string, skipKey?: string) => void;
   onRemindPreAdhan10m?: (prayerLabel: string, prayerKey?: string, skipKey?: string) => void;
   onOpenPrayer?: () => void;
@@ -296,7 +296,7 @@ export function attachAdhanNotificationActionListener(
     }
     if (event.actionId === 'snooze_5m') {
       void stopNativeAdhan();
-      callbacks.onSnoozeAdhan?.(label, 5);
+      callbacks.onSnoozeAdhan?.(label, 5, extra.prayerKey);
       return;
     }
     if (event.actionId === 'open_prayer') {
@@ -316,7 +316,9 @@ export function attachAdhanNotificationActionListener(
       if (disposed) void handle.remove();
       else actionHandle = handle;
     })
-    .catch(() => {});
+    .catch((err) => {
+      console.warn('[notificationPlanner] action listener registration failed:', err);
+    });
 
   LocalNotifications.addListener('localNotificationReceived', (notif) => {
     const extra = (notif.extra || {}) as {
@@ -334,7 +336,9 @@ export function attachAdhanNotificationActionListener(
       if (disposed) void handle.remove();
       else recvHandle = handle;
     })
-    .catch(() => {});
+    .catch((err) => {
+      console.warn('[notificationPlanner] received listener registration failed:', err);
+    });
 
   return () => {
     disposed = true;
@@ -813,7 +817,9 @@ export async function planRollingNotifications(options: {
         // Clear any legacy Capacitor notifications so we never double-fire
         const pending = await LocalNotifications.getPending().catch(() => ({ notifications: [] }));
         if (pending.notifications.length > 0) {
-          await LocalNotifications.cancel({ notifications: pending.notifications }).catch(() => {});
+          await LocalNotifications.cancel({ notifications: pending.notifications }).catch((err) => {
+            console.warn('[notificationPlanner] failed to cancel legacy pending notifications:', err);
+          });
         }
 
         const alarms: NativeAlarmPayload[] = [];

@@ -75,7 +75,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
     try {
       return typeof window !== 'undefined' && window.localStorage.getItem(RAIL_STORAGE_KEY) === '1';
-    } catch {
+    } catch (err) {
+      console.warn('[AppShell] failed to read rail collapse preference:', err);
       return false;
     }
   });
@@ -94,8 +95,8 @@ export const AppShell: React.FC<AppShellProps> = ({
     setRailCollapsed(next);
     try {
       window.localStorage.setItem(RAIL_STORAGE_KEY, next ? '1' : '0');
-    } catch {
-      // Ignore storage write failure
+    } catch (err) {
+      console.warn('[AppShell] failed to save rail collapse preference:', err);
     }
   };
 

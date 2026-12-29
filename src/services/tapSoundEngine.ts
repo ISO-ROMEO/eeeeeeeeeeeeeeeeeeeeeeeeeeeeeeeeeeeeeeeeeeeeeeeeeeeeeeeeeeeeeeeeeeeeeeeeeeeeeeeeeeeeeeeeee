@@ -77,7 +77,12 @@ class TapSoundEngine {
       }
 
       if (this.ctx.state === 'suspended') {
-        void this.ctx.resume().catch(() => {});
+        void this.ctx.resume().catch((err) => {
+          const name = (err as { name?: string } | null)?.name;
+          if (name !== 'NotAllowedError') {
+            console.warn('[tapSoundEngine] AudioContext resume failed:', err instanceof Error ? err.message : String(err));
+          }
+        });
       }
 
       return { ctx: this.ctx, out: this.masterFilter || this.ctx.destination };

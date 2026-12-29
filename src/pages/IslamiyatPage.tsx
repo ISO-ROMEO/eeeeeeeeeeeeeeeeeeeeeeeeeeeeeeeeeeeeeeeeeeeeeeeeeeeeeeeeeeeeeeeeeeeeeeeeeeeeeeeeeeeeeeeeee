@@ -259,7 +259,10 @@ export const IslamiyatPage: React.FC = () => {
         const res = await fetchYouTubeIslamiyatFeed({ force });
         let discovered: YouTubeVideoItem[] = [];
         if ((force && !silent) || res.videos.length === 0) {
-          discovered = await discoverMoreIslamicVideos(refreshRoundRef.current++).catch(() => []);
+          discovered = await discoverMoreIslamicVideos(refreshRoundRef.current++).catch((err) => {
+            console.warn('[IslamiyatPage] discoverMoreIslamicVideos failed:', err);
+            return [];
+          });
         }
 
         const prev = ytVideosRef.current;
@@ -323,6 +326,12 @@ export const IslamiyatPage: React.FC = () => {
               );
             }
           }
+        }
+      } catch (err) {
+        console.warn('[IslamiyatPage] syncFeed failed:', err);
+        setYtOfflineFallback(true);
+        if (!silent) {
+          showToast('تعذّر تحديث المقاطع الآن. تحقق من الاتصال ثم أعد المحاولة.', 'warning');
         }
       } finally {
         setYtLoading(false);
@@ -450,6 +459,9 @@ export const IslamiyatPage: React.FC = () => {
         const res = await searchArchiveIslamicVideos(q);
         setOnlineResults(res);
         if (res.length === 0) showToast('لم تُعثر على سلاسل إضافية في الأرشيف.', 'info');
+      } catch (err) {
+        console.warn('[IslamiyatPage] archive search failed:', err);
+        showToast('تعذّر البحث في الأرشيف الآن. تحقق من الاتصال.', 'warning');
       } finally {
         setOnlineSearching(false);
       }
@@ -470,6 +482,9 @@ export const IslamiyatPage: React.FC = () => {
           return merged;
         });
       }
+    } catch (err) {
+      console.warn('[IslamiyatPage] remote video search failed:', err);
+      showToast('تعذّر البحث المباشر الآن. تحقق من الاتصال.', 'warning');
     } finally {
       setOnlineSearching(false);
     }
@@ -616,7 +631,8 @@ export const IslamiyatPage: React.FC = () => {
         if (reqId !== episodesRequestIdRef.current) return;
         setEpisodes(res.episodes);
         setEpisodesFromCache(res.fromCache);
-      } catch {
+      } catch (err) {
+        console.warn('[IslamiyatPage] fetchScholarEpisodes failed:', err);
         if (reqId !== episodesRequestIdRef.current) return;
         setEpisodesError('تعذّر جلب الحلقات الآن. تحقق من الاتصال ثم أعد المحاولة.');
       } finally {
@@ -641,7 +657,8 @@ export const IslamiyatPage: React.FC = () => {
         setEpisodes(list);
         setEpisodesFromCache(false);
       }
-    } catch {
+    } catch (err) {
+      console.warn('[IslamiyatPage] fetchCustomVideoCollection failed:', err);
       if (reqId !== episodesRequestIdRef.current) return;
       setEpisodesError('تعذّر فتح هذه السلسلة الآن.');
     } finally {
@@ -670,7 +687,8 @@ export const IslamiyatPage: React.FC = () => {
         if (resolved.startsWith('blob:')) activeObjectUrlRef.current = resolved;
         setPlayerOffline(resolved !== quality.url);
         setPlayerSrc(resolved);
-      } catch {
+      } catch (err) {
+        console.warn('[IslamiyatPage] resolveExternalPlayableUrl failed:', err);
         if (reqId !== playerRequestIdRef.current) return;
         setPlayerOffline(false);
         setPlayerSrc(quality.url);
@@ -696,41 +714,51 @@ export const IslamiyatPage: React.FC = () => {
         setPlayerLoading(false);
         setPlayerOffline(savedUrlSet.has(chosen.url));
         setPlayerSrc(chosen.url);
-        const { externalAudioEngine } = await import('../engines');
-        const list = (playlistContext?.length ? playlistContext : playerPlaylist)
-          .map((ep) => {
-            const q = ep.qualities.find((item) => item.kind === 'audio');
-            if (!q) return null;
-            return {
-              id: ep.id,
-              kind: 'archive' as const,
-              title: ep.title,
-              artist: ep.scholarName,
+        try {
+          const { externalAudioEngine } = await import('../engines');
+          const list = (playlistContext?.length ? playlistContext : playerPlaylist)
+            .map((ep) => {
+              const q = ep.qualities.find((item) => item.kind === 'audio');
+              if (!q) return null;
+              return {
+                id: ep.id,
+                kind: 'archive' as const,
+                title: ep.title,
+                artist: ep.scholarName,
+                subtitle: 'أرشيف إسلاميات',
+                url: q.url,
+                sourceRoute: '/islamiyat',
+                durationHintSec: ep.durationSec,
+              };
+            })
+            .filter((x): x is NonNullable<typeof x> => Boolean(x));
+          await externalAudioEngine.playTrack(
+            {
+              id: episode.id,
+              kind: 'archive',
+              title: episode.title,
+              artist: episode.scholarName,
               subtitle: 'أرشيف إسلاميات',
-              url: q.url,
+              url: chosen.url,
               sourceRoute: '/islamiyat',
-              durationHintSec: ep.durationSec,
-            };
-          })
-          .filter((x): x is NonNullable<typeof x> => Boolean(x));
-        void externalAudioEngine.playTrack(
-          {
-            id: episode.id,
-            kind: 'archive',
-            title: episode.title,
-            artist: episode.scholarName,
-            subtitle: 'أرشيف إسلاميات',
-            url: chosen.url,
-            sourceRoute: '/islamiyat',
-            durationHintSec: episode.durationSec,
-          },
-          list
-        );
+              durationHintSec: episode.durationSec,
+            },
+            list,
+            {
+              onError: (msg) => {
+                showToast(msg || 'تعذّر تشغيل هذا المقطع الصوتي.', 'warning');
+              },
+            }
+          );
+        } catch (err) {
+          console.warn('[IslamiyatPage] failed to play archive audio:', err);
+          showToast('تعذّر تشغيل هذا المقطع الصوتي حاليًا.', 'warning');
+        }
         return;
       }
       await loadQualitySource(chosen);
     },
-    [loadQualitySource, playerPlaylist, savedUrlSet, scrollToTop]
+    [loadQualitySource, playerPlaylist, savedUrlSet, scrollToTop, showToast]
   );
 
   const handleArchiveMediaError = useCallback(() => {
@@ -762,8 +790,13 @@ export const IslamiyatPage: React.FC = () => {
     async (episode: IslamicEpisode, quality: VideoQualityOption) => {
       if (downloadingUrls[quality.url]) return;
       if (savedUrlSet.has(quality.url)) {
-        await removeExternalTrackInApp(quality.url);
-        showToast('تم حذف النسخة من التنزيلات داخل التطبيق', 'info');
+        try {
+          await removeExternalTrackInApp(quality.url);
+          showToast('تم حذف النسخة من التنزيلات داخل التطبيق', 'info');
+        } catch (err) {
+          console.warn('[IslamiyatPage] removeExternalTrackInApp failed:', err);
+          showToast('تعذّر حذف النسخة المحفوظة الآن.', 'danger');
+        }
         return;
       }
       if (
@@ -778,34 +811,41 @@ export const IslamiyatPage: React.FC = () => {
       }
       setDownloadingUrls((prev) => ({ ...prev, [quality.url]: true }));
       setDownloadProgress((prev) => ({ ...prev, [quality.url]: 5 }));
-      const ok = await downloadExternalTrackInApp(
-        {
-          url: quality.url,
-          kind: 'islamiyat',
-          title: episode.title,
-          artist: episode.scholarName,
-          subtitle: `${quality.shortLabel} · ${quality.kind === 'video' ? 'فيديو' : 'صوت'}`,
-          sizeBytes: quality.sizeBytes,
-          meta: {
-            scholarId: episode.scholarId,
-            identifier: episode.identifier,
-            durationSec: episode.durationSec || 0,
-            mediaKind: quality.kind,
-            shortLabel: quality.shortLabel,
+      let ok = false;
+      try {
+        ok = await downloadExternalTrackInApp(
+          {
+            url: quality.url,
+            kind: 'islamiyat',
+            title: episode.title,
+            artist: episode.scholarName,
+            subtitle: `${quality.shortLabel} · ${quality.kind === 'video' ? 'فيديو' : 'صوت'}`,
+            sizeBytes: quality.sizeBytes,
+            meta: {
+              scholarId: episode.scholarId,
+              identifier: episode.identifier,
+              durationSec: episode.durationSec || 0,
+              mediaKind: quality.kind,
+              shortLabel: quality.shortLabel,
+            },
           },
-        },
-        (pct) => setDownloadProgress((prev) => ({ ...prev, [quality.url]: pct }))
-      );
-      setDownloadingUrls((prev) => {
-        const next = { ...prev };
-        delete next[quality.url];
-        return next;
-      });
-      setDownloadProgress((prev) => {
-        const next = { ...prev };
-        delete next[quality.url];
-        return next;
-      });
+          (pct) => setDownloadProgress((prev) => ({ ...prev, [quality.url]: pct }))
+        );
+      } catch (err) {
+        console.warn('[IslamiyatPage] downloadExternalTrackInApp failed:', err);
+        ok = false;
+      } finally {
+        setDownloadingUrls((prev) => {
+          const next = { ...prev };
+          delete next[quality.url];
+          return next;
+        });
+        setDownloadProgress((prev) => {
+          const next = { ...prev };
+          delete next[quality.url];
+          return next;
+        });
+      }
       if (ok) {
         showToast(`تم حفظ «${episode.title}» داخل التطبيق بدون نت`, 'success');
       } else {
@@ -1363,9 +1403,14 @@ export const IslamiyatPage: React.FC = () => {
               onOpenCustomCollection={(item) => void openCustomCollection(item)}
               onOpenEpisode={(ep, ctx, pref) => void openArchivePlayer(ep, ctx, pref)}
               onRemoveSaved={(url) => {
-                void removeExternalTrackInApp(url).then(() => {
-                  showToast('تم الحذف من التنزيلات', 'info');
-                });
+                void removeExternalTrackInApp(url)
+                  .then(() => {
+                    showToast('تم الحذف من التنزيلات', 'info');
+                  })
+                  .catch((err) => {
+                    console.warn('[IslamiyatPage] onRemoveSaved failed:', err);
+                    showToast('تعذّر حذف الملف المحفوظ الآن.', 'danger');
+                  });
               }}
               onToggleFavorite={toggleArchiveFavorite}
             />

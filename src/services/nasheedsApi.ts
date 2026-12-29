@@ -661,13 +661,49 @@ const FOREIGN_ONLY_PATTERNS: RegExp[] = [
   /a is for allah/i,
 ];
 
-function createTimeoutSignal(callerSignal?: AbortSignal, timeoutMs = 15000): AbortSignal {
-  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-    const t = AbortSignal.timeout(timeoutMs);
-    if (!callerSignal) return t;
-    if (typeof AbortSignal.any === 'function') return AbortSignal.any([callerSignal, t]);
+function getNasheedsApiBase(): string {
+  try {
+    return ((import.meta.env.VITE_MEDIA_API_BASE as string | undefined) || '')
+      .trim()
+      .replace(/\/+$/, '');
+  } catch {
+    return '';
   }
-  return callerSignal ?? new AbortController().signal;
+}
+
+function canQueryNasheedsApi(): boolean {
+  if (getNasheedsApiBase()) return true;
+  if (typeof window === 'undefined') return false;
+  const { protocol, hostname, port } = window.location;
+  if (protocol !== 'http:' && protocol !== 'https:') return false;
+  if (/\.github\.io$/i.test(hostname)) return false;
+  if (hostname === 'localhost' && port === '') return false;
+  return true;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  callerSignal?: AbortSignal,
+  timeoutMs = 15000,
+  init: RequestInit = {}
+): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  if (!controller) {
+    return fetch(url, callerSignal ? { ...init, signal: callerSignal } : init);
+  }
+  const onAbort = () => controller.abort();
+  if (callerSignal?.aborted) {
+    controller.abort();
+  } else if (callerSignal) {
+    callerSignal.addEventListener('abort', onAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    if (callerSignal) callerSignal.removeEventListener('abort', onAbort);
+  }
 }
 
 function hasArabicChars(text: string): boolean {
@@ -888,9 +924,11 @@ async function fetchArchiveIdentifierTracks(
   category: MunshidCollection['category'],
   signal?: AbortSignal
 ): Promise<NasheedTrack[]> {
-  const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`, {
-    signal: createTimeoutSignal(signal, 15000),
-  });
+  const res = await fetchWithTimeout(
+    `https://archive.org/metadata/${encodeURIComponent(identifier)}`,
+    signal,
+    15000
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as {
     metadata?: { title?: string };
@@ -944,16 +982,22 @@ export async function fetchMunshidTracks(
   const all: NasheedTrack[] = [];
   const seen = new Set<string>();
 
-  await Promise.allSettled(
-    munshid.identifiers.map(async (ident) => {
-      const tracks = await fetchArchiveIdentifierTracks(
+  const settled = await Promise.allSettled(
+    munshid.identifiers.map((ident) =>
+      fetchArchiveIdentifierTracks(
         ident,
         munshid.name,
         munshid.id,
         munshid.category,
         options.signal
-      );
-      for (const t of tracks) {
+      )
+    )
+  );
+
+  for (let i = 0; i < settled.length; i++) {
+    const r = settled[i];
+    if (r.status === 'fulfilled') {
+      for (const t of r.value) {
         const durBucket = t.durationSec ? Math.round(t.durationSec / 5) : t.url.split('/').pop() || '';
         const dedupKey = `${t.title.toLowerCase().replace(/\s+/g, '')}|${durBucket}`;
         if (!seen.has(dedupKey)) {
@@ -961,8 +1005,14 @@ export async function fetchMunshidTracks(
           all.push(t);
         }
       }
-    })
-  );
+    } else if (!options.signal?.aborted) {
+      console.warn('[nasheedsApi] identifier failed:', munshid.identifiers[i], r.reason);
+    }
+  }
+
+  if (options.signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
 
   if (all.length === 0) {
     const fallback = readCachedTracks(munshid.id);
@@ -1018,9 +1068,11 @@ export async function searchArchiveNasheeds(
   params.set('rows', '18');
   params.set('output', 'json');
 
-  const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
-    signal: createTimeoutSignal(signal, 15000),
-  });
+  const res = await fetchWithTimeout(
+    `https://archive.org/advancedsearch.php?${params.toString()}`,
+    signal,
+    15000
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as {
     response?: {
@@ -1050,30 +1102,32 @@ export async function searchArchiveNasheeds(
 export async function fetchLatestNasheeds(
   options: { force?: boolean; signal?: AbortSignal } = {}
 ): Promise<LatestNasheedsResponse> {
-  try {
-    const res = await fetch(
-      `/api/nasheeds/latest${options.force ? '?force=1' : ''}`,
-      {
-        signal: createTimeoutSignal(options.signal, 14000),
-        headers: { Accept: 'application/json' },
+  if (canQueryNasheedsApi()) {
+    try {
+      const base = getNasheedsApiBase();
+      const res = await fetchWithTimeout(
+        `${base}/api/nasheeds/latest${options.force ? '?force=1' : ''}`,
+        options.signal,
+        14000,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (res.ok) {
+        const ctype = (res.headers.get('content-type') || '').toLowerCase();
+        if (ctype.includes('application/json')) {
+          const data = (await res.json()) as Partial<LatestNasheedsResponse>;
+          return {
+            youtubeLatest: Array.isArray(data.youtubeLatest) ? data.youtubeLatest : [],
+            archiveLatest: Array.isArray(data.archiveLatest) ? data.archiveLatest : [],
+            archiveTotal: Number(data.archiveTotal || 0),
+            syncedAt: typeof data.syncedAt === 'string' ? data.syncedAt : new Date().toISOString(),
+            totalChannels: Number(data.totalChannels || 12),
+            source: 'server',
+          };
+        }
       }
-    );
-    if (res.ok) {
-      const ctype = (res.headers.get('content-type') || '').toLowerCase();
-      if (ctype.includes('application/json')) {
-        const data = (await res.json()) as Partial<LatestNasheedsResponse>;
-        return {
-          youtubeLatest: Array.isArray(data.youtubeLatest) ? data.youtubeLatest : [],
-          archiveLatest: Array.isArray(data.archiveLatest) ? data.archiveLatest : [],
-          archiveTotal: Number(data.archiveTotal || 0),
-          syncedAt: typeof data.syncedAt === 'string' ? data.syncedAt : new Date().toISOString(),
-          totalChannels: Number(data.totalChannels || 12),
-          source: 'server',
-        };
-      }
+    } catch (err) {
+      console.warn('[nasheedsApi] /api/nasheeds/latest failed, falling back:', err);
     }
-  } catch {
-    // Fallback to direct CORS-friendly Archive.org query
   }
 
   const params = new URLSearchParams();
@@ -1087,9 +1141,11 @@ export async function fetchLatestNasheeds(
   params.set('rows', '20');
   params.set('output', 'json');
 
-  const archRes = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
-    signal: createTimeoutSignal(options.signal, 12000),
-  });
+  const archRes = await fetchWithTimeout(
+    `https://archive.org/advancedsearch.php?${params.toString()}`,
+    options.signal,
+    12000
+  );
   if (!archRes.ok) throw new Error(`HTTP ${archRes.status}`);
   const data = (await archRes.json()) as {
     response?: {
@@ -1145,38 +1201,41 @@ export async function searchAllLiveNasheeds(
     };
   }
 
-  try {
-    const res = await fetch(
-      `/api/nasheeds/search?q=${encodeURIComponent(q)}&sort=${sort}`,
-      {
-        signal: createTimeoutSignal(options.signal, 15000),
-        headers: { Accept: 'application/json' },
+  if (canQueryNasheedsApi()) {
+    try {
+      const base = getNasheedsApiBase();
+      const res = await fetchWithTimeout(
+        `${base}/api/nasheeds/search?q=${encodeURIComponent(q)}&sort=${sort}`,
+        options.signal,
+        15000,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (res.ok) {
+        const ctype = (res.headers.get('content-type') || '').toLowerCase();
+        if (ctype.includes('application/json')) {
+          const data = (await res.json()) as Partial<LiveSearchNasheedsResponse>;
+          return {
+            query: q,
+            youtube: Array.isArray(data.youtube) ? data.youtube : [],
+            archive: Array.isArray(data.archive) ? data.archive : [],
+            archiveTotal: Number(data.archiveTotal || 0),
+            itunes: Array.isArray(data.itunes) ? data.itunes : [],
+            searchedAt: typeof data.searchedAt === 'string' ? data.searchedAt : new Date().toISOString(),
+            source: 'server',
+          };
+        }
       }
-    );
-    if (res.ok) {
-      const ctype = (res.headers.get('content-type') || '').toLowerCase();
-      if (ctype.includes('application/json')) {
-        const data = (await res.json()) as Partial<LiveSearchNasheedsResponse>;
-        return {
-          query: q,
-          youtube: Array.isArray(data.youtube) ? data.youtube : [],
-          archive: Array.isArray(data.archive) ? data.archive : [],
-          archiveTotal: Number(data.archiveTotal || 0),
-          itunes: Array.isArray(data.itunes) ? data.itunes : [],
-          searchedAt: typeof data.searchedAt === 'string' ? data.searchedAt : new Date().toISOString(),
-          source: 'server',
-        };
-      }
+    } catch (err) {
+      console.warn('[nasheedsApi] /api/nasheeds/search failed, falling back:', err);
     }
-  } catch {
-    // Fall back to direct CORS APIs on static hosts
   }
 
   const [archRes, itunesRes] = await Promise.allSettled([
     searchArchiveNasheeds(q, options.signal),
-    fetch(
+    fetchWithTimeout(
       `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=16`,
-      { signal: createTimeoutSignal(options.signal, 10000) }
+      options.signal,
+      10000
     ).then(async (r) => {
       if (!r.ok) return [] as LiveItunesNasheed[];
       const json = (await r.json()) as {

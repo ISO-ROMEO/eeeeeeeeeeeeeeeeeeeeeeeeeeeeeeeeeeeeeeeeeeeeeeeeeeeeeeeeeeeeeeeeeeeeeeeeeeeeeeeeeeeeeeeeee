@@ -105,23 +105,27 @@ async function probeBlobDurationFallback(blob: Blob): Promise<number | null> {
   return new Promise((resolve) => {
     const objUrl = URL.createObjectURL(blob);
     const audio = new Audio();
-    const timer = window.setTimeout(() => {
-      audio.src = '';
+    const cleanup = () => {
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
+      audio.removeAttribute('src');
+      audio.load();
       URL.revokeObjectURL(objUrl);
+    };
+    const timer = window.setTimeout(() => {
+      cleanup();
       resolve(null);
     }, 5000);
     audio.preload = 'metadata';
     audio.onloadedmetadata = () => {
       window.clearTimeout(timer);
       const dur = resolveVerifiedDurationSec(audio.duration);
-      audio.src = '';
-      URL.revokeObjectURL(objUrl);
+      cleanup();
       resolve(dur);
     };
     audio.onerror = () => {
       window.clearTimeout(timer);
-      audio.src = '';
-      URL.revokeObjectURL(objUrl);
+      cleanup();
       resolve(null);
     };
     audio.src = objUrl;
@@ -297,8 +301,13 @@ class LocalPreUploadSyncManager {
       };
       // Transfer underlying buffer zero-copy so UI stays responsive
       worker.postMessage(req, [params.samples.buffer]);
-    }).catch(() => {
-      // Safe fallback on main thread if worker errored out
+    }).catch((err) => {
+      // Because the buffer was transferred, params.samples is detached on the main thread
+      if (params.samples.byteLength === 0) {
+        console.warn('[localPreUploadSync] worker alignment failed after zero-copy buffer transfer:', err instanceof Error ? err.message : String(err));
+        throw err instanceof Error ? err : new Error('تعذر إكمال المزامنة المحلية في الخلفية.');
+      }
+      // Safe fallback on main thread only when the buffer is still attached
       return analyzePcmAndAlign({
         ...params,
         onProgress: params.onProgress,
@@ -559,7 +568,12 @@ class LocalPreUploadSyncManager {
         statusText: 'جاري قراءة مدة الملف الصوتي وتجهيزه للرفع…',
       });
       const [sha256, verses] = await Promise.all([
-        job.sha256 ? Promise.resolve(job.sha256) : computeBlobSha256(audioBlob).catch(() => ''),
+        job.sha256
+          ? Promise.resolve(job.sha256)
+          : computeBlobSha256(audioBlob).catch((err) => {
+              console.warn('[localPreUploadSync] SHA-256 calculation failed:', err instanceof Error ? err.message : String(err));
+              return '';
+            }),
         getSurahVerses(job.surahNumber),
       ]);
 

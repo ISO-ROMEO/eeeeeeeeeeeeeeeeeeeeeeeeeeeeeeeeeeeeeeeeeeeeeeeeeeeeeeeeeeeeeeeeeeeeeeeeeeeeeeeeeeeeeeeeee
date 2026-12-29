@@ -44,7 +44,8 @@ export function loadSavedExternalTracks(kind?: ExternalAudioKind): SavedExternal
     );
     const sorted = list.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
     return kind ? sorted.filter((t) => t.kind === kind) : sorted;
-  } catch {
+  } catch (err) {
+    console.warn('[externalAudioCache] loadSavedExternalTracks failed:', err);
     return [];
   }
 }
@@ -53,8 +54,8 @@ function saveAllExternalTracks(items: SavedExternalTrack[]): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  } catch {
-    // ignore storage quota errors
+  } catch (err) {
+    console.warn('[externalAudioCache] saveAllExternalTracks failed:', err);
   }
   emitUpdated();
 }
@@ -64,13 +65,22 @@ export function isTrackInOfflineIndex(url: string): boolean {
   return loadSavedExternalTracks().some((t) => t.url === url);
 }
 
+function hashTrackUrl(url: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < url.length; i++) {
+    hash ^= url.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 export async function downloadExternalTrackInApp(
   track: Omit<SavedExternalTrack, 'savedAt'>,
   onProgress?: (percent: number) => void,
   signal?: AbortSignal
 ): Promise<boolean> {
   if (!track.url) return false;
-  const downloadId = `ext-${track.kind}-${track.url.slice(-24).replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const downloadId = `ext-${track.kind}-${hashTrackUrl(track.url)}`;
   const label = track.title || 'ملف صوتي';
   notifyDownloadProgress(downloadId, label, 0, 'start');
   try {
@@ -95,7 +105,8 @@ export async function downloadExternalTrackInApp(
     saveAllExternalTracks(existing);
     notifyDownloadProgress(downloadId, label, 100, 'done');
     return true;
-  } catch {
+  } catch (err) {
+    console.warn('[externalAudioCache] downloadExternalTrackInApp failed:', err);
     notifyDownloadProgress(downloadId, label, 0, signal?.aborted ? 'cancelled' : 'error');
     return false;
   }

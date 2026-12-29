@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Bookmark,
@@ -84,6 +84,8 @@ export const BooksPage: React.FC = () => {
   const [offlineBookData, setOfflineBookData] = useState<{ url: string; buffer: ArrayBuffer } | null>(null);
   const [activePdfReader, setActivePdfReader] = useState<InAppPdfSource | null>(null);
   const [openingSavedId, setOpeningSavedId] = useState<string | null>(null);
+  const remoteReqIdRef = useRef(0);
+  const detailReqIdRef = useRef(0);
 
   const savedMap = useMemo(() => {
     const m = new Map<string, SavedIslamicBook>();
@@ -101,11 +103,13 @@ export const BooksPage: React.FC = () => {
   }, [refreshSaved]);
 
   const loadRemote = useCallback(async (tab: IslamicMediaType, nextPage: number, append: boolean) => {
+    const reqId = ++remoteReqIdRef.current;
     setLoading(true);
     setErrorMsg(null);
     let hasSeed = append;
     if (!append && nextPage === 1) {
       const snap = await loadIslamicLibrarySnapshot(tab);
+      if (remoteReqIdRef.current !== reqId) return;
       if (snap.length > 0) {
         setItems(snap);
         setTotalItems(snap.length);
@@ -114,6 +118,7 @@ export const BooksPage: React.FC = () => {
     }
     try {
       const res = await fetchIslamHouseList(tab, nextPage, 24);
+      if (remoteReqIdRef.current !== reqId) return;
       setItems((prev) => {
         if (!append) return res.items;
         const seen = new Set(prev.map((x) => x.id));
@@ -127,6 +132,7 @@ export const BooksPage: React.FC = () => {
       setTotalPages(Math.max(1, res.totalPages));
       setTotalItems(res.totalItems || res.items.length);
     } catch (err) {
+      if (remoteReqIdRef.current !== reqId) return;
       if (!hasSeed) {
         setErrorMsg(
           err instanceof Error
@@ -136,7 +142,7 @@ export const BooksPage: React.FC = () => {
         setItems([]);
       }
     } finally {
-      setLoading(false);
+      if (remoteReqIdRef.current === reqId) setLoading(false);
     }
   }, []);
 
@@ -169,18 +175,21 @@ export const BooksPage: React.FC = () => {
   }, [savedBooks, searchQuery]);
 
   const openDetail = async (item: IslamicLibraryItem) => {
+    const reqId = ++detailReqIdRef.current;
     setSelectedItem(item);
     setOfflineBookData(null);
 
     const existing = savedMap.get(item.id);
     if (existing?.cachedLocally && existing.downloadUrl) {
       const buf = await getCachedBookArrayBuffer(existing.downloadUrl);
+      if (detailReqIdRef.current !== reqId) return;
       if (buf) setOfflineBookData({ url: existing.downloadUrl, buffer: buf });
     }
 
     setDetailLoading(true);
     try {
       const full = await fetchIslamHouseItemDetail(item.id, item.type);
+      if (detailReqIdRef.current !== reqId) return;
       if (full) {
         setSelectedItem(full);
         const firstUrl =
@@ -189,13 +198,14 @@ export const BooksPage: React.FC = () => {
           existing?.downloadUrl;
         if (firstUrl && !existing?.cachedLocally) {
           const maybeBuf = await getCachedBookArrayBuffer(firstUrl);
+          if (detailReqIdRef.current !== reqId) return;
           if (maybeBuf) setOfflineBookData({ url: firstUrl, buffer: maybeBuf });
         }
       }
-    } catch {
-      // keep existing metadata cleanly
+    } catch (err) {
+      console.warn('[BooksPage] fetchIslamHouseItemDetail failed:', err);
     } finally {
-      setDetailLoading(false);
+      if (detailReqIdRef.current === reqId) setDetailLoading(false);
     }
   };
 
@@ -245,7 +255,8 @@ export const BooksPage: React.FC = () => {
       } else {
         showToast('حُفظت بطاقة المحتوى في المحفوظات لسهولة الرجوع إليها.', 'info');
       }
-    } catch {
+    } catch (err) {
+      console.warn('[BooksPage] handleSaveOffline failed:', err);
       showToast('تعذّر حفظ المحتوى حاليًا. حاول لاحقًا.', 'warning');
     } finally {
       setSavingId(null);
@@ -254,9 +265,14 @@ export const BooksPage: React.FC = () => {
 
   const handleRemoveSaved = async (book: SavedIslamicBook) => {
     triggerHaptic('light', settings.hapticsEnabled);
-    await deleteSavedBook(book.id, book.downloadUrl);
-    await refreshSaved();
-    showToast('أُزيل المحتوى من المحفوظات.', 'info');
+    try {
+      await deleteSavedBook(book.id, book.downloadUrl);
+      await refreshSaved();
+      showToast('أُزيل المحتوى من المحفوظات.', 'info');
+    } catch (err) {
+      console.warn('[BooksPage] deleteSavedBook failed:', err);
+      showToast('تعذّر إزالة المحتوى من المحفوظات.', 'danger');
+    }
   };
 
   const handleShareItem = async (title: string, description: string, url?: string) => {
@@ -734,23 +750,27 @@ export const BooksPage: React.FC = () => {
                             >
                               <BookOpen className="w-4 h-4" />
                             </button>
-                            <a
-                              href={att.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label="فتح خارجيًا"
-                              className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                            {sanitizeSafeHttpsUrl(att.url) && (
+                              <a
+                                href={sanitizeSafeHttpsUrl(att.url) || '#'}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="فتح خارجيًا"
+                                className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            )}
                           </div>
                         </div>
                       );
                     }
+                    const safeAttUrl = sanitizeSafeHttpsUrl(att.url);
+                    if (!safeAttUrl) return null;
                     return (
                       <a
                         key={`${att.url}-${i}`}
-                        href={att.url}
+                        href={safeAttUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="min-h-[46px] px-3.5 py-2.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--primary)] flex items-center justify-between gap-3 transition-colors"

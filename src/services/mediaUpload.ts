@@ -28,7 +28,8 @@ async function getBearerToken(): Promise<string> {
     const user = auth?.currentUser;
     if (!user) return '';
     return await user.getIdToken();
-  } catch {
+  } catch (err) {
+    console.warn('[mediaUpload] getBearerToken failed:', err);
     return '';
   }
 }
@@ -150,6 +151,7 @@ async function uploadViaServerEndpoint(
   return new Promise<MediaUploadResult>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', endpoint, true);
+    xhr.timeout = 5 * 60 * 1000;
     xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     xhr.setRequestHeader('Content-Type', inferMimeType(file, rawName, category));
 
@@ -163,6 +165,10 @@ async function uploadViaServerEndpoint(
       const err = new Error('BACKEND_UNAVAILABLE') as Error & { code?: string };
       err.code = 'BACKEND_UNAVAILABLE';
       reject(err);
+    };
+
+    xhr.ontimeout = () => {
+      reject(new Error('انتهت مهلة الاتصال أثناء رفع الملف. تحقق من الإنترنت وحاول مجددًا.'));
     };
 
     xhr.onabort = () => {
@@ -395,7 +401,8 @@ export async function deleteMediaFile(storagePath?: string | null): Promise<bool
         }
       );
       return res.ok;
-    } catch {
+    } catch (err) {
+      console.warn('[mediaUpload] deleteMediaFile server failed:', err);
       return false;
     }
   }
@@ -409,7 +416,8 @@ export async function deleteMediaFile(storagePath?: string | null): Promise<bool
       const storage = storageMod.getStorage(app);
       await storageMod.deleteObject(storageMod.ref(storage, clean));
       return true;
-    } catch {
+    } catch (err) {
+      console.warn('[mediaUpload] deleteMediaFile storage failed:', err);
       return false;
     }
   }

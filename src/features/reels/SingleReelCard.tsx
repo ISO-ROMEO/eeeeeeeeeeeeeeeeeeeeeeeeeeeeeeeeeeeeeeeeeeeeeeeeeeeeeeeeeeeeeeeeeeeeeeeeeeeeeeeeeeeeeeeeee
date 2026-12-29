@@ -22,7 +22,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import mishkahArchwayImg from '../../assets/images/mishkah_archway_frame_1798233262390.jpg';
+import mishkahArchwayImg from '../../assets/images/mishkah_archway_frame_1798233262390.webp';
 import type { ReelItem } from '../../types';
 import { getSurahMeta } from '../../data/quranData';
 import { audioEngine } from '../../engines';

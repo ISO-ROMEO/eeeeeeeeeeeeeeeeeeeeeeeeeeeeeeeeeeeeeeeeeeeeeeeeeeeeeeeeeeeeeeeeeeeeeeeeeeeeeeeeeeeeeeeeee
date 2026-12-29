@@ -42,8 +42,8 @@ export const useDownloadsStore = create<DownloadsStoreState>((set) => {
         ]);
         const count = Object.values(map).filter(Boolean).length;
         set({ downloadedMap: map, downloadedCount: count, totalBytes: bytes });
-      } catch {
-        // ignore read errors
+      } catch (err) {
+        console.warn('[downloadsStore] refreshStats failed:', err instanceof Error ? err.message : String(err));
       }
     },
 

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, ExternalLink, Share2 } from 'lucide-react';
 import { getShareableAppUrl, shareContent } from '../platform';
+import { sanitizeSafeHttpsUrl } from '../utils/universalShare';
 import { ReciterPortrait } from '../components/ReciterPortrait';
 import {
   Button,
@@ -29,6 +30,15 @@ const CHANNEL_META: Array<{
 export const AboutPage: React.FC = () => {
   const reciterProfile = usePlayerStore((s) => s.reciterProfile);
   const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeLinks = CHANNEL_META.filter((item) => {
     const val = reciterProfile.socialLinks?.[item.key];
@@ -43,7 +53,10 @@ export const AboutPage: React.FC = () => {
     });
     if (res === 'copied') {
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2500);
     }
   };
 
@@ -106,11 +119,15 @@ export const AboutPage: React.FC = () => {
         {activeLinks.length > 0 ? (
           <ListGroup title="القنوات والمنصات الرسمية">
             {activeLinks.map((item) => {
-              const rawUrl = reciterProfile.socialLinks[item.key] || '';
-              const href =
-                item.key === 'whatsapp' && !rawUrl.startsWith('http')
-                  ? `https://wa.me/${rawUrl.replace(/[^\d]/g, '')}`
-                  : rawUrl;
+              const rawUrl = (reciterProfile.socialLinks[item.key] || '').trim();
+              let href: string | null = null;
+              if (item.key === 'whatsapp' && !rawUrl.startsWith('http')) {
+                const digits = rawUrl.replace(/[^\d]/g, '');
+                href = digits ? `https://wa.me/${digits}` : null;
+              } else {
+                href = sanitizeSafeHttpsUrl(rawUrl);
+              }
+              if (!href) return null;
               return (
                 <a
                   key={item.key}

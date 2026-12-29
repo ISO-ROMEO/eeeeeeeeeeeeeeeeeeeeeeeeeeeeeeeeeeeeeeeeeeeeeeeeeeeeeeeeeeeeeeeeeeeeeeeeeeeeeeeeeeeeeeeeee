@@ -87,7 +87,7 @@ async function fetchApproximateIpLocation(): Promise<{
 } | null> {
   if (typeof fetch === 'undefined') return null;
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 6000);
+  const timer = setTimeout(() => controller.abort(), 6000);
   try {
     const res = await fetch('https://get.geojs.io/v1/ip/geo.json', {
       signal: controller.signal,
@@ -112,10 +112,11 @@ async function fetchApproximateIpLocation(): Promise<{
           ? data.timezone.trim()
           : undefined,
     };
-  } catch {
+  } catch (err) {
+    console.warn('[permissions] fetchApproximateIpLocation failed:', err);
     return null;
   } finally {
-    window.clearTimeout(timer);
+    clearTimeout(timer);
   }
 }
 
@@ -155,8 +156,8 @@ async function persistResolvedCoords(options: {
   try {
     localStorage.setItem(PRAYER_PREFS_STORAGE_KEY, JSON.stringify(nextPrefs));
     window.dispatchEvent(new Event(PRAYER_PREFS_UPDATED_EVENT));
-  } catch {
-    // ignore storage errors
+  } catch (err) {
+    console.warn('[permissions] persistResolvedCoords failed:', err);
   }
 
   return {

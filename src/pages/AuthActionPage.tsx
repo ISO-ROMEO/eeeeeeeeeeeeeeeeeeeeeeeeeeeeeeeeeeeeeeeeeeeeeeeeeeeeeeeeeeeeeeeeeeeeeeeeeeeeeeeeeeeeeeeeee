@@ -95,8 +95,8 @@ export const AuthActionPage: React.FC = () => {
           try {
             const updated = await refreshCurrentUserProfile();
             if (updated) setUser(updated);
-          } catch {
-            // User might not be signed in on this browser yet
+          } catch (refreshErr) {
+            console.warn('[AuthActionPage] optional profile refresh failed:', refreshErr);
           }
           setPhase('done');
         } else if (mode === 'recoverEmail') {
@@ -115,6 +115,7 @@ export const AuthActionPage: React.FC = () => {
         } else if (code === 'auth/invalid-action-code') {
           setErrorMsg('هذا الرابط استُخدم بالفعل أو غير صالح. اطلب رابطًا جديدًا إن كنت بحاجة إليه.');
         } else {
+          console.warn('[AuthActionPage] action code verification failed:', code, err);
           setErrorMsg('تعذر التحقق من صحة الرابط الآن. تحقق من اتصالك بالإنترنت ثم حاول مجددًا.');
         }
       }
@@ -152,6 +153,7 @@ export const AuthActionPage: React.FC = () => {
         setPhase('error');
         setErrorMsg('انتهت صلاحية الرابط أثناء التعديل. يرجى طلب رابط جديد.');
       } else {
+        console.warn('[AuthActionPage] password reset failed:', code, err);
         setErrorMsg('تعذر حفظ كلمة المرور الجديدة الآن، حاول مرة أخرى.');
       }
     }

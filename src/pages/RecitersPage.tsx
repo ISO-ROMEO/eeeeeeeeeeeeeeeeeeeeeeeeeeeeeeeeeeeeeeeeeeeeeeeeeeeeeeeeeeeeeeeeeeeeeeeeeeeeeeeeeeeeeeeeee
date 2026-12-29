@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   HardDrive,
   Heart,
@@ -126,20 +126,28 @@ export const RecitersPage: React.FC = () => {
 
   const savedUrlSet = useMemo(() => new Set(savedTracks.map((t) => t.url)), [savedTracks]);
 
+  const catalogReqIdRef = useRef(0);
+
   const loadCatalog = useCallback(async (force = false) => {
+    const reqId = ++catalogReqIdRef.current;
     if (force) setRefreshing(true);
     else setLoading(true);
     setLoadError(null);
     try {
       const catalog = await fetchRecitersCatalog(force);
+      if (reqId !== catalogReqIdRef.current) return;
       setReciters(catalog.reciters);
       setRiwayat(catalog.riwayat);
       setFromCache(catalog.fromCache);
-    } catch {
+    } catch (err) {
+      console.warn('[RecitersPage] fetchRecitersCatalog failed:', err);
+      if (reqId !== catalogReqIdRef.current) return;
       setLoadError('تعذّر تحميل قائمة القُرّاء الآن. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (reqId === catalogReqIdRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
@@ -294,34 +302,46 @@ export const RecitersPage: React.FC = () => {
       if (!url || downloadingUrls[url]) return;
 
       if (savedUrlSet.has(url)) {
-        await removeExternalTrackInApp(url);
-        showToast(`تم حذف سورة ${surahName} من التنزيلات داخل التطبيق`, 'info');
+        try {
+          await removeExternalTrackInApp(url);
+          showToast(`تم حذف سورة ${surahName} من التنزيلات داخل التطبيق`, 'info');
+        } catch (err) {
+          console.warn('[RecitersPage] removeExternalTrackInApp failed:', err);
+          showToast(`تعذّر حذف سورة ${surahName} الآن.`, 'danger');
+        }
         return;
       }
 
       setDownloadingUrls((prev) => ({ ...prev, [url]: true }));
       setDownloadProgress((prev) => ({ ...prev, [url]: 5 }));
-      const ok = await downloadExternalTrackInApp(
-        {
-          url,
-          kind: 'reciter',
-          title: `سورة ${surahName}`,
-          artist: reciter.name,
-          subtitle: moshaf.name,
-          meta: { reciterId: reciter.id, moshafId: moshaf.id, surahNumber },
-        },
-        (pct) => setDownloadProgress((prev) => ({ ...prev, [url]: pct }))
-      );
-      setDownloadingUrls((prev) => {
-        const next = { ...prev };
-        delete next[url];
-        return next;
-      });
-      setDownloadProgress((prev) => {
-        const next = { ...prev };
-        delete next[url];
-        return next;
-      });
+      let ok = false;
+      try {
+        ok = await downloadExternalTrackInApp(
+          {
+            url,
+            kind: 'reciter',
+            title: `سورة ${surahName}`,
+            artist: reciter.name,
+            subtitle: moshaf.name,
+            meta: { reciterId: reciter.id, moshafId: moshaf.id, surahNumber },
+          },
+          (pct) => setDownloadProgress((prev) => ({ ...prev, [url]: pct }))
+        );
+      } catch (err) {
+        console.warn('[RecitersPage] downloadExternalTrackInApp failed:', err);
+        ok = false;
+      } finally {
+        setDownloadingUrls((prev) => {
+          const next = { ...prev };
+          delete next[url];
+          return next;
+        });
+        setDownloadProgress((prev) => {
+          const next = { ...prev };
+          delete next[url];
+          return next;
+        });
+      }
       if (ok) {
         triggerHaptic('medium', settings.hapticsEnabled);
         showToast(`تم تنزيل سورة ${surahName} داخل التطبيق وتعمل بدون إنترنت`, 'success');
@@ -641,7 +661,16 @@ export const RecitersPage: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void removeExternalTrackInApp(saved.url)}
+                          onClick={() => {
+                            void removeExternalTrackInApp(saved.url)
+                              .then(() => {
+                                showToast(`تم حذف ${saved.title} من التنزيلات`, 'info');
+                              })
+                              .catch((err) => {
+                                console.warn('[RecitersPage] remove saved track failed:', err);
+                                showToast(`تعذّر حذف ${saved.title} الآن.`, 'danger');
+                              });
+                          }}
                           aria-label={`حذف ${saved.title}`}
                           className="w-9 h-9 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
                         >

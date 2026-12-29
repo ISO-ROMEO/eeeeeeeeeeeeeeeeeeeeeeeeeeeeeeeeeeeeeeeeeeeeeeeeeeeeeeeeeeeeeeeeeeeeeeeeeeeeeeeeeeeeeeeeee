@@ -10,7 +10,8 @@ function readVersionMap(key: string): VersionMap {
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as VersionMap) : {};
-  } catch {
+  } catch (err) {
+    console.warn('[recitationUpdates] readVersionMap failed:', key, err);
     return {};
   }
 }
@@ -18,8 +19,8 @@ function readVersionMap(key: string): VersionMap {
 function writeVersionMap(key: string, map: VersionMap): void {
   try {
     localStorage.setItem(key, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota issues
+  } catch (err) {
+    console.warn('[recitationUpdates] writeVersionMap failed:', key, err);
   }
 }
 

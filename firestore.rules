@@ -148,13 +148,13 @@ service cloud.firestore {
 
     match /orphans/{orphanId} {
       allow read: if isOwnerOrReader();
-      allow create: if isOwnerOrReader() && request.resource.data.storagePath is string && request.resource.data.storagePath.size() > 0;
+      allow create: if isOwnerOrReader() && request.resource.data.storagePath is string && request.resource.data.storagePath.size() > 0 && request.resource.data.storagePath.size() <= 512;
       allow delete: if isOwner();
     }
 
     match /alignmentJobs/{jobId} {
       allow read: if isOwnerOrReader();
-      allow create, update: if isOwnerOrReader() && request.resource.data.recitationId is string;
+      allow create, update: if isOwnerOrReader() && request.resource.data.recitationId is string && request.resource.data.recitationId.size() >= 1 && request.resource.data.recitationId.size() <= 128;
       allow delete: if isOwner();
     }
 

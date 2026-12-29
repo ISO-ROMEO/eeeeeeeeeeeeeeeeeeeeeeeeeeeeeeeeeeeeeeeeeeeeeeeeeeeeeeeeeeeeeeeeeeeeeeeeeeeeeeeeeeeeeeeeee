@@ -51,14 +51,22 @@ export const ExternalMiniPlayer: React.FC = () => {
     pathname.startsWith('/reels');
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      if (!hidden) {
-        document.documentElement.style.setProperty('--miniplayer-height', '78px');
-      } else if (track === null) {
-        // Only leave --miniplayer-height alone if MiniPlayer owns it
-      }
+    if (typeof document === 'undefined') return undefined;
+    const root = document.documentElement;
+    if (!hidden) {
+      root.dataset.miniPlayerOwner = 'external';
+      root.style.setProperty('--miniplayer-height', '78px');
+    } else if (root.dataset.miniPlayerOwner === 'external') {
+      root.dataset.miniPlayerOwner = '';
+      root.style.setProperty('--miniplayer-height', '0px');
     }
-  }, [hidden, track]);
+    return () => {
+      if (root.dataset.miniPlayerOwner === 'external') {
+        root.dataset.miniPlayerOwner = '';
+        root.style.setProperty('--miniplayer-height', '0px');
+      }
+    };
+  }, [hidden]);
 
   useEffect(() => {
     if (hidden) return undefined;

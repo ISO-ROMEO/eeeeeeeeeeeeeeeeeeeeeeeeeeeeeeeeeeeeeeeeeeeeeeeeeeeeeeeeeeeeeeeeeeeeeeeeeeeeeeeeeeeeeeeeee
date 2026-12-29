@@ -98,7 +98,8 @@ function readLastRead(): LastReadInfo | null {
       page: Math.max(1, Number(parsed.page || getSurahMeta(sn).startPage)),
       updatedAt: Number(parsed.updatedAt || 0),
     };
-  } catch {
+  } catch (err) {
+    console.warn('[QuranIndexPage] failed to read lastRead:', err);
     return null;
   }
 }
@@ -175,7 +176,8 @@ export const QuranIndexPage: React.FC<QuranIndexPageProps> = ({
             setSearchingAyahs(false);
           }
         })
-        .catch(() => {
+        .catch((err) => {
+          console.warn('[QuranIndexPage] searchQuranAyahs failed:', err);
           if (!cancelled) setSearchingAyahs(false);
         });
     }, 180);
@@ -216,19 +218,29 @@ export const QuranIndexPage: React.FC<QuranIndexPageProps> = ({
   }, [searchQuery, surahFilter, recitationBySurah, favorites]);
 
   const handleEnqueueDownload = async (rec: Recitation) => {
-    const allowed = await checkWifiAllowed(settings.downloadWifiOnly);
-    if (!allowed) {
-      showToast('التنزيل مقيّد بشبكة Wi-Fi من الإعدادات', 'warning');
-      return;
+    try {
+      const allowed = await checkWifiAllowed(settings.downloadWifiOnly);
+      if (!allowed) {
+        showToast('التنزيل مقيّد بشبكة Wi-Fi من الإعدادات', 'warning');
+        return;
+      }
+      enqueueDownload(rec);
+      showToast(`أُضيفت سورة ${getSurahMeta(rec.surahNumber).name} إلى قائمة التنزيل`, 'info');
+    } catch (err) {
+      console.warn('[QuranIndexPage] enqueue download failed:', err);
+      showToast('تعذّر بدء تنزيل السورة حاليًا', 'danger');
     }
-    enqueueDownload(rec);
-    showToast(`أُضيفت سورة ${getSurahMeta(rec.surahNumber).name} إلى قائمة التنزيل`, 'info');
   };
 
   const handleRemoveCached = async (rec: Recitation) => {
-    await removeDownload(rec.id, rec.audioUrl);
-    await refreshStats(publishedRecitations.map((r) => r.audioUrl));
-    showToast(`تم حذف التلاوة المحلية لسورة ${getSurahMeta(rec.surahNumber).name}`, 'info');
+    try {
+      await removeDownload(rec.id, rec.audioUrl);
+      await refreshStats(publishedRecitations.map((r) => r.audioUrl));
+      showToast(`تم حذف التلاوة المحلية لسورة ${getSurahMeta(rec.surahNumber).name}`, 'info');
+    } catch (err) {
+      console.warn('[QuranIndexPage] remove download failed:', err);
+      showToast('تعذّر حذف التلاوة المحلية', 'danger');
+    }
   };
 
   const activeTasks = useMemo(
@@ -558,9 +570,14 @@ export const QuranIndexPage: React.FC<QuranIndexPageProps> = ({
                 <Button
                   variant="danger"
                   size="sm"
-                  onClick={() => {
-                    clearAllDownloads();
-                    showToast('تم مسح جميع التنزيلات المحلية', 'info');
+                  onClick={async () => {
+                    try {
+                      await clearAllDownloads();
+                      showToast('تم مسح جميع التنزيلات المحلية', 'info');
+                    } catch (err) {
+                      console.warn('[QuranIndexPage] clearAllDownloads failed:', err);
+                      showToast('تعذّر مسح بعض التنزيلات المحلية', 'danger');
+                    }
                   }}
                 >
                   حذف الكل

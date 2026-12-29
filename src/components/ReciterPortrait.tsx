@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import reciterPortraitCutout from '../assets/images/reciter_portrait_cutout.webp';
-import reciterPortrait3dHero from '../assets/images/reciter_portrait_3d_fair_1798430218741.jpg';
+import reciterPortrait3dHero from '../assets/images/reciter_portrait_3d_fair_1798430218741.webp';
 
 export interface ReciterPortraitProps {
   /** Preferred avatar URL (alias: `src`) */

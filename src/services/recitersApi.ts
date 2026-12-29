@@ -57,7 +57,7 @@ function isSafeHttpsUrl(url: string): boolean {
 export function normalizeServerUrl(server: string): string {
   const cleaned = (server || '').trim().replace(/\/+$/, '');
   if (!cleaned) return '';
-  if (cleaned.startsWith('http://')) {
+  if (/^http:\/\//i.test(cleaned)) {
     return cleaned.replace(/^http:\/\//i, 'https://');
   }
   return isSafeHttpsUrl(cleaned) ? cleaned : '';
@@ -95,7 +95,8 @@ function readCachedCatalog(): RecitersCatalog | null {
       fetchedAt: typeof parsed.fetchedAt === 'number' ? parsed.fetchedAt : 0,
       fromCache: true,
     };
-  } catch {
+  } catch (err) {
+    console.warn('[recitersApi] readCachedCatalog failed:', err);
     return null;
   }
 }
@@ -111,8 +112,8 @@ function saveCachedCatalog(catalog: RecitersCatalog): void {
         fetchedAt: catalog.fetchedAt,
       })
     );
-  } catch {
-    // Ignore storage quota errors
+  } catch (err) {
+    console.warn('[recitersApi] saveCachedCatalog failed:', err);
   }
 }
 
@@ -225,7 +226,8 @@ export function loadFavoriteReciterIds(): number[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((x): x is number => typeof x === 'number') : [];
-  } catch {
+  } catch (err) {
+    console.warn('[recitersApi] loadFavoriteReciterIds failed:', err);
     return [];
   }
 }
@@ -234,8 +236,8 @@ export function saveFavoriteReciterIds(ids: number[]): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
-  } catch {
-    // ignore storage errors
+  } catch (err) {
+    console.warn('[recitersApi] saveFavoriteReciterIds failed:', err);
   }
 }
 
@@ -246,7 +248,8 @@ export function loadReciterHistory(): ReciterHistoryEntry[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as ReciterHistoryEntry[]).slice(0, 20) : [];
-  } catch {
+  } catch (err) {
+    console.warn('[recitersApi] loadReciterHistory failed:', err);
     return [];
   }
 }
@@ -264,8 +267,8 @@ export function recordReciterHistory(entry: ReciterHistoryEntry): ReciterHistory
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      console.warn('[recitersApi] recordReciterHistory failed:', err);
     }
   }
   return updated;

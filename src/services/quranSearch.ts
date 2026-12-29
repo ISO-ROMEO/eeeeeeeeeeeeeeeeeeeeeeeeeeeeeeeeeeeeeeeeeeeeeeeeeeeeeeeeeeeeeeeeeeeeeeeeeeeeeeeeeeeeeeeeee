@@ -48,41 +48,60 @@ export function parseDirectAyahJump(query: string): { surahNumber: number; ayahN
 }
 
 let workerInstance: Worker | null = null;
+let workerFailed = false;
 let requestCounter = 0;
-const pendingMap = new Map<number, (hits: RawWorkerHit[]) => void>();
+const pendingMap = new Map<
+  number,
+  { resolve: (hits: RawWorkerHit[]) => void; reject: (err: Error) => void }
+>();
+
+function rejectAllPending(err: Error) {
+  for (const [, entry] of pendingMap) {
+    entry.reject(err);
+  }
+  pendingMap.clear();
+}
 
 function getSearchWorker(): Worker | null {
-  if (typeof Worker === 'undefined') return null;
+  if (workerFailed || typeof Worker === 'undefined') return null;
   if (!workerInstance) {
-    workerInstance = new Worker(
-      new URL('../workers/quranSearch.worker.ts', import.meta.url),
-      { type: 'module' }
-    );
-    workerInstance.onmessage = (e: MessageEvent<{ id: number; hits: RawWorkerHit[] }>) => {
-      const resolve = pendingMap.get(e.data.id);
-      if (resolve) {
+    try {
+      workerInstance = new Worker(
+        new URL('../workers/quranSearch.worker.ts', import.meta.url),
+        { type: 'module' }
+      );
+      workerInstance.onmessage = (
+        e: MessageEvent<{ id: number; hits: RawWorkerHit[]; error?: string }>
+      ) => {
+        const entry = pendingMap.get(e.data.id);
+        if (!entry) return;
         pendingMap.delete(e.data.id);
-        resolve(e.data.hits);
-      }
-    };
+        if (e.data.error) {
+          entry.reject(new Error(e.data.error));
+        } else {
+          entry.resolve(e.data.hits);
+        }
+      };
+      workerInstance.onerror = (ev) => {
+        workerFailed = true;
+        try {
+          workerInstance?.terminate();
+        } catch {
+          // ignore termination errors on broken worker
+        }
+        workerInstance = null;
+        rejectAllPending(new Error(ev.message || 'quran-search-worker-error'));
+      };
+    } catch {
+      workerFailed = true;
+      workerInstance = null;
+      return null;
+    }
   }
   return workerInstance;
 }
 
-async function queryRawHits(query: string, limit: number): Promise<RawWorkerHit[]> {
-  const direct = parseDirectAyahJump(query);
-  if (direct) return [direct];
-
-  const worker = getSearchWorker();
-  if (worker) {
-    return new Promise((resolve) => {
-      const id = ++requestCounter;
-      pendingMap.set(id, resolve);
-      worker.postMessage({ id, query, limit });
-    });
-  }
-
-  // Fallback for Node/test environments without Web Workers
+async function queryInMainThread(query: string, limit: number): Promise<RawWorkerHit[]> {
   const normQuery = normalizeArabicForSearch(query);
   if (normQuery.length < 2) return [];
   const terms = normQuery.split(' ').filter(Boolean);
@@ -97,6 +116,26 @@ async function queryRawHits(query: string, limit: number): Promise<RawWorkerHit[
     }
   }
   return hits;
+}
+
+async function queryRawHits(query: string, limit: number): Promise<RawWorkerHit[]> {
+  const direct = parseDirectAyahJump(query);
+  if (direct) return [direct];
+
+  const worker = getSearchWorker();
+  if (worker) {
+    try {
+      return await new Promise<RawWorkerHit[]>((resolve, reject) => {
+        const id = ++requestCounter;
+        pendingMap.set(id, { resolve, reject });
+        worker.postMessage({ id, query, limit });
+      });
+    } catch {
+      return queryInMainThread(query, limit);
+    }
+  }
+
+  return queryInMainThread(query, limit);
 }
 
 export async function searchQuranAyahs(

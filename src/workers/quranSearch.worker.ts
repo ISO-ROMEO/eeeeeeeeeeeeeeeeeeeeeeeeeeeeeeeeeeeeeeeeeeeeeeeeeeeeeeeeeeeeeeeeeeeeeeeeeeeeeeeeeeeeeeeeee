@@ -1,20 +1,16 @@
-import searchIndexRaw from '../data/quran/search-index.json';
+import { normalizeArabicForSearch } from '../utils/arabicNumbers';
 
 type SearchTuple = [number, number, string];
 
-const INDEX = searchIndexRaw as SearchTuple[];
+let cachedIndexPromise: Promise<SearchTuple[]> | null = null;
 
-function normalizeArabic(text: string): string {
-  return text
-    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
-    .replace(/\u0671/g, 'ا')
-    .replace(/[إأآا]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/ؤ/g, 'و')
-    .replace(/ئ/g, 'ي')
-    .replace(/\s+/g, ' ')
-    .trim();
+function loadSearchIndex(): Promise<SearchTuple[]> {
+  if (!cachedIndexPromise) {
+    cachedIndexPromise = import('../data/quran/search-index.json').then(
+      (mod) => (mod.default ?? mod) as SearchTuple[]
+    );
+  }
+  return cachedIndexPromise;
 }
 
 export interface RawWorkerSearchHit {
@@ -22,32 +18,38 @@ export interface RawWorkerSearchHit {
   ayahNumber: number;
 }
 
-self.onmessage = (event: MessageEvent<{ id: number; query: string; limit?: number }>) => {
+self.onmessage = async (event: MessageEvent<{ id: number; query: string; limit?: number }>) => {
   const { id, query, limit = 24 } = event.data;
-  const normQuery = normalizeArabic(query);
+  const normQuery = normalizeArabicForSearch(query);
 
   if (normQuery.length < 2) {
     self.postMessage({ id, hits: [] });
     return;
   }
 
-  const terms = normQuery.split(' ').filter(Boolean);
-  const hits: RawWorkerSearchHit[] = [];
+  try {
+    const index = await loadSearchIndex();
+    const terms = normQuery.split(' ').filter(Boolean);
+    const hits: RawWorkerSearchHit[] = [];
 
-  for (let i = 0; i < INDEX.length; i++) {
-    const [surahNumber, ayahNumber, normText] = INDEX[i];
-    let matches = true;
-    for (let t = 0; t < terms.length; t++) {
-      if (!normText.includes(terms[t])) {
-        matches = false;
-        break;
+    for (let i = 0; i < index.length; i++) {
+      const [surahNumber, ayahNumber, normText] = index[i];
+      let matches = true;
+      for (let t = 0; t < terms.length; t++) {
+        if (!normText.includes(terms[t])) {
+          matches = false;
+          break;
+        }
+      }
+      if (matches) {
+        hits.push({ surahNumber, ayahNumber });
+        if (hits.length >= limit) break;
       }
     }
-    if (matches) {
-      hits.push({ surahNumber, ayahNumber });
-      if (hits.length >= limit) break;
-    }
-  }
 
-  self.postMessage({ id, hits });
+    self.postMessage({ id, hits });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'search-index-load-failed';
+    self.postMessage({ id, hits: [], error: message });
+  }
 };

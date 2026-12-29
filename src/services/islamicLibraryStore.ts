@@ -80,10 +80,30 @@ function openLibraryDb(): Promise<IDBDatabase | null> {
           db.createObjectStore(STORE_SAVED_BOOKS, { keyPath: 'id' });
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
-    } catch {
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        db.onclose = () => {
+          dbPromise = null;
+        };
+        resolve(db);
+      };
+      req.onerror = () => {
+        console.warn('[islamicLibraryStore] IndexedDB open failed:', req.error);
+        dbPromise = null;
+        resolve(null);
+      };
+      req.onblocked = () => {
+        console.warn('[islamicLibraryStore] IndexedDB open blocked');
+        dbPromise = null;
+        resolve(null);
+      };
+    } catch (err) {
+      console.warn('[islamicLibraryStore] IndexedDB open threw:', err);
+      dbPromise = null;
       resolve(null);
     }
   });
@@ -108,8 +128,12 @@ function txRun<T>(
           const store = tx.objectStore(storeName);
           const req = fn(store);
           req.onsuccess = () => resolve(req.result ?? null);
-          req.onerror = () => resolve(null);
-        } catch {
+          req.onerror = () => {
+            console.warn(`[islamicLibraryStore] tx request failed on ${storeName}:`, req.error);
+            resolve(null);
+          };
+        } catch (err) {
+          console.warn(`[islamicLibraryStore] tx threw on ${storeName}:`, err);
           resolve(null);
         }
       })
@@ -183,10 +207,21 @@ export async function deleteTafsirEdition(editionSlug: string): Promise<void> {
         for (const k of req.result || []) {
           store.delete(k);
         }
+      };
+      req.onerror = () => {
+        console.warn('[islamicLibraryStore] deleteTafsirEdition lookup failed:', req.error);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => {
+        console.warn('[islamicLibraryStore] deleteTafsirEdition tx failed:', tx.error);
         resolve();
       };
-      req.onerror = () => resolve();
-    } catch {
+      tx.onabort = () => {
+        console.warn('[islamicLibraryStore] deleteTafsirEdition tx aborted:', tx.error);
+        resolve();
+      };
+    } catch (err) {
+      console.warn('[islamicLibraryStore] deleteTafsirEdition threw:', err);
       resolve();
     }
   });
@@ -312,8 +347,10 @@ export async function cacheBookFileLocally(
   if (!url || typeof caches === 'undefined') {
     return { ok: false, bytes: 0, reason: 'unsupported' };
   }
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 30000) : null;
   try {
-    const resp = await fetch(url);
+    const resp = await fetch(url, controller ? { signal: controller.signal } : undefined);
     if (!resp.ok) return { ok: false, bytes: 0, reason: 'http' };
     const contentType = resp.headers.get('content-type') || '';
     const buffer = await resp.arrayBuffer();
@@ -339,8 +376,11 @@ export async function cacheBookFileLocally(
     const cache = await caches.open(BOOKS_CACHE_NAME);
     await cache.put(url, responseToCache);
     return { ok: true, bytes: bytes.byteLength };
-  } catch {
+  } catch (err) {
+    console.warn('[islamicLibraryStore] cacheBookFileLocally failed:', err);
     return { ok: false, bytes: 0, reason: 'http' };
+  } finally {
+    if (timeoutId !== null) clearTimeout(timeoutId);
   }
 }
 

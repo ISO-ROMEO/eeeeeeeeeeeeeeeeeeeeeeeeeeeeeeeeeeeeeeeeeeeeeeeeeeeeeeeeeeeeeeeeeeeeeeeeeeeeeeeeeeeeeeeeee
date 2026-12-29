@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react';
 import type { AppMakerConfig, ReciterProfile } from '../types';
 import { MakerSignature } from '../brand';
-import reciterPortrait3dHero from '../assets/images/reciter_portrait_3d_fair_1798430218741.jpg';
-import splashCinemaMihrab from '../assets/images/splash_cinema_mihrab_1798233261693.jpg';
+import reciterPortrait3dHero from '../assets/images/reciter_portrait_3d_fair_1798430218741.webp';
+import splashCinemaMihrab from '../assets/images/splash_cinema_mihrab_1798233261693.webp';
 import { getThemeAppIcon, useActiveResolvedTheme } from '../utils/dynamicAppIcon';
 
 export interface SplashScreenProps {

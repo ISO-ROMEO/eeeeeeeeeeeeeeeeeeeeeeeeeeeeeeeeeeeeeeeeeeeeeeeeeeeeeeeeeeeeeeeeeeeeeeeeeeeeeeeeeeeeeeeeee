@@ -9,6 +9,16 @@ import {
 const HADEETH_ENC_BASE = 'https://hadeethenc.com/api/v1';
 const HADITH_BOOK_CDN_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions';
 
+async function fetchWithTimeout(url: string, timeoutMs = 15000): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, controller ? { signal: controller.signal } : undefined);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
 export interface HadeethEncCategory {
   id: string;
   title: string;
@@ -81,7 +91,7 @@ export const HADITH_CLASSICAL_BOOKS: HadithBookCatalogItem[] = [
 ];
 
 export async function fetchHadeethEncCategories(): Promise<HadeethEncCategory[]> {
-  const resp = await fetch(`${HADEETH_ENC_BASE}/categories/list/?language=ar`);
+  const resp = await fetchWithTimeout(`${HADEETH_ENC_BASE}/categories/list/?language=ar`, 15000);
   if (!resp.ok) throw new Error('تعذّر تحميل أقسام موسوعة الحديث.');
   const raw = await resp.json();
   if (!Array.isArray(raw)) return [];
@@ -100,7 +110,7 @@ export async function fetchHadeethEncByCategory(
   perPage = 24
 ): Promise<{ items: HadeethEncListItem[]; lastPage: number; total: number }> {
   const url = `${HADEETH_ENC_BASE}/hadeeths/list/?language=ar&category_id=${encodeURIComponent(categoryId)}&page=${page}&per_page=${perPage}`;
-  const resp = await fetch(url);
+  const resp = await fetchWithTimeout(url, 15000);
   if (!resp.ok) throw new Error('تعذّر تحميل الأحاديث.');
   const raw = await resp.json();
   const dataArr = Array.isArray(raw?.data) ? raw.data : [];
@@ -121,7 +131,7 @@ export async function searchHadeethEnc(phrase: string): Promise<HadeethEncListIt
   const clean = phrase.trim();
   if (!clean) return [];
   const url = `${HADEETH_ENC_BASE}/hadeeths/search/?phrase=${encodeURIComponent(clean)}&language=ar`;
-  const resp = await fetch(url);
+  const resp = await fetchWithTimeout(url, 15000);
   if (!resp.ok) throw new Error('تعذّر البحث في موسوعة الحديث.');
   const raw = await resp.json();
   const dataArr = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
@@ -147,7 +157,7 @@ export async function fetchHadeethEncDetail(id: string): Promise<{
   }
 
   const url = `${HADEETH_ENC_BASE}/hadeeths/one/?id=${encodeURIComponent(id)}&language=ar`;
-  const resp = await fetch(url);
+  const resp = await fetchWithTimeout(url, 15000);
   if (!resp.ok) throw new Error('تعذّر تحميل شرح الحديث.');
   const raw = await resp.json();
 
@@ -189,7 +199,7 @@ export async function downloadClassicalHadithBook(
   book: HadithBookCatalogItem
 ): Promise<{ totalCount: number; bytes: number }> {
   const url = `${HADITH_BOOK_CDN_BASE}/${encodeURIComponent(book.slug)}.min.json`;
-  const resp = await fetch(url);
+  const resp = await fetchWithTimeout(url, 45000);
   if (!resp.ok) {
     throw new Error(`تعذّر تنزيل ${book.title} حاليًا.`);
   }

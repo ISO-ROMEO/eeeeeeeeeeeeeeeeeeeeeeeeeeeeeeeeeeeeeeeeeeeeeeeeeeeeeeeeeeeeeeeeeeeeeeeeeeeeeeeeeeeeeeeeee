@@ -198,7 +198,8 @@ export function readCachedLegalConfig(): LegalConfig {
     const raw = window.localStorage.getItem(LEGAL_CACHE_KEY);
     if (!raw) return DEFAULT_LEGAL_CONFIG;
     return normalizeLegalConfig(JSON.parse(raw) as Partial<LegalConfig>);
-  } catch {
+  } catch (err) {
+    console.warn('[legalConfig] readCachedLegalConfig failed:', err);
     return DEFAULT_LEGAL_CONFIG;
   }
 }
@@ -207,8 +208,8 @@ export function cacheLegalConfig(config: LegalConfig): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(LEGAL_CACHE_KEY, JSON.stringify(config));
-  } catch {
-    // Ignore storage quota errors
+  } catch (err) {
+    console.warn('[legalConfig] cacheLegalConfig failed:', err);
   }
 }
 

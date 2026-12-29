@@ -13,19 +13,22 @@ const BOOKMARKS_KEY = 'fareed_bookmarks_v3';
 const HISTORY_KEY = 'fareed_history_v3';
 
 function readJson<T>(key: string, fallback: T): T {
+  if (typeof localStorage === 'undefined') return fallback;
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
+  } catch (err) {
+    console.warn(`[userDataStore] failed to read ${key}:`, err instanceof Error ? err.message : String(err));
     return fallback;
   }
 }
 
 function writeJson(key: string, value: unknown): void {
+  if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // ignore storage quota errors
+  } catch (err) {
+    console.warn(`[userDataStore] failed to persist ${key}:`, err instanceof Error ? err.message : String(err));
   }
 }
 

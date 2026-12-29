@@ -113,6 +113,16 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
   });
 
   const containerRef = useRef<HTMLElement | null>(null);
+  const playFromVerseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (playFromVerseTimerRef.current !== null) {
+        window.clearTimeout(playFromVerseTimerRef.current);
+        playFromVerseTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const surahMeta = useMemo(() => getSurahMeta(surahNumber), [surahNumber]);
   const mode = normalizeReaderMode(settings.readingMode);
@@ -199,8 +209,12 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
           saveLastRead(surahNumber, surahMeta.name, 1, surahMeta.startPage);
         }
       })
-      .catch(() => {
-        if (active) setLoading(false);
+      .catch((err) => {
+        console.warn('[ReaderPage] getSurahVerses failed:', err);
+        if (active) {
+          setLoading(false);
+          showToast('تعذّر تحميل آيات السورة حاليًا', 'danger');
+        }
       });
     return () => {
       active = false;
@@ -368,8 +382,12 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
     if (!wasSameSurah) {
       onSelectSurah(surahNumber, true);
     }
-    window.setTimeout(
+    if (playFromVerseTimerRef.current !== null) {
+      window.clearTimeout(playFromVerseTimerRef.current);
+    }
+    playFromVerseTimerRef.current = window.setTimeout(
       () => {
+        playFromVerseTimerRef.current = null;
         const segStart = syncEngine.getSegmentStartSec(verse.id);
         if (segStart !== null) {
           onSeekSec(segStart);
@@ -420,7 +438,8 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({
     try {
       await navigator.clipboard.writeText(formatted);
       showToast('تم نسخ الآية الكريمة', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[ReaderPage] clipboard write failed:', err);
       showToast('تعذّر النسخ إلى الحافظة', 'danger');
     }
     setSelectedVerse(null);

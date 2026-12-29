@@ -178,15 +178,29 @@ function openAudioDb(): Promise<IDBDatabase | null> {
         resolve(db);
       };
       req.onerror = () => {
+        console.warn('[firestoreAudioStore] IndexedDB open failed:', req.error);
         idbPromise = null;
         resolve(null);
       };
-    } catch {
+    } catch (err) {
+      console.warn('[firestoreAudioStore] IndexedDB open threw:', err);
       idbPromise = null;
       resolve(null);
     }
   });
   return idbPromise;
+}
+
+function setMemoryBlobUrl(cacheKey: string, nextUrl: string): void {
+  const prev = memoryBlobUrls.get(cacheKey);
+  if (prev && prev !== nextUrl) {
+    try {
+      URL.revokeObjectURL(prev);
+    } catch (err) {
+      console.warn('[firestoreAudioStore] revokeObjectURL failed:', err);
+    }
+  }
+  memoryBlobUrls.set(cacheKey, nextUrl);
 }
 
 async function idbGetBlob(key: string): Promise<CachedAudioRecord | null> {
@@ -443,7 +457,7 @@ export async function uploadRecitationAudioToFirestore(params: {
       cachedAt: Date.now(),
     });
     if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      memoryBlobUrls.set(cacheKey, URL.createObjectURL(localBlob));
+      setMemoryBlobUrl(cacheKey, URL.createObjectURL(localBlob));
     }
 
     onProgress?.({
@@ -706,6 +720,6 @@ export async function resolvePlayableFirestoreAudioUrl(
 
   const blob = await fetchFirestoreAudioBlob(audioUrl, opts);
   const objUrl = URL.createObjectURL(blob);
-  memoryBlobUrls.set(cacheKey, objUrl);
+  setMemoryBlobUrl(cacheKey, objUrl);
   return objUrl;
 }

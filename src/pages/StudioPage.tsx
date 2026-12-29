@@ -189,7 +189,9 @@ export const StudioPage: React.FC = () => {
         setDriveError(null);
       }
     });
-    void runInitialSilentDriveRestoreOnce();
+    void runInitialSilentDriveRestoreOnce().catch((err) => {
+      console.warn('[StudioPage] silent Drive restore failed:', err);
+    });
     return unsubscribe;
   }, []);
 
@@ -259,14 +261,20 @@ export const StudioPage: React.FC = () => {
     onDone: (res: { duration: number | null; hash: string }) => void
   ) => {
     let dur: number | null = null;
+    let objUrl: string | null = null;
     try {
-      const objUrl = URL.createObjectURL(file);
+      objUrl = URL.createObjectURL(file);
       dur = resolveVerifiedDurationSec(await probeRemoteAudioDurationSec(objUrl));
-      URL.revokeObjectURL(objUrl);
-    } catch {
+    } catch (err) {
+      console.warn('[StudioPage] probeAudioFileFast failed:', err);
       dur = null;
+    } finally {
+      if (objUrl) URL.revokeObjectURL(objUrl);
     }
-    const hash = await computeBlobSha256(file).catch(() => '');
+    const hash = await computeBlobSha256(file).catch((err) => {
+      console.warn('[StudioPage] computeBlobSha256 failed:', err);
+      return '';
+    });
     onDone({ duration: dur, hash });
   };
 
@@ -443,7 +451,8 @@ export const StudioPage: React.FC = () => {
       });
       showToast(`تم تحديث بيانات ${editTarget.surahName}`, 'success');
       setEditTarget(null);
-    } catch {
+    } catch (err) {
+      console.warn('[StudioPage] updateRecitationMetadata failed:', err);
       showToast('تعذر حفظ تعديلات التلاوة', 'danger');
     } finally {
       setSavingMeta(false);
@@ -575,7 +584,12 @@ export const StudioPage: React.FC = () => {
   const handleRestoreBundled = async (bundledId: string, surahName: string) => {
     try {
       await restoreBundledRecitation({ bundledId, actorUid: user.uid });
-      setRecitations(recitations);
+      const restored = BUNDLED_RECITATIONS.find((b) => b.id === bundledId);
+      if (restored && !recitations.some((r) => r.id === bundledId)) {
+        setRecitations(
+          [...recitations, restored].sort((a, b) => a.surahNumber - b.surahNumber)
+        );
+      }
       showToast(`تمت استعادة سورة ${surahName} بنجاح.`, 'success');
     } catch (err) {
       showToast(
@@ -607,7 +621,8 @@ export const StudioPage: React.FC = () => {
     try {
       await saveReciterProfile(updated, user.uid);
       showToast('تم حفظ صورة وسيرة القارئ وبؤرة التلاشي في السحابة بنجاح.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[StudioPage] saveReciterProfile failed:', err);
       showToast(
         'تم الحفظ محليًا على هذا الجهاز، لكن السحابة رفضت التحديث — راجع إعدادات الحماية وصلاحية الحساب.',
         'warning'
@@ -631,7 +646,8 @@ export const StudioPage: React.FC = () => {
       setNotifTitle('');
       setNotifMessage('');
       showToast('تم إرسال الإشعار للمتابعين بنجاح.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[StudioPage] send notification failed:', err);
       showToast('تعذر إرسال الإشعار، تحقق من الصلاحيات.', 'danger');
     } finally {
       setSendingNotif(false);

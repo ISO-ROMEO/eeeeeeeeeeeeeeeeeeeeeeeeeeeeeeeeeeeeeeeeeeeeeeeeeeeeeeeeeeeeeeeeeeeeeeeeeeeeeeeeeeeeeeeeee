@@ -225,6 +225,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     syncToIndex(activeIndex, !measuredRef.current);
   }, [activeIndex, syncToIndex]);
 
+  const activeIndexRef = useRef(activeIndex);
+  const scrubIndexRef = useRef(scrubIndex);
+  activeIndexRef.current = activeIndex;
+  scrubIndexRef.current = scrubIndex;
+
   useEffect(() => {
     const trackEl = trackRef.current;
     if (!trackEl) return undefined;
@@ -237,15 +242,23 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
     const ro = new ResizeObserver(() => {
       updateWidthState();
-      syncToIndex(scrubIndex !== null ? scrubIndex : activeIndex, true);
+      const idx = scrubIndexRef.current !== null ? scrubIndexRef.current : activeIndexRef.current;
+      syncToIndex(idx, true);
     });
     ro.observe(trackEl);
 
     let cancelled = false;
     if (typeof document !== 'undefined' && document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) syncToIndex(scrubIndex !== null ? scrubIndex : activeIndex, true);
-      }).catch(() => {});
+      document.fonts.ready
+        .then(() => {
+          if (!cancelled) {
+            const idx = scrubIndexRef.current !== null ? scrubIndexRef.current : activeIndexRef.current;
+            syncToIndex(idx, true);
+          }
+        })
+        .catch((err) => {
+          console.warn('[BottomNav] document.fonts.ready failed:', err);
+        });
     }
 
     return () => {
@@ -253,7 +266,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       ro.disconnect();
       stopAnim();
     };
-  }, [activeIndex, scrubIndex, stopAnim, syncToIndex]);
+  }, [stopAnim, syncToIndex]);
 
   const findTabIndexAtClientX = useCallback((clientX: number): number => {
     let closestIdx = 0;

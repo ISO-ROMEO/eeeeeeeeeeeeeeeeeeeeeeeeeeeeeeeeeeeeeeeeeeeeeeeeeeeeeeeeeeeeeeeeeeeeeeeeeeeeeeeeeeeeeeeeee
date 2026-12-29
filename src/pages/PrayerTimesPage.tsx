@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   Bell,
@@ -60,14 +60,10 @@ import {
   Surface,
 } from '../design/ui';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
-import {
-  AdhanVoiceSheet,
-  PRAYER_LIST,
-  PrayerCitySheet,
-  PrayerMethodSheet,
-} from '../features/prayer';
-
-export { QiblaPage, MonthlyPrayerPage } from '../features/prayer';
+import { PRAYER_LIST } from '../features/prayer/prayerConstants';
+import { AdhanVoiceSheet } from '../features/prayer/AdhanVoiceSheet';
+import { PrayerCitySheet } from '../features/prayer/PrayerCitySheet';
+import { PrayerMethodSheet } from '../features/prayer/PrayerMethodSheet';
 
 export const PrayerTimesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -140,10 +136,25 @@ export const PrayerTimesPage: React.FC = () => {
   };
 
   const [nativePerms, setNativePerms] = useState<NativeAlarmPermissions | null>(null);
+  const permRefreshTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isAndroidNative()) return;
-    void getNativeAlarmPermissions().then(setNativePerms);
+    if (!isAndroidNative()) return undefined;
+    let active = true;
+    getNativeAlarmPermissions()
+      .then((perms) => {
+        if (active) setNativePerms(perms);
+      })
+      .catch((err) => {
+        console.warn('[PrayerTimesPage] getNativeAlarmPermissions failed:', err);
+      });
+    return () => {
+      active = false;
+      if (permRefreshTimerRef.current !== null) {
+        window.clearTimeout(permRefreshTimerRef.current);
+        permRefreshTimerRef.current = null;
+      }
+    };
   }, []);
 
   const handlePreviewVoice = (voice: AdhanVoice) => {
@@ -165,8 +176,8 @@ export const PrayerTimesPage: React.FC = () => {
     try {
       localStorage.setItem(PRAYER_PREFS_STORAGE_KEY, JSON.stringify(next));
       window.dispatchEvent(new Event(PRAYER_PREFS_UPDATED_EVENT));
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[PrayerTimesPage] failed to save prayer prefs:', err);
     }
   };
 
@@ -209,9 +220,14 @@ export const PrayerTimesPage: React.FC = () => {
   useEffect(() => {
     if (!citySheetOpen) return;
     let active = true;
-    searchGlobalCities(cityQuery, 30).then((res) => {
-      if (active) setCityResults(res);
-    });
+    searchGlobalCities(cityQuery, 30)
+      .then((res) => {
+        if (active) setCityResults(res);
+      })
+      .catch((err) => {
+        console.warn('[PrayerTimesPage] searchGlobalCities failed:', err);
+        if (active) setCityResults([]);
+      });
     return () => {
       active = false;
     };
@@ -615,7 +631,15 @@ export const PrayerTimesPage: React.FC = () => {
                     variant="secondary"
                     onClick={async () => {
                       await openExactAlarmSettings();
-                      window.setTimeout(() => void getNativeAlarmPermissions().then(setNativePerms), 1500);
+                      if (permRefreshTimerRef.current !== null) {
+                        window.clearTimeout(permRefreshTimerRef.current);
+                      }
+                      permRefreshTimerRef.current = window.setTimeout(() => {
+                        permRefreshTimerRef.current = null;
+                        void getNativeAlarmPermissions()
+                          .then(setNativePerms)
+                          .catch((err) => console.warn('[PrayerTimesPage] refresh perms failed:', err));
+                      }, 1500);
                     }}
                   >
                     السماح بالتنبيهات الدقيقة
@@ -627,7 +651,15 @@ export const PrayerTimesPage: React.FC = () => {
                     variant="secondary"
                     onClick={async () => {
                       await openBatteryOptimizationSettings();
-                      window.setTimeout(() => void getNativeAlarmPermissions().then(setNativePerms), 1500);
+                      if (permRefreshTimerRef.current !== null) {
+                        window.clearTimeout(permRefreshTimerRef.current);
+                      }
+                      permRefreshTimerRef.current = window.setTimeout(() => {
+                        permRefreshTimerRef.current = null;
+                        void getNativeAlarmPermissions()
+                          .then(setNativePerms)
+                          .catch((err) => console.warn('[PrayerTimesPage] refresh perms failed:', err));
+                      }, 1500);
                     }}
                   >
                     استثناء من تحسين البطارية

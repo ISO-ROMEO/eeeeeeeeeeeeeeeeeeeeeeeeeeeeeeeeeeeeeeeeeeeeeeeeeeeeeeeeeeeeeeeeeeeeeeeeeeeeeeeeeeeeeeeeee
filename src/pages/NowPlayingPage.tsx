@@ -108,6 +108,9 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
   const [dragPreviewSec, setDragPreviewSec] = useState<number | null>(null);
 
   const followContainerRef = useRef<HTMLDivElement | null>(null);
+  const durationSecRef = useRef(durationSec);
+  const dragPreviewTimerRef = useRef<number | null>(null);
+  durationSecRef.current = durationSec;
   const userRole = user?.role || 'listener';
 
   const surahMeta = useMemo(
@@ -135,10 +138,16 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
   useEffect(() => {
     const unsub = audioEngine.subscribeTime((sec, dur) => {
       setClockSec(sec);
-      setEffectiveDuration(dur > 0 ? dur : durationSec);
+      setEffectiveDuration(dur > 0 ? dur : durationSecRef.current);
     });
-    return unsub;
-  }, [durationSec]);
+    return () => {
+      unsub();
+      if (dragPreviewTimerRef.current !== null) {
+        window.clearTimeout(dragPreviewTimerRef.current);
+        dragPreviewTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (durationSec > 0) {
@@ -187,11 +196,23 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
 
   // Offline status for current recitation
   useEffect(() => {
-    if (!currentRecitation?.audioUrl) {
+    const url = currentRecitation?.audioUrl;
+    if (!url) {
       setIsCached(false);
-      return;
+      return undefined;
     }
-    isAudioCached(currentRecitation.audioUrl).then(setIsCached);
+    let active = true;
+    isAudioCached(url)
+      .then((cached) => {
+        if (active) setIsCached(cached);
+      })
+      .catch((err) => {
+        console.warn('[NowPlayingPage] isAudioCached failed:', err);
+        if (active) setIsCached(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [currentRecitation?.audioUrl]);
 
   const displayedSec = dragPreviewSec ?? clockSec;
@@ -225,7 +246,8 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
       refreshDownloadStats(
         recitations.filter((r) => r.status !== 'draft' && r.audioUrl).map((r) => r.audioUrl)
       );
-    } catch {
+    } catch (err) {
+      console.warn('[NowPlayingPage] cacheAudioFile failed:', err);
       setDownloadPct(null);
       showToast('تعذّر تنزيل التلاوة حاليًا', 'danger');
     }
@@ -587,7 +609,13 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
                 onChange={(val) => {
                   setDragPreviewSec(val);
                   onSeekSec(val);
-                  window.setTimeout(() => setDragPreviewSec(null), 120);
+                  if (dragPreviewTimerRef.current !== null) {
+                    window.clearTimeout(dragPreviewTimerRef.current);
+                  }
+                  dragPreviewTimerRef.current = window.setTimeout(() => {
+                    dragPreviewTimerRef.current = null;
+                    setDragPreviewSec(null);
+                  }, 120);
                 }}
               />
               <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-2)] tabular-nums">

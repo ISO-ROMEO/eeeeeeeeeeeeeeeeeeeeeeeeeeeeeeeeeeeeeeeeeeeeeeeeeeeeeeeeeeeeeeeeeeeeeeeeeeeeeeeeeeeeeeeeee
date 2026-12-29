@@ -26,32 +26,32 @@
 | 12 | `.github/workflows/release.yml` | 1019 | 44332 | سير عمل GitHub Actions للبناء والنشر | لم يُراجع | — |
 | 13 | `.gitignore` | 9 | 73 | استثناءات Git | لم يُراجع | — |
 | 14 | `bun.lock` | — | 192456 | ملف قفل المكتبات (bun) | لم يُراجع | — |
-| 15 | `capacitor.config.ts` | 39 | 790 | إعداد Capacitor للأندرويد وiOS | لم يُراجع | — |
+| 15 | `capacitor.config.ts` | 39 | 790 | إعداد Capacitor للأندرويد وiOS | رُوجع | يؤكد استخدام @capacitor/splash-screen (تم الإبقاء عليه) |
 | 16 | `CONTRIBUTING.md` | 31 | 2791 | توثيق ورخص المشروع | لم يُراجع | — |
 | 17 | `firebase-applet-config.json` | 12 | 541 | إعدادات ربط تطبيق Firebase | لم يُراجع | — |
 | 18 | `firebase-blueprint.json` | 376 | 18153 | مخطط قاعدة بيانات Firebase | لم يُراجع | — |
-| 19 | `firestore.rules` | 440 | 29487 | قواعد أمان Firestore وصلاحيات الأدوار | لم يُراجع | — |
+| 19 | `firestore.rules` | 440 | 29487 | قواعد أمان Firestore وصلاحيات الأدوار | أُصلح | تحديد سقف طول `orphans.storagePath <= 512` و`alignmentJobs.recitationId` بين 1 و128 حرفاً؛ وملاحظة فحص `reels/commentCount` في دفعة المكونات |
 | 20 | `index.html` | 82 | 4819 | نقطة دخول HTML وخطوط وSplash مبكر | لم يُراجع | — |
 | 21 | `LICENSE` | 11 | 630 | توثيق ورخص المشروع | لم يُراجع | — |
 | 22 | `metadata.json` | 8 | 403 | بيانات التطبيق في AI Studio | لم يُراجع | — |
 | 23 | `native-config/GoogleService-Info.plist` | 35 | 1148 | إعداد Firebase الأصلي لنظام iOS | لم يُراجع | — |
-| 24 | `package.json` | 74 | 2282 | إعدادات الحزمة والسكربتات والمكتبات | لم يُراجع | — |
+| 24 | `package.json` | 74 | 2282 | إعدادات الحزمة والسكربتات والمكتبات | أُصلح | حذف المكتبتين غير المستخدمتين: autoprefixer و@firebase/rules-unit-testing |
 | 25 | `public/.nojekyll` | 1 | 0 | أصل عام (أيقونة/PWA/إعداد) | لم يُراجع | — |
 | 26 | `public/.well-known/apple-app-site-association` | 16 | 369 | ملف التحقق من الروابط العميقة | لم يُراجع | — |
 | 27 | `public/.well-known/assetlinks.json` | 11 | 227 | ملف التحقق من الروابط العميقة | لم يُراجع | — |
 | 28 | `public/app-icon-512.png` | — | 334126 | أصل عام (أيقونة/PWA/إعداد) | لم يُراجع | — |
 | 29 | `public/apple-touch-icon.png` | — | 50321 | أصل عام (أيقونة/PWA/إعداد) | لم يُراجع | — |
-| 30 | `public/assets/aistudio/Screenshot____________________040d330f.jpg` | — | 384063 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 31 | `public/assets/aistudio/Screenshot_________________Chrome_00e31da4.jpg` | — | 789080 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 32 | `public/assets/aistudio/Screenshot_________________Chrome_02180831.jpg` | — | 444356 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 33 | `public/assets/aistudio/Screenshot_________________Chrome_1bacd78a.jpg` | — | 478963 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 34 | `public/assets/aistudio/Screenshot_________________Chrome_1fc556f2.jpg` | — | 467515 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 35 | `public/assets/aistudio/Screenshot_________________Chrome_3fbd9d20.jpg` | — | 383728 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 36 | `public/assets/aistudio/Screenshot_________________Chrome_7f02fe5c.jpg` | — | 488809 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 37 | `public/assets/aistudio/Screenshot_________________Chrome_a1c8ce23.jpg` | — | 582332 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 38 | `public/assets/aistudio/Screenshot_________________Chrome_b5bbc64f.jpg` | — | 488227 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 39 | `public/assets/aistudio/Screenshot_________________Chrome_db5571b7.jpg` | — | 458571 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
-| 40 | `public/assets/aistudio/Screenshot_________________Chrome_e130c4e0.jpg` | — | 426559 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | لم يُراجع | — |
+| 30 | `public/assets/aistudio/Screenshot____________________040d330f.jpg` | — | 384063 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 31 | `public/assets/aistudio/Screenshot_________________Chrome_00e31da4.jpg` | — | 789080 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 32 | `public/assets/aistudio/Screenshot_________________Chrome_02180831.jpg` | — | 444356 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 33 | `public/assets/aistudio/Screenshot_________________Chrome_1bacd78a.jpg` | — | 478963 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 34 | `public/assets/aistudio/Screenshot_________________Chrome_1fc556f2.jpg` | — | 467515 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 35 | `public/assets/aistudio/Screenshot_________________Chrome_3fbd9d20.jpg` | — | 383728 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 36 | `public/assets/aistudio/Screenshot_________________Chrome_7f02fe5c.jpg` | — | 488809 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 37 | `public/assets/aistudio/Screenshot_________________Chrome_a1c8ce23.jpg` | — | 582332 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 38 | `public/assets/aistudio/Screenshot_________________Chrome_b5bbc64f.jpg` | — | 488227 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 39 | `public/assets/aistudio/Screenshot_________________Chrome_db5571b7.jpg` | — | 458571 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
+| 40 | `public/assets/aistudio/Screenshot_________________Chrome_e130c4e0.jpg` | — | 426559 | مرفقات لقطات شاشة مؤقتة (مرشّح للتنظيف) | حُذف | لقطات مرفقات مؤقتة غير مستخدمة في الكود (5.14 MB) |
 | 41 | `public/assets/icons/app-icon-dark-192.png` | — | 56071 | أيقونة ثيم ديناميكية للتطبيق | لم يُراجع | — |
 | 42 | `public/assets/icons/app-icon-dark-512.webp` | — | 28120 | أيقونة ثيم ديناميكية للتطبيق | لم يُراجع | — |
 | 43 | `public/assets/icons/app-icon-emerald-192.png` | — | 57526 | أيقونة ثيم ديناميكية للتطبيق | لم يُراجع | — |
@@ -281,7 +281,7 @@
 | 267 | `scripts/split-quran-surahs.mjs` | 77 | 1998 | سكربت بناء/تدقيق/نشر/إدارة | لم يُراجع | — |
 | 268 | `scripts/sync-islamiyat-feed.mjs` | 218 | 11326 | سكربت بناء/تدقيق/نشر/إدارة | لم يُراجع | — |
 | 269 | `scripts/verify-quran.mjs` | 92 | 3153 | سكربت بناء/تدقيق/نشر/إدارة | لم يُراجع | — |
-| 270 | `server.ts` | 2426 | 97953 | خادم Express + API + بث Drive ووسيط التطوير | لم يُراجع | — |
+| 270 | `server.ts` | 2443 | 99400 | خادم Express + API + بث Drive ووسيط التطوير | أُصلح | تحويل تنزيل التحديثات إلى تدفق `Readable.fromWeb` بمؤقت اتصال فقط، منع كتابة بصمات manifest أقدم فوق الإصدار الحي، حذف `deltaSha256` الميت، توحيد `normalize` للبحث، سقف لخريطة `islamiyatSyncRateMap`، وتسجيل أخطاء الملفات غير `ENOENT` |
 | 271 | `src-tauri/build.rs` | 4 | 39 | مشروع سطح المكتب Tauri (Windows/Linux/macOS) | لم يُراجع | — |
 | 272 | `src-tauri/capabilities/default.json` | 8 | 210 | مشروع سطح المكتب Tauri (Windows/Linux/macOS) | لم يُراجع | — |
 | 273 | `src-tauri/Cargo.toml` | 19 | 466 | مشروع سطح المكتب Tauri (Windows/Linux/macOS) | لم يُراجع | — |
@@ -294,17 +294,17 @@
 | 280 | `src-tauri/src/lib.rs` | 7 | 193 | مشروع سطح المكتب Tauri (Windows/Linux/macOS) | لم يُراجع | — |
 | 281 | `src-tauri/src/main.rs` | 6 | 118 | مشروع سطح المكتب Tauri (Windows/Linux/macOS) | لم يُراجع | — |
 | 282 | `src-tauri/tauri.conf.json` | 43 | 1535 | مشروع سطح المكتب Tauri (Windows/Linux/macOS) | لم يُراجع | — |
-| 283 | `src/App.tsx` | 1937 | 71618 | المكوّن الجذري والتوجيه وربط الصوت/الأحداث | لم يُراجع | — |
-| 284 | `src/assets/images/app_icon_dark_fair_1798430220088.jpg` | — | 537664 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
-| 285 | `src/assets/images/app_icon_emerald_fair_1798430222482.jpg` | — | 559485 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
-| 286 | `src/assets/images/app_icon_light_fair_1798430219502.jpg` | — | 510674 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
-| 287 | `src/assets/images/app_icon_oled_fair_1798430220999.jpg` | — | 543903 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
-| 288 | `src/assets/images/app_icon_sunset_fair_1798430222334.jpg` | — | 525940 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
-| 289 | `src/assets/images/mishkah_archway_frame_1798233262390.jpg` | — | 124802 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
-| 290 | `src/assets/images/mishkah_banner_wide_1798233264093.jpg` | — | 124782 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
-| 291 | `src/assets/images/reciter_portrait_3d_fair_1798430218741.jpg` | — | 596744 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
+| 283 | `src/App.tsx` | 1937 | 71618 | المكوّن الجذري والتوجيه وربط الصوت/الأحداث | أُصلح | حفظ prayerKey لكل الصلوات الخمس في الإشعار والتأجيل، إيقاف externalAudioEngine عند الضغط المزدوج على زر الطاقة، إضافة settings.theme لـ MediaSession deps، وتسجيل أخطاء المصادقة والتوقيت والتخزين واسترداد الصوت |
+| 284 | `src/assets/images/app_icon_dark_fair_1798430220088.jpg` | — | 537664 | صورة مدمجة عبر import داخل التطبيق | حُذف | غير مستخدم في أي ملف بالمشروع (0 إشارات) |
+| 285 | `src/assets/images/app_icon_emerald_fair_1798430222482.jpg` | — | 559485 | صورة مدمجة عبر import داخل التطبيق | حُذف | غير مستخدم في أي ملف بالمشروع (0 إشارات) |
+| 286 | `src/assets/images/app_icon_light_fair_1798430219502.jpg` | — | 510674 | صورة مدمجة عبر import داخل التطبيق | حُذف | غير مستخدم في أي ملف بالمشروع (0 إشارات) |
+| 287 | `src/assets/images/app_icon_oled_fair_1798430220999.jpg` | — | 543903 | صورة مدمجة عبر import داخل التطبيق | حُذف | غير مستخدم في أي ملف بالمشروع (0 إشارات) |
+| 288 | `src/assets/images/app_icon_sunset_fair_1798430222334.jpg` | — | 525940 | صورة مدمجة عبر import داخل التطبيق | حُذف | غير مستخدم في أي ملف بالمشروع (0 إشارات) |
+| 289 | `src/assets/images/mishkah_archway_frame_1798233262390.jpg` | — | 124802 | صورة مدمجة عبر import داخل التطبيق | حُذف | استُبدل بنسخة WebP مضغوطة (125→75 KB) |
+| 290 | `src/assets/images/mishkah_banner_wide_1798233264093.jpg` | — | 124782 | صورة مدمجة عبر import داخل التطبيق | حُذف | استُبدل بنسخة WebP مضغوطة (125→82 KB) |
+| 291 | `src/assets/images/reciter_portrait_3d_fair_1798430218741.jpg` | — | 596744 | صورة مدمجة عبر import داخل التطبيق | حُذف | استُبدل بنسخة WebP مضغوطة (596→75 KB) |
 | 292 | `src/assets/images/reciter_portrait_cutout.webp` | — | 78846 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
-| 293 | `src/assets/images/splash_cinema_mihrab_1798233261693.jpg` | — | 169433 | صورة مدمجة عبر import داخل التطبيق | لم يُراجع | — |
+| 293 | `src/assets/images/splash_cinema_mihrab_1798233261693.jpg` | — | 169433 | صورة مدمجة عبر import داخل التطبيق | حُذف | استُبدل بنسخة WebP مضغوطة (169→118 KB) |
 | 294 | `src/brand/BrandMark.tsx` | 123 | 4275 | شعار وهوية بصرية برمجية | لم يُراجع | — |
 | 295 | `src/brand/index.ts` | 5 | 204 | شعار وهوية بصرية برمجية | لم يُراجع | — |
 | 296 | `src/brand/MakerSignature.tsx` | 228 | 7961 | شعار وهوية بصرية برمجية | لم يُراجع | — |
@@ -317,14 +317,14 @@
 | 303 | `src/components/icons/Library3DIcon.tsx` | 113 | 3859 | مكوّن أيقونة مخصصة | لم يُراجع | — |
 | 304 | `src/components/InAppPdfReader.tsx` | 483 | 18284 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 305 | `src/components/IslamiyatMiniPlayer.tsx` | 122 | 4996 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
-| 306 | `src/components/layout/AppShell.tsx` | 203 | 7323 | مكوّن هيكل وتنقل رئيسي | لم يُراجع | — |
-| 307 | `src/components/layout/BottomNav.tsx` | 569 | 20672 | مكوّن هيكل وتنقل رئيسي | لم يُراجع | — |
-| 308 | `src/components/layout/ExternalMiniPlayer.tsx` | 221 | 9104 | مكوّن هيكل وتنقل رئيسي | لم يُراجع | — |
+| 306 | `src/components/layout/AppShell.tsx` | 203 | 7323 | مكوّن هيكل وتنقل رئيسي | أُصلح | تسجيل أخطاء قراءة/حفظ حالة طي القائمة الجانبية في localStorage |
+| 307 | `src/components/layout/BottomNav.tsx` | 569 | 20672 | مكوّن هيكل وتنقل رئيسي | أُصلح | تثبيت ResizeObserver بمراجع refs لمنع إعادة إنشائه مع كل تنقل أو سحب، وتسجيل رفض document.fonts.ready |
+| 308 | `src/components/layout/ExternalMiniPlayer.tsx` | 221 | 9104 | مكوّن هيكل وتنقل رئيسي | أُصلح | إصلاح بقاء --miniplayer-height عالقًا على 78px عبر ملكية واضحة وإعادة تعيين إلى 0px عند الإخفاء أو الفك |
 | 309 | `src/components/layout/index.ts` | 5 | 162 | مكوّن هيكل وتنقل رئيسي | لم يُراجع | — |
-| 310 | `src/components/layout/MiniPlayer.tsx` | 230 | 10425 | مكوّن هيكل وتنقل رئيسي | لم يُراجع | — |
+| 310 | `src/components/layout/MiniPlayer.tsx` | 230 | 10425 | مكوّن هيكل وتنقل رئيسي | أُصلح | مزامنة ملكية --miniplayer-height مع ExternalMiniPlayer وإعادة التعيين إلى 0px عند الفك |
 | 311 | `src/components/layout/navGeometry.ts` | 292 | 10234 | مكوّن هيكل وتنقل رئيسي | لم يُراجع | — |
-| 312 | `src/components/layout/RouteTransition.tsx` | 26 | 682 | مكوّن هيكل وتنقل رئيسي | لم يُراجع | — |
-| 313 | `src/components/layout/SideRail.tsx` | 807 | 30199 | مكوّن هيكل وتنقل رئيسي | لم يُراجع | — |
+| 312 | `src/components/layout/RouteTransition.tsx` | 26 | 682 | مكوّن هيكل وتنقل رئيسي | رُوجع | سليم وبسيط (26 سطرًا) |
+| 313 | `src/components/layout/SideRail.tsx` | 807 | 30199 | مكوّن هيكل وتنقل رئيسي | رُوجع | سليم: ينظف ResizeObserver ومستمع keydown ويعيد ضبط avatarError ويخفي مسارات القارئ/المالك لغير المخولين |
 | 314 | `src/components/LegalAdminEditor.tsx` | 406 | 15762 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 315 | `src/components/LegalDocumentView.tsx` | 550 | 22002 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 316 | `src/components/LegalSheet.tsx` | 43 | 985 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
@@ -337,12 +337,12 @@
 | 323 | `src/components/QiblaKaaba3D.tsx` | 975 | 33485 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 324 | `src/components/RecitationUpdateBanner.tsx` | 190 | 7765 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 325 | `src/components/ReciterImageEditor.tsx` | 297 | 10624 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
-| 326 | `src/components/ReciterPortrait.tsx` | 329 | 12589 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
+| 326 | `src/components/ReciterPortrait.tsx` | 329 | 12589 | مكوّن واجهة مشترك/نافذة | أُصلح | تحويل استيراد صورة القارئ إلى WebP (وفّر ~508 KB) |
 | 327 | `src/components/ReelUploadSheet.tsx` | 778 | 29304 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 328 | `src/components/SakinaVideoPlayer.tsx` | 868 | 33572 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 329 | `src/components/ShareCardModal.tsx` | 330 | 12301 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 330 | `src/components/SleepOverlay.tsx` | 107 | 3523 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
-| 331 | `src/components/SplashScreen.tsx` | 699 | 26188 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
+| 331 | `src/components/SplashScreen.tsx` | 699 | 26188 | مكوّن واجهة مشترك/نافذة | أُصلح | تحويل استيراد صورتي القارئ والمحراب إلى WebP |
 | 332 | `src/components/SyncCalibrationSheet.tsx` | 204 | 6373 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 333 | `src/components/SyncStudioOverlay.tsx` | 1413 | 51547 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
 | 334 | `src/components/TapSoundSheet.tsx` | 184 | 7319 | مكوّن واجهة مشترك/نافذة | لم يُراجع | — |
@@ -490,11 +490,11 @@
 | 476 | `src/design/ui/Surface.tsx` | 40 | 1052 | مكوّن من نظام التصميم (UI Kit) | لم يُراجع | — |
 | 477 | `src/design/ui/Switch.tsx` | 39 | 998 | مكوّن من نظام التصميم (UI Kit) | لم يُراجع | — |
 | 478 | `src/design/ui/Toast.tsx` | 121 | 4359 | مكوّن من نظام التصميم (UI Kit) | لم يُراجع | — |
-| 479 | `src/engines/audioCoordinator.ts` | 47 | 1449 | محرك الصوت أو التزامن | لم يُراجع | — |
-| 480 | `src/engines/audioEngine.ts` | 505 | 16206 | محرك الصوت أو التزامن | لم يُراجع | — |
-| 481 | `src/engines/externalAudioEngine.ts` | 440 | 12692 | محرك الصوت أو التزامن | لم يُراجع | — |
+| 479 | `src/engines/audioCoordinator.ts` | 47 | 1449 | محرك الصوت أو التزامن | رُوجع | منسّق مالك الصوت بين المحرك الأساسي والخارجي؛ سليم ومرتّب |
+| 480 | `src/engines/audioEngine.ts` | 513 | 16560 | محرك الصوت أو التزامن | أُصلح | معالجة `NotAllowedError` وتحذيرات الفشل في التشغيل التلقائي للمسار البديل `tryNextFallback` |
+| 481 | `src/engines/externalAudioEngine.ts` | 447 | 13100 | محرك الصوت أو التزامن | أُصلح | تجاهل `AbortError` وتسجيل أخطاء جلب الكاش والتشغيل والاستئناف بوضوح |
 | 482 | `src/engines/index.ts` | 16 | 485 | محرك الصوت أو التزامن | لم يُراجع | — |
-| 483 | `src/engines/syncEngine.ts` | 309 | 9375 | محرك الصوت أو التزامن | لم يُراجع | — |
+| 483 | `src/engines/syncEngine.ts` | 309 | 9375 | محرك الصوت أو التزامن | رُوجع | تزامن O(1) بالبحث الثنائي وتنظيف المستمعين و`rAF` عند الإيقاف |
 | 484 | `src/features/azkar/AzkarManageSheet.tsx` | 144 | 4480 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 485 | `src/features/azkar/index.ts` | 2 | 55 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 486 | `src/features/islamiyat/index.ts` | 4 | 217 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
@@ -516,7 +516,7 @@
 | 502 | `src/features/owner/OwnerRecitationsTab.tsx` | 93 | 3237 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 503 | `src/features/owner/OwnerUsersTab.tsx` | 273 | 10614 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 504 | `src/features/prayer/AdhanVoiceSheet.tsx` | 237 | 9303 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
-| 505 | `src/features/prayer/index.ts` | 10 | 503 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
+| 505 | `src/features/prayer/index.ts` | 10 | 503 | مكوّن/منطق ميزة متخصصة | رُوجع | ملف تصدير سليم (10 سطور) |
 | 506 | `src/features/prayer/MonthlyPrayerPage.tsx` | 126 | 5342 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 507 | `src/features/prayer/PrayerCitySheet.tsx` | 101 | 3401 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 508 | `src/features/prayer/prayerConstants.ts` | 40 | 1562 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
@@ -535,7 +535,7 @@
 | 521 | `src/features/reels/MishkahOrnaments.tsx` | 29 | 1226 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 522 | `src/features/reels/ReelCommentsSheet.tsx` | 263 | 10002 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 523 | `src/features/reels/sanctuaryReflections.ts` | 176 | 7931 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
-| 524 | `src/features/reels/SingleReelCard.tsx` | 950 | 39047 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
+| 524 | `src/features/reels/SingleReelCard.tsx` | 950 | 39047 | مكوّن/منطق ميزة متخصصة | أُصلح | تحويل استيراد صورة مشكاة إلى WebP |
 | 525 | `src/features/studio/index.ts` | 4 | 173 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 526 | `src/features/studio/StudioCloudFilesSheet.tsx` | 150 | 5239 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 527 | `src/features/studio/StudioNotifyTab.tsx` | 53 | 1645 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
@@ -547,80 +547,80 @@
 | 533 | `src/features/tasbeeh/index.ts` | 6 | 107 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 534 | `src/features/tasbeeh/TasbeehSheets.tsx` | 317 | 9846 | مكوّن/منطق ميزة متخصصة | لم يُراجع | — |
 | 535 | `src/main.tsx` | 132 | 3563 | نقطة تشغيل React | لم يُراجع | — |
-| 536 | `src/pages/AboutPage.tsx` | 141 | 5850 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 537 | `src/pages/AuthActionPage.tsx` | 374 | 17716 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 538 | `src/pages/AzkarPage.tsx` | 810 | 31073 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 539 | `src/pages/BooksPage.tsx` | 813 | 34543 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 540 | `src/pages/DuasPage.tsx` | 665 | 27246 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 541 | `src/pages/HadithPage.tsx` | 1190 | 50617 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 542 | `src/pages/HomePage.tsx` | 932 | 40320 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 543 | `src/pages/IslamiyatPage.tsx` | 1642 | 68885 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 544 | `src/pages/LegalPage.tsx` | 30 | 941 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 545 | `src/pages/MorePage.tsx` | 862 | 43112 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 546 | `src/pages/NasheedsPage.tsx` | 1282 | 56823 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 547 | `src/pages/NowPlayingPage.tsx` | 751 | 30448 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 548 | `src/pages/OwnerPage.tsx` | 1595 | 67320 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 549 | `src/pages/PrayerTimesPage.tsx` | 713 | 26289 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 550 | `src/pages/QuranIndexPage.tsx` | 754 | 30554 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 551 | `src/pages/ReaderPage.tsx` | 992 | 41208 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 552 | `src/pages/RecitersPage.tsx` | 754 | 32669 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 553 | `src/pages/ReelsPage.tsx` | 1129 | 47128 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 554 | `src/pages/SettingsPage.tsx` | 852 | 35584 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 555 | `src/pages/SharedAyahPage.tsx` | 237 | 9888 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 556 | `src/pages/SharedContentPage.tsx` | 676 | 27950 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 557 | `src/pages/StudioPage.tsx` | 1633 | 69850 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 558 | `src/pages/SyncStudioPage.tsx` | 69 | 2463 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 559 | `src/pages/TafsirPage.tsx` | 661 | 26812 | شاشة/صفحة كاملة | لم يُراجع | — |
-| 560 | `src/pages/TasbeehPage.tsx` | 891 | 31508 | شاشة/صفحة كاملة | لم يُراجع | — |
+| 536 | `src/pages/AboutPage.tsx` | 141 | 5850 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: تنظيف مؤقت النسخ عند الإغلاق وتعقيم روابط التواصل عبر sanitizeSafeHttpsUrl |
+| 537 | `src/pages/AuthActionPage.tsx` | 374 | 17716 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: تسجيل أخطاء تحديث الملف والأكواد غير المتوقعة بـ console.warn |
+| 538 | `src/pages/AzkarPage.tsx` | 810 | 31073 | شاشة/صفحة كاملة | أُصلح | تصفير cardIdx عند تغير categoryId، وتسجيل أخطاء الحفظ والحذف والنسخ مع تنبيه المستخدم |
+| 539 | `src/pages/BooksPage.tsx` | 813 | 34543 | شاشة/صفحة كاملة | أُصلح | حراس ضد تسابق تحميل الأقسام والتفاصيل، حماية الحذف والحفظ بـ try/catch، وتعقيم روابط المرفقات بـ sanitizeSafeHttpsUrl |
+| 540 | `src/pages/DuasPage.tsx` | 665 | 27246 | شاشة/صفحة كاملة | أُصلح | تنظيف مؤقت حالة النسخ عند الفك، وتسجيل أخطاء loadAllDuas والنسخ |
+| 541 | `src/pages/HadithPage.tsx` | 1190 | 50617 | شاشة/صفحة كاملة | أُصلح | حارس ضد تسابق طلبات الموسوعة (encReqIdRef)، تنظيف مؤقت النسخ، وحماية فتح وحذف الكتب المحلية بـ try/catch |
+| 542 | `src/pages/HomePage.tsx` | 932 | 40320 | شاشة/صفحة كاملة | رُوجع | سليم: ينظف مستمعات الأحداث، يعرض المحتوى حسب الدور، لا توجد try/catch صامتة أو أخطاء منطقية |
+| 543 | `src/pages/IslamiyatPage.tsx` | 1642 | 68885 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: إضافة catch لـ syncFeed والبحث وتشغيل الصوت، وحماية التنزيل والحذف بـ try/catch/finally |
+| 544 | `src/pages/LegalPage.tsx` | 30 | 941 | شاشة/صفحة كاملة | رُوجع | الدفعة 5: سليم (غلاف خفيف حول LegalDocumentView) |
+| 545 | `src/pages/MorePage.tsx` | 862 | 43112 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: حارس إلغاء + console.warn، تسجيل أخطاء التوثيق، تعقيم روابط قنوات الصانع (mailto/https) |
+| 546 | `src/pages/NasheedsPage.tsx` | 1282 | 56823 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: تسجيل أخطاء الجلب والبحث وحماية التنزيل والحذف بـ try/catch/finally |
+| 547 | `src/pages/NowPlayingPage.tsx` | 751 | 30448 | شاشة/صفحة كاملة | أُصلح | إلغاء سباق isAudioCached عند تبديل السور، تنظيف مؤقت dragPreview عند الفك، تثبيت subscribeTime بمرجع durationSecRef، وتسجيل خطأ التنزيل |
+| 548 | `src/pages/OwnerPage.tsx` | 1595 | 67320 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: تنظيف مؤقتات التحديث والنسخ، إضافة .catch لليتامى والتدقيق والتنبيه التجريبي، وتسجيل الأخطاء دون إسكات التقارير |
+| 549 | `src/pages/PrayerTimesPage.tsx` | 713 | 26289 | شاشة/صفحة كاملة | أُصلح | تنظيف مؤقت تحديث الصلاحيات، إضافة catch وتسجيل لأخطاء البحث عن المدن والصلاحيات الأصلية وحفظ التفضيلات |
+| 550 | `src/pages/QuranIndexPage.tsx` | 754 | 30554 | شاشة/صفحة كاملة | أُصلح | حماية التنزيل والحذف ومسح الكل بـ try/catch وإشعار خطأ للمستخدم، وتسجيل أخطاء البحث وقراءة آخر قراءة |
+| 551 | `src/pages/ReaderPage.tsx` | 992 | 41208 | شاشة/صفحة كاملة | أُصلح | تنظيف مؤقت التشغيل من الآية عند الفك، وتسجيل خطأ تحميل الآيات وإظهار تنبيه للمستخدم وخطأ النسخ |
+| 552 | `src/pages/RecitersPage.tsx` | 754 | 32669 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: حارس سباق لـ loadCatalog، وحماية التنزيل والحذف بـ try/catch/finally مع تنبيهات |
+| 553 | `src/pages/ReelsPage.tsx` | 1129 | 47128 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: إضافة .catch وتسجيل الأخطاء الصامتة للتفاعل والمشاركة والتعليقات والتخزين |
+| 554 | `src/pages/SettingsPage.tsx` | 852 | 35584 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: حراس إلغاء + console.warn، try/catch لتفريغ الكاش والتحديثات والإشعارات وإذن التثبيت، تعقيم رابط APK |
+| 555 | `src/pages/SharedAyahPage.tsx` | 237 | 9888 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: إضافة .catch وتنبيه عند فشل جلب الآية وتنظيف مؤقت النسخ |
+| 556 | `src/pages/SharedContentPage.tsx` | 676 | 27950 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: تسجيل خطأ تحميل الأدعية وتنظيف مؤقتات النسخ عند الإغلاق |
+| 557 | `src/pages/StudioPage.tsx` | 1633 | 69850 | شاشة/صفحة كاملة | أُصلح | الدفعة 5: إصلاح تسريب objectURL بـ finally وتسجيل الأخطاء الصامتة (Drive/SHA/الحفظ/الإشعارات) |
+| 558 | `src/pages/SyncStudioPage.tsx` | 69 | 2463 | شاشة/صفحة كاملة | رُوجع | الدفعة 5: سليم (غلاف خفيف يتحقق من الصلاحية والتلاوة حول SyncStudioWorkspace) |
+| 559 | `src/pages/TafsirPage.tsx` | 661 | 26812 | شاشة/صفحة كاملة | أُصلح | حارس ضد تسابق تحميل السور/التفاسير (loadReqIdRef)، تنظيف مؤقت النسخ، وحماية التنزيل الكامل والحذف بـ try/catch |
+| 560 | `src/pages/TasbeehPage.tsx` | 891 | 31508 | شاشة/صفحة كاملة | أُصلح | تسجيل أخطاء الكتابة للتخزين المحلي وأخطاء حفظ/حذف الأذكار السحابية |
 | 561 | `src/platform/index.ts` | 378 | 12455 | تجريد خصائص المنصات الأصلية | لم يُراجع | — |
-| 562 | `src/services/adhanEngine.ts` | 391 | 11552 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 563 | `src/services/appSubscriptions.ts` | 57 | 1930 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 564 | `src/services/appUpdateChecker.ts` | 968 | 36979 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 565 | `src/services/audioCache.ts` | 420 | 12619 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 566 | `src/services/communityContent.ts` | 1254 | 41841 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 567 | `src/services/downloadManager.ts` | 253 | 7599 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 568 | `src/services/errorReporter.ts` | 365 | 11794 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 569 | `src/services/externalAudioCache.ts` | 127 | 3924 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 570 | `src/services/firebase.ts` | 1317 | 40936 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 571 | `src/services/firestoreAudioStore.ts` | 712 | 24200 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 572 | `src/services/googleDriveStore.ts` | 1598 | 56878 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 573 | `src/services/hadithEncService.ts` | 220 | 8160 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 574 | `src/services/islamicBooksService.ts` | 163 | 5095 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 575 | `src/services/islamicLibraryStore.ts` | 388 | 11586 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 576 | `src/services/islamiyatApi.ts` | 762 | 25797 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 577 | `src/services/islamiyatYouTube.ts` | 1010 | 39002 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 578 | `src/services/legalConfig.ts` | 357 | 15291 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 579 | `src/services/localPreUploadSync.ts` | 765 | 25088 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 580 | `src/services/mediaUpload.ts` | 476 | 16006 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 581 | `src/services/nasheedsApi.ts` | 1268 | 40962 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 582 | `src/services/nativeAdhan.ts` | 284 | 7465 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 583 | `src/services/notificationPlanner.ts` | 1086 | 35888 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 584 | `src/services/offlineLibrary.ts` | 114 | 3949 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 585 | `src/services/permissions.ts` | 287 | 8690 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 586 | `src/services/powerButtonSilence.ts` | 72 | 2394 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 587 | `src/services/prayerTimes.ts` | 606 | 21119 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 588 | `src/services/quranSearch.ts` | 139 | 4125 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 589 | `src/services/recitationUpdates.ts` | 119 | 3859 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 590 | `src/services/recitersApi.ts` | 281 | 8423 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 591 | `src/services/settingsStore.ts` | 143 | 4927 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 592 | `src/services/studioActions.ts` | 586 | 19597 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 593 | `src/services/tafsirService.ts` | 175 | 6050 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 594 | `src/services/tapSoundEngine.ts` | 383 | 13647 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 595 | `src/services/userSync.ts` | 206 | 5989 | خدمة بيانات/شبكة/تخزين/إشعارات | لم يُراجع | — |
-| 596 | `src/stores/downloadsStore.ts` | 70 | 2125 | حالة التطبيق (Zustand store) | لم يُراجع | — |
+| 562 | `src/services/adhanEngine.ts` | 402 | 11920 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إيقاف `externalAudioEngine` أيضاً عند تشغيل/استئناف الأذان لمنع تداخل الأناشيد مع الأذان + تسجيل أخطاء التشغيل |
+| 563 | `src/services/appSubscriptions.ts` | 57 | 2120 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | استبدال `catch` الصامتة بتحذيرات `console.warn` لقراءة وحفظ الاشتراكات المحلية |
+| 564 | `src/services/appUpdateChecker.ts` | 972 | 37150 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل تحذيرات إزالة مستمع `deltaProgress` بدلاً من إسكات الخطأ |
+| 565 | `src/services/audioCache.ts` | 430 | 13000 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل تحذيرات حذف/قراءة الكاش وتنظيف التخزين مع تجاهل خطأ عدم وجود المجلد فقط |
+| 566 | `src/services/communityContent.ts` | 1272 | 42550 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل تحذيرات حذف وسائط الريلز وفشل المشاهدات/المشاركات غير المرتبط بانقطاع الشبكة؛ والتحقق من استخدام معاملات ذرية في `addReelComment` و`deleteReelComment` |
+| 567 | `src/services/downloadManager.ts` | 258 | 7920 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | فحص وجود `localStorage` خارج المتصفح وتسجيل تحذيرات التخزين وفحص الشبكة وفشل التنزيل |
+| 568 | `src/services/errorReporter.ts` | 428 | 14000 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إزالة إسقاط الأخطاء المتزامنة، احتساب سقف الجلسة بعد نجاح الإرسال فقط، طابور إعادة محاولة عند عودة الإنترنت `online`، وتسجيل تحذيرات الفشل بدل الإسكات |
+| 569 | `src/services/externalAudioCache.ts` | 127 | 3924 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تجزئة رابط الملف لمنع تصادم معرفات إشعارات التنزيل + تسجيل أخطاء JSON والتخزين والتنزيل |
+| 570 | `src/services/firebase.ts` | 1337 | 42200 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | توحيد حساب الدور في `resolveRoleFromSnapshot` واستبدال `catch` الصامتة بتحذيرات `console.warn` منظمة مع الحفاظ على سلوك العمل دون اتصال |
+| 571 | `src/services/firestoreAudioStore.ts` | 712 | 24200 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إلغاء روابط blob القديمة قبل استبدالها في الذاكرة (منع تسريب الذاكرة) + تسجيل أخطاء فتح IndexedDB |
+| 572 | `src/services/googleDriveStore.ts` | 1600 | 57000 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل تحذير عند فشل حذف الملف المؤقت بعد تعذّر ضبط الصلاحية |
+| 573 | `src/services/hadithEncService.ts` | 220 | 8160 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إضافة مهلة زمنية fetchWithTimeout لكل طلبات موسوعة الحديث وكتب السنة (15ث/45ث) |
+| 574 | `src/services/islamicBooksService.ts` | 163 | 5095 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إضافة مهلة زمنية fetchWithTimeout، ترميز raw.id في الرابط الاحتياطي، وتسجيل أخطاء اللقطة |
+| 575 | `src/services/islamicLibraryStore.ts` | 388 | 11586 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إعادة ضبط dbPromise عند الفشل/الإغلاق، انتظار tx.oncomplete في deleteTafsirEdition، مهلة 30ث لتخزين الكتب وتسجيل الأخطاء |
+| 576 | `src/services/islamiyatApi.ts` | 762 | 25797 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | بديل timeout متوافق مع WebView القديم، تمرير الإلغاء AbortError بوضوح، وتسجيل المصادر الفاشلة |
+| 577 | `src/services/islamiyatYouTube.ts` | 1010 | 39002 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إصلاح خطأ NaN في فرز التواريخ الفارغة، مهلة fetchWithTimeout بدلاً من AbortSignal.timeout، وتسجيل أخطاء RSS |
+| 578 | `src/services/legalConfig.ts` | 357 | 15291 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل أخطاء قراءة وحفظ الذاكرة المحلية للوثائق القانونية |
+| 579 | `src/services/localPreUploadSync.ts` | 779 | 25680 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تنظيف عنصر الصوت بـ `removeAttribute('src')` ومنع تمرير `Float32Array` منفصلة للخيط الرئيسي بعد النقل صفري النسخ وتسجيل فشل SHA-256 |
+| 580 | `src/services/mediaUpload.ts` | 476 | 16006 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إضافة مهلة 5 دقائق ومعالج ontimeout لرفع XHR + تسجيل أخطاء الرمز والحذف |
+| 581 | `src/services/nasheedsApi.ts` | 1268 | 40962 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | منع نداءات /api/nasheeds على الاستضافات الثابتة/الأصلية، مهلة fetchWithTimeout، وتسجيل فشل المصادر |
+| 582 | `src/services/nativeAdhan.ts` | 284 | 7465 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل أخطاء إضافة أندرويد الأصلية في جدولة وتشغيل الأذان والتقاط الموقع |
+| 583 | `src/services/notificationPlanner.ts` | 1092 | 36160 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | الدفعة 3 + تمرير prayerKey في onSnoozeAdhan للحفاظ على المؤذن المخصص لكل صلاة بعد التأجيل |
+| 584 | `src/services/offlineLibrary.ts` | 114 | 3949 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تأخير revokeObjectURL ثانية وإرفاق رابط التنزيل بالصفحة لضمان عمل التحميل على Safari/WebView |
+| 585 | `src/services/permissions.ts` | 287 | 8690 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | استخدام setTimeout/clearTimeout القياسيين وتسجيل أخطاء تحديد الموقع عبر IP وحفظ التخزين المحلي |
+| 586 | `src/services/powerButtonSilence.ts` | 72 | 2394 | خدمة بيانات/شبكة/تخزين/إشعارات | رُوجع | تنظيف مستمعات الأحداث سليم وتنفيذ الإيقاف المزدوج عبر زر الطاقة/إخفاء الشاشة/Escape صحيح |
+| 587 | `src/services/prayerTimes.ts` | 606 | 21119 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | التحقق من صلاحية خطوط الطول والعرض المحفوظة قبل حساب المواقيت + تسجيل خطأ قراءة التفضيلات |
+| 588 | `src/services/quranSearch.ts` | 139 | 4125 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إضافة معالجة worker.onerror ومسار احتياطي آمن يمنع تعليق البحث |
+| 589 | `src/services/recitationUpdates.ts` | 119 | 3859 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل أخطاء قراءة وكتابة خريطة إصدارات التلاوات في التخزين المحلي |
+| 590 | `src/services/recitersApi.ts` | 281 | 8423 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | ترقية http:// إلى https:// بدون حساسية لحالة الأحرف + تسجيل أخطاء التخزين المحلي |
+| 591 | `src/services/settingsStore.ts` | 143 | 4927 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | التحقق من صلاحية digitsMode (arabic/latin) + تسجيل أخطاء قراءة وحفظ الإعدادات |
+| 592 | `src/services/studioActions.ts` | 614 | 20600 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تنظيف عنصر `Audio` في فحص المدة بـ `removeAttribute('src')` وتسجيل فشل التراجع وحذف الملفات القديمة وحفظ التوقيت الأولي وسجلات اليتامى |
+| 593 | `src/services/tafsirService.ts` | 175 | 6050 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | إضافة مهلة 15ث لطلب تفسير السورة الفردي عبر AbortController |
+| 594 | `src/services/tapSoundEngine.ts` | 388 | 13900 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل تحذيرات استئناف `AudioContext` غير المرتبطة بحظر التشغيل التلقائي |
+| 595 | `src/services/userSync.ts` | 220 | 6560 | خدمة بيانات/شبكة/تخزين/إشعارات | أُصلح | تسجيل تحذيرات أخطاء المزامنة السحابية ومقابر العلامات بدلاً من `catch` الصامتة |
+| 596 | `src/stores/downloadsStore.ts` | 70 | 2210 | حالة التطبيق (Zustand store) | أُصلح | تسجيل تحذير عند فشل `refreshStats` بدلاً من ابتلاع الخطأ |
 | 597 | `src/stores/index.ts` | 6 | 252 | حالة التطبيق (Zustand store) | لم يُراجع | — |
-| 598 | `src/stores/playerStore.ts` | 124 | 4170 | حالة التطبيق (Zustand store) | لم يُراجع | — |
-| 599 | `src/stores/uiStore.ts` | 110 | 3478 | حالة التطبيق (Zustand store) | لم يُراجع | — |
-| 600 | `src/stores/userDataStore.ts` | 119 | 3645 | حالة التطبيق (Zustand store) | لم يُراجع | — |
+| 598 | `src/stores/playerStore.ts` | 124 | 4170 | حالة التطبيق (Zustand store) | رُوجع | إدارة نظيفة لحالة المشغّل وإعادة التعيين عند حذف السورة المحددة |
+| 599 | `src/stores/uiStore.ts` | 110 | 3478 | حالة التطبيق (Zustand store) | رُوجع | إدارة الإشعارات الموقوتة والنوافذ المشتركة والفيديو المصغّر بحدود واضحة |
+| 600 | `src/stores/userDataStore.ts` | 122 | 3920 | حالة التطبيق (Zustand store) | أُصلح | فحص وجود `localStorage` خارج المتصفح وتسجيل تحذيرات القراءة والحفظ |
 | 601 | `src/tests/adhan-azkar-delta.test.ts` | 139 | 5384 | اختبار وحدة (Vitest) | لم يُراجع | — |
 | 602 | `src/tests/android-update.test.ts` | 254 | 10887 | اختبار وحدة (Vitest) | لم يُراجع | — |
 | 603 | `src/tests/audit-fixes.test.ts` | 160 | 6869 | اختبار وحدة (Vitest) | لم يُراجع | — |
 | 604 | `src/tests/background-and-audio.test.ts` | 86 | 3868 | اختبار وحدة (Vitest) | لم يُراجع | — |
 | 605 | `src/tests/delete-bundled-recitation.test.ts` | 64 | 2402 | اختبار وحدة (Vitest) | لم يُراجع | — |
 | 606 | `src/tests/duas-reciters-audio.test.ts` | 101 | 3729 | اختبار وحدة (Vitest) | لم يُراجع | — |
-| 607 | `src/tests/error-reporter.test.ts` | 85 | 3892 | اختبار وحدة (Vitest) | لم يُراجع | — |
+| 607 | `src/tests/error-reporter.test.ts` | 85 | 3892 | اختبار وحدة (Vitest) | رُوجع | يغطي التنقية والحجب والتصنيف وتنسيق التقرير؛ 6/6 اختبارات ناجحة |
 | 608 | `src/tests/firestore-audio-store.test.ts` | 174 | 6173 | اختبار وحدة (Vitest) | لم يُراجع | — |
-| 609 | `src/tests/firestore-rules.test.ts` | 142 | 8261 | اختبار وحدة (Vitest) | لم يُراجع | — |
+| 609 | `src/tests/firestore-rules.test.ts` | 142 | 8261 | اختبار وحدة (Vitest) | رُوجع | يتحقق من قيود الأدوار وبقاء `emailVerified === true` وعدم استخدام `OWNER_EMAILS`؛ 7/7 ناجحة |
 | 610 | `src/tests/google-drive-store.test.ts` | 96 | 4613 | اختبار وحدة (Vitest) | لم يُراجع | — |
 | 611 | `src/tests/islamic-library.test.ts` | 75 | 3136 | اختبار وحدة (Vitest) | لم يُراجع | — |
 | 612 | `src/tests/islamiyat-channels.test.ts` | 55 | 2576 | اختبار وحدة (Vitest) | لم يُراجع | — |
@@ -662,12 +662,17 @@
 | 648 | `src/utils/useKeyboardOpen.ts` | 133 | 4209 | أداة/دالة مساعدة مشتركة | لم يُراجع | — |
 | 649 | `src/vite-env.d.ts` | 4 | 78 | تعريفات بيئة Vite | لم يُراجع | — |
 | 650 | `src/workers/localAudioSync.worker.ts` | 49 | 1437 | Web Worker لمعالجة خلفية | لم يُراجع | — |
-| 651 | `src/workers/quranSearch.worker.ts` | 54 | 1363 | Web Worker لمعالجة خلفية | لم يُراجع | — |
-| 652 | `storage.rules` | 65 | 3191 | قواعد أمان Firebase Storage | لم يُراجع | — |
+| 651 | `src/workers/quranSearch.worker.ts` | 54 | 1363 | Web Worker لمعالجة خلفية | أُصلح | تحميل ديناميكي مخبّأ لـ search-index + إعادة استخدام normalizeArabicForSearch + معالجة الخطأ |
+| 652 | `storage.rules` | 65 | 3191 | قواعد أمان Firebase Storage | رُوجع | متوافقة مع معرف القاعدة والصلاحيات وحدود الحجم والنوع في `firestore.rules` |
 | 653 | `THIRD_PARTY_LICENSES.md` | 40 | 2126 | توثيق ورخص المشروع | لم يُراجع | — |
 | 654 | `tools/aligner/aligner.py` | — | 10585 | أدوات مساعدة خارجية | لم يُراجع | — |
 | 655 | `tools/aligner/Dockerfile` | 17 | 349 | أدوات مساعدة خارجية | لم يُراجع | — |
 | 656 | `tools/aligner/README.md` | 25 | 788 | أدوات مساعدة خارجية | لم يُراجع | — |
 | 657 | `tools/aligner/requirements.txt` | 9 | 138 | أدوات مساعدة خارجية | لم يُراجع | — |
 | 658 | `tsconfig.json` | 31 | 644 | إعداد TypeScript | لم يُراجع | — |
-| 659 | `vite.config.ts` | 397 | 13538 | إعداد البناء وPWA ومعالجة CSS للويب فيو القديم | لم يُراجع | — |
+| 659 | `vite.config.ts` | 397 | 13538 | إعداد البناء وPWA ومعالجة CSS للويب فيو القديم | أُصلح | تفعيل worker: { format: "es" } لمنع تكرار حزمة search-index (وفّر 782 KB) |
+
+| 660 | `src/assets/images/reciter_portrait_3d_fair_1798430218741.webp` | — | 75538 | صورة WebP مضغوطة مدمجة في التطبيق | أُصلح | بديل مضغوط عن JPG الخام |
+| 661 | `src/assets/images/splash_cinema_mihrab_1798233261693.webp` | — | 118130 | صورة WebP مضغوطة مدمجة في التطبيق | أُصلح | بديل مضغوط عن JPG الخام |
+| 662 | `src/assets/images/mishkah_archway_frame_1798233262390.webp` | — | 75322 | صورة WebP مضغوطة مدمجة في التطبيق | أُصلح | بديل مضغوط عن JPG الخام |
+| 663 | `src/assets/images/mishkah_banner_wide_1798233264093.webp` | — | 82398 | صورة WebP مضغوطة مدمجة في التطبيق | أُصلح | بديل مضغوط عن JPG الخام |

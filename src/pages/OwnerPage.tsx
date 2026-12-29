@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   AlertCircle,
@@ -180,6 +180,15 @@ export const OwnerPage: React.FC = () => {
   const [busyErrorId, setBusyErrorId] = useState<string | null>(null);
   const [sendingTestAlert, setSendingTestAlert] = useState(false);
   const [localErrorCount, setLocalErrorCount] = useState<number>(() => getLocalErrorReports().length);
+  const refreshTimerRef = useRef<number | null>(null);
+  const copiedRulesTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+      if (copiedRulesTimerRef.current !== null) window.clearTimeout(copiedRulesTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setMakerDraft(makerConfig);
@@ -197,7 +206,10 @@ export const OwnerPage: React.FC = () => {
     setUsersError(null);
     Promise.all([
       getDocs(query(collection(db, 'users'), limit(200))),
-      getDocs(query(collection(db, 'roles'), limit(200))).catch(() => null),
+      getDocs(query(collection(db, 'roles'), limit(200))).catch((err) => {
+        console.warn('[OwnerPage] failed to fetch roles collection:', err);
+        return null;
+      }),
     ])
       .then(([usersSnap, rolesSnap]) => {
         const list = usersSnap.docs.map((d) => ({
@@ -217,6 +229,7 @@ export const OwnerPage: React.FC = () => {
         }
       })
       .catch((err) => {
+        console.warn('[OwnerPage] loadUsers failed:', err);
         const code = (err as { code?: string })?.code || 'unknown';
         setUsersError(
           `تعذر جلب قائمة المستخدمين (${code}). تحقق من إعدادات الحماية وصلاحية حساب المالك.`
@@ -229,8 +242,12 @@ export const OwnerPage: React.FC = () => {
     setLoadingOrphans(true);
     fetchOrphanAssets(50)
       .then(setOrphans)
+      .catch((err) => {
+        console.warn('[OwnerPage] fetchOrphanAssets failed:', err);
+        showToast('تعذر جلب قائمة الملفات اليتيمة حاليًا.', 'warning');
+      })
       .finally(() => setLoadingOrphans(false));
-  }, []);
+  }, [showToast]);
 
   useEffect(() => {
     if (!isAuthorizedOwner) return;
@@ -244,9 +261,13 @@ export const OwnerPage: React.FC = () => {
       setLoadingLogs(true);
       fetchAuditLogs(40)
         .then(setAuditLogs)
+        .catch((err) => {
+          console.warn('[OwnerPage] fetchAuditLogs failed:', err);
+          showToast('تعذر جلب سجل التدقيق حاليًا.', 'warning');
+        })
         .finally(() => setLoadingLogs(false));
     }
-  }, [isAuthorizedOwner, tab, usersList.length, usersError, loadUsers, loadOrphans]);
+  }, [isAuthorizedOwner, tab, usersList.length, usersError, loadUsers, loadOrphans, showToast]);
 
   useEffect(() => {
     if (!isAuthorizedOwner) return;
@@ -257,7 +278,8 @@ export const OwnerPage: React.FC = () => {
         setErrorReports(list);
         setLoadingErrorReports(false);
       },
-      () => {
+      (err) => {
+        console.warn('[OwnerPage] error reports subscription failed:', err);
         setLoadingErrorReports(false);
       }
     );
@@ -272,7 +294,8 @@ export const OwnerPage: React.FC = () => {
   const handleRefreshErrorReports = () => {
     setLocalErrorCount(getLocalErrorReports().length);
     setLoadingErrorReports(true);
-    window.setTimeout(() => setLoadingErrorReports(false), 350);
+    if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = window.setTimeout(() => setLoadingErrorReports(false), 350);
   };
 
   const handleSendTestErrorAlert = async () => {
@@ -293,6 +316,9 @@ export const OwnerPage: React.FC = () => {
       } else {
         showToast('تعذّر إرسال التنبيه التجريبي حاليًا.', 'warning');
       }
+    } catch (err) {
+      console.warn('[OwnerPage] send test error alert failed:', err);
+      showToast('تعذّر إرسال التنبيه التجريبي حاليًا.', 'warning');
     } finally {
       setSendingTestAlert(false);
     }
@@ -308,7 +334,8 @@ export const OwnerPage: React.FC = () => {
         nextStatus === 'resolved' ? 'تم تحديد العطل كمُصلح.' : 'تمت إعادة فتح التنبيه.',
         'success'
       );
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] updateErrorReportStatus failed:', err);
       showToast('تعذّر تحديث حالة التنبيه حاليًا.', 'danger');
     } finally {
       setBusyErrorId(null);
@@ -320,7 +347,8 @@ export const OwnerPage: React.FC = () => {
     try {
       await deleteErrorReport(report.id);
       showToast('تم حذف سجل العطل.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] deleteErrorReport failed:', err);
       showToast('تعذّر حذف سجل العطل حاليًا.', 'danger');
     } finally {
       setBusyErrorId(null);
@@ -333,7 +361,8 @@ export const OwnerPage: React.FC = () => {
     try {
       await Promise.all(resolved.map((r) => deleteErrorReport(r.id)));
       showToast('تم مسح التنبيهات المُصلحة.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] clearResolvedErrors failed:', err);
       showToast('تعذّر مسح بعض التنبيهات المُصلحة.', 'warning');
     }
   };
@@ -428,7 +457,8 @@ export const OwnerPage: React.FC = () => {
     try {
       await saveMakerConfig(normalized, user.uid);
       showToast('تم حفظ خط المصحف والإهداء وأزمنة الافتتاحية وبطاقة الصانع في السحابة بنجاح.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] saveMakerConfig failed:', err);
       showToast(
         'تم الحفظ محليًا على جهازك، لكن السحابة رفضت الكتابة — راجع إعدادات الحماية وصلاحية حساب المالك.',
         'warning'
@@ -459,8 +489,10 @@ export const OwnerPage: React.FC = () => {
       await navigator.clipboard.writeText(firestoreRulesText);
       setCopiedRules(true);
       showToast('تم نسخ إعدادات الحماية المحدّثة للحافظة.', 'success');
-      window.setTimeout(() => setCopiedRules(false), 2600);
-    } catch {
+      if (copiedRulesTimerRef.current !== null) window.clearTimeout(copiedRulesTimerRef.current);
+      copiedRulesTimerRef.current = window.setTimeout(() => setCopiedRules(false), 2600);
+    } catch (err) {
+      console.warn('[OwnerPage] copy firestore rules failed:', err);
       showToast('تعذر النسخ التلقائي — يرجى المحاولة يدويًا.', 'warning');
     }
   };
@@ -536,7 +568,8 @@ export const OwnerPage: React.FC = () => {
     try {
       await resendCurrentUserVerification();
       showToast('تم إرسال رابط التوثيق إلى بريدك الإلكتروني.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] resend verification failed:', err);
       showToast('تعذر إرسال رابط التوثيق حاليًا، يرجى المحاولة بعد دقيقة.', 'warning');
     } finally {
       setSendingVerify(false);
@@ -556,7 +589,8 @@ export const OwnerPage: React.FC = () => {
           refreshed.emailVerified ? 'success' : 'info'
         );
       }
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] refresh verification status failed:', err);
       showToast('تعذر تحديث حالة الحساب حاليًا.', 'warning');
     } finally {
       setRefreshingVerify(false);
@@ -577,7 +611,8 @@ export const OwnerPage: React.FC = () => {
     try {
       await saveReciterProfile(updated, user.uid);
       showToast('تم حفظ صورة القارئ وتحديث الأيقونة الحية بنجاح.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] saveReciterProfile failed:', err);
       showToast(
         'تم الحفظ محليًا على جهازك، لكن السحابة رفضت الكتابة — راجع إعدادات الحماية وصلاحية حساب المالك.',
         'warning'
@@ -646,7 +681,8 @@ export const OwnerPage: React.FC = () => {
         summary: `تغيير حالة ${rec.surahName} إلى ${nextStatus}`,
       });
       showToast(`تم تحديث حالة ${rec.surahName}.`, 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] updateDoc recitation status failed:', err);
       showToast('تعذر تغيير حالة التلاوة.', 'danger');
     }
   };
@@ -668,7 +704,8 @@ export const OwnerPage: React.FC = () => {
         showToast(`تم حذف ${deleteTarget.surahName} وإدراج ملفها في طابور اليتامى.`, 'info');
       }
       setDeleteTarget(null);
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] safeDeleteRecitation failed:', err);
       showToast('تعذر حذف التلاوة.', 'danger');
     } finally {
       setDeletingRec(false);
@@ -680,7 +717,8 @@ export const OwnerPage: React.FC = () => {
       await dismissOrphanAssetRecord(item.id);
       setOrphans((prev) => prev.filter((o) => o.id !== item.id));
       showToast('تمت إزالة السجل من طابور اليتامى.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerPage] dismissOrphanAssetRecord failed:', err);
       showToast('تعذر إزالة السجل.', 'danger');
     }
   };

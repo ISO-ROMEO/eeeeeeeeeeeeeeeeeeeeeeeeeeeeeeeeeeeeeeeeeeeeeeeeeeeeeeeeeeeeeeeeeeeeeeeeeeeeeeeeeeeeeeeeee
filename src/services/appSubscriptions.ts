@@ -27,7 +27,8 @@ export function loadAppLocalSubscriptions(uid?: string | null): AppLocalSubscrip
       (item): item is AppLocalSubscription =>
         Boolean(item && typeof item.channelKey === 'string' && typeof item.name === 'string')
     );
-  } catch {
+  } catch (err) {
+    console.warn('[appSubscriptions] failed to load subscriptions:', err instanceof Error ? err.message : String(err));
     return [];
   }
 }
@@ -48,8 +49,8 @@ export function toggleAppLocalSubscription(
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(storageKeyForUser(uid), JSON.stringify(next));
-    } catch {
-      // Ignore quota errors gracefully
+    } catch (err) {
+      console.warn('[appSubscriptions] failed to persist subscriptions:', err instanceof Error ? err.message : String(err));
     }
   }
   return { subscribed: !exists, list: next };
