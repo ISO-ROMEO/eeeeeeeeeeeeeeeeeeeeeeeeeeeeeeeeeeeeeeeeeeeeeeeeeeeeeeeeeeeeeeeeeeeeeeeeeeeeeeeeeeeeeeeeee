@@ -65,9 +65,9 @@ describe('Mishkat chunked streaming, zero local video cache, and compression', (
     expect(reelCardSrc).not.toContain('tryAuthenticatedVideoFallback');
   });
 
-  it('ships all 8 studio-framed annotated showcase WebP slides cleanly referenced in download.html', () => {
+  it('ships lightweight showcase WebP assets and references all 4 studio montages in download.html', () => {
     const downloadHtml = fs.readFileSync(path.join(root, 'public/download.html'), 'utf8');
-    const expected = [
+    const expectedShowcase = [
       '01-quran.webp',
       '02-audio.webp',
       '03-nasheeds.webp',
@@ -77,14 +77,29 @@ describe('Mishkat chunked streaming, zero local video cache, and compression', (
       '07-azkar.webp',
       '08-desktop.webp',
     ];
-    let totalBytes = 0;
-    for (const file of expected) {
+    let showcaseBytes = 0;
+    for (const file of expectedShowcase) {
       const full = path.join(root, 'public/assets/images/showcase', file);
       expect(fs.existsSync(full)).toBe(true);
-      totalBytes += fs.statSync(full).size;
-      expect(downloadHtml).toContain(`./assets/images/showcase/${file}`);
+      showcaseBytes += fs.statSync(full).size;
     }
     // Keep showcase fast & lightweight (< 450 KB total)
-    expect(totalBytes).toBeLessThan(450 * 1024);
+    expect(showcaseBytes).toBeLessThan(450 * 1024);
+
+    const expectedMontages = [
+      'montage-ecosystem.webp',
+      'montage-themes.webp',
+      'montage-quran-suite.webp',
+      'montage-worship-media.webp',
+    ];
+    let montageBytes = 0;
+    for (const file of expectedMontages) {
+      const full = path.join(root, 'public/assets/images/gallery/montages', file);
+      expect(fs.existsSync(full)).toBe(true);
+      montageBytes += fs.statSync(full).size;
+      expect(downloadHtml).toContain(`./assets/images/gallery/montages/${file}`);
+    }
+    // Keep hero & studio montages crisp yet lightweight (< 350 KB total)
+    expect(montageBytes).toBeLessThan(350 * 1024);
   });
 });

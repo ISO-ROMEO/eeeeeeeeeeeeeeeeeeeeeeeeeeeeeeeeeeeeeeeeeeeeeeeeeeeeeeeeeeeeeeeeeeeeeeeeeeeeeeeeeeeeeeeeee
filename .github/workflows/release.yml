@@ -676,6 +676,8 @@ jobs:
             public/download.html
             public/.well-known
             public/app-icon-512.png
+            public/apple-touch-icon.png
+            public/icon.svg
             public/pwa-192x192.png
             public/assets/images/screens
             public/assets/images/showcase
@@ -743,6 +745,8 @@ jobs:
           BUILD_EPOCH="$(date -u +%s)000"
           sed -e "s|__RELEASES_REPO__|${PUBLIC_RELEASES_REPO}|g" -e "s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" public/download.html > /tmp/public-download-site/index.html
           [ -f public/app-icon-512.png ] && cp public/app-icon-512.png /tmp/public-download-site/app-icon-512.png || true
+          [ -f public/apple-touch-icon.png ] && cp public/apple-touch-icon.png /tmp/public-download-site/apple-touch-icon.png || true
+          [ -f public/icon.svg ] && cp public/icon.svg /tmp/public-download-site/icon.svg || true
           [ -f public/pwa-192x192.png ] && cp public/pwa-192x192.png /tmp/public-download-site/pwa-192x192.png || true
           [ -d public/assets/images/screens ] && cp -r public/assets/images/screens /tmp/public-download-site/assets/images/screens || true
           [ -d public/assets/images/showcase ] && cp -r public/assets/images/showcase /tmp/public-download-site/assets/images/showcase || true

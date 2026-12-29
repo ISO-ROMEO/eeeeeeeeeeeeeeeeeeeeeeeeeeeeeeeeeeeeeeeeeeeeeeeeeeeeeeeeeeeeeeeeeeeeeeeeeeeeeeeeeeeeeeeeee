@@ -31,30 +31,44 @@ describe('Islamic library catalogs & promo gallery', () => {
     expect(formatBytesArabic(2 * 1024 * 1024)).toBe('2.0 م.ب');
   });
 
-  it('uses only real app screenshots, showcase cards, and studio spreads in download.html without fake promo images', () => {
-    const screensDir = path.resolve(process.cwd(), 'public/assets/images/screens');
-    const showcaseDir = path.resolve(process.cwd(), 'public/assets/images/showcase');
-    const galleryDir = path.resolve(process.cwd(), 'public/assets/images/gallery');
-    const screenFiles = fs.readdirSync(screensDir).filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f));
-    const showcaseFiles = fs.readdirSync(showcaseDir).filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f));
-    const galleryFiles = fs.readdirSync(galleryDir).filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f));
-    expect(screenFiles.length).toBeGreaterThanOrEqual(8);
-    expect(showcaseFiles.length).toBeGreaterThanOrEqual(8);
-    expect(galleryFiles.length).toBeGreaterThanOrEqual(4);
+  it('uses only real app screenshots and studio montages (125 device shots) in download.html without fake promo images', () => {
+    const montagesDir = path.resolve(process.cwd(), 'public/assets/images/gallery/montages');
+    const devicesDir = path.resolve(process.cwd(), 'public/assets/images/gallery/devices');
+    const montageFiles = fs
+      .readdirSync(montagesDir)
+      .filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f));
+    expect(montageFiles.length).toBeGreaterThanOrEqual(4);
 
     const downloadHtml = fs.readFileSync(
       path.resolve(process.cwd(), 'public/download.html'),
       'utf8'
     );
     expect(downloadHtml).not.toContain('./assets/images/promo/');
-    for (const file of screenFiles) {
-      expect(downloadHtml).toContain(`./assets/images/screens/${file}`);
+
+    for (const file of montageFiles) {
+      expect(downloadHtml).toContain(`./assets/images/gallery/montages/${file}`);
     }
-    for (const file of showcaseFiles) {
-      expect(downloadHtml).toContain(`./assets/images/showcase/${file}`);
+
+    const expectedDevices = ['android', 'ios', 'tablet', 'desktop', 'macos'];
+    let totalDeviceShots = 0;
+    for (const dev of expectedDevices) {
+      const devDir = path.join(devicesDir, dev);
+      expect(fs.existsSync(devDir)).toBe(true);
+      const files = fs
+        .readdirSync(devDir)
+        .filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f));
+      expect(files.length).toBe(25);
+      totalDeviceShots += files.length;
+      expect(downloadHtml).toContain(`id: '${dev}'`);
+      for (const file of files) {
+        const match = /^(\d{2})-(.+)\.(webp|png|jpe?g|avif)$/i.exec(file);
+        expect(match).not.toBeNull();
+        if (match) {
+          expect(downloadHtml).toContain(`num: '${match[1]}', slug: '${match[2]}'`);
+        }
+      }
     }
-    for (const file of galleryFiles) {
-      expect(downloadHtml).toContain(`./assets/images/gallery/${file}`);
-    }
+    expect(totalDeviceShots).toBe(125);
+    expect(downloadHtml).toContain('./assets/images/gallery/devices/');
   });
 });
