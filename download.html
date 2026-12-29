@@ -6,68 +6,77 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <title>تنزيل تطبيق القارئ فريد حسين — القرآن والتفاسير والأحاديث والكتب</title>
-  <meta name="description" content="حمّل تطبيق القارئ فريد حسين الرسمي مجانًا لجميع الأجهزة: المصحف الشريف، ٧ تفاسير معتمدة بلا إنترنت، موسوعة الحديث وشروحه ودواوين السنة، مكتبة الكتب والمرئيات، الأناشيد، إسلاميات، مِشكاة، مواقيت الصلاة، والأذكار." />
-  <meta property="og:title" content="تطبيق القارئ فريد حسين — تحميل رسمي لجميع الأجهزة" />
-  <meta property="og:description" content="القرآن الكريم، التفاسير الكاملة دون إنترنت، موسوعة الحديث وشروحه، المكتبة الإسلامية، الأناشيد، مِشكاة، ومواقيت الصلاة في تطبيق واحد." />
+  <title>تنزيل تطبيق القارئ فريد حسين — الإصدار الرسمي لجميع الأجهزة</title>
+  <meta name="description" content="حمّل تطبيق القارئ فريد حسين الرسمي مجانًا لجميع الأجهزة (أندرويد، آيفون، آيباد، ويندوز، ماك، لينكس): المصحف الشريف، ٧ تفاسير معتمدة بلا إنترنت، موسوعة الحديث، المكتبة الإسلامية، الأناشيد، إسلاميات، مِشكاة، مواقيت الصلاة، والأذكار." />
+  <meta property="og:title" content="تطبيق القارئ فريد حسين — تحميل رسمي ومعرض ١٢٥ لقطة حقيقية" />
+  <meta property="og:description" content="استعرض ١٢٥ لقطة حقيقية من ٥ أنواع أجهزة ولوحات مونتاج استوديو، وحمّل التطبيق الرسمي مجانًا دون إعلانات." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#0E5A4A" />
-  <link rel="icon" type="image/png" href="./pwa-192x192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="alternate icon" type="image/png" href="./pwa-192x192.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-  <link rel="preload" as="image" href="./assets/images/screens/desktop-home.webp" type="image/webp" />
-  <link rel="preload" as="image" href="./assets/images/screens/home.webp" type="image/webp" />
+  <link rel="preload" as="image" href="./assets/images/gallery/montages/montage-ecosystem.webp" type="image/webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #F8F5EE;
+      --bg: #F7F3EA;
+      --bg-elevated: #FDFBF6;
       --surface: #FFFFFF;
-      --surface-2: #F0EBE0;
-      --surface-tint: #FBF9F4;
-      --deck-emerald-bg: #F3F8F6;
-      --deck-gold-bg: #FBF7EC;
-      --ink: #12201C;
-      --ink-2: #4A5D56;
-      --line: rgba(18, 32, 28, 0.11);
-      --line-strong: rgba(14, 90, 74, 0.22);
+      --surface-2: #EFE9DC;
+      --surface-tint: #FBF8F1;
+      --ink: #0F1D19;
+      --ink-2: #485B54;
+      --ink-3: #647770;
+      --line: rgba(15, 29, 25, 0.1);
+      --line-strong: rgba(14, 90, 74, 0.24);
       --emerald: #0E5A4A;
-      --emerald-hover: #0B493C;
+      --emerald-deep: #07382D;
+      --emerald-hover: #0B4B3E;
       --emerald-soft: rgba(14, 90, 74, 0.08);
-      --gold: #9E6F10;
-      --gold-bright: #D9A744;
-      --gold-soft: rgba(158, 111, 16, 0.12);
-      --shadow-sm: 0 2px 10px rgba(18, 32, 28, 0.05);
-      --shadow-md: 0 12px 32px rgba(18, 32, 28, 0.08);
-      --shadow-lg: 0 24px 64px rgba(14, 90, 74, 0.13);
-      --deck-base: 72px;
-      --deck-strip: 34px;
-      --radius: 18px;
-      --radius-sm: 12px;
-      --max-w: 1140px;
+      --gold: #9A6B0E;
+      --gold-bright: #D8A643;
+      --gold-soft: rgba(216, 166, 67, 0.14);
+      --stage-bg: #0A1D18;
+      --stage-glow: rgba(216, 166, 67, 0.2);
+      --stage-line: rgba(216, 166, 67, 0.28);
+      --shadow-xs: 0 1px 4px rgba(15, 29, 25, 0.05);
+      --shadow-sm: 0 6px 20px rgba(15, 29, 25, 0.06);
+      --shadow-md: 0 16px 40px rgba(15, 29, 25, 0.09);
+      --shadow-lg: 0 30px 72px rgba(7, 38, 30, 0.16);
+      --radius-lg: 22px;
+      --radius: 16px;
+      --radius-sm: 11px;
+      --max-w: 1320px;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     html[data-theme="dark"] {
-      --bg: #0B1110;
-      --surface: #121D1A;
-      --surface-2: #182723;
-      --surface-tint: #101A17;
-      --deck-emerald-bg: #10211C;
-      --deck-gold-bg: #1C1A12;
-      --ink: #F2EFE7;
-      --ink-2: #A6B6B0;
-      --line: rgba(242, 239, 231, 0.1);
-      --line-strong: rgba(224, 180, 90, 0.24);
-      --emerald: #1E8B70;
-      --emerald-hover: #25A081;
-      --emerald-soft: rgba(30, 139, 112, 0.16);
-      --gold: #E0B45A;
-      --gold-bright: #F0CA7A;
-      --gold-soft: rgba(224, 180, 90, 0.14);
-      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
-      --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.38);
-      --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.55);
+      --bg: #09100E;
+      --bg-elevated: #0E1714;
+      --surface: #121E1A;
+      --surface-2: #192924;
+      --surface-tint: #0E1815;
+      --ink: #F3EFE6;
+      --ink-2: #A6B8B1;
+      --ink-3: #83978F;
+      --line: rgba(243, 239, 230, 0.1);
+      --line-strong: rgba(224, 180, 90, 0.26);
+      --emerald: #22987B;
+      --emerald-deep: #136B55;
+      --emerald-hover: #28AC8B;
+      --emerald-soft: rgba(34, 152, 123, 0.16);
+      --gold: #E4B960;
+      --gold-bright: #F1CE81;
+      --gold-soft: rgba(228, 185, 96, 0.14);
+      --stage-bg: #06120F;
+      --stage-glow: rgba(34, 152, 123, 0.22);
+      --stage-line: rgba(228, 185, 96, 0.24);
+      --shadow-xs: 0 1px 6px rgba(0, 0, 0, 0.28);
+      --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.34);
+      --shadow-md: 0 18px 46px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 32px 84px rgba(0, 0, 0, 0.65);
     }
 
     *, *::before, *::after {
@@ -82,11 +91,11 @@
     body {
       margin: 0;
       font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--ink);
       line-height: 1.65;
       overflow-x: clip;
-      transition: background-color 0.28s var(--ease), color 0.28s var(--ease);
+      transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
     }
 
     img {
@@ -108,185 +117,22 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .font-display {
-      font-family: 'Amiri', Georgia, serif;
-    }
-
     .container {
       width: 100%;
       max-width: var(--max-w);
       margin-inline: auto;
-      padding-inline: clamp(14px, 4vw, 28px);
+      padding-inline: clamp(16px, 3.6vw, 34px);
     }
 
-    /* Instant zero-delay page shell */
-    .page-shell {
-      opacity: 1;
-      transform: none;
-    }
-
-    /* ==================== Interactive 8-Screen Live Explorer ==================== */
-    .explorer-section {
-      padding-block: clamp(44px, 6vw, 76px);
-      border-bottom: 1px solid var(--line);
-    }
-
-    .explorer-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-      gap: clamp(24px, 4vw, 48px);
-      align-items: center;
-      margin-top: clamp(24px, 3vw, 38px);
-    }
-
-    .explorer-tabs {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .explorer-tab {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      padding: 13px 15px;
-      border-radius: 14px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      text-align: start;
-      cursor: pointer;
-      transition: border-color 0.22s var(--ease), background-color 0.22s var(--ease), transform 0.2s var(--ease), box-shadow 0.22s var(--ease);
-    }
-
-    .explorer-tab:hover {
-      border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
-      transform: translateY(-2px);
-    }
-
-    .explorer-tab[aria-selected="true"] {
-      border-color: var(--emerald);
-      background: linear-gradient(155deg, color-mix(in srgb, var(--emerald) 10%, var(--surface)), color-mix(in srgb, var(--gold) 10%, var(--surface)));
-      box-shadow: 0 12px 26px -14px rgba(14, 90, 74, 0.35);
-    }
-
-    .explorer-tab-title {
-      font-family: 'Amiri', Georgia, serif;
-      font-size: 1.12rem;
-      font-weight: 700;
-      color: var(--ink);
-      line-height: 1.25;
-    }
-
-    .explorer-tab[aria-selected="true"] .explorer-tab-title {
-      color: var(--emerald);
-    }
-
-    .explorer-tab-sub {
-      font-size: 0.76rem;
-      color: var(--ink-2);
-      line-height: 1.35;
-    }
-
-    .explorer-stage {
-      perspective: 1100px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      min-height: 460px;
-      padding: clamp(20px, 3vw, 34px);
-      border-radius: 26px;
-      border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--line));
-      background:
-        radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--gold) 16%, transparent) 0%, transparent 48%),
-        radial-gradient(circle at 78% 82%, color-mix(in srgb, var(--emerald) 16%, transparent) 0%, transparent 52%),
-        var(--surface);
-      box-shadow: var(--shadow-md);
-      overflow: hidden;
-    }
-
-    .explorer-device {
-      position: relative;
-      border-radius: 28px;
-      padding: 8px;
-      background: linear-gradient(160deg, #1b2d28, #0c1814);
-      border: 1px solid color-mix(in srgb, var(--gold-bright) 42%, rgba(255, 255, 255, 0.16));
-      box-shadow: 0 32px 60px -22px rgba(4, 24, 18, 0.62);
-      transform-style: preserve-3d;
-      transition: transform 0.25s var(--ease), width 0.3s var(--ease), border-radius 0.3s var(--ease);
-      will-change: transform;
-      width: min(270px, 72vw);
-    }
-
-    .explorer-device.is-wide {
-      width: min(520px, 100%);
-      border-radius: 18px;
-      padding: 7px;
-    }
-
-    .explorer-device img {
-      width: 100%;
-      height: auto;
-      border-radius: 20px;
-      display: block;
-      transition: opacity 0.22s var(--ease);
-    }
-
-    .explorer-device.is-wide img {
-      border-radius: 12px;
-    }
-
-    .explorer-device img.is-switching {
-      opacity: 0.25;
-    }
-
-    .explorer-caption {
-      text-align: center;
-      max-width: 440px;
-    }
-
-    .explorer-caption-title {
-      margin: 0;
-      font-family: 'Amiri', Georgia, serif;
-      font-size: 1.38rem;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .explorer-caption-desc {
-      margin: 4px 0 0;
-      font-size: 0.88rem;
-      color: var(--ink-2);
-      line-height: 1.6;
-    }
-
-    @media (max-width: 860px) {
-      .explorer-grid {
-        grid-template-columns: 1fr;
-      }
-      .explorer-stage {
-        min-height: 380px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .explorer-tabs {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* ==================== Top Bar (3 clean zones) ==================== */
+    /* ==================== Top Bar (3 strict zones) ==================== */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 60;
-      height: 64px;
-      backdrop-filter: blur(14px) saturate(140%);
-      -webkit-backdrop-filter: blur(14px) saturate(140%);
-      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      z-index: 80;
+      height: 68px;
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
       border-bottom: 1px solid var(--line);
     }
 
@@ -295,69 +141,93 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
       min-width: 0;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      min-width: 0;
+      gap: 11px;
       flex-shrink: 0;
+      min-width: 0;
     }
 
-    .brand-icon {
-      width: 36px;
-      height: 36px;
+    .brand-mark-wrap {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       border-radius: 10px;
-      object-fit: cover;
-      border: 1px solid var(--line-strong);
-      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(14, 90, 74, 0.26);
+      overflow: hidden;
     }
 
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.2;
-      min-width: 0;
+    .brand-mark-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .brand-name {
       font-family: 'Amiri', Georgia, serif;
-      font-size: 1.15rem;
+      font-size: 1.24rem;
       font-weight: 700;
+      line-height: 1;
       white-space: nowrap;
-    }
-
-    .brand-sub {
-      font-size: 0.7rem;
-      color: var(--ink-2);
-      white-space: nowrap;
+      color: var(--ink);
     }
 
     .topnav {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: clamp(14px, 2vw, 28px);
+      min-width: 0;
     }
 
     .topnav a {
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       font-weight: 500;
       color: var(--ink-2);
-      transition: color 0.2s var(--ease);
       white-space: nowrap;
+      position: relative;
+      padding-block: 4px;
+      transition: color 0.2s var(--ease);
+    }
+
+    .topnav a::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      bottom: -2px;
+      height: 1.5px;
+      background: var(--gold-bright);
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.22s var(--ease);
     }
 
     .topnav a:hover {
       color: var(--emerald);
     }
 
+    .topnav a:hover::after {
+      transform: scaleX(1);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
     .icon-btn {
       width: 40px;
       height: 40px;
-      border-radius: 11px;
+      border-radius: 10px;
       border: 1px solid var(--line);
       background: var(--surface);
       display: inline-flex;
@@ -365,11 +235,12 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+      transition: border-color 0.2s var(--ease), transform 0.2s var(--ease), background-color 0.2s var(--ease);
     }
 
     .icon-btn:hover {
       border-color: var(--emerald);
+      background: var(--emerald-soft);
     }
 
     .icon-btn:active {
@@ -381,39 +252,38 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 9px;
       min-height: 48px;
-      padding: 0 22px;
-      border-radius: 13px;
+      padding: 0 24px;
+      border-radius: 11px;
       font-weight: 600;
       font-size: 0.94rem;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: transform 0.22s var(--ease), background-color 0.22s var(--ease), border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
-      text-align: center;
-      max-width: 100%;
+      white-space: nowrap;
+      transition: transform 0.2s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
     }
 
     .btn:active {
-      transform: scale(0.97);
+      transform: scale(0.98);
     }
 
     .btn-primary {
       background: var(--emerald);
       color: #FFFFFF;
-      box-shadow: 0 8px 22px rgba(14, 90, 74, 0.24);
+      box-shadow: 0 10px 24px rgba(14, 90, 74, 0.24);
     }
 
     .btn-primary:hover {
       background: var(--emerald-hover);
       transform: translateY(-1px);
-      box-shadow: 0 12px 26px rgba(14, 90, 74, 0.3);
+      box-shadow: 0 14px 30px rgba(14, 90, 74, 0.3);
     }
 
     .btn-secondary {
       background: var(--surface);
       color: var(--ink);
-      border-color: var(--line);
+      border-color: var(--line-strong);
     }
 
     .btn-secondary:hover {
@@ -425,50 +295,109 @@
       min-height: 40px;
       padding: 0 16px;
       font-size: 0.85rem;
-      border-radius: 10px;
+      border-radius: 9px;
+    }
+
+    /* ==================== Deep-Link Banner (fixed undefined vars) ==================== */
+    .deep-link-banner {
+      padding-top: 14px;
+    }
+
+    .deep-link-banner[hidden] {
+      display: none !important;
+    }
+
+    .deep-link-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .deep-link-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .deep-link-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .deep-link-sub {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--ink-2);
     }
 
     /* ==================== Hero ==================== */
     .hero {
       position: relative;
-      padding-block: clamp(22px, 4.2vw, 44px) clamp(26px, 4.6vw, 48px);
+      padding-block: clamp(18px, 3vw, 34px) clamp(26px, 4vw, 48px);
+      overflow: clip;
     }
 
-    .hero-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: clamp(28px, 5vw, 56px);
-      align-items: center;
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(64% 58% at 15% 10%, color-mix(in srgb, var(--gold-bright) 16%, transparent) 0%, transparent 65%),
+        radial-gradient(58% 60% at 88% 25%, color-mix(in srgb, var(--emerald) 13%, transparent) 0%, transparent 68%);
+      z-index: 0;
     }
 
-    .hero-copy {
-      min-width: 0;
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(20px, 2.8vw, 32px);
+    }
+
+    .hero-top {
+      max-width: 860px;
+      margin-inline: auto;
+      text-align: center;
     }
 
     .eyebrow {
-      font-size: 0.85rem;
+      margin: 0 0 10px;
+      font-size: 0.83rem;
       font-weight: 600;
       color: var(--gold);
-      margin: 0 0 12px;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
+      letter-spacing: 0.01em;
     }
 
     .eyebrow-diamond {
       width: 6px;
       height: 6px;
-      transform: rotate(45deg);
       background: var(--gold-bright);
+      transform: rotate(45deg);
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .hero-title {
-      margin: 0 0 16px;
+      margin: 0 0 12px;
       font-family: 'Amiri', Georgia, serif;
-      font-size: clamp(2.15rem, 5vw, 3.65rem);
+      font-size: clamp(2.1rem, 4.4vw, 3.45rem);
       font-weight: 700;
-      line-height: 1.22;
+      line-height: 1.34;
       color: var(--ink);
       text-wrap: balance;
     }
@@ -478,341 +407,812 @@
     }
 
     .hero-lead {
-      margin: 0 0 24px;
-      font-size: clamp(0.98rem, 1.7vw, 1.12rem);
+      margin: 0 auto 20px;
+      max-width: 66ch;
+      font-size: clamp(0.94rem, 1.35vw, 1.04rem);
       color: var(--ink-2);
-      max-width: 54ch;
-      line-height: 1.8;
+      line-height: 1.72;
     }
 
     .hero-actions {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
     }
 
     .hero-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px 14px;
+      justify-content: center;
+      gap: 6px 14px;
       font-size: 0.82rem;
       color: var(--ink-2);
     }
 
     .hero-meta .sep {
       color: var(--gold);
+      font-weight: 700;
     }
 
     .detected-note {
-      margin: 12px 0 0;
-      font-size: 0.8rem;
-      color: var(--ink-2);
+      margin: 8px 0 0;
+      font-size: 0.78rem;
+      color: var(--ink-3);
       overflow-wrap: anywhere;
     }
 
-    /* Real app showcase composition */
-    .hero-visual {
-      position: relative;
-      min-width: 0;
-      padding-bottom: 24px;
-      padding-inline-end: 20px;
+    .detected-note span[dir="ltr"] {
+      display: inline-block;
     }
 
-    .showcase-desktop {
+    /* Hero Cinema Stage (Main 5-Device Montage) */
+    .hero-stage {
       position: relative;
-      border-radius: 16px;
+      border-radius: 26px;
       overflow: hidden;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      box-shadow: var(--shadow-lg);
-      aspect-ratio: 1080 / 658;
-    }
-
-    .showcase-desktop img {
+      background: var(--stage-bg);
+      border: 1px solid var(--stage-line);
+      box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 0;
       width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
+      cursor: zoom-in;
+      display: block;
+      transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.3s var(--ease);
     }
 
-    .showcase-phone {
+    .hero-stage:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--gold-bright) 55%, transparent);
+      box-shadow: 0 38px 92px rgba(7, 38, 30, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .hero-stage img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.7s var(--ease);
+    }
+
+    .hero-stage:hover img {
+      transform: scale(1.015);
+    }
+
+    .hero-stage-caption {
       position: absolute;
+      inset-inline: 0;
       bottom: 0;
-      inset-inline-end: -6px;
-      width: clamp(106px, 24%, 140px);
-      aspect-ratio: 540 / 1168;
-      border-radius: 20px;
-      overflow: hidden;
-      border: 3px solid var(--surface);
-      box-shadow: 0 22px 48px rgba(10, 26, 22, 0.34), 0 0 0 1px var(--line-strong);
-      background: var(--surface);
-      transform: translateY(10px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: clamp(14px, 2.5vw, 24px) clamp(16px, 3vw, 28px);
+      background: linear-gradient(180deg, transparent 0%, rgba(5, 19, 15, 0.88) 100%);
+      color: #F4EFE3;
+      text-align: start;
     }
 
-    .showcase-phone img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
+    .hero-stage-caption strong {
+      display: block;
+      font-family: 'Amiri', Georgia, serif;
+      font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .hero-stage-caption span {
+      font-size: 0.82rem;
+      color: rgba(244, 239, 227, 0.78);
+    }
+
+    .hero-stage-cta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #F1CE81;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     /* ==================== Quiet Stats Band ==================== */
     .stats-band {
       border-block: 1px solid var(--line);
       background: var(--surface-tint);
-      padding-block: 22px;
+      padding-block: 24px;
     }
 
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
+      gap: 18px;
       text-align: center;
+    }
+
+    .stat-item {
+      position: relative;
+      padding-inline: 8px;
     }
 
     .stat-num {
       font-family: 'Amiri', Georgia, serif;
-      font-size: clamp(1.45rem, 3vw, 2rem);
+      font-size: clamp(1.6rem, 3.2vw, 2.25rem);
       font-weight: 700;
       color: var(--emerald);
-      line-height: 1.2;
+      line-height: 1.15;
     }
 
     .stat-label {
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       color: var(--ink-2);
       margin-top: 4px;
     }
 
-    /* ==================== Section Headings ==================== */
+    /* ==================== Section Header ==================== */
     .section {
-      padding-block: clamp(48px, 8vw, 92px);
+      padding-block: clamp(50px, 7.5vw, 90px);
     }
 
     .section-head {
-      max-width: 680px;
+      max-width: 740px;
       margin-inline: auto;
-      margin-bottom: clamp(28px, 5vw, 48px);
+      margin-bottom: clamp(28px, 4.5vw, 46px);
       text-align: center;
     }
 
     .section-title {
       margin: 0 0 10px;
       font-family: 'Amiri', Georgia, serif;
-      font-size: clamp(1.8rem, 4vw, 2.65rem);
+      font-size: clamp(1.9rem, 4vw, 2.85rem);
       font-weight: 700;
-      line-height: 1.28;
+      line-height: 1.24;
       text-wrap: balance;
+      color: var(--ink);
     }
 
     .section-sub {
       margin: 0;
       color: var(--ink-2);
-      font-size: clamp(0.94rem, 1.5vw, 1.04rem);
+      font-size: clamp(0.94rem, 1.45vw, 1.04rem);
+      line-height: 1.75;
     }
 
-    /* ==================== Stacked Sticky Scroll-Deck Cards ==================== */
-    .deck-section {
-      padding-block: clamp(44px, 7vw, 84px);
+    /* ==================== Studio Montage Bento ==================== */
+    .montage-section {
+      background: linear-gradient(180deg, var(--bg) 0%, var(--bg-elevated) 100%);
+      border-bottom: 1px solid var(--line);
     }
 
-    .deck-stack {
+    .montage-bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: clamp(14px, 2vw, 22px);
+    }
+
+    .montage-card {
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: clamp(28px, 4.5vw, 48px);
-      padding-bottom: clamp(260px, 44vh, 420px);
-    }
-
-    .deck-card {
-      position: sticky;
-      top: calc(var(--deck-base) + var(--i, 0) * var(--deck-strip));
-      z-index: calc(10 + var(--i, 0));
-      border-radius: 22px;
       border: 1px solid var(--line-strong);
-      background: var(--surface);
-      box-shadow: 0 -6px 26px rgba(18, 32, 28, 0.06), var(--shadow-md);
+      border-radius: 20px;
       overflow: hidden;
-      transform-origin: top center;
-      will-change: transform;
-      transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+      background: var(--stage-bg);
+      cursor: zoom-in;
+      text-align: start;
+      padding: 0;
+      box-shadow: var(--shadow-md);
+      transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease), border-color 0.25s var(--ease);
     }
 
-    html[data-theme="dark"] .deck-card {
-      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.35), var(--shadow-md);
+    .montage-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--gold-bright);
     }
 
-    /* Always-visible title header strip when stacked behind newer cards */
-    .deck-head {
-      height: var(--deck-strip);
+    .montage-card.span-12 {
+      grid-column: span 12;
+    }
+
+    .montage-card.span-6 {
+      grid-column: span 6;
+    }
+
+    .montage-card.span-4 {
+      grid-column: span 4;
+    }
+
+    .montage-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #06130F;
+    }
+
+    .montage-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s var(--ease);
+    }
+
+    .montage-card:hover .montage-media img {
+      transform: scale(1.03);
+    }
+
+    .montage-body {
+      padding: 16px 20px 18px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding-inline: clamp(16px, 3vw, 26px);
-      border-bottom: 1px solid var(--line);
-      background: linear-gradient(180deg, var(--surface) 0%, var(--surface-tint) 100%);
-      min-width: 0;
+      gap: 14px;
     }
 
-    .deck-head-start {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .deck-num {
-      font-family: 'Amiri', Georgia, serif;
-      font-size: 1.05rem;
-      font-weight: 700;
+    .montage-kicker {
+      font-size: 0.76rem;
+      font-weight: 600;
       color: var(--gold);
-      flex-shrink: 0;
+      display: block;
+      margin-bottom: 2px;
     }
 
-    .deck-strip-title {
+    .montage-title {
       margin: 0;
-      font-size: clamp(0.88rem, 1.5vw, 1rem);
+      font-family: 'Amiri', Georgia, serif;
+      font-size: clamp(1.15rem, 1.8vw, 1.42rem);
       font-weight: 700;
       color: var(--ink);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.3;
     }
 
-    .deck-tag {
-      font-size: 0.76rem;
+    .montage-desc {
+      margin: 4px 0 0;
+      font-size: 0.84rem;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+
+    .montage-zoom {
+      font-size: 0.8rem;
       font-weight: 600;
       color: var(--emerald);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
-    .deck-body {
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      gap: clamp(18px, 4vw, 40px);
+    /* ==================== 125-Image Device Gallery Studio ==================== */
+    .gallery-section {
+      padding-block: clamp(50px, 7.5vw, 90px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .gallery-controls {
+      position: sticky;
+      top: 68px;
+      z-index: 40;
+      padding-block: 12px;
+      margin-bottom: 28px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .segmented-row {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      padding: clamp(20px, 3.6vw, 38px) clamp(18px, 3.4vw, 36px);
-      min-height: clamp(390px, 52vh, 460px);
+      justify-content: center;
+      gap: 6px;
     }
 
-    .deck-copy {
-      min-width: 0;
+    .device-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
     }
 
-    .deck-title {
-      margin: 0 0 12px;
-      font-family: 'Amiri', Georgia, serif;
-      font-size: clamp(1.55rem, 3vw, 2.2rem);
-      font-weight: 700;
-      line-height: 1.3;
-      color: var(--ink);
-    }
-
-    .deck-desc {
-      margin: 0 0 16px;
+    .device-tab {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
       color: var(--ink-2);
-      font-size: clamp(0.92rem, 1.5vw, 1rem);
-      line-height: 1.8;
-      max-width: 52ch;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .deck-points {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 9px;
-    }
-
-    .deck-points li {
-      position: relative;
-      padding-inline-start: 22px;
-      font-size: 0.9rem;
+    .device-tab:hover {
       color: var(--ink);
-      line-height: 1.6;
     }
 
-    .deck-points li::before {
+    .device-tab[aria-pressed="true"] {
+      background: var(--emerald);
+      color: #FDFBF4;
+      box-shadow: 0 4px 12px rgba(14, 90, 74, 0.24);
+    }
+
+    .device-tab .tab-count {
+      font-size: 0.76rem;
+      opacity: 0.82;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .group-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 14px;
+    }
+
+    .group-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-3);
+      cursor: pointer;
+      position: relative;
+      white-space: nowrap;
+      transition: color 0.2s var(--ease);
+    }
+
+    .group-tab::after {
       content: '';
       position: absolute;
-      inset-inline-start: 2px;
-      top: 0.62em;
-      width: 7px;
-      height: 7px;
-      transform: rotate(45deg);
-      background: var(--gold-bright);
+      inset-inline: 4px;
+      bottom: 0;
+      height: 2px;
+      background: var(--emerald);
+      transform: scaleX(0);
+      transition: transform 0.2s var(--ease);
     }
 
-    .deck-media {
+    .group-tab:hover {
+      color: var(--ink);
+    }
+
+    .group-tab[aria-pressed="true"] {
+      color: var(--emerald);
+    }
+
+    .group-tab[aria-pressed="true"]::after {
+      transform: scaleX(1);
+    }
+
+    .gallery-status {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--ink-3);
+      margin: 0 0 22px;
+    }
+
+    .gallery-status strong {
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    /* Device Section Bands */
+    .device-band {
+      margin-bottom: clamp(36px, 5.5vw, 62px);
+    }
+
+    .device-band:last-child {
+      margin-bottom: 0;
+    }
+
+    .device-band-head {
       display: flex;
-      justify-content: center;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 18px;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .device-band-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .device-band-title {
+      margin: 0;
+      font-family: 'Amiri', Georgia, serif;
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .device-band-sub {
+      font-size: 0.84rem;
+      color: var(--ink-2);
+    }
+
+    .device-band-count {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    /* Responsive Device Grids */
+    .shots-grid {
+      display: grid;
+      gap: clamp(12px, 1.8vw, 20px);
+    }
+
+    .shots-grid.is-phone {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .shots-grid.is-tablet {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .shots-grid.is-desktop,
+    .shots-grid.is-laptop {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    /* Individual Framed Device Shot Card */
+    .shot-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 12px 13px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--surface) 0%, var(--surface-tint) 100%);
+      cursor: zoom-in;
+      text-align: center;
+      transition: transform 0.24s var(--ease), border-color 0.22s var(--ease), box-shadow 0.24s var(--ease);
+    }
+
+    .shot-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .shot-stage {
+      width: 100%;
+      display: flex;
       align-items: center;
+      justify-content: center;
+      padding-block: 4px 2px;
+      min-height: 0;
+    }
+
+    /* ----- Hardware Device Bezels (Zero letterbox bars!) ----- */
+    .hw-frame {
+      position: relative;
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+
+    .hw-screen {
+      position: relative;
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      background: #081310;
+    }
+
+    .hw-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 0.45s var(--ease);
+    }
+
+    .shot-card:hover .hw-screen img {
+      transform: scale(1.028);
+    }
+
+    /* Subtle glass sheen overlay */
+    .hw-screen::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(132deg, rgba(255, 255, 255, 0.14) 0%, transparent 32%, transparent 100%);
+    }
+
+    /* 1. Android Phone */
+    .hw-phone-android {
+      max-width: 196px;
+      padding: 6px;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #2b3032 0%, #101314 58%, #202527 100%);
+      box-shadow:
+        0 14px 30px -10px rgba(7, 24, 19, 0.45),
+        0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+    }
+
+    .hw-phone-android .hw-screen {
+      border-radius: 19px;
+      aspect-ratio: 412 / 915;
+    }
+
+    .hw-phone-android .hw-notch {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #050708;
+      box-shadow: 0 0 0 1.5px rgba(120, 140, 145, 0.35);
+      z-index: 3;
+    }
+
+    /* 2. iPhone Pro (Titanium + Dynamic Island) */
+    .hw-phone-ios {
+      max-width: 196px;
+      padding: 6px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, #4b4e53 0%, #1e2023 48%, #34373c 100%);
+      box-shadow:
+        0 16px 34px -12px rgba(7, 24, 19, 0.5),
+        0 0 0 1px rgba(255, 255, 255, 0.22) inset;
+    }
+
+    .hw-phone-ios .hw-screen {
+      border-radius: 23px;
+      aspect-ratio: 393 / 852;
+    }
+
+    .hw-phone-ios .hw-notch {
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28%;
+      height: 9px;
+      border-radius: 999px;
+      background: #060708;
+      z-index: 3;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 3. iPad Pro Tablet */
+    .hw-tablet {
+      padding: 7px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #3c4045 0%, #181a1d 55%, #2b2f33 100%);
+      box-shadow:
+        0 14px 28px -12px rgba(7, 24, 19, 0.45),
+        0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+    }
+
+    .hw-tablet .hw-screen {
+      border-radius: 10px;
+      aspect-ratio: 4 / 3;
+    }
+
+    .hw-tablet .hw-notch {
+      position: absolute;
+      top: 2.5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(160, 175, 185, 0.55);
+      z-index: 3;
+    }
+
+    /* 4. Windows Studio Monitor */
+    .hw-desktop {
+      padding-bottom: 12px;
+    }
+
+    .hw-desktop-body {
+      padding: 6px 6px 10px;
+      border-radius: 10px;
+      background: linear-gradient(160deg, #272b2f 0%, #111417 70%, #1f2326 100%);
+      box-shadow:
+        0 12px 26px -12px rgba(7, 24, 19, 0.5),
+        0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+      position: relative;
+    }
+
+    .hw-desktop-body .hw-screen {
+      border-radius: 5px;
+      aspect-ratio: 16 / 9;
+    }
+
+    .hw-desktop-stand {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30%;
+      height: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hw-desktop-stand::before {
+      content: '';
+      width: 24%;
+      height: 9px;
+      background: linear-gradient(180deg, #1b1e21, #6b7278);
+    }
+
+    .hw-desktop-stand::after {
+      content: '';
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4b5258, #9aa2a8, #4b5258);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 5. MacBook Pro Laptop */
+    .hw-laptop {
+      padding-bottom: 9px;
+    }
+
+    .hw-laptop-lid {
+      padding: 5px 5px 4px;
+      border-radius: 10px 10px 2px 2px;
+      background: linear-gradient(160deg, #2e3136 0%, #111316 68%, #222529 100%);
+      box-shadow:
+        0 10px 24px -12px rgba(7, 24, 19, 0.52),
+        0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+      position: relative;
+    }
+
+    .hw-laptop-lid .hw-screen {
+      border-radius: 6px 6px 1px 1px;
+      aspect-ratio: 16 / 10;
+    }
+
+    .hw-laptop-notch {
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16%;
+      height: 6px;
+      border-radius: 0 0 4px 4px;
+      background: #070809;
+      z-index: 3;
+    }
+
+    .hw-laptop-base {
+      position: relative;
+      height: 8px;
+      width: 108%;
+      margin-inline: -4%;
+      border-radius: 0 0 7px 7px;
+      background: linear-gradient(180deg, #bfc5cb 0%, #7d858c 65%, #51585f 100%);
+      box-shadow: 0 5px 12px rgba(7, 24, 19, 0.3);
+    }
+
+    .hw-laptop-base::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16%;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: rgba(25, 28, 31, 0.55);
+    }
+
+    /* Card Text Meta */
+    .shot-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
       min-width: 0;
     }
 
-    .deck-phone-frame {
-      width: min(300px, 84vw);
-      aspect-ratio: 720 / 920;
-      border-radius: 18px;
+    .shot-index {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shot-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      border: 1px solid var(--line-strong);
-      box-shadow: 0 20px 44px rgba(14, 42, 34, 0.22), 0 4px 14px rgba(0, 0, 0, 0.08);
-      background: var(--surface-2);
     }
 
-    .deck-phone-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
+    .shot-card[hidden],
+    .device-band[hidden] {
+      display: none !important;
     }
 
-    .deck-wide-frame {
-      width: 100%;
-      max-width: 470px;
-      aspect-ratio: 1080 / 740;
-      min-height: clamp(260px, 38vh, 383px);
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1px solid var(--line-strong);
-      box-shadow: 0 20px 44px rgba(14, 42, 34, 0.22), 0 4px 14px rgba(0, 0, 0, 0.08);
-      background: var(--surface-2);
+    /* ==================== Highlights Bento (Compact replacement for bulky deck) ==================== */
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
     }
 
-    .deck-wide-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
+    .highlight-card {
+      padding: 24px 22px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.22s var(--ease), border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
     }
 
-    /* 100% opaque tonal surfaces so stacked cards NEVER show bleed-through text */
-    .deck-card[data-tone="emerald"] {
-      background: var(--deck-emerald-bg);
+    .highlight-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-sm);
     }
 
-    .deck-card[data-tone="emerald"] .deck-head {
-      background: var(--deck-emerald-bg);
+    .highlight-num {
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
     }
 
-    .deck-card[data-tone="gold"] {
-      background: var(--deck-gold-bg);
+    .highlight-card h3 {
+      margin: 0;
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 1.38rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
     }
 
-    .deck-card[data-tone="gold"] .deck-head {
-      background: var(--deck-gold-bg);
+    .highlight-card p {
+      margin: 0;
+      font-size: 0.89rem;
+      color: var(--ink-2);
+      line-height: 1.72;
     }
 
     /* ==================== Platforms Download Hub ==================== */
-    .platforms-wrap {
-      display: grid;
-      gap: 22px;
-    }
-
     .platform-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -823,13 +1223,13 @@
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 22px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       min-width: 0;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.25s var(--ease), border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+      box-shadow: var(--shadow-xs);
+      transition: transform 0.22s var(--ease), border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
     }
 
     .platform-card:hover {
@@ -840,7 +1240,8 @@
 
     .platform-card.is-recommended {
       border-color: var(--emerald);
-      box-shadow: 0 10px 30px rgba(14, 90, 74, 0.14);
+      box-shadow: 0 12px 30px rgba(14, 90, 74, 0.14);
+      background: linear-gradient(160deg, color-mix(in srgb, var(--emerald) 5%, var(--surface)) 0%, var(--surface) 100%);
     }
 
     .platform-top {
@@ -853,19 +1254,19 @@
 
     .platform-name {
       margin: 0;
-      font-size: 1.08rem;
+      font-size: 1.12rem;
       font-weight: 700;
     }
 
     .platform-sub {
-      margin: 2px 0 0;
-      font-size: 0.8rem;
+      margin: 3px 0 0;
+      font-size: 0.82rem;
       color: var(--ink-2);
     }
 
     .rec-mark {
       display: none;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: var(--emerald);
       white-space: nowrap;
@@ -887,14 +1288,13 @@
       font-weight: 600;
     }
 
-    /* ==================== Apple Guide Section ==================== */
+    /* ==================== Apple Guide ==================== */
     .guide-panel {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: clamp(20px, 4vw, 34px);
-      box-shadow: var(--shadow-sm);
-      min-width: 0;
+      border-radius: var(--radius-lg);
+      padding: clamp(22px, 4vw, 36px);
+      box-shadow: var(--shadow-xs);
     }
 
     .tools-grid {
@@ -908,7 +1308,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      padding: 14px;
+      padding: 15px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--line);
       background: var(--surface-tint);
@@ -922,12 +1322,12 @@
     }
 
     .tool-tile strong {
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       color: var(--emerald);
     }
 
     .tool-tile span {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--ink-2);
       line-height: 1.5;
     }
@@ -939,7 +1339,7 @@
       margin-top: 18px;
     }
 
-    /* ==================== Trust & Safety Band ==================== */
+    /* ==================== Trust Band ==================== */
     .trust-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -947,17 +1347,16 @@
     }
 
     .trust-item {
-      padding: 20px;
+      padding: 22px;
       border-radius: var(--radius);
       border: 1px solid var(--line);
       background: var(--surface);
-      min-width: 0;
     }
 
     .trust-item h3 {
       margin: 0 0 6px;
       font-family: 'Amiri', Georgia, serif;
-      font-size: 1.25rem;
+      font-size: 1.28rem;
       color: var(--emerald);
     }
 
@@ -965,14 +1364,14 @@
       margin: 0;
       font-size: 0.88rem;
       color: var(--ink-2);
-      line-height: 1.7;
+      line-height: 1.72;
     }
 
     /* ==================== Footer ==================== */
     .footer {
       border-top: 1px solid var(--line);
-      padding-block: 26px 34px;
-      font-size: 0.82rem;
+      padding-block: 28px 36px;
+      font-size: 0.84rem;
       color: var(--ink-2);
       background: var(--surface-tint);
     }
@@ -988,7 +1387,7 @@
     .footer-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 18px;
+      gap: 20px;
     }
 
     .footer-links a:hover {
@@ -1009,32 +1408,27 @@
       display: inline-block;
     }
 
-    .maker-sig-prefix {
-      color: var(--ink-2);
-      font-size: 0.78rem;
-    }
-
     .maker-sig-name {
       font-family: 'Amiri', Georgia, serif;
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 700;
       color: var(--gold);
     }
 
-    /* ==================== Modal ==================== */
+    /* ==================== Apple Guide Modal ==================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 200;
-      background: rgba(8, 18, 15, 0.62);
-      backdrop-filter: blur(6px);
+      background: rgba(6, 16, 13, 0.68);
+      backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.25s var(--ease), visibility 0.25s var(--ease);
+      transition: opacity 0.22s var(--ease), visibility 0.22s var(--ease);
     }
 
     .modal-backdrop.is-open {
@@ -1049,10 +1443,10 @@
       border-radius: 20px;
       border: 1px solid var(--line-strong);
       background: var(--surface);
-      padding: 22px;
+      padding: 24px;
       box-shadow: var(--shadow-lg);
       transform: translateY(10px) scale(0.98);
-      transition: transform 0.28s var(--ease);
+      transition: transform 0.26s var(--ease);
     }
 
     .modal-backdrop.is-open .modal-dialog {
@@ -1070,12 +1464,12 @@
     .modal-title {
       margin: 0;
       font-family: 'Amiri', Georgia, serif;
-      font-size: 1.45rem;
+      font-size: 1.48rem;
     }
 
     .modal-sub {
       margin: 4px 0 0;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       color: var(--ink-2);
     }
 
@@ -1084,7 +1478,7 @@
       padding-inline-start: 20px;
       display: grid;
       gap: 10px;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       line-height: 1.7;
     }
 
@@ -1102,7 +1496,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 12px 14px;
-      border-radius: 12px;
+      border-radius: 11px;
       border: 1px solid var(--line);
       background: var(--surface-2);
       font-size: 0.8rem;
@@ -1120,22 +1514,265 @@
       padding-top: 14px;
     }
 
+    /* ==================== Cinema Lightbox ==================== */
+    .lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(4, 12, 10, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(12px, 2.5vw, 22px);
+      gap: 12px;
+      color: #F4EFE3;
+    }
+
+    .lightbox-backdrop[hidden] {
+      display: none !important;
+    }
+
+    .lightbox-top {
+      width: min(1240px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .lightbox-info {
+      min-width: 0;
+    }
+
+    .lightbox-kicker {
+      font-size: 0.78rem;
+      color: #E4B960;
+      font-weight: 600;
+      display: block;
+    }
+
+    .lightbox-title {
+      margin: 2px 0 0;
+      font-family: 'Amiri', Georgia, serif;
+      font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+      font-weight: 700;
+      color: #FDFBF4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lightbox-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lightbox-counter {
+      font-size: 0.84rem;
+      color: rgba(244, 239, 227, 0.8);
+      padding-inline: 6px;
+      white-space: nowrap;
+    }
+
+    .lb-btn {
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid rgba(244, 239, 227, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #FDFBF4;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    .lb-btn:hover {
+      background: rgba(228, 185, 96, 0.22);
+      border-color: rgba(228, 185, 96, 0.5);
+    }
+
+    .lightbox-stage {
+      position: relative;
+      flex: 1;
+      width: min(1240px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .lb-device-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .lb-poster {
+      max-width: min(1080px, 92vw);
+      max-height: 68vh;
+      border-radius: 16px;
+      border: 1px solid rgba(228, 185, 96, 0.35);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+      object-fit: contain;
+      display: block;
+    }
+
+    .lb-phone {
+      height: min(68vh, 660px);
+      aspect-ratio: 412 / 915;
+      max-width: 90vw;
+      padding: 8px;
+      border-radius: 34px;
+      background: linear-gradient(145deg, #4b4e53 0%, #15171a 55%, #2f3338 100%);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.22) inset;
+      position: relative;
+    }
+
+    .lb-phone.is-ios {
+      aspect-ratio: 393 / 852;
+      border-radius: 38px;
+    }
+
+    .lb-phone img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 27px;
+      display: block;
+    }
+
+    .lb-phone.is-ios img {
+      border-radius: 31px;
+    }
+
+    .lb-wide {
+      width: min(920px, 90vw);
+      max-height: 68vh;
+      padding: 8px;
+      border-radius: 18px;
+      background: linear-gradient(155deg, #3c4045 0%, #14171a 60%, #2b2f33 100%);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+      display: flex;
+    }
+
+    .lb-wide img {
+      width: 100%;
+      max-height: calc(68vh - 16px);
+      object-fit: contain;
+      border-radius: 11px;
+      display: block;
+      background: #081310;
+    }
+
+    .lb-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(244, 239, 227, 0.25);
+      background: rgba(8, 22, 18, 0.72);
+      color: #FDFBF4;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    .lb-arrow:hover {
+      background: rgba(228, 185, 96, 0.28);
+      border-color: rgba(228, 185, 96, 0.55);
+    }
+
+    .lb-arrow.is-next {
+      inset-inline-start: 6px;
+    }
+
+    .lb-arrow.is-prev {
+      inset-inline-end: 6px;
+    }
+
+    .lb-strip {
+      width: min(1160px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 2px;
+      scrollbar-width: none;
+    }
+
+    .lb-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .lb-thumb {
+      width: 56px;
+      height: 40px;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1.5px solid rgba(244, 239, 227, 0.18);
+      background: #0a1814;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      opacity: 0.55;
+      transition: opacity 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+
+    .lb-thumb:hover {
+      opacity: 0.9;
+    }
+
+    .lb-thumb.is-active {
+      opacity: 1;
+      border-color: #E4B960;
+      transform: scale(1.06);
+    }
+
+    .lb-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    /* Toast */
     .toast {
       position: fixed;
       bottom: 22px;
       inset-inline-start: 50%;
       transform: translateX(50%) translateY(16px);
-      z-index: 300;
-      padding: 10px 18px;
-      border-radius: 12px;
+      z-index: 1500;
+      padding: 10px 20px;
+      border-radius: 10px;
       background: var(--emerald);
       color: #FFFFFF;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       font-weight: 600;
       box-shadow: var(--shadow-md);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+      transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
     }
 
     .toast.is-visible {
@@ -1144,15 +1781,26 @@
     }
 
     /* ==================== Responsive ==================== */
+    @media (max-width: 1180px) {
+      .shots-grid.is-phone {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .shots-grid.is-tablet,
+      .shots-grid.is-desktop,
+      .shots-grid.is-laptop {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
     @media (max-width: 960px) {
-      .hero-grid {
-        grid-template-columns: minmax(0, 1fr);
+      .topnav {
+        display: none;
       }
-      .hero-visual {
-        max-width: 560px;
-        margin-inline: auto;
-        width: 100%;
+      .montage-card.span-6,
+      .montage-card.span-4 {
+        grid-column: span 12;
       }
+      .highlights-grid,
       .platform-grid,
       .trust-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1163,30 +1811,36 @@
       .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+      .shots-grid.is-phone {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .shots-grid.is-tablet,
+      .shots-grid.is-desktop,
+      .shots-grid.is-laptop {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
-    @media (max-width: 720px) {
-      :root {
-        --deck-base: 64px;
-        --deck-strip: 28px;
+    @media (max-width: 640px) {
+      .topbar {
+        height: 62px;
       }
-      .deck-stack {
-        padding-bottom: clamp(220px, 38vh, 360px);
-      }
-      .deck-wide-frame {
-        min-height: 0;
-      }
-      .topnav {
+      .topbar-actions .btn-sm {
         display: none;
       }
-      .deck-body {
+      .gallery-controls {
+        top: 62px;
+        position: static;
+      }
+      .shots-grid.is-phone {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .shots-grid.is-tablet,
+      .shots-grid.is-desktop,
+      .shots-grid.is-laptop {
         grid-template-columns: minmax(0, 1fr);
-        min-height: auto;
-        gap: 18px;
       }
-      .deck-phone-frame {
-        width: min(285px, 84vw);
-      }
+      .highlights-grid,
       .platform-grid,
       .trust-grid,
       .tools-grid,
@@ -1196,27 +1850,19 @@
       .hero-actions .btn {
         width: 100%;
       }
-    }
-
-    @media (max-width: 540px) {
-      .deck-tag {
+      .hero-stage-caption {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+      .lb-btn .lb-label {
         display: none;
       }
     }
 
-    @media (max-width: 340px) {
-      :root {
-        --deck-strip: 24px;
-      }
-      .brand-sub {
-        display: none;
-      }
-      .showcase-phone {
-        display: none;
-      }
-      .hero-visual {
-        padding-inline-end: 0;
-        padding-bottom: 0;
+    @media (max-width: 360px) {
+      .brand-name {
+        font-size: 1.08rem;
       }
       .stats-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -1227,307 +1873,72 @@
       html {
         scroll-behavior: auto;
       }
-      .deck-card {
-        will-change: auto;
-        transform: none !important;
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
       }
-      .page-shell,
-      .explorer-device,
-      .explorer-tab,
-      .btn,
-      .platform-card {
-        transition: none !important;
-      }
-      .explorer-device {
-        transform: none !important;
-      }
-    }
-
-    /* ==================== PROMO GALLERY (14 MULTI-DEVICE VISUALS) ==================== */
-    .gallery-section {
-      padding-block: clamp(44px, 6vw, 84px);
-    }
-
-    .gallery-filters {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 24px;
-    }
-
-    .gallery-filter-btn {
-      min-height: 40px;
-      padding: 8px 18px;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink-2);
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
-    }
-
-    .gallery-filter-btn:hover {
-      border-color: var(--emerald);
-      color: var(--ink);
-    }
-
-    .gallery-filter-btn[aria-pressed="true"] {
-      background: var(--emerald);
-      border-color: var(--emerald);
-      color: #FDFBF4;
-    }
-
-    .gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    @media (max-width: 1024px) {
-      .gallery-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 580px) {
-      .gallery-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    .gallery-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--radius);
-      background: var(--surface);
-      border: 1px solid var(--line);
-      overflow: hidden;
-      cursor: zoom-in;
-      text-align: start;
-      padding: 0;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease), border-color 0.24s var(--ease);
-    }
-
-    .gallery-card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--line-strong);
-    }
-
-    .gallery-card[hidden] {
-      display: none !important;
-    }
-
-    .gallery-card.is-featured {
-      grid-column: 1 / -1;
-    }
-
-    .gallery-card.is-featured .gallery-thumb {
-      aspect-ratio: 16 / 9;
-      padding: 0;
-      background: #06211B;
-    }
-
-    .gallery-card.is-featured .gallery-thumb img {
-      border-radius: 0;
-      object-fit: cover;
-    }
-
-    .gallery-thumb {
-      width: 100%;
-      aspect-ratio: 4 / 5;
-      background: var(--surface-2);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
-    }
-
-    .gallery-thumb.is-landscape {
-      aspect-ratio: 4 / 3;
-      padding: 0;
-    }
-
-    .gallery-thumb.is-landscape img {
-      border-radius: 0;
-      object-fit: cover;
-    }
-
-    .gallery-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      border-radius: 10px;
-      transition: transform 0.4s var(--ease);
-    }
-
-    .gallery-card:hover .gallery-thumb img {
-      transform: scale(1.03);
-    }
-
-    .gallery-meta {
-      padding: 12px 14px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .gallery-device {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--gold);
-    }
-
-    .gallery-caption {
-      font-size: 0.96rem;
-      font-weight: 600;
-      color: var(--ink);
-      line-height: 1.45;
-    }
-
-    .lightbox-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 1200;
-      background: rgba(6, 16, 13, 0.9);
-      backdrop-filter: blur(8px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      gap: 14px;
-    }
-
-    .lightbox-backdrop[hidden] {
-      display: none !important;
-    }
-
-    .lightbox-frame {
-      position: relative;
-      max-width: min(1040px, 94vw);
-      max-height: 76vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .lightbox-frame img {
-      max-width: 100%;
-      max-height: 76vh;
-      border-radius: 14px;
-      border: 1px solid rgba(224, 180, 90, 0.35);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
-      object-fit: contain;
-    }
-
-    .lightbox-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      width: min(1040px, 94vw);
-      color: #F4EFE3;
-    }
-
-    .lightbox-caption {
-      font-size: 0.98rem;
-      font-weight: 600;
-      margin: 0;
-    }
-
-    .lightbox-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .lightbox-btn {
-      min-width: 40px;
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(244, 239, 227, 0.25);
-      background: rgba(255, 255, 255, 0.08);
-      color: #F4EFE3;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.2s var(--ease);
-    }
-
-    .lightbox-btn:hover {
-      background: rgba(224, 180, 90, 0.25);
-    }
-
-    .deep-link-banner {
-      padding: 14px 0 0;
-    }
-
-    .deep-link-banner[hidden] {
-      display: none !important;
-    }
-
-    .deep-link-card {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 18px;
-      border-radius: 16px;
-      border: 1px solid var(--accent-soft);
-      background: var(--surface-card);
-      box-shadow: 0 10px 28px rgba(13, 31, 24, 0.14);
-    }
-
-    .deep-link-copy {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
-    }
-
-    .deep-link-title {
-      margin: 0;
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .deep-link-sub {
-      margin: 0;
-      font-size: 0.84rem;
-      color: var(--ink-muted);
     }
   </style>
 </head>
 <body>
-  <div class="page-shell" id="pageShell">
-    <header class="topbar">
-      <div class="container topbar-inner">
-        <a href="#top" class="brand" aria-label="القارئ فريد حسين — الرئيسية">
-          <img id="brandIconImg" src="./assets/icons/app-icon-dark-192.png" alt="القارئ فريد حسين" width="36" height="36" class="brand-icon" />
-          <span class="brand-text">
-            <span class="brand-name">القارئ فريد حسين</span>
-            <span class="brand-sub">برواية حفص عن عاصم</span>
-          </span>
-        </a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand" aria-label="القارئ فريد حسين — الرئيسية">
+        <span class="brand-mark-wrap" aria-hidden="true">
+          <svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+            <defs>
+              <linearGradient id="hdr-bg" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#177A64" />
+                <stop offset="48%" stop-color="#0E5A4A" />
+                <stop offset="100%" stop-color="#062F26" />
+              </linearGradient>
+              <radialGradient id="hdr-glow" cx="50%" cy="38%" r="58%">
+                <stop offset="0%" stop-color="#F6E2A5" stop-opacity="0.34" />
+                <stop offset="58%" stop-color="#177A64" stop-opacity="0.06" />
+                <stop offset="100%" stop-color="#062F26" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="hdr-gold" x1="140" y1="72" x2="372" y2="432" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FBF0C7" />
+                <stop offset="45%" stop-color="#E1BC64" />
+                <stop offset="100%" stop-color="#A87A1D" />
+              </linearGradient>
+              <linearGradient id="hdr-gold-soft" x1="160" y1="120" x2="352" y2="390" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F7E5AE" stop-opacity="0.62" />
+                <stop offset="100%" stop-color="#C69731" stop-opacity="0.22" />
+              </linearGradient>
+            </defs>
+            <rect width="512" height="512" rx="116" fill="url(#hdr-bg)" />
+            <rect width="512" height="512" rx="116" fill="url(#hdr-glow)" />
+            <rect x="20" y="20" width="472" height="472" rx="98" stroke="url(#hdr-gold)" stroke-opacity="0.28" stroke-width="6" />
+            <g transform="translate(256 244)" opacity="0.24">
+              <rect x="-126" y="-126" width="252" height="252" rx="16" stroke="url(#hdr-gold)" stroke-width="7" />
+              <rect x="-126" y="-126" width="252" height="252" rx="16" transform="rotate(45)" stroke="url(#hdr-gold)" stroke-width="7" />
+            </g>
+            <path d="M116 410 V232 C116 150 178 98 256 68 C334 98 396 150 396 232 V410 C396 418 390 424 382 424 H130 C122 424 116 418 116 410 Z" fill="rgba(5, 38, 30, 0.54)" stroke="url(#hdr-gold)" stroke-width="18" stroke-linejoin="round" />
+            <path d="M144 398 V236 C144 168 194 126 256 100 C318 126 368 168 368 236 V398" stroke="url(#hdr-gold-soft)" stroke-width="7" stroke-linecap="round" />
+            <circle cx="256" cy="156" r="26" stroke="url(#hdr-gold)" stroke-width="8" stroke-opacity="0.9" />
+            <path d="M256 126 L265 147 L286 156 L265 165 L256 186 L247 165 L226 156 L247 147 Z" fill="url(#hdr-gold)" />
+            <rect x="176" y="272" width="18" height="64" rx="9" fill="url(#hdr-gold)" fill-opacity="0.86" />
+            <rect x="212" y="240" width="20" height="112" rx="10" fill="url(#hdr-gold)" fill-opacity="0.94" />
+            <rect x="245.5" y="208" width="21" height="160" rx="10.5" fill="url(#hdr-gold)" />
+            <rect x="280" y="240" width="20" height="112" rx="10" fill="url(#hdr-gold)" fill-opacity="0.94" />
+            <rect x="318" y="272" width="18" height="64" rx="9" fill="url(#hdr-gold)" fill-opacity="0.86" />
+            <rect x="154" y="386" width="204" height="10" rx="5" fill="url(#hdr-gold)" fill-opacity="0.62" />
+          </svg>
+        </span>
+        <span class="brand-name">القارئ فريد حسين</span>
+      </a>
 
-        <nav class="topnav" aria-label="أقسام الصفحة">
-          <a href="#screens">الشاشات</a>
-          <a href="#gallery">معرض الصور</a>
-          <a href="#features">المميزات</a>
-          <a href="#platforms">التحميل</a>
-          <a href="#apple-guide">دليل آبل</a>
-        </nav>
+      <nav class="topnav" aria-label="أقسام الصفحة">
+        <a href="#montage">المونتاج</a>
+        <a href="#gallery">المعرض (١٢٥)</a>
+        <a href="#highlights">المزايا</a>
+        <a href="#platforms">التحميل</a>
+        <a href="#apple-guide">دليل آبل</a>
+      </nav>
 
+      <div class="topbar-actions">
+        <a href="#platforms" class="btn btn-primary btn-sm">تحميل مباشر</a>
         <button type="button" class="icon-btn" id="themeToggle" aria-label="تبديل المظهر الفاتح والداكن">
           <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
@@ -1538,694 +1949,400 @@
           </svg>
         </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <main id="top">
-      <section class="deep-link-banner" id="deepLinkBanner" hidden aria-label="فتح الرابط داخل التطبيق">
-        <div class="container">
-          <div class="deep-link-card">
-            <div class="deep-link-copy">
-              <p class="deep-link-title" id="deepLinkTitle">تمت مشاركة محتوى من تطبيق القارئ فريد حسين</p>
-              <p class="deep-link-sub">إذا كان التطبيق مثبّتًا لديك، اضغط للفتح داخله مباشرةً — أو حمّل أحدث نسخة أدناه.</p>
-            </div>
-            <a href="#" id="openInAppBtn" class="btn btn-primary" style="min-height:42px;padding:0 20px;font-size:0.9rem;">
-              <span>فتح داخل التطبيق</span>
-            </a>
+  <main id="top">
+    <section class="deep-link-banner" id="deepLinkBanner" hidden aria-label="فتح الرابط داخل التطبيق">
+      <div class="container">
+        <div class="deep-link-card">
+          <div class="deep-link-copy">
+            <p class="deep-link-title" id="deepLinkTitle">تمت مشاركة محتوى من تطبيق القارئ فريد حسين</p>
+            <p class="deep-link-sub">إذا كان التطبيق مثبّتًا لديك، اضغط للفتح داخله مباشرةً — أو حمّل أحدث نسخة أدناه.</p>
           </div>
-        </div>
-      </section>
-
-      <!-- ==================== HERO ==================== -->
-      <section class="hero">
-        <div class="container hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow">
-              <span class="eyebrow-diamond" aria-hidden="true"></span>
-              <span>منصّة إسلامية متكاملة · خفيفة وسريعة وآمنة</span>
-            </p>
-            <h1 class="hero-title">
-              القرآن، <span class="accent">مكتبة الأناشيد</span>، إسلاميات ومِشكاة — في سكينة واحدة
-            </h1>
-            <p class="hero-lead">
-              تطبيق رسمي مجاني يجمع المصحف الشريف المتزامن مع تلاوات القارئ فريد حسين، ومكتبة أناشيد إسلامية متجددة، ورواق دروس إسلاميات، ومقاطع مِشكاة المرئية، ومواقيت الصلاة والأذان، والقبلة ثلاثية الأبعاد، والأذكار اليومية — يعمل بسلاسة دون إعلانات وعلى جميع أجهزتك.
-            </p>
-
-            <div class="hero-actions">
-              <a href="#" id="primaryDownloadBtn" class="btn btn-primary" download>
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="7 10 12 15 17 10"/>
-                  <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
-                <span id="primaryDownloadLabel">تنزيل التطبيق — v2.0.0</span>
-              </a>
-              <a href="#features" class="btn btn-secondary">استعرض المميزات</a>
-            </div>
-
-            <div class="hero-meta">
-              <span>الإصدار الرسمي <strong class="tabular" id="heroVersion">2.0.0</strong></span>
-              <span class="sep" aria-hidden="true">·</span>
-              <span>مجاني بالكامل</span>
-              <span class="sep" aria-hidden="true">·</span>
-              <span>دون إعلانات</span>
-              <span class="sep" aria-hidden="true">·</span>
-              <span>يعمل دون إنترنت</span>
-            </div>
-            <p class="detected-note" id="detectedNote"></p>
-          </div>
-
-          <div class="hero-visual" aria-label="لقطات حقيقية من واجهة المستمع في التطبيق">
-            <div class="showcase-desktop">
-              <img src="./assets/images/screens/desktop-home.webp" alt="واجهة سطح المكتب لتطبيق القارئ فريد حسين" width="1080" height="658" fetchpriority="high" decoding="async" data-gate />
-            </div>
-            <div class="showcase-phone">
-              <img src="./assets/images/screens/home.webp" alt="واجهة الهاتف لتطبيق القارئ فريد حسين" width="540" height="1168" fetchpriority="high" decoding="async" data-gate />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== STATS BAND ==================== -->
-      <section class="stats-band" aria-label="أرقام ومحتوى التطبيق">
-        <div class="container stats-grid">
-          <div>
-            <div class="stat-num tabular">١١٤ سورة</div>
-            <div class="stat-label">مصحف عثماني و٧ تفاسير بلا إنترنت</div>
-          </div>
-          <div>
-            <div class="stat-num tabular">+١٦٬٣٩٥</div>
-            <div class="stat-label">نشيد ومجموعة صوتية وكتب إسلامية</div>
-          </div>
-          <div>
-            <div class="stat-num tabular">٢٥ لقطة</div>
-            <div class="stat-label">لقطات ولوحات حقيقية من واجهة التطبيق</div>
-          </div>
-          <div>
-            <div class="stat-num tabular">٥ منصّات</div>
-            <div class="stat-label">أندرويد · آيفون · ويندوز · ماك · لينكس</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== INTERACTIVE 8-SCREEN LIVE EXPLORER ==================== -->
-      <section class="explorer-section" id="screens" aria-labelledby="screensHeading">
-        <div class="container">
-          <header class="section-head">
-            <p class="eyebrow" style="justify-content:center">
-              <span class="eyebrow-diamond" aria-hidden="true"></span>
-              <span>معاينة حيّة لكل واجهات التطبيق</span>
-            </p>
-            <h2 class="section-title" id="screensHeading">تجوّل داخل التطبيق قبل التنزيل</h2>
-            <p class="section-sub">اضغط على أي قسم لمشاهدة لقطة حقيقية من التطبيق داخل إطار تفاعلي ثلاثي الأبعاد.</p>
-          </header>
-
-          <div class="explorer-grid">
-            <div class="explorer-tabs" role="tablist" aria-label="شاشات التطبيق" id="explorerTabs">
-              <button type="button" class="explorer-tab" role="tab" aria-selected="true" data-screen-idx="0">
-                <span class="explorer-tab-title">الرئيسية والمشغّل</span>
-                <span class="explorer-tab-sub">مدخل يومي هادئ وبصمة بصرية ثلاثية الأبعاد</span>
-              </button>
-              <button type="button" class="explorer-tab" role="tab" aria-selected="false" data-screen-idx="1">
-                <span class="explorer-tab-title">المصحف الشريف</span>
-                <span class="explorer-tab-sub">١١٤ سورة بالرسم العثماني مع تزامن الصوت</span>
-              </button>
-              <button type="button" class="explorer-tab" role="tab" aria-selected="false" data-screen-idx="2">
-                <span class="explorer-tab-title">مِشكاة (المقاطع)</span>
-                <span class="explorer-tab-sub">تأملات مرئية مع إعجاب بالضغط المزدوج</span>
-              </button>
-              <button type="button" class="explorer-tab" role="tab" aria-selected="false" data-screen-idx="3">
-                <span class="explorer-tab-title">المواقيت والقبلة</span>
-                <span class="explorer-tab-sub">أوقات الصلاة والأذان والقبلة ثلاثية الأبعاد</span>
-              </button>
-              <button type="button" class="explorer-tab" role="tab" aria-selected="false" data-screen-idx="4">
-                <span class="explorer-tab-title">الأذكار والأدعية</span>
-                <span class="explorer-tab-sub">أذكار الصباح والمساء والمسبحة الهادئة</span>
-              </button>
-              <button type="button" class="explorer-tab" role="tab" aria-selected="false" data-screen-idx="5">
-                <span class="explorer-tab-title">الأناشيد الإسلامية</span>
-                <span class="explorer-tab-sub">مكتبة متجددة من الابتهالات والإصدارات</span>
-              </button>
-              <button type="button" class="explorer-tab" role="tab" aria-selected="false" data-screen-idx="6">
-                <span class="explorer-tab-title">رواق إسلاميات</span>
-                <span class="explorer-tab-sub">دروس ومواعظ منتقاة في مسرح سكينة</span>
-              </button>
-              <button type="button" class="explorer-tab" role="tab" aria-selected="false" data-screen-idx="7">
-                <span class="explorer-tab-title">نسخة سطح المكتب</span>
-                <span class="explorer-tab-sub">واجهة رحبة لويندوز وماك ولينكس</span>
-              </button>
-            </div>
-
-            <div class="explorer-stage" id="explorerStage">
-              <div class="explorer-device" id="explorerDevice">
-                <img id="explorerImg" src="./assets/images/screens/home.webp" alt="الرئيسية والمشغّل في تطبيق القارئ فريد حسين" width="540" height="1168" loading="lazy" decoding="async" />
-              </div>
-              <div class="explorer-caption">
-                <h3 class="explorer-caption-title" id="explorerTitle">الرئيسية والمشغّل</h3>
-                <p class="explorer-caption-desc" id="explorerDesc">تجربة استماع فورية وسريعة تفتح دون أي انتظار، مع متابعة آخر تلاوة وبصمة بصرية ثلاثية الأبعاد للقارئ.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== STACKED STICKY SCROLL-DECK ==================== -->
-      <!-- ==================== REAL APP SCREENSHOTS & STUDIO GALLERY ==================== -->
-      <section class="gallery-section" id="gallery" aria-labelledby="galleryHeading">
-        <div class="container">
-          <header class="section-head">
-            <p class="eyebrow" style="justify-content:center">
-              <span class="eyebrow-diamond" aria-hidden="true"></span>
-              <span>لقطات ولوحات حقيقية مصوّرة مباشرة من التطبيق</span>
-            </p>
-            <h2 class="section-title" id="galleryHeading">معرض شاشات التطبيق الفعلية</h2>
-            <p class="section-sub">خمس وعشرون صورة حقيقية محدثة بمظهر روضة والوضع الليلي — جميعها ملتقطة من واجهة التطبيق الفعلية دون أي صور مصطنعة. اضغط للتكبير والتنقل.</p>
-          </header>
-
-          <div class="gallery-filters" role="group" aria-label="تصفية الصور حسب النوع">
-            <button type="button" class="gallery-filter-btn" data-gallery-filter="all" aria-pressed="true">الكل (٢٥)</button>
-            <button type="button" class="gallery-filter-btn" data-gallery-filter="spreads" aria-pressed="false">لوحات مجمّعة (٤)</button>
-            <button type="button" class="gallery-filter-btn" data-gallery-filter="showcase" aria-pressed="false">بطاقات المميزات (٨)</button>
-            <button type="button" class="gallery-filter-btn" data-gallery-filter="screens" aria-pressed="false">لقطات الشاشة (١٣)</button>
-          </div>
-
-          <div class="gallery-grid" id="galleryGrid">
-            <!-- Multi-device studio spreads (4) -->
-            <button type="button" class="gallery-card is-featured" data-device="spreads" data-src="./assets/images/gallery/hero-ecosystem.webp" data-caption="منظومة القارئ فريد حسين — واجهة سطح المكتب والهاتف بمظهر روضة والوضع الليلي">
-              <div class="gallery-thumb"><img src="./assets/images/gallery/hero-ecosystem.webp" alt="لوحة عرض التطبيق على الحاسوب والهاتف بالوضعين الفاتح والداكن" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لوحة رئيسية مجمّعة</span><span class="gallery-caption">منظومة القرآن والسكينة عبر جميع أجهزتك</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="spreads" data-src="./assets/images/gallery/tafsir-hadith.webp" data-caption="مكتبة التفاسير المعتمدة دون إنترنت وموسوعة الحديث النبوي وشروحه">
-              <div class="gallery-thumb is-landscape"><img src="./assets/images/gallery/tafsir-hadith.webp" alt="مكتبة التفاسير والحديث النبوي داخل التطبيق" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لوحة مجمّعة</span><span class="gallery-caption">التفاسير ودواوين السنة</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="spreads" data-src="./assets/images/gallery/themes-duo.webp" data-caption="مقارنة حيّة بين مظهر روضة الرئيسي والوضع الليلي الهادئ">
-              <div class="gallery-thumb is-landscape"><img src="./assets/images/gallery/themes-duo.webp" alt="مقارنة مظهر روضة والوضع الليلي في التطبيق" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لوحة مجمّعة</span><span class="gallery-caption">مظهر روضة والوضع الليلي</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="spreads" data-src="./assets/images/gallery/worship-duo.webp" data-caption="مواقيت الصلاة والأذان مع المسبحة الإلكترونية الرقمية">
-              <div class="gallery-thumb is-landscape"><img src="./assets/images/gallery/worship-duo.webp" alt="مواقيت الصلاة والمسبحة الإلكترونية في التطبيق" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لوحة مجمّعة</span><span class="gallery-caption">المواقيت والمسبحة الرقمية</span></div>
-            </button>
-
-            <!-- Studio-framed feature cards (8) -->
-            <button type="button" class="gallery-card" data-device="showcase" data-src="./assets/images/showcase/01-quran.webp" data-caption="مصحف مريح للعين — ١١٤ سورة بالرسم العثماني وتلاوة متزامنة">
-              <div class="gallery-thumb"><img src="./assets/images/showcase/01-quran.webp" alt="بطاقة عرض قارئ المصحف الشريف الحقيقي" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">بطاقة عرض الميزة</span><span class="gallery-caption">المصحف الشريف</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="showcase" data-src="./assets/images/showcase/02-audio.webp" data-caption="تلاوات بلا انقطاع — مظهر روضة الهادئ وتشغيل خلفي دون إنترنت">
-              <div class="gallery-thumb"><img src="./assets/images/showcase/02-audio.webp" alt="بطاقة عرض الشاشة الرئيسية والمكتبة الصوتية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">بطاقة عرض الميزة</span><span class="gallery-caption">الرئيسية والمكتبة الصوتية</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="showcase" data-src="./assets/images/showcase/03-nasheeds.webp" data-caption="مكتبة الأناشيد الإسلامية المتجددة بدون موسيقى">
-              <div class="gallery-thumb"><img src="./assets/images/showcase/03-nasheeds.webp" alt="بطاقة عرض مكتبة الأناشيد الحقيقية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">بطاقة عرض الميزة</span><span class="gallery-caption">مكتبة الأناشيد</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="showcase" data-src="./assets/images/showcase/04-islamiyat.webp" data-caption="رواق إسلاميات للدروس والخواطر الموثوقة">
-              <div class="gallery-thumb"><img src="./assets/images/showcase/04-islamiyat.webp" alt="بطاقة عرض رواق إسلاميات الحقيقية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">بطاقة عرض الميزة</span><span class="gallery-caption">رواق إسلاميات</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="showcase" data-src="./assets/images/showcase/05-reels.webp" data-caption="مِشكاة المرئية — بث متقطع ذكي يحفظ باقتك ومساحتك">
-              <div class="gallery-thumb"><img src="./assets/images/showcase/05-reels.webp" alt="بطاقة عرض شاشة مِشكاة الحقيقية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">بطاقة عرض الميزة</span><span class="gallery-caption">مِشكاة المرئية</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="showcase" data-src="./assets/images/showcase/06-prayer.webp" data-caption="مواقيت الصلاة والأذان واتجاه القبلة ثلاثية الأبعاد">
-              <div class="gallery-thumb"><img src="./assets/images/showcase/06-prayer.webp" alt="بطاقة عرض شاشة مواقيت الصلاة الحقيقية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">بطاقة عرض الميزة</span><span class="gallery-caption">المواقيت والأذان</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="showcase" data-src="./assets/images/showcase/07-azkar.webp" data-caption="حصن المسلم والأذكار اليومية والمسبحة الهادئة">
-              <div class="gallery-thumb"><img src="./assets/images/showcase/07-azkar.webp" alt="بطاقة عرض شاشة الأذكار الحقيقية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">بطاقة عرض الميزة</span><span class="gallery-caption">حصن المسلم</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="showcase" data-src="./assets/images/showcase/08-desktop.webp" data-caption="تجربة متكاملة على الهاتف وسطح المكتب بمظهر روضة">
-              <div class="gallery-thumb is-landscape"><img src="./assets/images/showcase/08-desktop.webp" alt="بطاقة عرض واجهة سطح المكتب الحقيقية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">بطاقة عرض الميزة</span><span class="gallery-caption">سطح المكتب</span></div>
-            </button>
-
-            <!-- Real raw in-app screenshots (13) -->
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/home.webp" data-caption="الشاشة الرئيسية بمظهر روضة وصورة القارئ بدون إطار">
-              <div class="gallery-thumb"><img src="./assets/images/screens/home.webp" alt="لقطة حقيقية من الشاشة الرئيسية للتطبيق" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">الرئيسية (مظهر روضة)</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/home-dark.webp" data-caption="الشاشة الرئيسية في الوضع الليلي الهادئ">
-              <div class="gallery-thumb"><img src="./assets/images/screens/home-dark.webp" alt="لقطة حقيقية من الوضع الليلي في التطبيق" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">الرئيسية (الوضع الليلي)</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/desktop-home.webp" data-caption="واجهة سطح المكتب الفعلية بمظهر روضة لتطبيق القارئ فريد حسين">
-              <div class="gallery-thumb is-landscape"><img src="./assets/images/screens/desktop-home.webp" alt="لقطة حقيقية من واجهة سطح المكتب" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة سطح المكتب</span><span class="gallery-caption">واجهة سطح المكتب</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/quran.webp" data-caption="فهرس المصحف الشريف والبحث في السور والأجزاء داخل التطبيق">
-              <div class="gallery-thumb"><img src="./assets/images/screens/quran.webp" alt="لقطة حقيقية من فهرس المصحف الشريف" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">فهرس المصحف الشريف</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/reader.webp" data-caption="قراءة المصحف العثماني المتزامن — سورة الإنسان">
-              <div class="gallery-thumb"><img src="./assets/images/screens/reader.webp" alt="لقطة حقيقية من قارئ المصحف الشريف" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">قارئ المصحف العثماني</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/tafsir.webp" data-caption="مكتبة التفاسير المعتمدة السبعة والعمل دون إنترنت">
-              <div class="gallery-thumb"><img src="./assets/images/screens/tafsir.webp" alt="لقطة حقيقية من مكتبة التفاسير" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">مكتبة التفاسير</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/hadith.webp" data-caption="مكتبة الأحاديث النبوية وشروحها ودواوين السنة">
-              <div class="gallery-thumb"><img src="./assets/images/screens/hadith.webp" alt="لقطة حقيقية من مكتبة الأحاديث النبوية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">مكتبة الأحاديث النبوية</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/reels.webp" data-caption="شاشة مِشكاة للمقاطع والتلاوات المرئية القصيرة">
-              <div class="gallery-thumb"><img src="./assets/images/screens/reels.webp" alt="لقطة حقيقية من شاشة مِشكاة" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">مِشكاة (المقاطع)</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/prayer.webp" data-caption="مواقيت الصلاة والأذان والقبلة والتقويم الشهري داخل التطبيق">
-              <div class="gallery-thumb"><img src="./assets/images/screens/prayer.webp" alt="لقطة حقيقية من شاشة مواقيت الصلاة" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">المواقيت والأذان</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/azkar.webp" data-caption="حصن المسلم والأذكار اليومية والمسبحة داخل التطبيق">
-              <div class="gallery-thumb"><img src="./assets/images/screens/azkar.webp" alt="لقطة حقيقية من شاشة الأذكار" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">حصن المسلم والأذكار</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/tasbeeh.webp" data-caption="المسبحة الإلكترونية الهادئة بأهداف يومية واهتزازات لطيفة">
-              <div class="gallery-thumb"><img src="./assets/images/screens/tasbeeh.webp" alt="لقطة حقيقية من المسبحة الإلكترونية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">المسبحة الإلكترونية</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/nasheeds.webp" data-caption="مكتبة الأناشيد الإسلامية المتجددة داخل التطبيق">
-              <div class="gallery-thumb"><img src="./assets/images/screens/nasheeds.webp" alt="لقطة حقيقية من شاشة الأناشيد الإسلامية" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">الأناشيد الإسلامية</span></div>
-            </button>
-            <button type="button" class="gallery-card" data-device="screens" data-src="./assets/images/screens/islamiyat.webp" data-caption="رواق إسلاميات للدروس والخواطر المرئية داخل التطبيق">
-              <div class="gallery-thumb"><img src="./assets/images/screens/islamiyat.webp" alt="لقطة حقيقية من شاشة رواق إسلاميات" loading="lazy" decoding="async" /></div>
-              <div class="gallery-meta"><span class="gallery-device">لقطة شاشة حقيقية</span><span class="gallery-caption">رواق إسلاميات</span></div>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section class="deck-section" id="features" aria-labelledby="featuresHeading">
-        <div class="container">
-          <header class="section-head">
-            <p class="eyebrow" style="justify-content:center">
-              <span class="eyebrow-diamond" aria-hidden="true"></span>
-              <span>لقطات حقيقية من داخل التطبيق</span>
-            </p>
-            <h2 class="section-title" id="featuresHeading">كل ما تحتاجه ليومك الإيماني… يتراكم أمامك بانسيابية</h2>
-            <p class="section-sub">مرّر للأسفل لتتصفح البطاقات — ترتفع كل بطاقة فوق السابقة ويبقى عنوان كل ميزة ظاهرًا بأناقة.</p>
-          </header>
-
-          <div class="deck-stack" id="featureDeck">
-            <!-- Card 1 -->
-            <article class="deck-card" data-tone="emerald" style="--i:0">
-              <div class="deck-head">
-                <div class="deck-head-start">
-                  <span class="deck-num tabular">٠١</span>
-                  <h3 class="deck-strip-title">المصحف الشريف والتلاوة المتزامنة</h3>
-                </div>
-                <span class="deck-tag">١١٤ سورة · ٦٬٢٣٦ آية</span>
-              </div>
-              <div class="deck-body">
-                <div class="deck-copy">
-                  <h4 class="deck-title">مصحف مريح للعين كأنك تقرأ من ورقٍ فاخر</h4>
-                  <p class="deck-desc">نصٌ عثماني موثّق ومضبوط بسلامة كاملة مع أوضاع قراءة متعددة (صفحات، متصل، آية بآية)، وتحكم سلس في حجم الخط والتباين والسمات النهارية والليلية.</p>
-                  <ul class="deck-points">
-                    <li>تمييز ومتابعة الآيات بالتزامن مع صوت القارئ</li>
-                    <li>إشارات مرجعية وفواصل تلقائية لآخر موضع قراءة</li>
-                    <li>بحث فوري في السور والآيات مع نسخ ومشاركة رابط مباشر للآية</li>
-                  </ul>
-                </div>
-                <div class="deck-media">
-                  <div class="deck-phone-frame">
-                    <img src="./assets/images/showcase/01-quran.webp" alt="مصحف مريح للعين — ١١٤ سورة بالرسم العثماني وتلاوة متزامنة" width="720" height="920" loading="eager" decoding="async" data-gate />
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 2 -->
-            <article class="deck-card" data-tone="gold" style="--i:1">
-              <div class="deck-head">
-                <div class="deck-head-start">
-                  <span class="deck-num tabular">٠٢</span>
-                  <h3 class="deck-strip-title">مكتبة القارئ الصوتية والعمل دون إنترنت</h3>
-                </div>
-                <span class="deck-tag">تشغيل خلفي وضغط ذكي</span>
-              </div>
-              <div class="deck-body">
-                <div class="deck-copy">
-                  <h4 class="deck-title">استمع للتلاوات في أي وقت حتى بلا اتصال</h4>
-                  <p class="deck-desc">مشغّل صوتي متطور يدعم التشغيل المستمر في الخلفية وأزرار شاشة القفل، مع تنزيل السور داخل التطبيق بضغط فائق لتوفير المساحة وباقة الإنترنت وإشعار تلقائي بكل تلاوة جديدة.</p>
-                  <ul class="deck-points">
-                    <li>مؤقت نوم ذكي، تحكم في السرعة، وتكرار الآية أو السورة</li>
-                    <li>ضغط إلزامي عالي الكفاءة للصوتيات والملفات المحفوظة محليًا</li>
-                    <li>حفظ سجل الاستماع والمفضلة بسلاسة تامة</li>
-                  </ul>
-                </div>
-                <div class="deck-media">
-                  <div class="deck-phone-frame">
-                    <img src="./assets/images/showcase/02-audio.webp" alt="تلاوات بلا انقطاع — تشغيل خلفي وتحميل ذكي مضغوط دون إنترنت" width="720" height="920" loading="eager" decoding="async" data-gate />
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 3 -->
-            <article class="deck-card" data-tone="emerald" style="--i:2">
-              <div class="deck-head">
-                <div class="deck-head-start">
-                  <span class="deck-num tabular">٠٣</span>
-                  <h3 class="deck-strip-title">مكتبة الأناشيد الإسلامية المتجددة</h3>
-                </div>
-                <span class="deck-tag">+١٦٬٣٩٥ مجموعة صوتية</span>
-              </div>
-              <div class="deck-body">
-                <div class="deck-copy">
-                  <h4 class="deck-title">مكتبة ضخمة من الأناشيد الهادفة بدون موسيقى</h4>
-                  <p class="deck-desc">اكتشف أحدث إصدارات المنشدين الرسميين وابحث فورًا في آلاف الأناشيد والقصائد الإسلامية، مع فلاتر جاهزة وتنزيل مريح ومشغّل مصغّر يبقى معك أينما تنقلت.</p>
-                  <ul class="deck-points">
-                    <li>بحث حيّ شامل في قنوات المنشدين والأرشيف الصوتي</li>
-                    <li>تصنيفات مخصّصة (جديد الآن، بدون موسيقى، محفوظات)</li>
-                    <li>مشاركة أي نشيد برابط ذكي يفتح مباشرة داخل التطبيق</li>
-                  </ul>
-                </div>
-                <div class="deck-media">
-                  <div class="deck-phone-frame">
-                    <img src="./assets/images/showcase/03-nasheeds.webp" alt="مكتبة الأناشيد الإسلامية المتجددة بدون موسيقى" width="720" height="920" loading="lazy" decoding="async" data-gate />
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 4 -->
-            <article class="deck-card" data-tone="gold" style="--i:3">
-              <div class="deck-head">
-                <div class="deck-head-start">
-                  <span class="deck-num tabular">٠٤</span>
-                  <h3 class="deck-strip-title">رواق إسلاميات — الدروس والخواطر المرئية</h3>
-                </div>
-                <span class="deck-tag">٣٥٠ قناة إسلامية معتمدة</span>
-              </div>
-              <div class="deck-body">
-                <div class="deck-copy">
-                  <h4 class="deck-title">معرفة إسلامية موثوقة ومشغّل هادئ دون تشتيت</h4>
-                  <p class="deck-desc">تصفّح الدروس والخطب والمقاطع القصيرة من أبرز العلماء والقنوات المعتمدة في مكان واحد منظّم، مع اشتراكاتك وسجل المشاهدة والمشاهدة لاحقًا.</p>
-                  <ul class="deck-points">
-                    <li>فلترة سريعة حسب الشيخ أو نوع الدرس أو المقاطع القصيرة</li>
-                    <li>مشغّل فيديو مدمج أنيق ومشغّل مصغّر داخل التطبيق</li>
-                    <li>مشاركة فورية لأي درس أو خاطرة مع أصدقائك</li>
-                  </ul>
-                </div>
-                <div class="deck-media">
-                  <div class="deck-phone-frame">
-                    <img src="./assets/images/showcase/04-islamiyat.webp" alt="رواق إسلاميات للدروس والخواطر الموثوقة" width="720" height="920" loading="lazy" decoding="async" data-gate />
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 5 -->
-            <article class="deck-card" data-tone="emerald" style="--i:4">
-              <div class="deck-head">
-                <div class="deck-head-start">
-                  <span class="deck-num tabular">٠٥</span>
-                  <h3 class="deck-strip-title">مِشكاة — المقاطع المرئية القصيرة الخاشعة</h3>
-                </div>
-                <span class="deck-tag">بث متقطع يحفظ المساحة</span>
-              </div>
-              <div class="deck-body">
-                <div class="deck-copy">
-                  <h4 class="deck-title">تلاوات مرئية بأجزاء خفيفة دون تخزين محلي</h4>
-                  <p class="deck-desc">تصفّح سلس لمقاطع قصيرة خاشعة بتمرير عمودي انسيابي؛ تُحمَّل المقاطع في أجزاء صغيرة متتابعة لتشغيل فوري وسلس، ولا يتم حفظ أي فيديو محليًا على جهازك حفاظًا على المساحة وباقة الإنترنت.</p>
-                  <ul class="deck-points">
-                    <li>بث متقطع فوري (أجزاء خفيفة) دون انتظار تحميل الفيديو كاملًا</li>
-                    <li>لا يستهلك مساحة التخزين — صفر حفظ محلي لمقاطع مِشكاة</li>
-                    <li>وضع الخشوع لإخفاء الأزرار وزر مباشر لفتح السورة في المصحف</li>
-                  </ul>
-                </div>
-                <div class="deck-media">
-                  <div class="deck-phone-frame">
-                    <img src="./assets/images/showcase/05-reels.webp" alt="مشكاة المرئية — بث متقطع ذكي يحفظ باقتك ومساحتك" width="720" height="920" loading="lazy" decoding="async" data-gate />
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 6 -->
-            <article class="deck-card" data-tone="gold" style="--i:5">
-              <div class="deck-head">
-                <div class="deck-head-start">
-                  <span class="deck-num tabular">٠٦</span>
-                  <h3 class="deck-strip-title">مواقيت الصلاة والأذان والقبلة ثلاثية الأبعاد</h3>
-                </div>
-                <span class="deck-tag">أذان بالخلفية وبوصلة دقيقة</span>
-              </div>
-              <div class="deck-body">
-                <div class="deck-copy">
-                  <h4 class="deck-title">تنبيهات دقيقة للصلوات بأصوات مؤذنين محبوبة</h4>
-                  <p class="deck-desc">مواقيت دقيقة بحسب مدينتك مع التاريخ الهجري والعدّاد التنازلي للصلاة القادمة وتنبيه قبل الأذان، وإمكانية اختيار صوت الأذان لكل صلاة والتقويم الشهري الكامل.</p>
-                  <ul class="deck-points">
-                    <li>يعمل الأذان حتى عند إغلاق التطبيق أو قفل الشاشة على أندرويد</li>
-                    <li>بوصلة قبلة تفاعلية ثلاثية الأبعاد لتحديد الاتجاه بدقة</li>
-                    <li>كتم فوري للأذان وخيارات تذكير مرنة</li>
-                  </ul>
-                </div>
-                <div class="deck-media">
-                  <div class="deck-phone-frame">
-                    <img src="./assets/images/showcase/06-prayer.webp" alt="مواقيت الصلاة والأذان واتجاه القبلة" width="720" height="920" loading="lazy" decoding="async" data-gate />
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 7 -->
-            <article class="deck-card" data-tone="emerald" style="--i:6">
-              <div class="deck-head">
-                <div class="deck-head-start">
-                  <span class="deck-num tabular">٠٧</span>
-                  <h3 class="deck-strip-title">الأذكار اليومية والمسبحة الذكية والأدعية</h3>
-                </div>
-                <span class="deck-tag">٤٢ بابًا · ٨٧ ذكرًا ودعاءً</span>
-              </div>
-              <div class="deck-body">
-                <div class="deck-copy">
-                  <h4 class="deck-title">حصن المسلم كاملًا مع تتبّع يومي ومسبحة هادئة</h4>
-                  <p class="deck-desc">أذكار الصباح والمساء والنوم والصلاة كاملةً وموثّقة من الكتاب والسنة مع نسبة إنجاز يومية، ومسبحة إلكترونية لطيفة، وباب خاص للأدعية القرآنية والنبوية المأثورة.</p>
-                  <ul class="deck-points">
-                    <li>استماع صوتي مدمج لأذكار المساء والنوم دون اتصال</li>
-                    <li>بحث سريع في الأبواب ونصوص الأذكار وحفظ المفضلة</li>
-                    <li>تذكير لطيف بأوقات الأذكار ومشاركة الأجر بلمسة</li>
-                  </ul>
-                </div>
-                <div class="deck-media">
-                  <div class="deck-phone-frame">
-                    <img src="./assets/images/showcase/07-azkar.webp" alt="حصن المسلم والأذكار اليومية والمسبحة" width="720" height="920" loading="lazy" decoding="async" data-gate />
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 8 -->
-            <article class="deck-card" data-tone="gold" style="--i:7">
-              <div class="deck-head">
-                <div class="deck-head-start">
-                  <span class="deck-num tabular">٠٨</span>
-                  <h3 class="deck-strip-title">الروابط الذكية وتجربة سطح المكتب والتحديث التلقائي</h3>
-                </div>
-                <span class="deck-tag">أندرويد · ويندوز · ماك · لينكس</span>
-              </div>
-              <div class="deck-body">
-                <div class="deck-copy">
-                  <h4 class="deck-title">مشاركة تفتح المحتوى مباشرة داخل التطبيق</h4>
-                  <p class="deck-desc">سواء أرسل لك صديق آية أو سورة أو نشيدًا أو درسًا أو مقطع مِشكاة، يدعم التطبيق الفتح المباشر للروابط وتجربة سطح مكتب مريحة مع قائمة جانبية منظّمة وتحديثات فورية.</p>
-                  <ul class="deck-points">
-                    <li>تحديث تلقائي مباشر من داخل التطبيق دون فقدان بياناتك أو تحميلاتك</li>
-                    <li>خمس سمات هادئة (فاتح، داكن، ليلي، سُكينة، وتلقائي)</li>
-                    <li>حماية كاملة وتشفير لروابط التحميل دون أي تتبّع مزعج</li>
-                  </ul>
-                </div>
-                <div class="deck-media">
-                  <div class="deck-wide-frame">
-                    <img src="./assets/images/showcase/08-desktop.webp" alt="تجربة متكاملة على الهاتف وسطح المكتب" width="1080" height="740" loading="lazy" decoding="async" data-gate />
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== PLATFORMS DOWNLOAD HUB ==================== -->
-      <section class="section" id="platforms" aria-labelledby="platformsHeading">
-        <div class="container">
-          <header class="section-head">
-            <h2 class="section-title" id="platformsHeading">اختر نسختك الرسمية</h2>
-            <p class="section-sub">الإصدار <span class="tabular" id="metaVersion">v2.0.0</span> <span aria-hidden="true">·</span> <span id="metaDate">جاهز للتنزيل المباشر</span></p>
-          </header>
-
-          <div class="platforms-wrap">
-            <div class="platform-grid">
-              <article class="platform-card" id="card-android">
-                <div class="platform-top">
-                  <div>
-                    <h3 class="platform-name">أندرويد (APK)</h3>
-                    <p class="platform-sub">الهواتف والأجهزة اللوحية — تحديث فوق النسخة المثبّتة</p>
-                  </div>
-                  <span class="rec-mark" id="rec-android">موصى به لجهازك</span>
-                </div>
-                <div class="platform-meta">
-                  <div>الملف: <strong dir="ltr" id="file-android">FareedHusseinQuran-v2.0.0.apk</strong></div>
-                  <div>الحجم: <strong class="tabular" id="size-android">جاهز للتنزيل</strong></div>
-                </div>
-                <a href="#" id="dl-android" class="btn btn-primary btn-sm" download>تنزيل لأندرويد</a>
-              </article>
-
-              <article class="platform-card" id="card-windows">
-                <div class="platform-top">
-                  <div>
-                    <h3 class="platform-name">ويندوز (EXE)</h3>
-                    <p class="platform-sub">ويندوز ١٠ و ١١ — مثبّت مباشر سريع</p>
-                  </div>
-                  <span class="rec-mark" id="rec-windows">موصى به لجهازك</span>
-                </div>
-                <div class="platform-meta">
-                  <div>الملف: <strong dir="ltr" id="file-windows">FareedHusseinQuran-Setup-v2.0.0.exe</strong></div>
-                  <div>الحجم: <strong class="tabular" id="size-windows">جاهز للتنزيل</strong></div>
-                </div>
-                <a href="#" id="dl-windows" class="btn btn-primary btn-sm" download>تنزيل لويندوز</a>
-              </article>
-
-              <article class="platform-card" id="card-ios">
-                <div class="platform-top">
-                  <div>
-                    <h3 class="platform-name">آيفون وآيباد (IPA)</h3>
-                    <p class="platform-sub">عبر AltStore أو SideStore أو Sideloadly</p>
-                  </div>
-                  <span class="rec-mark" id="rec-ios">موصى به لجهازك</span>
-                </div>
-                <div class="platform-meta">
-                  <div>الملف: <strong dir="ltr" id="file-ios">FareedHusseinQuran-v2.0.0.ipa</strong></div>
-                  <div>الحجم: <strong class="tabular" id="size-ios">جاهز للتنزيل</strong></div>
-                </div>
-                <a href="#" id="dl-ios" class="btn btn-secondary btn-sm" data-guide="ios" download>تنزيل لآيفون</a>
-              </article>
-
-              <article class="platform-card" id="card-macos">
-                <div class="platform-top">
-                  <div>
-                    <h3 class="platform-name">ماك (DMG)</h3>
-                    <p class="platform-sub">Apple Silicon و Intel — توقيع محلي موحّد</p>
-                  </div>
-                  <span class="rec-mark" id="rec-macos">موصى به لجهازك</span>
-                </div>
-                <div class="platform-meta">
-                  <div>الملف: <strong dir="ltr" id="file-macos">FareedHusseinQuran-v2.0.0.dmg</strong></div>
-                  <div>الحجم: <strong class="tabular" id="size-macos">جاهز للتنزيل</strong></div>
-                </div>
-                <a href="#" id="dl-macos" class="btn btn-secondary btn-sm" data-guide="macos" download>تنزيل لماك</a>
-              </article>
-
-              <article class="platform-card" id="card-linux">
-                <div class="platform-top">
-                  <div>
-                    <h3 class="platform-name">لينكس (AppImage)</h3>
-                    <p class="platform-sub">حزمة مستقلة لمعظم التوزيعات الحديثة</p>
-                  </div>
-                  <span class="rec-mark" id="rec-linux">موصى به لجهازك</span>
-                </div>
-                <div class="platform-meta">
-                  <div>الملف: <strong dir="ltr" id="file-linux">FareedHusseinQuran-v2.0.0.AppImage</strong></div>
-                  <div>الحجم: <strong class="tabular" id="size-linux">جاهز للتنزيل</strong></div>
-                </div>
-                <a href="#" id="dl-linux" class="btn btn-secondary btn-sm" download>تنزيل للينكس</a>
-              </article>
-
-              <article class="platform-card">
-                <div class="platform-top">
-                  <div>
-                    <h3 class="platform-name">نسخة الويب السريعة</h3>
-                    <p class="platform-sub">افتح التطبيق مباشرة من أي متصفح دون تثبيت</p>
-                  </div>
-                </div>
-                <div class="platform-meta">
-                  <div>التشغيل: <strong>فوري من المتصفح</strong></div>
-                  <div>المميزات: <strong>نفس الهوية والأقسام</strong></div>
-                </div>
-                <a href="./" class="btn btn-secondary btn-sm">فتح نسخة الويب</a>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== APPLE GUIDE ==================== -->
-      <section class="section" id="apple-guide" style="padding-top:0" aria-labelledby="appleHeading">
-        <div class="container">
-          <div class="guide-panel">
-            <h2 class="section-title" id="appleHeading" style="font-size:clamp(1.5rem,3vw,2rem);text-align:start">دليل سريع لأجهزة آيفون وماك</h2>
-            <p class="section-sub" style="text-align:start;max-width:66ch">اختر أداة التثبيت الموثوقة المناسبة لجهازك لإضافة ملف IPA أو فتح نسخة DMG بكل سهولة.</p>
-            <div class="tools-grid">
-              <a href="https://altstore.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
-                <strong>AltStore ↗</strong>
-                <span>أداة رسمية شهيرة لتثبيت ملفات IPA وتجديدها بأمان.</span>
-              </a>
-              <a href="https://sidestore.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
-                <strong>SideStore ↗</strong>
-                <span>تثبيت وتجديد على الآيفون مباشرة دون الحاجة لكمبيوتر.</span>
-              </a>
-              <a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
-                <strong>Sideloadly ↗</strong>
-                <span>أداة سريعة لويندوز وماك لتثبيت التطبيق خلال دقيقة.</span>
-              </a>
-              <a href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener noreferrer" class="tool-tile">
-                <strong>TestFlight ↗</strong>
-                <span>تطبيق الاختبار الرسمي في حال توفّر رابط دعوة.</span>
-              </a>
-            </div>
-            <div class="guide-actions">
-              <button type="button" class="btn btn-secondary btn-sm" data-open-guide="ios">خطوات آيفون (IPA)</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-open-guide="macos">خطوات ماك (DMG)</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TRUST & SECURITY ==================== -->
-      <section class="section" style="padding-top:0" aria-label="الأمان والخصوصية">
-        <div class="container trust-grid">
-          <div class="trust-item">
-            <h3>صفحة محمية وخفيفة</h3>
-            <p>مبنية بدون إعلانات أو ملفات تتبّع خارجية، مع سياسة حماية صارمة وروابط تحميل مشفّرة بالكامل.</p>
-          </div>
-          <div class="trust-item">
-            <h3>صور حقيقية آمنة</h3>
-            <p>جميع اللقطات المعروضة مأخوذة مباشرة من واجهة المستمع العامة فقط وبحجم مضغوط فائق السرعة.</p>
-          </div>
-          <div class="trust-item">
-            <h3>محتوى قرآني موثّق</h3>
-            <p>يتم التحقق الآلي من سلامة المصحف الشريف كاملًا وتطابق السور والآيات في كل إصدار قبل نشره.</p>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <div class="container footer-inner">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <span>تطبيق القارئ فريد حسين · الإصدار الرسمي <span class="tabular" id="footerVersion">2.0.0</span> <span id="buildStamp" class="tabular" style="opacity:0.75"></span></span>
-          <span aria-hidden="true">·</span>
-          <span class="maker-sig" aria-label="بقلم إسلام رمضان">
-            <span class="maker-sig-diamond" aria-hidden="true"></span>
-            <span class="maker-sig-prefix">بقلم</span>
-            <span class="maker-sig-name">إسلام رمضان</span>
-            <span class="maker-sig-diamond" aria-hidden="true"></span>
-          </span>
-          <span>© ٢٠٢٦</span>
-        </div>
-        <div class="footer-links">
-          <a href="#features">المميزات</a>
-          <a href="#platforms">جميع المنصات</a>
-          <a href="#apple-guide">دليل التثبيت</a>
+          <a href="#" id="openInAppBtn" class="btn btn-primary btn-sm">فتح داخل التطبيق</a>
         </div>
       </div>
-    </footer>
-  </div>
+    </section>
 
-  <!-- Safe DOM-constructed Apple Installer Modal (zero innerHTML) -->
+    <!-- ==================== HERO ==================== -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-top">
+          <p class="eyebrow">
+            <span class="eyebrow-diamond" aria-hidden="true"></span>
+            <span>الإصدار الرسمي الشامل لجميع المنصّات · مجاني دون إعلانات</span>
+          </p>
+          <h1 class="hero-title">
+            القرآن والتفاسير والأناشيد و<span class="accent">مِشكاة</span> — مصمّم لخمس منصّات
+          </h1>
+          <p class="hero-lead">
+            منصّة إسلامية متكاملة تجمع المصحف الشريف المتزامن مع تلاوات القارئ فريد حسين، و٧ تفاسير معتمدة بلا إنترنت، وموسوعة الحديث وشروحه، ومكتبة الكتب والأناشيد، ورواق إسلاميات، ومواقيت الصلاة والقبلة ثلاثية الأبعاد، والأذكار اليومية.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#" id="primaryDownloadBtn" class="btn btn-primary" download>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="primaryDownloadLabel">تنزيل التطبيق — v2.0.0</span>
+            </a>
+            <a href="#gallery" class="btn btn-secondary">تصفّح المعرض (١٢٥ لقطة)</a>
+          </div>
+
+          <div class="hero-meta">
+            <span>الإصدار <strong class="tabular" id="heroVersion">2.0.0</strong></span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>مجاني بالكامل</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>يعمل دون إنترنت</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>١٢٥ لقطة حقيقية من ٥ أجهزة</span>
+          </div>
+          <p class="detected-note" id="detectedNote"></p>
+        </div>
+
+        <button type="button" class="hero-stage" data-montage-idx="0" aria-label="تكبير لوحة المنظومة الكاملة">
+          <img src="./assets/images/gallery/montages/montage-ecosystem.webp" alt="مونتاج استوديو يجمع تطبيق القارئ فريد حسين على MacBook Pro وiPad وiPhone وهاتفي Android" width="1600" height="900" fetchpriority="high" decoding="async" />
+          <div class="hero-stage-caption">
+            <div>
+              <strong>المنظومة الكاملة — ٥ أجهزة في مشهد واحد</strong>
+              <span>MacBook Pro · iPad Pro · iPhone Pro · Android (الوضع الليلي وروضة)</span>
+            </div>
+            <span class="hero-stage-cta">اضغط للتكبير ↗</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STATS BAND ==================== -->
+    <section class="stats-band" aria-label="أرقام ومحتوى التطبيق">
+      <div class="container stats-grid">
+        <div class="stat-item">
+          <div class="stat-num tabular">١٢٥ لقطة</div>
+          <div class="stat-label">٢٥ شاشة × ٥ أنواع أجهزة حقيقية</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num tabular">١١٤ سورة</div>
+          <div class="stat-label">مصحف عثماني و٧ تفاسير بلا إنترنت</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num tabular">+١٦٬٣٩٥</div>
+          <div class="stat-label">نشيد ومادة صوتية وكتاب إسلامي</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num tabular">٥ منصّات</div>
+          <div class="stat-label">أندرويد · آيفون · ويندوز · ماك · لينكس</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STUDIO MONTAGES (4 CURATED POSTERS) ==================== -->
+    <section class="section montage-section" id="montage" aria-labelledby="montageHeading">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow" style="justify-content:center">
+            <span class="eyebrow-diamond" aria-hidden="true"></span>
+            <span>مونتاج احترافي بأسلوب استوديوهات العرض العالمية</span>
+          </p>
+          <h2 class="section-title" id="montageHeading">لوحات العرض الاستوديوية</h2>
+          <p class="section-sub">أربع لوحات فنية مجمّعة من لقطات حقيقية داخل التطبيق عبر خمس فئات أجهزة وخمس سمات لونية متناغمة.</p>
+        </header>
+
+        <div class="montage-bento">
+          <button type="button" class="montage-card span-12" data-montage-idx="1" aria-label="تكبير لوحة السمات الخمس">
+            <div class="montage-media">
+              <img src="./assets/images/gallery/montages/montage-themes.webp" alt="مقارنة السمات الخمس داخل التطبيق: غسق السكينة، فجر المخطوط، روضة، الوضع الليلي، وOLED الأسود" width="1600" height="900" loading="lazy" decoding="async" />
+            </div>
+            <div class="montage-body">
+              <div>
+                <span class="montage-kicker">٥ سمات بصرية حقيقية</span>
+                <h3 class="montage-title">هوية لونية هادئة لكل وقت ومزاج</h3>
+                <p class="montage-desc">غسق السكينة · فجر المخطوط · روضة الزمردي · الوضع الليلي · OLED الأسود الحقيقي — بتناسق تام على جميع الشاشات.</p>
+              </div>
+              <span class="montage-zoom">معاينة كاملة ↗</span>
+            </div>
+          </button>
+
+          <button type="button" class="montage-card span-6" data-montage-idx="2" aria-label="تكبير لوحة المصحف والتفاسير والحديث">
+            <div class="montage-media">
+              <img src="./assets/images/gallery/montages/montage-quran-suite.webp" alt="قارئ المصحف على سطح المكتب مع مكتبة التفاسير وموسوعة الحديث على iPad" width="1600" height="900" loading="lazy" decoding="async" />
+            </div>
+            <div class="montage-body">
+              <div>
+                <span class="montage-kicker">الشاشات الكبيرة والإنتاجية</span>
+                <h3 class="montage-title">المصحف والتفاسير وموسوعة الحديث</h3>
+                <p class="montage-desc">قراءة رحبة على سطح المكتب والآيباد مع تزامن صوتي وبحث فوري.</p>
+              </div>
+              <span class="montage-zoom">تكبير ↗</span>
+            </div>
+          </button>
+
+          <button type="button" class="montage-card span-6" data-montage-idx="3" aria-label="تكبير لوحة العبادات والمرئيات">
+            <div class="montage-media">
+              <img src="./assets/images/gallery/montages/montage-worship-media.webp" alt="مواقيت الصلاة، بوصلة القبلة ثلاثية الأبعاد، مقاطع مِشكاة، وحصن المسلم والأذكار" width="1600" height="900" loading="lazy" decoding="async" />
+            </div>
+            <div class="montage-body">
+              <div>
+                <span class="montage-kicker">اليوم الإيماني المتكامل</span>
+                <h3 class="montage-title">المواقيت والقبلة ومِشكاة والأذكار</h3>
+                <p class="montage-desc">أذان في الخلفية، قبلة تفاعلية ثلاثية الأبعاد، ومقاطع خاشعة بلا تخزين محلي.</p>
+              </div>
+              <span class="montage-zoom">تكبير ↗</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 125-IMAGE INTERACTIVE DEVICE GALLERY STUDIO ==================== -->
+    <section class="gallery-section" id="gallery" aria-labelledby="galleryHeading">
+      <div class="container">
+        <header class="section-head" style="margin-bottom: 18px;">
+          <p class="eyebrow" style="justify-content:center">
+            <span class="eyebrow-diamond" aria-hidden="true"></span>
+            <span>١٢٥ لقطة فعلية مؤطّرة بإطارات الأجهزة الأصلية</span>
+          </p>
+          <h2 class="section-title" id="galleryHeading">معرض التطبيق الكامل (١٢٥ صورة)</h2>
+          <p class="section-sub">٢٥ واجهة ومظهر حقيقي لكل فئة جهاز: أندرويد، آيفون، آيباد وتابلت، ويندوز، وماك. اضغط على أي صورة لفتح مسرح المعاينة بالحجم الكامل أو تحميلها.</p>
+        </header>
+
+        <div class="gallery-controls" aria-label="أدوات تصفية المعرض">
+          <div class="segmented-row">
+            <div class="device-tabs" role="group" aria-label="اختيار نوع الجهاز" id="deviceTabs"></div>
+          </div>
+          <div class="group-filters" role="group" aria-label="اختيار القسم داخل التطبيق" id="groupTabs"></div>
+        </div>
+
+        <p class="gallery-status" id="galleryStatus" aria-live="polite"></p>
+        <div id="galleryMount"></div>
+      </div>
+    </section>
+
+    <!-- ==================== HIGHLIGHTS BENTO ==================== -->
+    <section class="section" id="highlights" aria-labelledby="highlightsHeading">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow" style="justify-content:center">
+            <span class="eyebrow-diamond" aria-hidden="true"></span>
+            <span>ما يجمع التطبيق في تجربة واحدة</span>
+          </p>
+          <h2 class="section-title" id="highlightsHeading">كل ركن صُمّم للسكينة والسرعة</h2>
+          <p class="section-sub">مبني بخط عثماني موثّق وتدقيق آلي لسلامة كل سورة وآية قبل كل إصدار.</p>
+        </header>
+
+        <div class="highlights-grid">
+          <article class="highlight-card">
+            <span class="highlight-num">٠١</span>
+            <h3>المصحف والتفاسير</h3>
+            <p>١١٤ سورة بالرسم العثماني مع أوضاع قراءة مريحة، تمييز متزامن للآيات مع الصوت، و٧ تفاسير معتمدة متاحة دون إنترنت.</p>
+          </article>
+          <article class="highlight-card">
+            <span class="highlight-num">٠٢</span>
+            <h3>الصوتيات والأناشيد</h3>
+            <p>تشغيل خلفي مستقر مع أزرار شاشة القفل، تنزيل مضغوط للسور، مؤقت نوم ذكي، ومكتبة أناشيد متجددة بدون موسيقى.</p>
+          </article>
+          <article class="highlight-card">
+            <span class="highlight-num">٠٣</span>
+            <h3>الحديث والكتب الإسلامية</h3>
+            <p>موسوعة الحديث النبوي وشروحه ودواوين السنة مع مكتبة كتب ومقالات منظّمة وبحث فوري وسريع.</p>
+          </article>
+          <article class="highlight-card">
+            <span class="highlight-num">٠٤</span>
+            <h3>رواق إسلاميات ومِشكاة</h3>
+            <p>دروس ومواعظ منتقاة في مسرح هادئ، ومقاطع مِشكاة القصيرة ببث متقطع ذكي يحفظ مساحتك وباقة الإنترنت.</p>
+          </article>
+          <article class="highlight-card">
+            <span class="highlight-num">٠٥</span>
+            <h3>المواقيت والقبلة والأذكار</h3>
+            <p>أذان يعمل بالخلفية حتى مع قفل الشاشة، بوصلة قبلة ثلاثية الأبعاد، حصن المسلم كاملًا، ومسبحة إلكترونية لطيفة.</p>
+          </article>
+          <article class="highlight-card">
+            <span class="highlight-num">٠٦</span>
+            <h3>تحديث فوري وحماية كاملة</h3>
+            <p>تحديث مباشر من داخل التطبيق دون فقدان بياناتك أو تحميلاتك، ودعم الروابط الذكية، وخمس سمات بصرية هادئة.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PLATFORMS DOWNLOAD HUB ==================== -->
+    <section class="section" id="platforms" style="padding-top:0" aria-labelledby="platformsHeading">
+      <div class="container">
+        <header class="section-head">
+          <h2 class="section-title" id="platformsHeading">اختر نسختك الرسمية</h2>
+          <p class="section-sub">الإصدار <span class="tabular" id="metaVersion">v2.0.0</span> <span aria-hidden="true">·</span> <span id="metaDate">جاهز للتنزيل المباشر</span></p>
+        </header>
+
+        <div class="platform-grid">
+          <article class="platform-card" id="card-android">
+            <div class="platform-top">
+              <div>
+                <h3 class="platform-name">أندرويد (APK)</h3>
+                <p class="platform-sub">الهواتف والأجهزة اللوحية — تحديث فوق النسخة المثبّتة</p>
+              </div>
+              <span class="rec-mark" id="rec-android">موصى به لجهازك</span>
+            </div>
+            <div class="platform-meta">
+              <div>الملف: <strong dir="ltr" id="file-android">FareedHusseinQuran-v2.0.0.apk</strong></div>
+              <div>الحجم: <strong class="tabular" id="size-android">جاهز للتنزيل</strong></div>
+            </div>
+            <a href="#" id="dl-android" class="btn btn-primary btn-sm" download>تنزيل لأندرويد</a>
+          </article>
+
+          <article class="platform-card" id="card-windows">
+            <div class="platform-top">
+              <div>
+                <h3 class="platform-name">ويندوز (EXE)</h3>
+                <p class="platform-sub">ويندوز ١٠ و ١١ — مثبّت مباشر سريع</p>
+              </div>
+              <span class="rec-mark" id="rec-windows">موصى به لجهازك</span>
+            </div>
+            <div class="platform-meta">
+              <div>الملف: <strong dir="ltr" id="file-windows">FareedHusseinQuran-Setup-v2.0.0.exe</strong></div>
+              <div>الحجم: <strong class="tabular" id="size-windows">جاهز للتنزيل</strong></div>
+            </div>
+            <a href="#" id="dl-windows" class="btn btn-primary btn-sm" download>تنزيل لويندوز</a>
+          </article>
+
+          <article class="platform-card" id="card-ios">
+            <div class="platform-top">
+              <div>
+                <h3 class="platform-name">آيفون وآيباد (IPA)</h3>
+                <p class="platform-sub">عبر AltStore أو SideStore أو Sideloadly</p>
+              </div>
+              <span class="rec-mark" id="rec-ios">موصى به لجهازك</span>
+            </div>
+            <div class="platform-meta">
+              <div>الملف: <strong dir="ltr" id="file-ios">FareedHusseinQuran-v2.0.0.ipa</strong></div>
+              <div>الحجم: <strong class="tabular" id="size-ios">جاهز للتنزيل</strong></div>
+            </div>
+            <a href="#" id="dl-ios" class="btn btn-secondary btn-sm" data-guide="ios" download>تنزيل لآيفون</a>
+          </article>
+
+          <article class="platform-card" id="card-macos">
+            <div class="platform-top">
+              <div>
+                <h3 class="platform-name">ماك (DMG)</h3>
+                <p class="platform-sub">Apple Silicon و Intel — توقيع محلي موحّد</p>
+              </div>
+              <span class="rec-mark" id="rec-macos">موصى به لجهازك</span>
+            </div>
+            <div class="platform-meta">
+              <div>الملف: <strong dir="ltr" id="file-macos">FareedHusseinQuran-v2.0.0.dmg</strong></div>
+              <div>الحجم: <strong class="tabular" id="size-macos">جاهز للتنزيل</strong></div>
+            </div>
+            <a href="#" id="dl-macos" class="btn btn-secondary btn-sm" data-guide="macos" download>تنزيل لماك</a>
+          </article>
+
+          <article class="platform-card" id="card-linux">
+            <div class="platform-top">
+              <div>
+                <h3 class="platform-name">لينكس (AppImage)</h3>
+                <p class="platform-sub">حزمة مستقلة لمعظم التوزيعات الحديثة</p>
+              </div>
+              <span class="rec-mark" id="rec-linux">موصى به لجهازك</span>
+            </div>
+            <div class="platform-meta">
+              <div>الملف: <strong dir="ltr" id="file-linux">FareedHusseinQuran-v2.0.0.AppImage</strong></div>
+              <div>الحجم: <strong class="tabular" id="size-linux">جاهز للتنزيل</strong></div>
+            </div>
+            <a href="#" id="dl-linux" class="btn btn-secondary btn-sm" download>تنزيل للينكس</a>
+          </article>
+
+          <article class="platform-card">
+            <div class="platform-top">
+              <div>
+                <h3 class="platform-name">نسخة الويب السريعة</h3>
+                <p class="platform-sub">افتح التطبيق مباشرة من أي متصفح دون تثبيت</p>
+              </div>
+            </div>
+            <div class="platform-meta">
+              <div>التشغيل: <strong>فوري من المتصفح</strong></div>
+              <div>المميزات: <strong>نفس الهوية والأقسام</strong></div>
+            </div>
+            <a href="./" class="btn btn-secondary btn-sm">فتح نسخة الويب</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== APPLE GUIDE ==================== -->
+    <section class="section" id="apple-guide" style="padding-top:0" aria-labelledby="appleHeading">
+      <div class="container">
+        <div class="guide-panel">
+          <h2 class="section-title" id="appleHeading" style="font-size:clamp(1.5rem,3vw,2.05rem);text-align:start">دليل سريع لأجهزة آيفون وماك</h2>
+          <p class="section-sub" style="text-align:start;max-width:68ch">اختر أداة التثبيت الموثوقة المناسبة لجهازك لإضافة ملف IPA أو فتح نسخة DMG بكل سهولة.</p>
+          <div class="tools-grid">
+            <a href="https://altstore.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
+              <strong>AltStore ↗</strong>
+              <span>أداة رسمية شهيرة لتثبيت ملفات IPA وتجديدها بأمان.</span>
+            </a>
+            <a href="https://sidestore.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
+              <strong>SideStore ↗</strong>
+              <span>تثبيت وتجديد على الآيفون مباشرة دون الحاجة لكمبيوتر.</span>
+            </a>
+            <a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer" class="tool-tile">
+              <strong>Sideloadly ↗</strong>
+              <span>أداة سريعة لويندوز وماك لتثبيت التطبيق خلال دقيقة.</span>
+            </a>
+            <a href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener noreferrer" class="tool-tile">
+              <strong>TestFlight ↗</strong>
+              <span>تطبيق الاختبار الرسمي في حال توفّر رابط دعوة.</span>
+            </a>
+          </div>
+          <div class="guide-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-open-guide="ios">خطوات آيفون (IPA)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-guide="macos">خطوات ماك (DMG)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRUST BAND ==================== -->
+    <section class="section" style="padding-top:0" aria-label="الأمان والخصوصية">
+      <div class="container trust-grid">
+        <div class="trust-item">
+          <h3>صفحة محمية وخفيفة</h3>
+          <p>مبنية دون إعلانات أو ملفات تتبّع خارجية، مع سياسة حماية صارمة وروابط تحميل مشفّرة بالكامل.</p>
+        </div>
+        <div class="trust-item">
+          <h3>١٢٥ لقطة حقيقية</h3>
+          <p>جميع الصور المعروضة ملتقطة مباشرة من التطبيق الفعلي على ٥ فئات أجهزة دون أي صور مصطنعة أو تزييف.</p>
+        </div>
+        <div class="trust-item">
+          <h3>محتوى قرآني موثّق</h3>
+          <p>يتم التحقق الآلي من سلامة المصحف الشريف كاملًا وتطابق السور والآيات في كل إصدار قبل نشره.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <span>تطبيق القارئ فريد حسين · الإصدار الرسمي <span class="tabular" id="footerVersion">2.0.0</span> <span id="buildStamp" class="tabular" style="opacity:0.75"></span></span>
+        <span aria-hidden="true">·</span>
+        <span class="maker-sig" aria-label="بقلم إسلام رمضان">
+          <span class="maker-sig-diamond" aria-hidden="true"></span>
+          <span>بقلم</span>
+          <span class="maker-sig-name">إسلام رمضان</span>
+          <span class="maker-sig-diamond" aria-hidden="true"></span>
+        </span>
+        <span>© ٢٠٢٦</span>
+      </div>
+      <div class="footer-links">
+        <a href="#montage">المونتاج</a>
+        <a href="#gallery">المعرض (١٢٥)</a>
+        <a href="#platforms">جميع المنصّات</a>
+        <a href="#apple-guide">دليل آبل</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Apple Installer Modal (safe DOM only, zero innerHTML) -->
   <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -2248,18 +2365,48 @@
     </div>
   </div>
 
-  <div class="lightbox-backdrop" id="galleryLightbox" role="dialog" aria-modal="true" aria-label="عرض الصورة بالحجم الكامل" hidden>
-    <div class="lightbox-bar">
-      <p class="lightbox-caption" id="lightboxCaption"></p>
+  <!-- Cinema Lightbox (handles both 4 montages and all 125 framed device shots) -->
+  <div class="lightbox-backdrop" id="cinemaLightbox" role="dialog" aria-modal="true" aria-label="مسرح المعاينة بالحجم الكامل" hidden>
+    <div class="lightbox-top">
+      <div class="lightbox-info">
+        <span class="lightbox-kicker" id="lbKicker"></span>
+        <h3 class="lightbox-title" id="lbTitle"></h3>
+      </div>
       <div class="lightbox-controls">
-        <button type="button" class="lightbox-btn" id="lightboxPrev" aria-label="الصورة السابقة">السابق</button>
-        <button type="button" class="lightbox-btn" id="lightboxNext" aria-label="الصورة التالية">التالي</button>
-        <button type="button" class="lightbox-btn" id="lightboxClose" aria-label="إغلاق المعاينة">إغلاق</button>
+        <span class="lightbox-counter tabular" id="lbCounter"></span>
+        <a href="#" id="lbDownload" class="lb-btn" download aria-label="تحميل هذه الصورة">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span class="lb-label">حفظ</span>
+        </a>
+        <button type="button" class="lb-btn" id="lbClose" aria-label="إغلاق المعاينة">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+          <span class="lb-label">إغلاق</span>
+        </button>
       </div>
     </div>
-    <div class="lightbox-frame">
-      <img id="lightboxImg" src="" alt="" />
+
+    <div class="lightbox-stage" id="lbStage">
+      <button type="button" class="lb-arrow is-prev" id="lbPrev" aria-label="الصورة السابقة">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+      <div class="lb-device-wrap" id="lbMediaWrap"></div>
+      <button type="button" class="lb-arrow is-next" id="lbNext" aria-label="الصورة التالية">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
     </div>
+
+    <div class="lb-strip" id="lbStrip" aria-label="شريط التنقل السريع"></div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2269,7 +2416,7 @@
       'use strict';
 
       var RAW_REPO = 'ISO-ROMEO/FARIED-DOWNLOADER-APP';
-      var RAW_BUILD_TS = '2026-12-29T07:12:46.514Z';
+      var RAW_BUILD_TS = '2026-12-29T07:32:42.981Z';
       var REPO = (RAW_REPO.indexOf('__') !== -1 || RAW_REPO.indexOf('/') === -1)
         ? ['ISO-ROMEO', 'FARIED-DOWNLOADER-APP'].join('/')
         : RAW_REPO;
@@ -2288,159 +2435,11 @@
         }
       }
 
-      // 1) Interactive 8-Screen Live Explorer with subtle 3D pointer tilt (ZERO innerHTML)
-      (function initScreensExplorer() {
-        var SCREENS = [
-          {
-            src: './assets/images/screens/home.webp',
-            title: 'الرئيسية والمشغّل',
-            desc: 'تجربة استماع فورية وسريعة تفتح دون أي انتظار، مع متابعة آخر تلاوة وبصمة بصرية ثلاثية الأبعاد للقارئ.',
-            wide: false
-          },
-          {
-            src: './assets/images/screens/quran.webp',
-            title: 'المصحف الشريف',
-            desc: 'مصحف عثماني كامل (١١٤ سورة و٦٬٢٣٦ آية) مع خطوط واضحة وأوضاع قراءة مريحة وبحث فوري.',
-            wide: false
-          },
-          {
-            src: './assets/images/screens/reels.webp',
-            title: 'مِشكاة (المقاطع)',
-            desc: 'مقاطع وتأملات خاشعة بوضع ملء الشاشة مع دعم الضغط المزدوج في أي مكان للإعجاب ووضع الخشوع.',
-            wide: false
-          },
-          {
-            src: './assets/images/screens/prayer.webp',
-            title: 'المواقيت والقبلة',
-            desc: 'حساب دقيق لمواقيت الصلاة وتنبيهات الأذان المجدولة لسبعة أيام وبوصلة قبلة ثلاثية الأبعاد.',
-            wide: false
-          },
-          {
-            src: './assets/images/screens/azkar.webp',
-            title: 'الأذكار والأدعية',
-            desc: 'أذكار الصباح والمساء والنوم من حصن المسلم مع عدّاد لمسي هادئ ومسبحة رقمية متكاملة.',
-            wide: false
-          },
-          {
-            src: './assets/images/screens/nasheeds.webp',
-            title: 'الأناشيد الإسلامية',
-            desc: 'مكتبة صوتية متجددة تجمع الأناشيد والابتهالات الهادئة مع تشغيل خلفي متواصل.',
-            wide: false
-          },
-          {
-            src: './assets/images/screens/islamiyat.webp',
-            title: 'رواق إسلاميات',
-            desc: 'مساحة مرئية منتقاة للخطب والدروس والمواعظ داخل مسرح سكينة الهادئ.',
-            wide: false
-          },
-          {
-            src: './assets/images/screens/desktop-home.webp',
-            title: 'نسخة سطح المكتب',
-            desc: 'واجهة عصرية متكاملة مصممة للشاشات الكبيرة على ويندوز وماك ولينكس.',
-            wide: true
-          }
-        ];
+      function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
 
-        var tabs = Array.prototype.slice.call(document.querySelectorAll('#explorerTabs .explorer-tab'));
-        var device = document.getElementById('explorerDevice');
-        var stage = document.getElementById('explorerStage');
-        var img = document.getElementById('explorerImg');
-        var titleEl = document.getElementById('explorerTitle');
-        var descEl = document.getElementById('explorerDesc');
-        if (!tabs.length || !device || !img) return;
-
-        function selectScreen(idx) {
-          var item = SCREENS[idx];
-          if (!item) return;
-          tabs.forEach(function (t, i) {
-            t.setAttribute('aria-selected', i === idx ? 'true' : 'false');
-          });
-          img.classList.add('is-switching');
-          if (item.wide) device.classList.add('is-wide');
-          else device.classList.remove('is-wide');
-          var nextImg = new Image();
-          nextImg.onload = function () {
-            img.src = item.src;
-            img.alt = item.title + ' في تطبيق القارئ فريد حسين';
-            img.classList.remove('is-switching');
-          };
-          nextImg.onerror = function () {
-            img.src = item.src;
-            img.classList.remove('is-switching');
-          };
-          nextImg.src = item.src;
-          if (titleEl) titleEl.textContent = item.title;
-          if (descEl) descEl.textContent = item.desc;
-        }
-
-        tabs.forEach(function (tab) {
-          tab.addEventListener('click', function () {
-            var idx = Number(tab.getAttribute('data-screen-idx') || 0);
-            selectScreen(idx);
-          });
-        });
-
-        var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (stage && !prefersReduced) {
-          stage.addEventListener('pointermove', function (e) {
-            if (e.pointerType === 'touch') return;
-            var rect = stage.getBoundingClientRect();
-            var nx = (e.clientX - rect.left) / rect.width - 0.5;
-            var ny = (e.clientY - rect.top) / rect.height - 0.5;
-            var ry = (nx * 14).toFixed(2);
-            var rx = (-ny * 10).toFixed(2);
-            device.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
-          });
-          stage.addEventListener('pointerleave', function () {
-            device.style.transform = '';
-          });
-        }
-      })();
-
-      // 2) Smooth Stacked Scroll-Deck Depth Effect (compositor-only scale)
-      (function initCardDeck() {
-        var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (prefersReduced) return;
-        var cards = Array.prototype.slice.call(document.querySelectorAll('#featureDeck .deck-card'));
-        if (cards.length < 2) return;
-
-        var ticking = false;
-        function updateDeck() {
-          ticking = false;
-          var len = cards.length;
-          for (var i = 0; i < len - 1; i += 1) {
-            var card = cards[i];
-            var next = cards[i + 1];
-            var cardRect = card.getBoundingClientRect();
-            var nextRect = next.getBoundingClientRect();
-            var gap = nextRect.top - cardRect.top;
-            var trigger = Math.max(140, cardRect.height * 0.78);
-            var progress = 0;
-            if (gap < trigger) {
-              progress = Math.max(0, Math.min(1, 1 - gap / trigger));
-            }
-            var scale = 1 - progress * (0.045 - Math.min(i, 5) * 0.002);
-            var shift = progress * -5;
-            card.style.transform = progress > 0.002
-              ? 'translate3d(0,' + shift.toFixed(1) + 'px,0) scale(' + scale.toFixed(4) + ')'
-              : '';
-          }
-          cards[len - 1].style.transform = 'translate3d(0,0,0)';
-        }
-
-        function onScroll() {
-          if (!ticking) {
-            ticking = true;
-            requestAnimationFrame(updateDeck);
-          }
-        }
-
-        window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll, { passive: true });
-        requestAnimationFrame(updateDeck);
-      })();
-
-      // 3) Theme toggle & persistence
+      // 1) Theme toggle & persistence (header logo is inline SVG, always crisp!)
       var root = document.documentElement;
       var iconSun = document.getElementById('iconSun');
       var iconMoon = document.getElementById('iconMoon');
@@ -2451,13 +2450,6 @@
           iconSun.style.display = mode === 'dark' ? 'block' : 'none';
           iconMoon.style.display = mode === 'dark' ? 'none' : 'block';
         }
-        var themedIcon = mode === 'dark' ? './assets/icons/app-icon-dark-192.png' : './assets/icons/app-icon-light-192.png';
-        var brandImg = document.getElementById('brandIconImg');
-        if (brandImg) brandImg.setAttribute('src', themedIcon);
-        var fav = document.querySelector('link[rel="icon"]');
-        if (fav) fav.setAttribute('href', themedIcon);
-        var appleTouch = document.querySelector('link[rel="apple-touch-icon"]');
-        if (appleTouch) appleTouch.setAttribute('href', themedIcon);
         try { localStorage.setItem('fh_dl_theme', mode); } catch (_) {}
       }
 
@@ -2474,7 +2466,7 @@
         applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
       });
 
-      // 4) Toast helper
+      // 2) Toast helper
       var toastTimer = null;
       function showToast(msg) {
         var el = document.getElementById('toast');
@@ -2484,6 +2476,476 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, 3000);
       }
+
+      // 3) 4 Studio Montages + 125 Real Multi-Device Screenshots Manifest (5 devices × 25 views)
+      var MONTAGES = [
+        {
+          src: './assets/images/gallery/montages/montage-ecosystem.webp',
+          kicker: 'لوحة مونتاج رئيسية · ٥ أجهزة',
+          title: 'المنظومة الكاملة — MacBook Pro وiPad وiPhone وAndroid',
+          kind: 'poster',
+          file: 'fareed-hussein-montage-ecosystem.webp'
+        },
+        {
+          src: './assets/images/gallery/montages/montage-themes.webp',
+          kicker: 'لوحة مونتاج السمات · ٥ مظاهر أصلية',
+          title: 'غسق السكينة · فجر المخطوط · روضة · الوضع الليلي · OLED',
+          kind: 'poster',
+          file: 'fareed-hussein-montage-themes.webp'
+        },
+        {
+          src: './assets/images/gallery/montages/montage-quran-suite.webp',
+          kicker: 'لوحة مونتاج الشاشات الكبيرة',
+          title: 'قارئ المصحف الشريف مع مكتبة التفاسير وموسوعة الحديث',
+          kind: 'poster',
+          file: 'fareed-hussein-montage-quran-suite.webp'
+        },
+        {
+          src: './assets/images/gallery/montages/montage-worship-media.webp',
+          kicker: 'لوحة مونتاج العبادات والمرئيات',
+          title: 'مواقيت الصلاة · القبلة ثلاثية الأبعاد · مِشكاة · الأذكار',
+          kind: 'poster',
+          file: 'fareed-hussein-montage-worship-media.webp'
+        }
+      ];
+
+      var DEVICES = [
+        { id: 'android', label: 'أندرويد', subtitle: 'الهواتف الذكية (Android)', kind: 'phone-android', gridClass: 'is-phone' },
+        { id: 'ios', label: 'آيفون', subtitle: 'iOS / iPhone Pro', kind: 'phone-ios', gridClass: 'is-phone' },
+        { id: 'tablet', label: 'آيباد وتابلت', subtitle: 'الأجهزة اللوحية (iPadOS)', kind: 'tablet', gridClass: 'is-tablet' },
+        { id: 'desktop', label: 'ويندوز', subtitle: 'سطح المكتب (Windows / Web)', kind: 'desktop', gridClass: 'is-desktop' },
+        { id: 'macos', label: 'ماك', subtitle: 'MacBook Pro (macOS)', kind: 'laptop', gridClass: 'is-laptop' }
+      ];
+
+      var VIEWS = [
+        { num: '01', slug: 'home-emerald', title: 'الشاشة الرئيسية — مظهر روضة', group: 'الرئيسية والسمات' },
+        { num: '02', slug: 'home-dark', title: 'الشاشة الرئيسية — الوضع الليلي', group: 'الرئيسية والسمات' },
+        { num: '03', slug: 'home-oled', title: 'الشاشة الرئيسية — OLED الأسود', group: 'الرئيسية والسمات' },
+        { num: '04', slug: 'home-light', title: 'الشاشة الرئيسية — فجر المخطوط', group: 'الرئيسية والسمات' },
+        { num: '05', slug: 'home-sunset', title: 'الشاشة الرئيسية — غسق السكينة', group: 'الرئيسية والسمات' },
+        { num: '06', slug: 'now-emerald', title: 'المشغّل الصوتي — مظهر روضة', group: 'الصوتيات' },
+        { num: '07', slug: 'now-dark', title: 'المشغّل الصوتي — الوضع الليلي', group: 'الصوتيات' },
+        { num: '08', slug: 'quran-emerald', title: 'فهرس المصحف الشريف (١١٤ سورة)', group: 'القرآن والتفسير' },
+        { num: '09', slug: 'quran-dark', title: 'فهرس المصحف — الوضع الليلي', group: 'القرآن والتفسير' },
+        { num: '10', slug: 'reader-76-emerald', title: 'قارئ المصحف — سورة الإنسان', group: 'القرآن والتفسير' },
+        { num: '11', slug: 'reader-76-dark', title: 'سورة الإنسان — الوضع الليلي', group: 'القرآن والتفسير' },
+        { num: '12', slug: 'reader-1-light', title: 'سورة الفاتحة — فجر المخطوط', group: 'القرآن والتفسير' },
+        { num: '13', slug: 'reader-18-emerald', title: 'سورة الكهف — مظهر روضة', group: 'القرآن والتفسير' },
+        { num: '14', slug: 'reader-36-oled', title: 'سورة يس — OLED الأسود', group: 'القرآن والتفسير' },
+        { num: '15', slug: 'tafsir', title: 'مكتبة التفاسير المعتمدة (٧ تفاسير)', group: 'القرآن والتفسير' },
+        { num: '16', slug: 'hadith', title: 'موسوعة الحديث النبوي وشروحه', group: 'المكتبة الإسلامية' },
+        { num: '17', slug: 'books', title: 'المكتبة الإسلامية والكتب', group: 'المكتبة الإسلامية' },
+        { num: '18', slug: 'reciters', title: 'مكتبة القرّاء الكرام', group: 'الصوتيات' },
+        { num: '19', slug: 'nasheeds', title: 'مكتبة الأناشيد الإسلامية', group: 'الصوتيات' },
+        { num: '20', slug: 'islamiyat', title: 'رواق إسلاميات والمرئيات', group: 'المرئيات' },
+        { num: '21', slug: 'reels', title: 'مِشكاة — المقاطع الخاشعة', group: 'المرئيات' },
+        { num: '22', slug: 'prayer', title: 'مواقيت الصلاة والأذان', group: 'العبادات اليومية' },
+        { num: '23', slug: 'qibla', title: 'بوصلة القبلة ثلاثية الأبعاد', group: 'العبادات اليومية' },
+        { num: '24', slug: 'azkar', title: 'حصن المسلم والأذكار اليومية', group: 'العبادات اليومية' },
+        { num: '25', slug: 'tasbeeh', title: 'المسبحة الإلكترونية الهادئة', group: 'العبادات اليومية' }
+      ];
+
+      var GROUPS = [
+        'الكل',
+        'الرئيسية والسمات',
+        'القرآن والتفسير',
+        'الصوتيات',
+        'المكتبة الإسلامية',
+        'المرئيات',
+        'العبادات اليومية'
+      ];
+
+      var ALL_SHOTS = [];
+      DEVICES.forEach(function (dev) {
+        VIEWS.forEach(function (v) {
+          ALL_SHOTS.push({
+            id: dev.id + '-' + v.num,
+            deviceId: dev.id,
+            deviceLabel: dev.label,
+            deviceSub: dev.subtitle,
+            kind: dev.kind,
+            num: v.num,
+            title: v.title,
+            group: v.group,
+            kicker: dev.label + ' · ' + v.group,
+            src: './assets/images/gallery/devices/' + dev.id + '/' + v.num + '-' + v.slug + '.webp',
+            file: 'fareed-hussein-' + dev.id + '-' + v.num + '-' + v.slug + '.webp'
+          });
+        });
+      });
+
+      function toArabicDigits(n) {
+        return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[Number(d)]; });
+      }
+
+      // Build Hardware Frame DOM safely (no innerHTML)
+      function buildDeviceFrame(item) {
+        var img = document.createElement('img');
+        img.src = item.src;
+        img.alt = item.deviceLabel + ' — ' + item.title;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+
+        var screen = document.createElement('span');
+        screen.className = 'hw-screen';
+        screen.appendChild(img);
+
+        if (item.kind === 'phone-android' || item.kind === 'phone-ios') {
+          var phone = document.createElement('span');
+          phone.className = 'hw-frame ' + (item.kind === 'phone-ios' ? 'hw-phone-ios' : 'hw-phone-android');
+          var notch = document.createElement('span');
+          notch.className = 'hw-notch';
+          notch.setAttribute('aria-hidden', 'true');
+          phone.appendChild(notch);
+          phone.appendChild(screen);
+          return phone;
+        }
+
+        if (item.kind === 'tablet') {
+          var tab = document.createElement('span');
+          tab.className = 'hw-frame hw-tablet';
+          var cam = document.createElement('span');
+          cam.className = 'hw-notch';
+          cam.setAttribute('aria-hidden', 'true');
+          tab.appendChild(cam);
+          tab.appendChild(screen);
+          return tab;
+        }
+
+        if (item.kind === 'desktop') {
+          var desk = document.createElement('span');
+          desk.className = 'hw-frame hw-desktop';
+          var body = document.createElement('span');
+          body.className = 'hw-desktop-body';
+          body.style.display = 'block';
+          body.appendChild(screen);
+          var stand = document.createElement('span');
+          stand.className = 'hw-desktop-stand';
+          stand.setAttribute('aria-hidden', 'true');
+          desk.appendChild(body);
+          desk.appendChild(stand);
+          return desk;
+        }
+
+        var lap = document.createElement('span');
+        lap.className = 'hw-frame hw-laptop';
+        var lid = document.createElement('span');
+        lid.className = 'hw-laptop-lid';
+        lid.style.display = 'block';
+        var lNotch = document.createElement('span');
+        lNotch.className = 'hw-laptop-notch';
+        lNotch.setAttribute('aria-hidden', 'true');
+        lid.appendChild(lNotch);
+        lid.appendChild(screen);
+        var base = document.createElement('span');
+        base.className = 'hw-laptop-base';
+        base.style.display = 'block';
+        base.setAttribute('aria-hidden', 'true');
+        lap.appendChild(lid);
+        lap.appendChild(base);
+        return lap;
+      }
+
+      // Render 125-Image Gallery Studio
+      var deviceTabsEl = document.getElementById('deviceTabs');
+      var groupTabsEl = document.getElementById('groupTabs');
+      var galleryMount = document.getElementById('galleryMount');
+      var galleryStatus = document.getElementById('galleryStatus');
+      var activeDevice = 'all';
+      var activeGroup = 'الكل';
+      var visibleShotsForLightbox = ALL_SHOTS.slice();
+      var bandNodes = {};
+      var cardNodes = [];
+
+      function initGallery() {
+        if (!deviceTabsEl || !groupTabsEl || !galleryMount) return;
+
+        // Device tabs: All (125) + 5 devices (25 each)
+        var tabDefs = [{ id: 'all', label: 'جميع الأجهزة', count: ALL_SHOTS.length }];
+        DEVICES.forEach(function (d) { tabDefs.push({ id: d.id, label: d.label, count: 25 }); });
+
+        tabDefs.forEach(function (def) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'device-tab';
+          btn.setAttribute('data-dev-tab', def.id);
+          btn.setAttribute('aria-pressed', def.id === activeDevice ? 'true' : 'false');
+          var lbl = document.createElement('span');
+          lbl.textContent = def.label;
+          var cnt = document.createElement('span');
+          cnt.className = 'tab-count';
+          cnt.textContent = '(' + toArabicDigits(def.count) + ')';
+          btn.appendChild(lbl);
+          btn.appendChild(cnt);
+          btn.addEventListener('click', function () {
+            activeDevice = def.id;
+            updateGalleryFilter();
+          });
+          deviceTabsEl.appendChild(btn);
+        });
+
+        // Group filter tabs
+        GROUPS.forEach(function (grp) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group-tab';
+          btn.setAttribute('data-grp-tab', grp);
+          btn.setAttribute('aria-pressed', grp === activeGroup ? 'true' : 'false');
+          btn.textContent = grp;
+          btn.addEventListener('click', function () {
+            activeGroup = grp;
+            updateGalleryFilter();
+          });
+          groupTabsEl.appendChild(btn);
+        });
+
+        // Build all 5 device bands (25 framed screenshots each = 125 real shots)
+        DEVICES.forEach(function (dev) {
+          var band = document.createElement('section');
+          band.className = 'device-band';
+          band.setAttribute('aria-label', dev.label + ' — ' + dev.subtitle);
+
+          var head = document.createElement('div');
+          head.className = 'device-band-head';
+          var titleWrap = document.createElement('div');
+          titleWrap.className = 'device-band-title-wrap';
+          var h3 = document.createElement('h3');
+          h3.className = 'device-band-title';
+          h3.textContent = dev.label;
+          var sub = document.createElement('span');
+          sub.className = 'device-band-sub';
+          sub.textContent = dev.subtitle;
+          titleWrap.appendChild(h3);
+          titleWrap.appendChild(sub);
+
+          var countEl = document.createElement('span');
+          countEl.className = 'device-band-count tabular';
+          countEl.textContent = '٢٥ لقطة';
+
+          head.appendChild(titleWrap);
+          head.appendChild(countEl);
+          band.appendChild(head);
+
+          var grid = document.createElement('div');
+          grid.className = 'shots-grid ' + dev.gridClass;
+
+          var devShots = ALL_SHOTS.filter(function (s) { return s.deviceId === dev.id; });
+          devShots.forEach(function (shot) {
+            var card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'shot-card';
+            card.setAttribute('aria-label', shot.deviceLabel + ': ' + shot.title);
+
+            var stage = document.createElement('span');
+            stage.className = 'shot-stage';
+            stage.appendChild(buildDeviceFrame(shot));
+
+            var meta = document.createElement('span');
+            meta.className = 'shot-meta';
+            var idx = document.createElement('span');
+            idx.className = 'shot-index';
+            idx.textContent = toArabicDigits(shot.num) + ' · ' + shot.group;
+            var title = document.createElement('span');
+            title.className = 'shot-title';
+            title.textContent = shot.title;
+            meta.appendChild(idx);
+            meta.appendChild(title);
+
+            card.appendChild(stage);
+            card.appendChild(meta);
+
+            card.addEventListener('click', function () {
+              var pos = visibleShotsForLightbox.indexOf(shot);
+              openLightbox(visibleShotsForLightbox, pos >= 0 ? pos : 0);
+            });
+
+            grid.appendChild(card);
+            cardNodes.push({ el: card, shot: shot });
+          });
+
+          band.appendChild(grid);
+          galleryMount.appendChild(band);
+          bandNodes[dev.id] = { el: band, countEl: countEl };
+        });
+
+        updateGalleryFilter();
+      }
+
+      function updateGalleryFilter() {
+        visibleShotsForLightbox = [];
+        var perDevCount = {};
+        DEVICES.forEach(function (d) { perDevCount[d.id] = 0; });
+
+        cardNodes.forEach(function (entry) {
+          var s = entry.shot;
+          var matchDev = activeDevice === 'all' || s.deviceId === activeDevice;
+          var matchGrp = activeGroup === 'الكل' || s.group === activeGroup;
+          var show = matchDev && matchGrp;
+          entry.el.hidden = !show;
+          if (show) {
+            visibleShotsForLightbox.push(s);
+            perDevCount[s.deviceId] += 1;
+          }
+        });
+
+        DEVICES.forEach(function (d) {
+          var b = bandNodes[d.id];
+          if (!b) return;
+          var n = perDevCount[d.id];
+          b.el.hidden = n === 0;
+          b.countEl.textContent = toArabicDigits(n) + ' لقطة';
+        });
+
+        Array.prototype.slice.call(deviceTabsEl.querySelectorAll('[data-dev-tab]')).forEach(function (btn) {
+          btn.setAttribute('aria-pressed', btn.getAttribute('data-dev-tab') === activeDevice ? 'true' : 'false');
+        });
+        Array.prototype.slice.call(groupTabsEl.querySelectorAll('[data-grp-tab]')).forEach(function (btn) {
+          btn.setAttribute('aria-pressed', btn.getAttribute('data-grp-tab') === activeGroup ? 'true' : 'false');
+        });
+
+        if (galleryStatus) {
+          clearNode(galleryStatus);
+          galleryStatus.append('يُعرض الآن ');
+          var strong = document.createElement('strong');
+          strong.className = 'tabular';
+          strong.textContent = toArabicDigits(visibleShotsForLightbox.length);
+          galleryStatus.appendChild(strong);
+          galleryStatus.append(' لقطة حقيقية');
+          if (activeDevice === 'all' && activeGroup === 'الكل') {
+            galleryStatus.append(' عبر ٥ أنواع أجهزة (٢٥ لقطة لكل جهاز)');
+          } else if (activeGroup !== 'الكل') {
+            galleryStatus.append(' ضمن قسم «' + activeGroup + '»');
+          }
+        }
+      }
+
+      // 4) Cinema Lightbox (handles montages + all 125 device shots + filmstrip + keyboard + swipe)
+      var lb = document.getElementById('cinemaLightbox');
+      var lbKicker = document.getElementById('lbKicker');
+      var lbTitle = document.getElementById('lbTitle');
+      var lbCounter = document.getElementById('lbCounter');
+      var lbDownload = document.getElementById('lbDownload');
+      var lbMediaWrap = document.getElementById('lbMediaWrap');
+      var lbStrip = document.getElementById('lbStrip');
+      var lbPrev = document.getElementById('lbPrev');
+      var lbNext = document.getElementById('lbNext');
+      var lbClose = document.getElementById('lbClose');
+      var lbStage = document.getElementById('lbStage');
+      var lbList = [];
+      var lbIdx = 0;
+
+      function renderLbFrame() {
+        var item = lbList[lbIdx];
+        if (!item || !lbMediaWrap) return;
+        if (lbKicker) lbKicker.textContent = item.kicker || '';
+        if (lbTitle) lbTitle.textContent = item.title || '';
+        if (lbCounter) lbCounter.textContent = toArabicDigits(lbIdx + 1) + ' / ' + toArabicDigits(lbList.length);
+        if (lbDownload) {
+          lbDownload.setAttribute('href', item.src);
+          lbDownload.setAttribute('download', item.file || 'fareed-hussein-screen.webp');
+        }
+
+        clearNode(lbMediaWrap);
+        var img = document.createElement('img');
+        img.src = item.src;
+        img.alt = item.title || '';
+        img.decoding = 'async';
+
+        if (item.kind === 'poster') {
+          img.className = 'lb-poster';
+          lbMediaWrap.appendChild(img);
+        } else if (item.kind === 'phone-android' || item.kind === 'phone-ios') {
+          var ph = document.createElement('div');
+          ph.className = 'lb-phone' + (item.kind === 'phone-ios' ? ' is-ios' : '');
+          ph.appendChild(img);
+          lbMediaWrap.appendChild(ph);
+        } else {
+          var wide = document.createElement('div');
+          wide.className = 'lb-wide';
+          wide.appendChild(img);
+          lbMediaWrap.appendChild(wide);
+        }
+
+        // Build compact rolling thumbnail strip around active index
+        if (lbStrip) {
+          clearNode(lbStrip);
+          var total = lbList.length;
+          var span = Math.min(total, 11);
+          var start = Math.max(0, Math.min(lbIdx - Math.floor(span / 2), total - span));
+          for (var i = start; i < start + span; i += 1) {
+            (function (idx) {
+              var entry = lbList[idx];
+              var tb = document.createElement('button');
+              tb.type = 'button';
+              tb.className = 'lb-thumb' + (idx === lbIdx ? ' is-active' : '');
+              tb.setAttribute('aria-label', entry.title || ('صورة ' + (idx + 1)));
+              var tImg = document.createElement('img');
+              tImg.src = entry.src;
+              tImg.alt = '';
+              tImg.loading = 'lazy';
+              tb.appendChild(tImg);
+              tb.addEventListener('click', function () {
+                lbIdx = idx;
+                renderLbFrame();
+              });
+              lbStrip.appendChild(tb);
+            })(i);
+          }
+        }
+      }
+
+      function openLightbox(list, index) {
+        if (!list || !list.length || !lb) return;
+        lbList = list;
+        lbIdx = (index + list.length) % list.length;
+        renderLbFrame();
+        lb.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        if (!lb || lb.hidden) return;
+        lb.hidden = true;
+        document.body.style.overflow = '';
+      }
+
+      function stepLightbox(delta) {
+        if (!lbList.length) return;
+        lbIdx = (lbIdx + delta + lbList.length) % lbList.length;
+        renderLbFrame();
+      }
+
+      Array.prototype.slice.call(document.querySelectorAll('[data-montage-idx]')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = Number(btn.getAttribute('data-montage-idx') || 0);
+          openLightbox(MONTAGES, idx);
+        });
+      });
+
+      if (lbPrev) lbPrev.addEventListener('click', function () { stepLightbox(-1); });
+      if (lbNext) lbNext.addEventListener('click', function () { stepLightbox(1); });
+      if (lbClose) lbClose.addEventListener('click', closeLightbox);
+      if (lb) {
+        lb.addEventListener('click', function (e) {
+          if (e.target === lb || e.target === lbStage) closeLightbox();
+        });
+      }
+
+      // Touch swipe inside lightbox
+      var touchStartX = null;
+      if (lbStage) {
+        lbStage.addEventListener('touchstart', function (e) {
+          if (e.touches && e.touches.length === 1) touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+        lbStage.addEventListener('touchend', function (e) {
+          if (touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+          var dx = e.changedTouches[0].clientX - touchStartX;
+          touchStartX = null;
+          if (Math.abs(dx) > 48) stepLightbox(dx > 0 ? -1 : 1);
+        }, { passive: true });
+      }
+
+      initGallery();
 
       // 5) Versioned release assets & safe metadata enrichment
       var currentVersion = '2.0.0';
@@ -2563,9 +3025,7 @@
             anchor.setAttribute('href', ASSETS[key].url);
             anchor.setAttribute('download', ASSETS[key].file);
           }
-          if (fileLabel) {
-            fileLabel.textContent = ASSETS[key].file;
-          }
+          if (fileLabel) fileLabel.textContent = ASSETS[key].file;
         });
 
         var primaryBtn = document.getElementById('primaryDownloadBtn');
@@ -2588,14 +3048,14 @@
           }
         }
         if (detectedNote) {
-          detectedNote.textContent = '';
+          clearNode(detectedNote);
           detectedNote.append('تم اختيار النسخة المناسبة لجهازك تلقائيًا ');
           var ltr = document.createElement('span');
           ltr.dir = 'ltr';
           ltr.style.unicodeBidi = 'isolate';
           ltr.style.fontWeight = '600';
           ltr.textContent = '(' + target.file + ')';
-          detectedNote.append(ltr);
+          detectedNote.appendChild(ltr);
         }
 
         var card = document.getElementById('card-' + detected);
@@ -2606,17 +3066,13 @@
 
       syncLinks();
 
-      // 6) Safe DOM Modal Builder (ZERO innerHTML)
+      // 6) Safe DOM Apple Guide Modal (ZERO innerHTML)
       var modal = document.getElementById('guideModal');
       var modalTitle = document.getElementById('modalTitle');
       var modalSub = document.getElementById('modalSub');
       var modalBody = document.getElementById('modalBody');
       var modalDownloadBtn = document.getElementById('modalDownloadBtn');
       var MAC_CMD = 'xattr -cr "/Applications/Fareed Hussein Quran.app"';
-
-      function clearNode(node) {
-        while (node.firstChild) node.removeChild(node.firstChild);
-      }
 
       function makeLinkTile(title, subtitle, href) {
         var a = document.createElement('a');
@@ -2649,9 +3105,7 @@
         if (platform === 'ios') {
           modalTitle.textContent = 'تثبيت نسخة الآيفون والآيباد (IPA)';
           modalSub.textContent = 'اتبع الخطوات البسيطة لتثبيت ' + ASSETS.ios.file + ' على جهازك.';
-          if (isSafeDownloadUrl(ASSETS.ios.url)) {
-            modalDownloadBtn.setAttribute('href', ASSETS.ios.url);
-          }
+          if (isSafeDownloadUrl(ASSETS.ios.url)) modalDownloadBtn.setAttribute('href', ASSETS.ios.url);
           modalDownloadBtn.setAttribute('download', ASSETS.ios.file);
 
           var grid = document.createElement('div');
@@ -2671,9 +3125,7 @@
         } else {
           modalTitle.textContent = 'تثبيت نسخة ماك (DMG)';
           modalSub.textContent = 'تعمل على Apple Silicon و Intel بتوقيع محلي موحّد.';
-          if (isSafeDownloadUrl(ASSETS.macos.url)) {
-            modalDownloadBtn.setAttribute('href', ASSETS.macos.url);
-          }
+          if (isSafeDownloadUrl(ASSETS.macos.url)) modalDownloadBtn.setAttribute('href', ASSETS.macos.url);
           modalDownloadBtn.setAttribute('download', ASSETS.macos.file);
 
           modalBody.appendChild(makeStepsList([
@@ -2723,8 +3175,17 @@
       modal.addEventListener('click', function (e) {
         if (e.target === modal) closeGuide();
       });
+
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeGuide();
+        if (lb && !lb.hidden) {
+          if (e.key === 'Escape') closeLightbox();
+          else if (e.key === 'ArrowLeft') stepLightbox(1);
+          else if (e.key === 'ArrowRight') stepLightbox(-1);
+          return;
+        }
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+          closeGuide();
+        }
       });
 
       document.querySelectorAll('[data-guide]').forEach(function (el) {
@@ -2741,7 +3202,7 @@
         });
       });
 
-      // 6.5) Deep-link handoff: detect shared app query params & open the installed app directly
+      // 6.5) Deep-link handoff
       (function handleSharedDeepLink() {
         if (!window.location || !window.location.search) return;
         var sp;
@@ -2800,9 +3261,7 @@
           try { alreadyTried = window.sessionStorage.getItem(attemptKey) === '1'; } catch (_) {}
           if (!alreadyTried) {
             try { window.sessionStorage.setItem(attemptKey, '1'); } catch (_) {}
-            setTimeout(function () {
-              window.location.href = targetUrl;
-            }, 180);
+            setTimeout(function () { window.location.href = targetUrl; }, 180);
           }
         }
       })();
@@ -2909,75 +3368,6 @@
       }
 
       enrichReleaseMetadata();
-
-      // ==================== Gallery Filter & Lightbox ====================
-      var filterBtns = Array.prototype.slice.call(document.querySelectorAll('[data-gallery-filter]'));
-      var galleryCards = Array.prototype.slice.call(document.querySelectorAll('.gallery-card'));
-      var lightbox = document.getElementById('galleryLightbox');
-      var lightboxImg = document.getElementById('lightboxImg');
-      var lightboxCaption = document.getElementById('lightboxCaption');
-      var btnPrev = document.getElementById('lightboxPrev');
-      var btnNext = document.getElementById('lightboxNext');
-      var btnClose = document.getElementById('lightboxClose');
-      var activeVisibleCards = galleryCards.slice();
-      var lightboxIdx = 0;
-
-      function applyGalleryFilter(filter) {
-        activeVisibleCards = [];
-        galleryCards.forEach(function (card) {
-          var dev = card.getAttribute('data-device');
-          var show = filter === 'all' || dev === filter;
-          card.hidden = !show;
-          if (show) activeVisibleCards.push(card);
-        });
-        filterBtns.forEach(function (btn) {
-          btn.setAttribute('aria-pressed', btn.getAttribute('data-gallery-filter') === filter ? 'true' : 'false');
-        });
-      }
-
-      function showLightboxAt(index) {
-        if (!activeVisibleCards.length || !lightbox || !lightboxImg) return;
-        lightboxIdx = (index + activeVisibleCards.length) % activeVisibleCards.length;
-        var card = activeVisibleCards[lightboxIdx];
-        var src = card.getAttribute('data-src') || '';
-        var caption = card.getAttribute('data-caption') || '';
-        lightboxImg.src = src;
-        lightboxImg.alt = caption;
-        if (lightboxCaption) lightboxCaption.textContent = caption;
-        lightbox.hidden = false;
-      }
-
-      function closeLightbox() {
-        if (lightbox) lightbox.hidden = true;
-      }
-
-      filterBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          applyGalleryFilter(btn.getAttribute('data-gallery-filter') || 'all');
-        });
-      });
-
-      galleryCards.forEach(function (card) {
-        card.addEventListener('click', function () {
-          var idx = activeVisibleCards.indexOf(card);
-          showLightboxAt(idx >= 0 ? idx : 0);
-        });
-      });
-
-      if (btnPrev) btnPrev.addEventListener('click', function () { showLightboxAt(lightboxIdx - 1); });
-      if (btnNext) btnNext.addEventListener('click', function () { showLightboxAt(lightboxIdx + 1); });
-      if (btnClose) btnClose.addEventListener('click', closeLightbox);
-      if (lightbox) {
-        lightbox.addEventListener('click', function (e) {
-          if (e.target === lightbox) closeLightbox();
-        });
-      }
-      document.addEventListener('keydown', function (e) {
-        if (!lightbox || lightbox.hidden) return;
-        if (e.key === 'Escape') closeLightbox();
-        else if (e.key === 'ArrowLeft') showLightboxAt(lightboxIdx + 1);
-        else if (e.key === 'ArrowRight') showLightboxAt(lightboxIdx - 1);
-      });
     })();
   </script>
 </body>

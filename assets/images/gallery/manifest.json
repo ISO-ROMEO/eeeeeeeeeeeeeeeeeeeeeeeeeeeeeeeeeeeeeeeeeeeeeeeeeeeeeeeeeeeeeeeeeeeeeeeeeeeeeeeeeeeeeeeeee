@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2026-12-29T07:25:53.568Z",
+  "totalImages": 125,
+  "devices": [
+    {
+      "id": "android",
+      "label": "أندرويد",
+      "subtitle": "الهواتف الذكية (Android)",
+      "kind": "phone-android",
+      "width": 412,
+      "height": 915,
+      "count": 25
+    },
+    {
+      "id": "ios",
+      "label": "آيفون",
+      "subtitle": "iOS / iPhone Pro",
+      "kind": "phone-ios",
+      "width": 393,
+      "height": 852,
+      "count": 25
+    },
+    {
+      "id": "tablet",
+      "label": "آيباد وتابلت",
+      "subtitle": "الأجهزة اللوحية (iPadOS)",
+      "kind": "tablet",
+      "width": 800,
+      "height": 600,
+      "count": 25
+    },
+    {
+      "id": "desktop",
+      "label": "ويندوز",
+      "subtitle": "سطح المكتب (Windows / Web)",
+      "kind": "desktop",
+      "width": 860,
+      "height": 484,
+      "count": 25
+    },
+    {
+      "id": "macos",
+      "label": "ماك",
+      "subtitle": "MacBook Pro (macOS)",
+      "kind": "laptop",
+      "width": 860,
+      "height": 538,
+      "count": 25
+    }
+  ],
+  "views": [
+    {
+      "num": "01",
+      "slug": "home-emerald",
+      "title": "الشاشة الرئيسية — مظهر روضة",
+      "group": "الرئيسية والسمات",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "02",
+      "slug": "home-dark",
+      "title": "الشاشة الرئيسية — الوضع الليلي",
+      "group": "الرئيسية والسمات",
+      "theme": "sakina_dark"
+    },
+    {
+      "num": "03",
+      "slug": "home-oled",
+      "title": "الشاشة الرئيسية — OLED الأسود",
+      "group": "الرئيسية والسمات",
+      "theme": "sakina_oled"
+    },
+    {
+      "num": "04",
+      "slug": "home-light",
+      "title": "الشاشة الرئيسية — فجر المخطوط",
+      "group": "الرئيسية والسمات",
+      "theme": "sakina_light"
+    },
+    {
+      "num": "05",
+      "slug": "home-sunset",
+      "title": "الشاشة الرئيسية — غسق السكينة",
+      "group": "الرئيسية والسمات",
+      "theme": "sakina_sunset"
+    },
+    {
+      "num": "06",
+      "slug": "now-emerald",
+      "title": "المشغّل الصوتي — مظهر روضة",
+      "group": "الصوتيات",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "07",
+      "slug": "now-dark",
+      "title": "المشغّل الصوتي — الوضع الليلي",
+      "group": "الصوتيات",
+      "theme": "sakina_dark"
+    },
+    {
+      "num": "08",
+      "slug": "quran-emerald",
+      "title": "فهرس المصحف الشريف (١١٤ سورة)",
+      "group": "القرآن والتفسير",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "09",
+      "slug": "quran-dark",
+      "title": "فهرس المصحف — الوضع الليلي",
+      "group": "القرآن والتفسير",
+      "theme": "sakina_dark"
+    },
+    {
+      "num": "10",
+      "slug": "reader-76-emerald",
+      "title": "قارئ المصحف — سورة الإنسان",
+      "group": "القرآن والتفسير",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "11",
+      "slug": "reader-76-dark",
+      "title": "سورة الإنسان — الوضع الليلي",
+      "group": "القرآن والتفسير",
+      "theme": "sakina_dark"
+    },
+    {
+      "num": "12",
+      "slug": "reader-1-light",
+      "title": "سورة الفاتحة — فجر المخطوط",
+      "group": "القرآن والتفسير",
+      "theme": "sakina_light"
+    },
+    {
+      "num": "13",
+      "slug": "reader-18-emerald",
+      "title": "سورة الكهف — مظهر روضة",
+      "group": "القرآن والتفسير",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "14",
+      "slug": "reader-36-oled",
+      "title": "سورة يس — OLED الأسود",
+      "group": "القرآن والتفسير",
+      "theme": "sakina_oled"
+    },
+    {
+      "num": "15",
+      "slug": "tafsir",
+      "title": "مكتبة التفاسير المعتمدة (٧ تفاسير)",
+      "group": "القرآن والتفسير",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "16",
+      "slug": "hadith",
+      "title": "موسوعة الحديث النبوي وشروحه",
+      "group": "المكتبة الإسلامية",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "17",
+      "slug": "books",
+      "title": "المكتبة الإسلامية والكتب",
+      "group": "المكتبة الإسلامية",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "18",
+      "slug": "reciters",
+      "title": "مكتبة القرّاء الكرام",
+      "group": "الصوتيات",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "19",
+      "slug": "nasheeds",
+      "title": "مكتبة الأناشيد الإسلامية",
+      "group": "الصوتيات",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "20",
+      "slug": "islamiyat",
+      "title": "رواق إسلاميات والمرئيات",
+      "group": "المرئيات",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "21",
+      "slug": "reels",
+      "title": "مِشكاة — المقاطع الخاشعة",
+      "group": "المرئيات",
+      "theme": "sakina_dark"
+    },
+    {
+      "num": "22",
+      "slug": "prayer",
+      "title": "مواقيت الصلاة والأذان",
+      "group": "العبادات اليومية",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "23",
+      "slug": "qibla",
+      "title": "بوصلة القبلة ثلاثية الأبعاد",
+      "group": "العبادات اليومية",
+      "theme": "sakina_dark"
+    },
+    {
+      "num": "24",
+      "slug": "azkar",
+      "title": "حصن المسلم والأذكار اليومية",
+      "group": "العبادات اليومية",
+      "theme": "emerald_garden"
+    },
+    {
+      "num": "25",
+      "slug": "tasbeeh",
+      "title": "المسبحة الإلكترونية الهادئة",
+      "group": "العبادات اليومية",
+      "theme": "emerald_garden"
+    }
+  ]
+}
