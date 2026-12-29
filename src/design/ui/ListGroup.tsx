@@ -79,7 +79,7 @@ export const ListRow: React.FC<ListRowProps> = ({
   if (onClick && trailing) {
     return (
       <div
-        className={`w-full min-h-[56px] px-4 py-3 flex items-center gap-3 transition-colors duration-150 ${
+        className={`w-full min-h-[56px] px-4 py-1.5 flex items-center gap-3 transition-colors duration-150 ${
           interactive
             ? 'hover:bg-[var(--surface-2)] active:bg-[var(--primary-tint)]'
             : 'opacity-55'
@@ -90,7 +90,7 @@ export const ListRow: React.FC<ListRowProps> = ({
           onClick={onClick}
           disabled={disabled}
           aria-label={ariaLabel}
-          className={`min-w-0 flex-1 flex items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-[var(--primary)] focus-visible:outline-offset-2 rounded-sm ${
+          className={`min-w-0 min-h-[44px] py-1.5 flex-1 flex items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-[var(--primary)] focus-visible:outline-offset-2 rounded-sm ${
             interactive ? 'cursor-pointer' : 'cursor-not-allowed'
           }`}
         >

@@ -100,7 +100,7 @@ export const ReciterDetailView: React.FC<ReciterDetailViewProps> = ({
           onClick={() => onToggleFavorite(selectedReciter.id)}
           aria-label={isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
           aria-pressed={isFavorite}
-          className={`w-10 h-10 rounded-full flex items-center justify-center border shrink-0 cursor-pointer transition-colors ${
+          className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center border shrink-0 cursor-pointer transition-colors ${
             isFavorite
               ? 'bg-[var(--danger-tint)] border-[var(--danger)]/40 text-[var(--danger)]'
               : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)]'
@@ -149,7 +149,7 @@ export const ReciterDetailView: React.FC<ReciterDetailViewProps> = ({
           type="button"
           onClick={() => onChangeSurahFilter('')}
           aria-label="مسح البحث"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer"
+          className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-0 top-1/2 -translate-y-1/2 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -227,7 +227,7 @@ export const ReciterDetailView: React.FC<ReciterDetailViewProps> = ({
                       ? 'محفوظة بدون نت — اضغط للحذف'
                       : 'تنزيل للتشغيل بدون إنترنت'
                   }
-                  className={`min-w-[36px] h-9 px-2 rounded-sm border flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] px-2 rounded-sm border flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer transition-colors ${
                     savedUrlSet.has(url)
                       ? 'bg-[var(--primary-tint)] border-[var(--primary)]/35 text-[var(--primary)] hover:bg-[var(--danger-tint)] hover:text-[var(--danger)] hover:border-[var(--danger)]/35'
                       : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)]'
@@ -248,7 +248,7 @@ export const ReciterDetailView: React.FC<ReciterDetailViewProps> = ({
                   type="button"
                   onClick={() => onPlaySurah(selectedReciter, selectedMoshaf, surah.number)}
                   aria-label={isTrackPlaying ? 'إيقاف مؤقت' : `تشغيل سورة ${surah.name}`}
-                  className="w-9 h-9 rounded-full bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--primary-tint)] text-[var(--primary)] flex items-center justify-center cursor-pointer"
                 >
                   {isTrackPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                 </button>

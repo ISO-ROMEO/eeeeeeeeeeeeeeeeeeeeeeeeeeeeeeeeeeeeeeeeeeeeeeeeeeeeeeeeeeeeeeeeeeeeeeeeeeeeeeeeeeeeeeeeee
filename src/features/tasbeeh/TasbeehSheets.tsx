@@ -68,8 +68,9 @@ export const TasbeehPickerSheet: React.FC<TasbeehPickerSheetProps> = ({
             <button
               key={cat.id}
               type="button"
+              aria-pressed={active}
               onClick={() => onFilterChange(cat.id)}
-              className={`min-h-[36px] px-3 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[44px] px-3 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                 active ? 'btn-3d-primary' : 'btn-3d-secondary'
               }`}
             >
@@ -152,7 +153,7 @@ export const TasbeehCustomTargetSheet: React.FC<TasbeehCustomTargetSheetProps> =
             key={val}
             type="button"
             onClick={() => onDraftChange(String(val))}
-            className="min-h-[36px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] hover:border-[var(--primary)] cursor-pointer tabular-nums"
+            className="min-w-[44px] min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] hover:border-[var(--primary)] cursor-pointer tabular-nums"
           >
             {toArabicDigits(val, digitsMode)}
           </button>
@@ -205,16 +206,17 @@ export const TasbeehManageSheet: React.FC<TasbeehManageSheetProps> = ({
 }) => (
   <Sheet
     open={open}
-    onClose={onClose}
+    onClose={() => !savingPhrase && onClose()}
     title={editingId ? 'تعديل ذكر في المسبحة' : 'إدارة أذكار المسبحة السحابية'}
   >
     <div className="space-y-4">
       <Surface variant="inset" padding="md" className="space-y-3">
         <div>
-          <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+          <label htmlFor="tasbeeh-form-text" className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
             نص الذكر *
           </label>
           <input
+            id="tasbeeh-form-text"
             type="text"
             value={formText}
             onChange={(e) => onFormTextChange(e.target.value)}
@@ -224,24 +226,26 @@ export const TasbeehManageSheet: React.FC<TasbeehManageSheetProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+          <label htmlFor="tasbeeh-form-fadl" className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
             الفضل أو التوضيح (اختياري)
           </label>
           <input
+            id="tasbeeh-form-fadl"
             type="text"
             value={formFadl}
             onChange={(e) => onFormFadlChange(e.target.value)}
             placeholder="فضل الذكر أو ملاحظة مقتضبة..."
-            className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-xs"
+            className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-sm"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+            <label htmlFor="tasbeeh-form-target" className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
               العدد الافتراضي
             </label>
             <input
+              id="tasbeeh-form-target"
               type="number"
               min={1}
               max={100000}

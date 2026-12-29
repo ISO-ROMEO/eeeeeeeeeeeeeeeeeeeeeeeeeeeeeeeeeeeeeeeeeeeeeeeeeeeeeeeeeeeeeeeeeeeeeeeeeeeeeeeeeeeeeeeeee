@@ -149,17 +149,19 @@ export const OwnerErrorAlertsTab: React.FC<OwnerErrorAlertsTabProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <Segmented
-            ariaLabel="تصفية تنبيهات الأعطال"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'open', label: `مفتوحة (${fmt(counts.open)})` },
-              { value: 'critical', label: `حرجة (${fmt(counts.critical)})` },
-              { value: 'resolved', label: `محلولة (${fmt(counts.resolved)})` },
-              { value: 'all', label: `الكل (${fmt(reports.length)})` },
-            ]}
-          />
+          <div className="max-w-full overflow-x-auto no-scrollbar">
+            <Segmented
+              ariaLabel="تصفية تنبيهات الأعطال"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'open', label: `مفتوحة (${fmt(counts.open)})` },
+                { value: 'critical', label: `حرجة (${fmt(counts.critical)})` },
+                { value: 'resolved', label: `محلولة (${fmt(counts.resolved)})` },
+                { value: 'all', label: `الكل (${fmt(reports.length)})` },
+              ]}
+            />
+          </div>
           {counts.resolved > 0 && (
             <Button
               variant="ghost"
@@ -200,12 +202,15 @@ export const OwnerErrorAlertsTab: React.FC<OwnerErrorAlertsTabProps> = ({
                 : report.severity === 'high'
                   ? 'عالي'
                   : 'متوسط';
-            const formattedDate = new Date(report.createdAt).toLocaleString('ar-EG', {
-              month: 'short',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            });
+            const createdDate = new Date(report.createdAt);
+            const formattedDate = Number.isNaN(createdDate.getTime())
+              ? '—'
+              : createdDate.toLocaleString('ar-EG', {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
 
             return (
               <Surface
@@ -328,6 +333,7 @@ export const OwnerErrorAlertsTab: React.FC<OwnerErrorAlertsTabProps> = ({
                           )
                         }
                         onClick={() => setExpandedId(isExpanded ? null : report.id)}
+                        aria-expanded={isExpanded}
                       >
                         {isExpanded ? 'إخفاء التفاصيل' : 'التفاصيل التقنية'}
                       </Button>

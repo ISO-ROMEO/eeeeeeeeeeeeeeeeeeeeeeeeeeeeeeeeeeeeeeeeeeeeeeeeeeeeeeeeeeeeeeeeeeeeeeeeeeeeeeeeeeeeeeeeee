@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.PowerManager;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -23,6 +24,7 @@ import java.util.Date;
 import java.util.Locale;
 
 public class AdhanAlarmReceiver extends BroadcastReceiver {
+    private static final String TAG = "AdhanAlarmReceiver";
     public static final String PREFS_NAME = "fareed_adhan_alarms_v1";
     public static final String PREFS_KEY_ALARMS = "alarms_json";
     public static final String PREFS_KEY_SKIPPED = "skipped_prayer_keys_json";
@@ -53,7 +55,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
             for (int i = 0; i < arr.length(); i++) {
                 if (skipKey.equals(arr.optString(i))) return true;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to parse skipped prayer keys", e);
+        }
         return false;
     }
 
@@ -74,7 +78,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
             }
             if (!found) next.put(skipKey);
             prefs.edit().putString(PREFS_KEY_SKIPPED, next.toString()).apply();
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to save skipped prayer key", e);
+        }
     }
 
     private static void ensurePreAdhanChannel(Context context) {
@@ -98,7 +104,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
         try {
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.cancel(notifId);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to cancel notification " + notifId, e);
+        }
     }
 
     private static void postPreAdhanNotification(
@@ -190,7 +198,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                 Intent stopSvc = new Intent(context, AdhanPlaybackService.class);
                 stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
                 context.startService(stopSvc);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to send stop command to AdhanPlaybackService", e);
+            }
             return;
         }
 
@@ -252,7 +262,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                 Intent stopSvc = new Intent(context, AdhanPlaybackService.class);
                 stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
                 context.startService(stopSvc);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to stop AdhanPlaybackService before snooze", e);
+            }
 
             String title = intent.getStringExtra(AdhanPlaybackService.EXTRA_TITLE);
             String body = intent.getStringExtra(AdhanPlaybackService.EXTRA_BODY);
@@ -315,7 +327,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                     handoffLock.setReferenceCounted(false);
                     handoffLock.acquire(15_000L);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to acquire adhan handoff wake lock", e);
+            }
 
             Intent svc = new Intent(context, AdhanPlaybackService.class);
             svc.setAction(AdhanPlaybackService.ACTION_PLAY);
@@ -327,10 +341,13 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
             svc.putExtra(AdhanPlaybackService.EXTRA_PRAYER_KEY, prayerKey != null ? prayerKey : "");
             try {
                 ContextCompat.startForegroundService(context, svc);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to start AdhanPlaybackService in foreground", e);
                 try {
                     if (handoffLock != null && handoffLock.isHeld()) handoffLock.release();
-                } catch (Exception ignored2) {}
+                } catch (Exception releaseErr) {
+                    Log.w(TAG, "Failed to release adhan handoff wake lock", releaseErr);
+                }
             }
         }
     }
@@ -380,7 +397,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                     skipKey
                 );
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to reschedule stored adhan alarms", e);
+        }
     }
 
     public static boolean schedulePreAdhanAlarm(
@@ -568,7 +587,9 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                         pi.cancel();
                     }
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to cancel stored adhan alarms", e);
+            }
         }
         prefs.edit().remove(PREFS_KEY_ALARMS).apply();
     }

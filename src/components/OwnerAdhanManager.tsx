@@ -161,6 +161,7 @@ export const OwnerAdhanManager: React.FC = () => {
       if (fileInputRef.current) fileInputRef.current.value = '';
       showToast(`تمت إضافة «${trimmedName}» ونشره لجميع المستخدمين.`, 'success');
     } catch (err) {
+      console.warn('[OwnerAdhanManager] Failed to add adhan voice:', err);
       showToast(formatMediaUploadError(err, 'adhan'), 'danger');
     } finally {
       setUploading(false);
@@ -190,7 +191,8 @@ export const OwnerAdhanManager: React.FC = () => {
           : `تم إخفاء «${voice.name}» مؤقتًا.`,
         'success'
       );
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerAdhanManager] Failed to toggle adhan visibility:', err);
       showToast('تعذّر تحديث حالة الصوت. تحقق من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setBusyId(null);
@@ -203,7 +205,8 @@ export const OwnerAdhanManager: React.FC = () => {
     try {
       await setDefaultAdhanVoiceInCloud(voice, adhanVoices);
       showToast(`أصبح «${voice.name}» هو صوت الأذان الافتراضي.`, 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerAdhanManager] Failed to set default adhan voice:', err);
       showToast('تعذّر تعيين الصوت الافتراضي.', 'danger');
     } finally {
       setBusyId(null);
@@ -226,7 +229,8 @@ export const OwnerAdhanManager: React.FC = () => {
       }
       showToast(`تم حذف «${deleteTarget.name}».`, 'info');
       setDeleteTarget(null);
-    } catch {
+    } catch (err) {
+      console.warn('[OwnerAdhanManager] Failed to delete adhan voice:', err);
       showToast('تعذّر حذف الصوت.', 'danger');
     } finally {
       setDeleting(false);
@@ -365,7 +369,7 @@ export const OwnerAdhanManager: React.FC = () => {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)] cursor-pointer pt-1">
+          <label className="flex items-center gap-2.5 min-h-[44px] text-xs font-semibold text-[var(--ink)] cursor-pointer">
             <input
               type="checkbox"
               checked={makeDefault}
@@ -483,11 +487,13 @@ export const OwnerAdhanManager: React.FC = () => {
 
       <Sheet
         open={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
         title="تأكيد حذف صوت الأذان"
         footer={
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+            <Button variant="secondary" disabled={deleting} onClick={() => setDeleteTarget(null)}>
               إلغاء
             </Button>
             <Button variant="danger" loading={deleting} onClick={handleConfirmDelete}>

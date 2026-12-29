@@ -241,8 +241,20 @@ function copyDirRecursive(src, dst) {
   fs.cpSync(src, dst, { recursive: true });
 }
 
+function buildGitAuthEnv(token) {
+  const basic = Buffer.from(`x-access-token:${token}`, 'utf8').toString('base64');
+  return {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'http.https://github.com/.extraheader',
+    GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
+  };
+}
+
 function updatePublicDownloadHub({ publicRepo, token, tag, appVersion, filesDir, platformLabel }) {
-  const remoteUrl = `https://x-access-token:${token}@github.com/${publicRepo}.git`;
+  const remoteUrl = `https://github.com/${publicRepo}.git`;
+  const gitEnv = buildGitAuthEnv(token);
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-dl-hub-'));
   const siteDir = path.join(tmpBase, 'site');
 
@@ -251,9 +263,12 @@ function updatePublicDownloadHub({ publicRepo, token, tag, appVersion, filesDir,
     try {
       execFileSync('git', ['clone', '--depth', '1', '--branch', 'gh-pages', remoteUrl, siteDir], {
         stdio: 'pipe',
+        env: gitEnv,
       });
       cloned = true;
-    } catch {
+    } catch (cloneErr) {
+      const reason = cloneErr instanceof Error ? cloneErr.message : String(cloneErr);
+      console.warn(`::warning::Could not clone existing gh-pages branch on ${publicRepo}; initializing fresh branch (${reason.slice(0, 180)}).`);
       fs.mkdirSync(siteDir, { recursive: true });
       execFileSync('git', ['init', '-b', 'gh-pages'], { cwd: siteDir, stdio: 'pipe' });
     }
@@ -315,7 +330,8 @@ function updatePublicDownloadHub({ publicRepo, token, tag, appVersion, filesDir,
         if (existingVer !== appVersion) {
           fs.rmSync(siteManifest, { force: true });
         }
-      } catch {
+      } catch (manifestErr) {
+        console.warn(`::warning::Removing unreadable existing update-manifest.json on gh-pages: ${manifestErr?.message || manifestErr}`);
         fs.rmSync(siteManifest, { force: true });
       }
     }
@@ -348,9 +364,9 @@ function updatePublicDownloadHub({ publicRepo, token, tag, appVersion, filesDir,
     );
 
     if (cloned) {
-      execFileSync('git', ['push', 'origin', 'gh-pages'], { cwd: siteDir, stdio: 'pipe' });
+      execFileSync('git', ['push', 'origin', 'gh-pages'], { cwd: siteDir, stdio: 'pipe', env: gitEnv });
     } else {
-      execFileSync('git', ['push', '--force', remoteUrl, 'gh-pages'], { cwd: siteDir, stdio: 'pipe' });
+      execFileSync('git', ['push', '--force', remoteUrl, 'gh-pages'], { cwd: siteDir, stdio: 'pipe', env: gitEnv });
     }
     console.log(`Updated download hub on ${publicRepo}@gh-pages (${platformLabel}, ${tag})`);
     return true;

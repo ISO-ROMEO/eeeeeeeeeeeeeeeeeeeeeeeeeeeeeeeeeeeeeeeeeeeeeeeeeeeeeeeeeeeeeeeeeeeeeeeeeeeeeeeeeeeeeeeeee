@@ -51,13 +51,19 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
       .then((loaded) => {
         if (alive) setDraft(loaded);
       })
+      .catch((err) => {
+        console.warn('[LegalAdminEditor] fetchLegalConfig failed:', err);
+        if (alive) {
+          showToast('تعذّر تحميل النسخة السحابية الحالية — أعد المحاولة قبل الحفظ.', 'danger');
+        }
+      })
       .finally(() => {
         if (alive) setLoading(false);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [showToast]);
 
   const isPrivacy = activeDoc === 'privacy';
   const currentTitle = isPrivacy ? draft.privacyTitle : draft.termsTitle;
@@ -115,6 +121,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
       setDraft(saved);
       showToast('تم حفظ ونشر سياسة الخصوصية وشروط الاستخدام بنجاح.', 'success');
     } catch (err) {
+      console.warn('[LegalAdminEditor] saveLegalConfig failed:', err);
       const msg = err instanceof Error ? err.message : '';
       showToast(
         msg || 'تعذّر الحفظ في السحابة. تأكد من إعدادات الحماية وصلاحية حساب المالك.',
@@ -263,7 +270,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
                 setDraft((p) => ({ ...p, effectiveDateLabel: e.target.value }))
               }
               placeholder="مثال: ديسمبر ٢٠٢٦"
-              className="w-full min-h-[42px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-sm text-[var(--ink)]"
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-sm text-[var(--ink)]"
             />
           </label>
 
@@ -280,7 +287,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
                 setDraft((p) => ({ ...p, contactEmail: e.target.value }))
               }
               placeholder="contact@example.com"
-              className="w-full min-h-[42px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-xs font-mono text-[var(--ink)] text-start"
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-xs font-mono text-[var(--ink)] text-start"
             />
           </label>
         </div>
@@ -321,7 +328,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
               maxLength={LEGAL_MAX_LIMITS.title}
               value={currentTitle}
               onChange={(e) => updateCurrentField('title', e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-sm font-semibold text-[var(--ink)]"
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-sm font-semibold text-[var(--ink)]"
               style={{ fontFamily: activeFont.cssFamily }}
             />
           </label>
@@ -335,7 +342,7 @@ export const LegalAdminEditor: React.FC<LegalAdminEditorProps> = ({ actorUid }) 
               maxLength={LEGAL_MAX_LIMITS.subtitle}
               value={currentSubtitle}
               onChange={(e) => updateCurrentField('subtitle', e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-sm text-[var(--ink)]"
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-sm text-[var(--ink)]"
             />
           </label>
         </div>

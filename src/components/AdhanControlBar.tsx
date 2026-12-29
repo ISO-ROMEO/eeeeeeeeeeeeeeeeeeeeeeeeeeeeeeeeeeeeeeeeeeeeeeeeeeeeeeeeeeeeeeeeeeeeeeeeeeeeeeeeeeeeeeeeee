@@ -148,7 +148,6 @@ export const AdhanControlBar: React.FC = () => {
               label={isPlayingOrLoading ? 'إيقاف مؤقت' : 'تشغيل الأذان'}
               variant="primary"
               onClick={() => adhanEngine.togglePlayPause()}
-              className="w-9 h-9 min-w-[36px] min-h-[36px]"
             >
               {state.isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -163,7 +162,6 @@ export const AdhanControlBar: React.FC = () => {
               label="فتح صفحة الأذان الكاملة"
               variant="gold"
               onClick={() => setMinimized(false)}
-              className="w-9 h-9 min-w-[36px] min-h-[36px]"
             >
               <Maximize2 className="w-4 h-4" />
             </IconButton>
@@ -172,7 +170,6 @@ export const AdhanControlBar: React.FC = () => {
               label="إيقاف وإغلاق الأذان"
               variant="danger"
               onClick={() => adhanEngine.stop()}
-              className="w-9 h-9 min-w-[36px] min-h-[36px]"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
             </IconButton>
@@ -180,8 +177,8 @@ export const AdhanControlBar: React.FC = () => {
 
           <div className="absolute bottom-0 inset-x-0 h-[2.5px] bg-[var(--surface-2)]/60" aria-hidden="true">
             <div
-              className="h-full bg-gradient-to-l from-[var(--primary)] to-[var(--gold)] transition-[width] duration-150"
-              style={{ width: `${progressPct}%` }}
+              className="progress-scale-fill h-full w-full bg-gradient-to-l from-[var(--primary)] to-[var(--gold)]"
+              style={{ transform: `scaleX(${progressPct / 100})` }}
             />
           </div>
         </div>

@@ -110,7 +110,8 @@ export const NasheedDetailView: React.FC<NasheedDetailViewProps> = ({
           type="button"
           onClick={() => onToggleFavorite(selectedMunshid.id)}
           aria-label={favoriteSet.has(selectedMunshid.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
-          className={`w-10 h-10 rounded-full flex items-center justify-center border shrink-0 cursor-pointer transition-colors ${
+          aria-pressed={favoriteSet.has(selectedMunshid.id)}
+          className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center border shrink-0 cursor-pointer transition-colors ${
             favoriteSet.has(selectedMunshid.id)
               ? 'bg-[var(--danger-tint)] border-[var(--danger)]/40 text-[var(--danger)]'
               : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--danger)]'
@@ -134,14 +135,14 @@ export const NasheedDetailView: React.FC<NasheedDetailViewProps> = ({
           onChange={(e) => onTrackFilterChange(e.target.value)}
           placeholder="ابحث داخل أناشيد هذا المنشد..."
           aria-label="بحث داخل الأناشيد"
-          className="w-full min-h-[44px] ps-10 pe-10 rounded-md bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)]"
+            className="w-full min-h-[44px] ps-10 pe-12 rounded-md bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)]"
         />
         {trackFilterQuery && (
           <button
             type="button"
             onClick={() => onTrackFilterChange('')}
             aria-label="مسح البحث"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[var(--ink-2)] absolute end-0 top-1/2 -translate-y-1/2 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -191,7 +192,7 @@ export const NasheedDetailView: React.FC<NasheedDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => onPlayTrack(track, filteredTracks)}
-                className="flex items-center gap-3 min-w-0 flex-1 text-start cursor-pointer"
+                className="flex items-center gap-3 min-w-0 min-h-[44px] flex-1 text-start cursor-pointer"
               >
                 <span
                   className={`w-10 h-10 rounded-md flex items-center justify-center text-xs font-semibold shrink-0 tabular-nums border ${
@@ -242,7 +243,7 @@ export const NasheedDetailView: React.FC<NasheedDetailViewProps> = ({
                   title={
                     isSaved ? 'محفوظة بدون نت — اضغط للحذف' : 'تنزيل للتشغيل بدون إنترنت'
                   }
-                  className={`min-w-[38px] h-9 px-2 rounded-md border flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer transition-colors ${
+                  className={`min-w-[44px] h-11 px-2.5 rounded-md border flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer transition-colors ${
                     isSaved
                       ? 'bg-[var(--primary-tint)] border-[var(--primary)]/35 text-[var(--primary)] hover:bg-[var(--danger-tint)] hover:text-[var(--danger)] hover:border-[var(--danger)]/35'
                       : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40'
@@ -265,7 +266,7 @@ export const NasheedDetailView: React.FC<NasheedDetailViewProps> = ({
                   onClick={(e) => onShareTrack(track, e)}
                   aria-label={`مشاركة ${track.title}`}
                   title="مشاركة رابط النشيد"
-                  className="w-9 h-9 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40 flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
@@ -274,7 +275,7 @@ export const NasheedDetailView: React.FC<NasheedDetailViewProps> = ({
                   type="button"
                   onClick={() => onPlayTrack(track, filteredTracks)}
                   aria-label={isTrackPlaying ? 'إيقاف مؤقت' : `تشغيل ${track.title}`}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                     isTrackPlaying
                       ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                       : 'bg-[var(--primary-tint)] text-[var(--primary)]'

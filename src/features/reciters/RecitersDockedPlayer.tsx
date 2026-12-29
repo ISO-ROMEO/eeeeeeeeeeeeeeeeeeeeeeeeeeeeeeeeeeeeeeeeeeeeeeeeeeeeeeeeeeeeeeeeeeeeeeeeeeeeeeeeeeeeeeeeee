@@ -63,12 +63,12 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => onStepTrack(-1)}
             aria-label="السورة السابقة"
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
           >
             <SkipForward className="w-4 h-4" />
           </button>
@@ -77,7 +77,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
             size="sm"
             onClick={onTogglePlayPause}
             aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-            className="!rounded-full !w-9 !h-9 sm:!w-10 sm:!h-10 !p-0"
+            className="!rounded-full !w-11 !h-11 !min-w-[44px] !min-h-[44px] !p-0"
           >
             {isBuffering ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -91,7 +91,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
             type="button"
             onClick={() => onStepTrack(1)}
             aria-label="السورة التالية"
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
           >
             <SkipBack className="w-4 h-4" />
           </button>
@@ -100,7 +100,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
             onClick={onToggleAutoPlayNext}
             aria-label="تشغيل السورة التالية تلقائيًا"
             aria-pressed={autoPlayNext}
-            className={`hidden min-[340px]:flex w-8 h-8 rounded-full items-center justify-center cursor-pointer border ${
+            className={`hidden min-[340px]:flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-full items-center justify-center cursor-pointer border ${
               autoPlayNext
                 ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
                 : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)]'
@@ -115,7 +115,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
               onChangePlaybackRate(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
             }}
             aria-label="سرعة التشغيل"
-            className="hidden min-[380px]:inline-flex items-center justify-center btn-3d-secondary min-w-[44px] h-8 sm:h-9 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer tabular-nums"
+            className="hidden min-[380px]:inline-flex items-center justify-center btn-3d-secondary min-w-[44px] min-h-[44px] px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer tabular-nums"
           >
             {toArabicDigits(playbackRate, digitsMode)}×
           </button>
@@ -123,7 +123,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="إغلاق المشغل"
-            className="btn-3d-secondary w-8 h-8 sm:w-9 sm:h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
+            className="btn-3d-secondary w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -135,7 +135,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
           type="button"
           onClick={() => onJumpBy(-15)}
           aria-label="رجوع 15 ثانية"
-          className="hidden min-[340px]:inline-flex items-center btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
+          className="hidden min-[340px]:inline-flex items-center justify-center btn-3d-secondary min-w-[44px] min-h-[44px] px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
         >
           -{toArabicDigits(15, digitsMode)}ث
         </button>
@@ -159,7 +159,7 @@ export const RecitersDockedPlayer: React.FC<RecitersDockedPlayerProps> = ({
           type="button"
           onClick={() => onJumpBy(15)}
           aria-label="تقديم 15 ثانية"
-          className="hidden min-[340px]:inline-flex items-center btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
+          className="hidden min-[340px]:inline-flex items-center justify-center btn-3d-secondary min-w-[44px] min-h-[44px] px-2 rounded-full text-xs font-semibold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
         >
           +{toArabicDigits(15, digitsMode)}ث
         </button>

@@ -451,7 +451,9 @@ export async function analyzeAudioBlob(
     const valleysMs = detectSilenceValleys(decoded);
     return { durationMs, waveformPeaks, valleysMs };
   } finally {
-    await ctx.close().catch(() => {});
+    await ctx.close().catch((err) => {
+      console.warn('[quranSync] AudioContext close failed:', err);
+    });
   }
 }
 
@@ -939,9 +941,17 @@ export function parseFlexibleTimingJson(params: {
     const firstBracket = cleaned.indexOf('[');
     const lastBracket = cleaned.lastIndexOf(']');
     if (firstBrace >= 0 && lastBrace > firstBrace) {
-      parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      try {
+        parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      } catch {
+        throw new Error('تعذر قراءة صيغة JSON. تأكد من نسخ الكود كاملًا.');
+      }
     } else if (firstBracket >= 0 && lastBracket > firstBracket) {
-      parsed = JSON.parse(cleaned.slice(firstBracket, lastBracket + 1));
+      try {
+        parsed = JSON.parse(cleaned.slice(firstBracket, lastBracket + 1));
+      } catch {
+        throw new Error('تعذر قراءة صيغة JSON. تأكد من نسخ الكود كاملًا.');
+      }
     } else {
       throw new Error('تعذر قراءة صيغة JSON. تأكد من نسخ الكود كاملًا.');
     }

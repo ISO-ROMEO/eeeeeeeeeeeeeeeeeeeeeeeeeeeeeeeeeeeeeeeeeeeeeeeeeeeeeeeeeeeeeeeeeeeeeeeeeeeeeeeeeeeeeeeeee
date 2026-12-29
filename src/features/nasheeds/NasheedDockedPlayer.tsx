@@ -62,8 +62,8 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
     role="region"
     aria-label="مشغل الأناشيد الإسلامية"
   >
-    <div className="max-w-3xl mx-auto rounded-lg bg-[var(--surface)]/96 backdrop-blur-md transform-gpu border border-[var(--gold)]/35 shadow-[var(--shadow-lg)] px-4 py-3 space-y-2">
-      <div className="flex items-center justify-between gap-3">
+    <div className="max-w-3xl mx-auto rounded-lg bg-[var(--surface)]/96 backdrop-blur-md transform-gpu border border-[var(--gold)]/35 shadow-[var(--shadow-lg)] px-3.5 py-2.5 space-y-1.5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-amiri text-base font-bold text-[var(--ink)] truncate">
             {track.title}
@@ -74,12 +74,12 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-1 shrink-0 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => onStepTrack(-1)}
             aria-label="النشيد السابق"
-            className="w-9 h-9 rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <SkipForward className="w-4 h-4" />
           </button>
@@ -88,7 +88,7 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
             size="sm"
             onClick={onTogglePlayPause}
             aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-            className="!rounded-full !w-10 !h-10 !p-0"
+            className="!rounded-full !w-11 !h-11 !min-w-[44px] !min-h-[44px] !p-0 shrink-0"
           >
             {isBuffering ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -102,7 +102,7 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
             type="button"
             onClick={() => onStepTrack(1)}
             aria-label="النشيد التالي"
-            className="w-9 h-9 rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] text-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <SkipBack className="w-4 h-4" />
           </button>
@@ -111,7 +111,7 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
             onClick={onToggleAutoPlayNext}
             aria-label="تشغيل تلقائي للتالي"
             aria-pressed={autoPlayNext}
-            className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer border ${
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center shrink-0 cursor-pointer border ${
               autoPlayNext
                 ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
                 : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)]'
@@ -126,7 +126,7 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
               onChangeSpeed(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
             }}
             aria-label="سرعة التشغيل"
-            className="btn-3d-secondary min-w-[44px] h-9 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer tabular-nums"
+            className="btn-3d-secondary min-w-[44px] h-11 px-2 rounded-full text-xs font-semibold text-[var(--ink)] shrink-0 cursor-pointer tabular-nums"
           >
             {toArabicDigits(playbackRate, digitsMode)}×
           </button>
@@ -135,7 +135,7 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
             onClick={(e) => onShare(track, e)}
             aria-label="مشاركة النشيد"
             title="مشاركة رابط النشيد"
-            className="btn-3d-secondary w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer"
+            className="btn-3d-secondary w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <Share2 className="w-4 h-4" />
           </button>
@@ -143,19 +143,19 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="إغلاق المشغل"
-            className="btn-3d-secondary w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer"
+            className="btn-3d-secondary w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-2)] tabular-nums">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-2)] tabular-nums">
         <button
           type="button"
           onClick={() => onJumpBy(-15)}
           aria-label="رجوع 15 ثانية"
-          className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
+          className="btn-3d-secondary min-h-[44px] min-w-[44px] px-2.5 rounded-full text-xs font-semibold text-[var(--ink)] cursor-pointer shrink-0 tabular-nums"
         >
           -{toArabicDigits(15, digitsMode)}ث
         </button>
@@ -179,7 +179,7 @@ export const NasheedDockedPlayer: React.FC<NasheedDockedPlayerProps> = ({
           type="button"
           onClick={() => onJumpBy(15)}
           aria-label="تقديم 15 ثانية"
-          className="btn-3d-secondary h-8 px-2 rounded-full text-xs font-semibold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
+          className="btn-3d-secondary min-h-[44px] min-w-[44px] px-2.5 rounded-full text-xs font-semibold text-[var(--primary)] cursor-pointer shrink-0 tabular-nums"
         >
           +{toArabicDigits(15, digitsMode)}ث
         </button>
@@ -229,7 +229,7 @@ export const NasheedVideoSheet: React.FC<NasheedVideoSheetProps> = ({
             <button
               type="button"
               onClick={(e) => onShare(item, e)}
-              className="px-3 py-2 rounded-md bg-[var(--primary-tint)] border border-[var(--gold)]/35 text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-md bg-[var(--primary-tint)] border border-[var(--gold)]/35 text-xs font-semibold text-[var(--primary)] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>مشاركة الرابط</span>

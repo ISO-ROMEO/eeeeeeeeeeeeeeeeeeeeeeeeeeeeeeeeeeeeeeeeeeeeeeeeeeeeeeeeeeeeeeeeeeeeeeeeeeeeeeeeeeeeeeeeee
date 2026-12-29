@@ -104,7 +104,8 @@ export function prefetchRoute(path: string): void {
   const entry = ROUTE_LOADERS.find((r) => r.match(path));
   if (!entry || prefetchedRoutes.has(entry.key)) return;
   prefetchedRoutes.add(entry.key);
-  entry.load().catch(() => {
+  entry.load().catch((err) => {
+    console.warn(`[routePrefetch] Failed to prefetch "${entry.key}":`, err);
     prefetchedRoutes.delete(entry.key);
   });
 }

@@ -90,7 +90,7 @@ export const ToastContainer: React.FC = () => {
                   toast.action?.onClick();
                   dismissToast(toast.id);
                 }}
-                className={`min-h-[34px] px-3 rounded-md text-xs font-semibold shrink-0 cursor-pointer select-none ${meta.actionBtnClass}`}
+                className={`min-h-[44px] px-3.5 rounded-md text-xs font-semibold shrink-0 cursor-pointer select-none inline-flex items-center justify-center ${meta.actionBtnClass}`}
               >
                 {toast.action.label}
               </button>
@@ -100,7 +100,7 @@ export const ToastContainer: React.FC = () => {
               type="button"
               aria-label="إغلاق التنبيه"
               onClick={() => dismissToast(toast.id)}
-              className={`w-8 h-8 rounded-md flex items-center justify-center cursor-pointer shrink-0 select-none ${meta.btnClass}`}
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-md flex items-center justify-center cursor-pointer shrink-0 select-none ${meta.btnClass}`}
             >
               <X className="w-3.5 h-3.5" />
             </button>

@@ -190,7 +190,7 @@ async function main() {
   }
 
   const videos = Array.from(byId.values())
-    .sort((a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || ''))
+    .sort((a, b) => (Date.parse(b.publishedAt || '') || 0) - (Date.parse(a.publishedAt || '') || 0))
     .slice(0, 600);
 
   if (videos.length === 0) {

@@ -127,9 +127,10 @@ export const ReelCommentsSheet: React.FC<ReelCommentsSheetProps> = ({
             <div className="flex items-center gap-3 pt-1">
               <button
                 type="button"
+                aria-pressed={isLiked}
                 onClick={() => onToggleLikeComment(commentsReel.id, cm)}
                 aria-label={isLiked ? 'إلغاء الإعجاب بالتعليق' : 'إعجاب بالتعليق'}
-                className={`inline-flex items-center gap-1 min-h-[30px] px-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 min-h-[44px] px-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                   isLiked
                     ? 'text-[var(--danger)]'
                     : 'text-[var(--ink-2)] hover:text-[var(--primary)]'
@@ -150,7 +151,7 @@ export const ReelCommentsSheet: React.FC<ReelCommentsSheetProps> = ({
                     replyToName: cm.authorName || 'مستمع كريم',
                   })
                 }
-                className="inline-flex items-center gap-1 min-h-[30px] px-1.5 rounded-md text-xs font-semibold text-[var(--ink-2)] hover:text-[var(--primary)] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 min-h-[44px] px-2 rounded-md text-xs font-semibold text-[var(--ink-2)] hover:text-[var(--primary)] transition-colors cursor-pointer"
               >
                 <CornerDownLeft className="w-3.5 h-3.5" />
                 <span>رد</span>
@@ -187,7 +188,7 @@ export const ReelCommentsSheet: React.FC<ReelCommentsSheetProps> = ({
                 type="button"
                 aria-label="إلغاء الرد"
                 onClick={() => onSelectReplyTarget(null)}
-                className="p-0.5 rounded hover:bg-[var(--surface)]/60 cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] -my-1.5 -me-2 flex items-center justify-center rounded hover:bg-[var(--surface)]/60 cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -201,7 +202,7 @@ export const ReelCommentsSheet: React.FC<ReelCommentsSheetProps> = ({
                 onClick={() =>
                   onChangeCommentText(commentText.trim() ? `${commentText.trim()} ${phrase}` : phrase)
                 }
-                className="shrink-0 min-h-[34px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] hover:border-[var(--primary)] transition-colors cursor-pointer whitespace-nowrap"
+                className="shrink-0 min-h-[44px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--primary)] hover:border-[var(--primary)] transition-colors cursor-pointer whitespace-nowrap"
               >
                 {phrase}
               </button>
@@ -219,6 +220,7 @@ export const ReelCommentsSheet: React.FC<ReelCommentsSheetProps> = ({
                     : 'اكتب تعليقًا طيبًا…'
                   : 'سجّل الدخول للتعليق والرد'
               }
+              aria-label={replyTarget ? `اكتب ردك على ${replyTarget.replyToName}` : 'اكتب تعليقًا'}
               maxLength={600}
               className="flex-1 min-h-[44px] px-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] text-sm"
             />

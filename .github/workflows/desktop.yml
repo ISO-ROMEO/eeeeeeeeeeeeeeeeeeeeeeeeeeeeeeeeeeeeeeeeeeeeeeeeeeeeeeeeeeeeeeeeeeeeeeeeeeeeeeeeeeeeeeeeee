@@ -21,6 +21,9 @@ concurrency:
   group: desktop-build-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build-tauri:
     continue-on-error: ${{ matrix.platform == 'macos-15' }}

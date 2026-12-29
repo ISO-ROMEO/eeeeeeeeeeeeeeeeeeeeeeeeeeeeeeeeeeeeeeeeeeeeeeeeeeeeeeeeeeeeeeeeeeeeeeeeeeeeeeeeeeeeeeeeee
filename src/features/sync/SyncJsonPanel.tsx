@@ -42,8 +42,9 @@ export const SyncJsonPanel: React.FC<SyncJsonPanelProps> = ({
       <div className="flex items-center gap-1.5 bg-[var(--surface)] p-1 rounded-lg border border-[var(--line)]">
         <button
           type="button"
+          aria-pressed={promptContext === 'surah'}
           onClick={() => onChangePromptContext('surah')}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+          className={`min-h-[44px] px-3 rounded-md text-xs font-semibold transition cursor-pointer ${
             promptContext === 'surah'
               ? 'bg-[var(--primary)] text-[var(--on-primary)]'
               : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -53,8 +54,9 @@ export const SyncJsonPanel: React.FC<SyncJsonPanelProps> = ({
         </button>
         <button
           type="button"
+          aria-pressed={promptContext === 'mishkah'}
           onClick={() => onChangePromptContext('mishkah')}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+          className={`min-h-[44px] px-3 rounded-md text-xs font-semibold transition cursor-pointer ${
             promptContext === 'mishkah'
               ? 'bg-[var(--primary)] text-[var(--on-primary)]'
               : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -67,7 +69,7 @@ export const SyncJsonPanel: React.FC<SyncJsonPanelProps> = ({
       <button
         type="button"
         onClick={onCopyPrompt}
-        className="btn-3d-emerald min-h-[42px] px-4 rounded-md text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+        className="btn-3d-emerald min-h-[44px] px-4 rounded-md text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
       >
         {promptCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
         <span>{promptCopied ? 'تم نسخ القالب!' : 'نسخ قالب JSON'}</span>

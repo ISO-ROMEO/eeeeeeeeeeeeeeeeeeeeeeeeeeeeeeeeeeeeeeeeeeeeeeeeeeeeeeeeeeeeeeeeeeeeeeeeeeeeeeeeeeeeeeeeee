@@ -62,11 +62,11 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
         />
       </div>
 
-      <div className="px-3 py-2 flex items-center gap-2 bg-[var(--surface)] border-t border-[var(--line)]">
+      <div className="px-2 min-[360px]:px-3 py-1.5 flex items-center gap-1.5 min-[360px]:gap-2 bg-[var(--surface)] border-t border-[var(--line)]">
         <button
           type="button"
           onClick={handleExpand}
-          className="min-w-0 flex-1 text-start cursor-pointer group"
+          className="min-w-0 min-h-[44px] flex-1 flex flex-col justify-center text-start cursor-pointer group"
           title="تكبير الفيديو في صفحة إسلاميات"
         >
           <p className="text-xs font-semibold text-[var(--ink)] truncate group-hover:text-[var(--primary)] transition-colors">
@@ -83,7 +83,7 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
             onClick={() => setCollapsed((v) => !v)}
             aria-label={collapsed ? 'إظهار شاشة الفيديو' : 'إخفاء الفيديو والاستماع فقط'}
             title={collapsed ? 'إظهار الفيديو' : 'استماع فقط'}
-            className="w-8 h-8 rounded-full bg-[var(--surface-2)] text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer transition-colors"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] text-[var(--ink)] hover:text-[var(--primary)] flex items-center justify-center cursor-pointer transition-colors"
           >
             {collapsed ? (
               <ChevronUp className="w-4 h-4" />
@@ -97,7 +97,7 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
             onClick={handleExpand}
             aria-label="توسيع الفيديو"
             title="توسيع الفيديو"
-            className="w-8 h-8 rounded-full bg-[var(--primary-tint)] text-[var(--primary)] hover:opacity-85 flex items-center justify-center cursor-pointer transition-opacity"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--primary-tint)] text-[var(--primary)] hover:opacity-85 flex items-center justify-center cursor-pointer transition-opacity"
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
@@ -110,7 +110,7 @@ export const IslamiyatMiniPlayer: React.FC<IslamiyatMiniPlayerProps> = ({
             }}
             aria-label="إغلاق النافذة الصغيرة"
             title="إغلاق"
-            className="w-8 h-8 rounded-full bg-[var(--surface-2)] text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer transition-colors"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] text-[var(--ink-2)] hover:text-[var(--danger)] flex items-center justify-center cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

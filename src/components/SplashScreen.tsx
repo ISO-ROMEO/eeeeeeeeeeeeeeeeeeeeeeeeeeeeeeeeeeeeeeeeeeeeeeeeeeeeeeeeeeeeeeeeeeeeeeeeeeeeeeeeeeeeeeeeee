@@ -155,7 +155,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const reciterSubtitle =
     makerConfig.introCreditSubtext || 'تلاوات خاشعة برواية حفص عن عاصم';
 
-  const baseScale = isPreview ? 1 : isRepeatVisit ? 0.30 : 0.44;
+  const baseScale = isPreview ? 1 : isRepeatVisit ? 0.25 : 0.30;
   const dedMs = Math.round(
     Math.min(2400, Math.max(1100, makerConfig.dedicationDurationMs ?? 1900)) * baseScale
   );
@@ -165,7 +165,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           baseScale
       )
     : 0;
-  const subHoldMs = Math.round(320 * baseScale);
+  const subHoldMs = Math.round(280 * baseScale);
   const makerWriteMs = Math.round(
     Math.min(2500, Math.max(1400, makerConfig.penWriteDurationMs ?? 2100)) * baseScale
   );
@@ -180,12 +180,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     let cursor = Math.round(dedMs * 0.56);
     return phrases.map((text) => {
       const share = Math.max(4, text.length) / totalChars;
-      const durationMs = Math.max(420, Math.round(subWriteMs * share));
+      const durationMs = Math.max(isPreview ? 420 : 180, Math.round(subWriteMs * share));
       const item = { text, delayMs: cursor, durationMs };
       cursor += durationMs;
       return item;
     });
-  }, [dedicationSubtext, subWriteMs, dedMs]);
+  }, [dedicationSubtext, subWriteMs, dedMs, isPreview]);
 
   const act1TotalMs = useMemo(() => {
     if (!dedicationEnabled) return 0;
@@ -196,7 +196,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     return dedMs + subHoldMs;
   }, [dedicationEnabled, subtextPhraseTimings, dedMs, subHoldMs]);
 
-  const act2DurationMs = makerWriteMs + 380;
+  const act2DurationMs = makerWriteMs + (isPreview ? 380 : 180);
   const totalDurationMs = act1TotalMs + act2DurationMs + reciterHoldMs;
 
   const [stage, setStage] = useState<SplashStage>(
@@ -204,16 +204,50 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   );
   const [exiting, setExiting] = useState(false);
   const [progressStarted, setProgressStarted] = useState(false);
+  const [portraitFailed, setPortraitFailed] = useState(false);
+  const [iconFailed, setIconFailed] = useState(false);
+  const [exitPortraitStyle, setExitPortraitStyle] = useState<React.CSSProperties | undefined>(
+    undefined
+  );
   const exitedRef = useRef(false);
+  const heroPortraitRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setPortraitFailed(false);
+  }, [reciterProfile?.avatarUrl]);
+
+  useEffect(() => {
+    setIconFailed(false);
+  }, [themeIconUrl]);
 
   const handleExit = useCallback(() => {
     if (exitedRef.current) return;
     exitedRef.current = true;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReduced && !isPreview && heroPortraitRef.current) {
+      const target = document.querySelector<HTMLElement>('[data-splash-portrait-target="true"]');
+      if (target) {
+        const srcRect = heroPortraitRef.current.getBoundingClientRect();
+        const dstRect = target.getBoundingClientRect();
+        if (srcRect.width > 0 && dstRect.width > 0 && dstRect.height > 0) {
+          const dx = dstRect.left + dstRect.width / 2 - (srcRect.left + srcRect.width / 2);
+          const dy = dstRect.top + dstRect.height / 2 - (srcRect.top + srcRect.height / 2);
+          const sx = Math.max(0.4, Math.min(1.4, dstRect.width / srcRect.width));
+          const sy = Math.max(0.4, Math.min(1.4, dstRect.height / srcRect.height));
+          setExitPortraitStyle({
+            transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`,
+            transition: 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+          });
+        }
+      }
+    }
     setExiting(true);
     window.setTimeout(() => {
       onDismiss();
-    }, 260);
-  }, [onDismiss]);
+    }, 320);
+  }, [onDismiss, isPreview]);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setProgressStarted(true));
@@ -257,10 +291,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   }, [dedicationEnabled, act1TotalMs, act2DurationMs, reciterHoldMs, isPreview, handleExit]);
 
   const portraitSrc =
+    !portraitFailed &&
     reciterProfile?.avatarUrl &&
     /^(https?:\/\/|data:image\/|blob:)/i.test(reciterProfile.avatarUrl)
       ? reciterProfile.avatarUrl
       : reciterPortrait3dHero;
+  const portraitFrameBg = isLightTheme
+    ? 'bg-[var(--surface-2)]'
+    : 'bg-[var(--sanctuary-bar)]';
 
   const activeStageIndex = stage === 'dedication' ? 0 : stage === 'maker' ? 1 : 2;
   const totalChapters = dedicationEnabled ? 3 : 2;
@@ -438,13 +476,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           </p>
 
           <div className="portrait-3d-stage relative flex items-center justify-center">
-            <div className="splash-portrait-arch portrait-3d-card relative w-28 sm:w-36 aspect-[3/4] max-h-[28vh] overflow-hidden bg-[var(--sanctuary-bar)]" data-live="true" data-tilting="false">
+            <div className={`splash-portrait-arch portrait-3d-card relative w-28 sm:w-36 aspect-[3/4] max-h-[28vh] overflow-hidden ${portraitFrameBg}`} data-live="true" data-tilting="false">
               <img
                 src={portraitSrc}
                 alt={reciterName}
                 loading="eager"
                 decoding="async"
                 referrerPolicy="no-referrer"
+                onError={() => setPortraitFailed(true)}
                 className="w-full h-full object-cover object-top"
               />
               <div
@@ -519,11 +558,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               style={{ background: 'var(--splash-halo)' }}
               aria-hidden="true"
             />
-            <img
-              src={themeIconUrl}
-              alt="شعار تطبيق القارئ فريد حسين"
-              className="splash-icon-badge relative w-24 h-24 sm:w-28 sm:h-28 rounded-lg object-cover"
-            />
+            {iconFailed ? (
+              <img
+                src={reciterPortrait3dHero}
+                alt="شعار تطبيق القارئ فريد حسين"
+                className="splash-icon-badge relative w-24 h-24 sm:w-28 sm:h-28 rounded-lg object-cover object-top"
+              />
+            ) : (
+              <img
+                src={themeIconUrl}
+                alt="شعار تطبيق القارئ فريد حسين"
+                referrerPolicy="no-referrer"
+                onError={() => setIconFailed(true)}
+                className="splash-icon-badge relative w-24 h-24 sm:w-28 sm:h-28 rounded-lg object-cover"
+              />
+            )}
           </div>
 
           <div className={isLightTheme ? 'space-y-2' : 'space-y-2 splash-maker-shadow'}>
@@ -556,7 +605,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               style={{ background: 'var(--splash-halo)' }}
             />
             <div
-              className="splash-portrait-arch portrait-3d-card relative w-40 sm:w-52 aspect-[3/4] max-h-[38vh] overflow-hidden bg-[var(--sanctuary-bar)]"
+              ref={heroPortraitRef}
+              style={exitPortraitStyle}
+              className={`splash-portrait-arch portrait-3d-card relative w-40 sm:w-52 aspect-[3/4] max-h-[38vh] overflow-hidden ${portraitFrameBg}`}
               data-live="true"
               data-tilting="false"
             >
@@ -566,6 +617,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 loading="eager"
                 decoding="async"
                 referrerPolicy="no-referrer"
+                onError={() => setPortraitFailed(true)}
                 className="w-full h-full object-cover object-top"
               />
               {/* Soft bottom depth vignette to anchor the portrait */}
@@ -620,7 +672,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               }}
               className={`${
                 isLightTheme ? 'btn-3d-emerald' : 'btn-3d-gold'
-              } mt-2 min-h-[46px] px-8 rounded-md text-sm sm:text-base font-semibold inline-flex items-center gap-2 cursor-pointer`}
+              } mt-2 min-h-[48px] px-8 rounded-md text-sm sm:text-base font-semibold inline-flex items-center gap-2 cursor-pointer`}
             >
               <span>{isPreview ? 'إغلاق المعاينة' : 'ابدأ الاستماع'}</span>
               <ArrowLeft className="w-4 h-4" />

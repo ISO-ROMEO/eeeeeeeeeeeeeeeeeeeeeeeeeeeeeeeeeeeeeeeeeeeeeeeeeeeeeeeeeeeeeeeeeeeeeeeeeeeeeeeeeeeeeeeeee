@@ -72,10 +72,11 @@ export const StudioProfileTab: React.FC<StudioProfileTabProps> = ({
       />
 
       <div>
-        <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+        <label htmlFor="studio-profile-name" className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
           اسم القارئ
         </label>
         <input
+          id="studio-profile-name"
           type="text"
           value={profileName}
           onChange={(e) => onNameChange(e.target.value)}
@@ -84,10 +85,11 @@ export const StudioProfileTab: React.FC<StudioProfileTabProps> = ({
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+        <label htmlFor="studio-profile-bio" className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
           النبذة التعريفية
         </label>
         <textarea
+          id="studio-profile-bio"
           rows={3}
           value={profileBio}
           onChange={(e) => onBioChange(e.target.value)}
@@ -100,43 +102,49 @@ export const StudioProfileTab: React.FC<StudioProfileTabProps> = ({
           type="url"
           value={youtube}
           onChange={(e) => onYoutubeChange(e.target.value)}
+          aria-label="رابط يوتيوب"
           placeholder="رابط المقطع"
-          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
+          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
         />
         <input
           type="url"
           value={telegram}
           onChange={(e) => onTelegramChange(e.target.value)}
+          aria-label="رابط تيليجرام"
           placeholder="Telegram URL"
-          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
+          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
         />
         <input
           type="url"
           value={whatsapp}
           onChange={(e) => onWhatsappChange(e.target.value)}
+          aria-label="رابط واتساب"
           placeholder="WhatsApp URL"
-          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
+          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
         />
         <input
           type="url"
           value={instagram}
           onChange={(e) => onInstagramChange(e.target.value)}
+          aria-label="رابط إنستغرام"
           placeholder="Instagram URL"
-          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
+          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
         />
         <input
           type="url"
           value={facebook}
           onChange={(e) => onFacebookChange(e.target.value)}
+          aria-label="رابط فيسبوك"
           placeholder="Facebook URL"
-          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
+          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
         />
         <input
           type="url"
           value={xLink}
           onChange={(e) => onXLinkChange(e.target.value)}
+          aria-label="رابط إكس"
           placeholder="X URL"
-          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs"
+          className="min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
         />
       </div>
 

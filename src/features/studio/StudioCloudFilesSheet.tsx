@@ -103,7 +103,7 @@ export const StudioCloudFilesSheet: React.FC<StudioCloudFilesSheetProps> = ({
                       href={file.webViewLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-2 rounded-sm hover:bg-[var(--surface)] text-[var(--primary)]"
+                      className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-sm hover:bg-[var(--surface)] text-[var(--primary)]"
                       aria-label="فتح في المساحة السحابية"
                     >
                       <ExternalLink className="w-4 h-4" />
@@ -131,7 +131,7 @@ export const StudioCloudFilesSheet: React.FC<StudioCloudFilesSheetProps> = ({
       title="تأكيد حذف ملف من المساحة السحابية"
       footer={
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={onCancelDelete}>
+          <Button variant="secondary" disabled={deleting} onClick={onCancelDelete}>
             إلغاء
           </Button>
           <Button variant="danger" loading={deleting} onClick={onConfirmDelete}>

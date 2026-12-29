@@ -42,8 +42,8 @@ export function getDailyProgress(): DailyProgressState {
         return parsed;
       }
     }
-  } catch {
-    // ignore parse error
+  } catch (e) {
+    console.warn('[azkarService] Failed to read daily progress:', e);
   }
 
   // Fresh initial state for today
@@ -68,7 +68,8 @@ export function getAzkarFavorites(): string[] {
   try {
     const raw = localStorage.getItem(FAVORITES_KEY);
     return raw ? JSON.parse(raw) : [];
-  } catch {
+  } catch (e) {
+    console.warn('[azkarService] Failed to read favorites:', e);
     return [];
   }
 }
@@ -88,7 +89,8 @@ export function getAzkarSettings(): AzkarSettings {
   try {
     const raw = localStorage.getItem(AZKAR_SETTINGS_KEY);
     return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
-  } catch {
+  } catch (e) {
+    console.warn('[azkarService] Failed to read settings:', e);
     return DEFAULT_SETTINGS;
   }
 }

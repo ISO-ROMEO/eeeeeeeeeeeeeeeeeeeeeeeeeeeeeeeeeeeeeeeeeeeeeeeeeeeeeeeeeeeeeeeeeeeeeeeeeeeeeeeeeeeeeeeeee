@@ -134,7 +134,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
               onClick={onDismiss}
               aria-label="إغلاق إشعار التحديث"
               title="إغلاق"
-              className="btn-3d-secondary w-8 h-8 -mt-0.5 -me-0.5 shrink-0 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--danger)] cursor-pointer"
+              className="btn-3d-secondary w-11 h-11 min-w-[44px] min-h-[44px] -mt-1.5 -me-1.5 shrink-0 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--danger)] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -168,7 +168,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
               <button
                 type="button"
                 onClick={onUpdateAll}
-                className="btn-3d-primary min-h-[42px] flex-1 px-4 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="btn-3d-primary min-h-[44px] flex-1 px-4 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" strokeWidth={2.4} />
                 <span>{hasFailure ? 'إعادة المحاولة' : 'تحديث الآن'}</span>
@@ -176,7 +176,7 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="btn-3d-secondary min-h-[42px] px-4 rounded-md text-xs font-semibold text-[var(--ink)] cursor-pointer"
+                className="btn-3d-secondary min-h-[44px] px-4 rounded-md text-xs font-semibold text-[var(--ink)] cursor-pointer"
               >
                 لاحقًا
               </button>

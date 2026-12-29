@@ -176,8 +176,8 @@ function syncDynamicManifest(resolved: ResolvedSakinaTheme, appName: string): vo
     if (prevUrl) {
       URL.revokeObjectURL(prevUrl);
     }
-  } catch {
-    // Non-fatal in restricted sandboxes
+  } catch (err) {
+    console.warn('[dynamicAppIcon] Failed to sync dynamic manifest:', err);
   }
 }
 

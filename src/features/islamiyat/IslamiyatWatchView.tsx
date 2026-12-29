@@ -64,7 +64,7 @@ export const IslamiyatWatchView: React.FC<IslamiyatWatchViewProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+          className="min-h-[44px] px-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
         >
           <ArrowRight className="w-3.5 h-3.5" />
           العودة إلى قائمة الفيديوهات
@@ -115,7 +115,8 @@ export const IslamiyatWatchView: React.FC<IslamiyatWatchViewProps> = ({
             <button
               type="button"
               onClick={(e) => onToggleSubscribe(video.channelId, e)}
-              className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
+              aria-pressed={isSub}
+              className={`min-h-[44px] px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
                 isSub
                   ? 'bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--line)] hover:opacity-85'
                   : 'bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90'
@@ -139,7 +140,7 @@ export const IslamiyatWatchView: React.FC<IslamiyatWatchViewProps> = ({
             <button
               type="button"
               onClick={() => onMinimize(video)}
-              className="h-9 px-3.5 rounded-full bg-[var(--primary-tint)] border border-[var(--primary)]/35 text-[var(--primary)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+              className="min-h-[44px] px-3.5 rounded-full bg-[var(--primary-tint)] border border-[var(--primary)]/35 text-[var(--primary)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
             >
               <Minimize2 className="w-3.5 h-3.5" />
               نافذة صغيرة
@@ -148,7 +149,8 @@ export const IslamiyatWatchView: React.FC<IslamiyatWatchViewProps> = ({
             <button
               type="button"
               onClick={(e) => onToggleWatchLater(video, e)}
-              className={`h-9 px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              aria-pressed={inWatchLater}
+              className={`min-h-[44px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                 inWatchLater
                   ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
                   : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink)]'
@@ -165,7 +167,7 @@ export const IslamiyatWatchView: React.FC<IslamiyatWatchViewProps> = ({
             <button
               type="button"
               onClick={(e) => onShare(video, e)}
-              className="h-9 px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
               مشاركة
@@ -174,10 +176,7 @@ export const IslamiyatWatchView: React.FC<IslamiyatWatchViewProps> = ({
         </div>
 
         {/* Expandable Description Box */}
-        <div
-          onClick={onToggleDesc}
-          className="rounded-lg bg-[var(--surface-2)] border border-[var(--line)] p-3.5 cursor-pointer space-y-1.5"
-        >
+        <div className="rounded-lg bg-[var(--surface-2)] border border-[var(--line)] p-3.5 space-y-1.5">
           <p className="text-xs font-semibold text-[var(--ink)] tabular-nums">
             {formatArabicViews(video.views, digitsMode)} ·{' '}
             {formatArabicRelativeTime(video.publishedAt, digitsMode)}
@@ -189,9 +188,14 @@ export const IslamiyatWatchView: React.FC<IslamiyatWatchViewProps> = ({
           >
             {video.description || 'مقطع إسلامي موثّق ضمن مكتبة إسلاميات.'}
           </p>
-          <span className="text-xs font-semibold text-[var(--primary)]">
+          <button
+            type="button"
+            onClick={onToggleDesc}
+            aria-expanded={descExpanded}
+            className="min-h-[44px] px-1 -ms-1 text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer inline-flex items-center"
+          >
             {descExpanded ? 'عرض أقل' : 'عرض المزيد'}
-          </span>
+          </button>
         </div>
       </div>
 

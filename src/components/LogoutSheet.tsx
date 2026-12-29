@@ -37,7 +37,8 @@ export const LogoutSheet: React.FC<LogoutSheetProps> = ({
       await logoutUser();
       await onCompleteLogout();
       handleClose();
-    } catch {
+    } catch (err: unknown) {
+      console.warn('[LogoutSheet] logout failed:', err);
       setErrorMsg('تعذر تسجيل الخروج حاليًا، يرجى المحاولة مجددًا.');
     } finally {
       setBusy(false);
@@ -53,6 +54,7 @@ export const LogoutSheet: React.FC<LogoutSheetProps> = ({
       onAccountDeleted?.();
       handleClose();
     } catch (err: unknown) {
+      console.warn('[LogoutSheet] delete account failed:', err);
       const code = (err as { code?: string })?.code;
       if (code === 'auth/requires-recent-login') {
         setErrorMsg(

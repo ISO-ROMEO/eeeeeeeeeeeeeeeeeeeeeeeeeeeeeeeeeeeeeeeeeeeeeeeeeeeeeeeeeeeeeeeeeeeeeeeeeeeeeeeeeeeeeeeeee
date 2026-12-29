@@ -191,11 +191,12 @@ export const IslamiyatArchiveView: React.FC<IslamiyatArchiveViewProps> = ({
               {playerOffline ? ' · يعمل بدون نت' : ''}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onToggleAutoPlayNext}
-              className={`h-9 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+              aria-pressed={autoPlayNext}
+              className={`min-h-[44px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
                 autoPlayNext
                   ? 'bg-[var(--primary-tint)] border-[var(--primary)]/40 text-[var(--primary)]'
                   : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink-2)]'
@@ -207,14 +208,16 @@ export const IslamiyatArchiveView: React.FC<IslamiyatArchiveViewProps> = ({
             <button
               type="button"
               onClick={() => onStepEpisode(-1)}
-              className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center cursor-pointer"
+              aria-label="الحلقة السابقة"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center cursor-pointer"
             >
               <SkipForward className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => onStepEpisode(1)}
-              className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center cursor-pointer"
+              aria-label="الحلقة التالية"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center cursor-pointer"
             >
               <SkipBack className="w-4 h-4" />
             </button>
@@ -291,7 +294,7 @@ export const IslamiyatArchiveView: React.FC<IslamiyatArchiveViewProps> = ({
                       type="button"
                       onClick={() => onOpenDownloadTarget(ep)}
                       aria-label={`تنزيل ${ep.title}`}
-                      className="w-9 h-9 rounded-md bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center shrink-0 cursor-pointer"
+                      className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center shrink-0 cursor-pointer"
                     >
                       {hasSaved ? (
                         <CheckCircle2 className="w-4 h-4 text-[var(--primary)]" />
@@ -360,7 +363,7 @@ export const IslamiyatArchiveView: React.FC<IslamiyatArchiveViewProps> = ({
                         type="button"
                         onClick={() => onRemoveSaved(q.url)}
                         aria-label={`حذف ${ep.title}`}
-                        className="w-9 h-9 rounded-md bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center cursor-pointer text-[var(--danger)]"
+                        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-center shrink-0 cursor-pointer text-[var(--danger)]"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -410,8 +413,11 @@ export const IslamiyatArchiveView: React.FC<IslamiyatArchiveViewProps> = ({
                   <button
                     type="button"
                     onClick={(e) => onToggleFavorite(s.id, e)}
-                    aria-label="المفضلة"
-                    className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
+                    aria-label={archiveFavSet.has(s.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                    aria-pressed={archiveFavSet.has(s.id)}
+                    className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
+                      archiveFavSet.has(s.id) ? 'text-[var(--danger)]' : 'text-[var(--ink-2)]'
+                    }`}
                   >
                     <Heart
                       className="w-4 h-4"
@@ -559,7 +565,7 @@ const ArchivePersistentAudioControl: React.FC<{
           });
         }
       }}
-      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F5DF9F] text-[#061813] text-sm font-semibold cursor-pointer hover:opacity-90 transition-opacity"
+      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F5DF9F] text-[#061813] text-sm font-semibold cursor-pointer hover:opacity-90 transition-opacity"
     >
       {isPlaying ? (
         <>

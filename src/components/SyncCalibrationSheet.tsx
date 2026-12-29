@@ -55,9 +55,15 @@ export const SyncCalibrationSheet: React.FC<SyncCalibrationSheetProps> = ({
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.09);
-      window.setTimeout(() => ctx.close().catch(() => {}), 150);
-    } catch {
-      // Ignore WebAudio restrictions
+      window.setTimeout(
+        () =>
+          ctx.close().catch((err) => {
+            console.warn('[SyncCalibrationSheet] AudioContext close failed:', err);
+          }),
+        150
+      );
+    } catch (err) {
+      console.warn('[SyncCalibrationSheet] WebAudio click playback failed:', err);
     }
   };
 
@@ -66,6 +72,7 @@ export const SyncCalibrationSheet: React.FC<SyncCalibrationSheetProps> = ({
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
+    beatTimesRef.current = [];
     setTesting(false);
   };
 

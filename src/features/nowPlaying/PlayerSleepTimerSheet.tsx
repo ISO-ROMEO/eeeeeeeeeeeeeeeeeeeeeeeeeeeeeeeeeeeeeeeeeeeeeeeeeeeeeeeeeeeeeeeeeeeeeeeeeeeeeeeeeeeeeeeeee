@@ -65,6 +65,12 @@ export const PlayerSleepTimerSheet: React.FC<PlayerSleepTimerSheetProps> = ({
           />
           <Button
             variant="primary"
+            disabled={
+              !customSleepMin.trim() ||
+              !Number.isFinite(Number(customSleepMin)) ||
+              Number(customSleepMin) < 1 ||
+              Number(customSleepMin) > 240
+            }
             onClick={() => {
               const n = Number(customSleepMin);
               if (Number.isFinite(n) && n >= 1 && n <= 240) {

@@ -116,6 +116,15 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
   const [copied, setCopied] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (configOverride) return undefined;
@@ -209,8 +218,12 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
       await navigator.clipboard.writeText(plain);
       setCopied(true);
       showToast('تم نسخ نص الوثيقة بالكامل.', 'success');
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.warn('[LegalDocumentView] copy document failed:', err);
       showToast('تعذّر نسخ النص تلقائيًا.', 'warning');
     }
   };
@@ -233,8 +246,11 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
       }
       await navigator.clipboard.writeText(url);
       showToast('تم نسخ رابط الصفحة الرسمية.', 'success');
-    } catch {
-      // User dismissed share sheet or clipboard denied
+    } catch (err) {
+      if (!(err instanceof Error && err.name === 'AbortError')) {
+        console.warn('[LegalDocumentView] share link failed:', err);
+        showToast('تعذّر مشاركة رابط الصفحة.', 'warning');
+      }
     }
   };
 
@@ -289,7 +305,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenFullPage}
-                className="min-h-[38px] px-3 rounded-lg border border-[var(--line)] hover:border-[var(--gold)]/60 text-[var(--primary)] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3 rounded-lg border border-[var(--line)] hover:border-[var(--gold)]/60 text-[var(--primary)] font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 فتح الصفحة الكاملة
               </button>
@@ -297,7 +313,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
             <button
               type="button"
               onClick={handleCopyDocument}
-              className="min-h-[38px] px-3 rounded-lg border border-[var(--line)] hover:bg-[var(--surface-2)] text-[var(--ink)] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-lg border border-[var(--line)] hover:bg-[var(--surface-2)] text-[var(--ink)] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[var(--primary)]" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'تم النسخ' : 'نسخ'}</span>
@@ -305,7 +321,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
             <button
               type="button"
               onClick={handleShareLink}
-              className="min-h-[38px] px-3 rounded-lg border border-[var(--line)] hover:bg-[var(--surface-2)] text-[var(--ink)] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-lg border border-[var(--line)] hover:bg-[var(--surface-2)] text-[var(--ink)] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>مشاركة</span>
@@ -479,7 +495,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
                       <button
                         type="button"
                         onClick={() => scrollToSection(sec.id)}
-                        className="w-full text-start py-1.5 px-2 rounded-lg hover:bg-[var(--surface-2)] transition-colors flex items-baseline gap-2.5 text-xs text-[var(--ink)] cursor-pointer"
+                        className="w-full min-h-[44px] text-start py-2 px-2 rounded-lg hover:bg-[var(--surface-2)] transition-colors flex items-center gap-2.5 text-xs text-[var(--ink)] cursor-pointer"
                       >
                         <span className="text-[var(--gold)] font-semibold shrink-0">
                           {toArabicDigits(String(idx + 1).padStart(2, '0'))}
@@ -503,7 +519,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setReaderScaleOffset(0)}
-                    className="text-xs text-[var(--ink-2)] hover:text-[var(--primary)] inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] px-1 -my-2 text-xs text-[var(--ink-2)] hover:text-[var(--primary)] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>الافتراضي</span>
@@ -523,7 +539,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
                     type="button"
                     aria-label="تصغير الخط"
                     onClick={() => setReaderScaleOffset((s) => Math.max(-0.3, s - 0.1))}
-                    className="w-9 h-9 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink)] hover:border-[var(--line-strong)] cursor-pointer"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink)] hover:border-[var(--line-strong)] cursor-pointer"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
@@ -534,7 +550,7 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
                     type="button"
                     aria-label="تكبير الخط"
                     onClick={() => setReaderScaleOffset((s) => Math.min(0.4, s + 0.1))}
-                    className="w-9 h-9 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink)] hover:border-[var(--line-strong)] cursor-pointer"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink)] hover:border-[var(--line-strong)] cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>

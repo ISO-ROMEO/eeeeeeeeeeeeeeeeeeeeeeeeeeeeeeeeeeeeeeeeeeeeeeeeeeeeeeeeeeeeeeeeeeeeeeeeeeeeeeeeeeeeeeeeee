@@ -18,6 +18,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -57,6 +58,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
     }
 )
 public class NativeAdhanPlugin extends Plugin {
+    private static final String TAG = "NativeAdhanPlugin";
 
     @PluginMethod
     public void scheduleAlarms(PluginCall call) {
@@ -94,7 +96,9 @@ public class NativeAdhanPlugin extends Plugin {
                     if (!okExact) exactAllowed = false;
                     saved.put(obj);
                     scheduled++;
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    Log.w(TAG, "Failed to schedule alarm item at index " + i, e);
+                }
             }
         }
 
@@ -119,7 +123,9 @@ public class NativeAdhanPlugin extends Plugin {
             Intent stopSvc = new Intent(getContext(), AdhanPlaybackService.class);
             stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
             getContext().startService(stopSvc);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to stop AdhanPlaybackService", e);
+        }
         call.resolve();
     }
 
@@ -156,6 +162,7 @@ public class NativeAdhanPlugin extends Plugin {
             ret.put("ok", true);
             call.resolve(ret);
         } catch (Exception e) {
+            Log.w(TAG, "Failed to start local alarm playback", e);
             JSObject ret = new JSObject();
             ret.put("ok", false);
             call.resolve(ret);
@@ -227,7 +234,9 @@ public class NativeAdhanPlugin extends Plugin {
                 if (bestCached == null || loc.getTime() > bestCached.getTime()) {
                     bestCached = loc;
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to read cached location from provider: " + provider, e);
+            }
         }
 
         // If a recent fix (< 15 minutes) exists, return immediately (0ms indoor lock!)
@@ -259,7 +268,9 @@ public class NativeAdhanPlugin extends Plugin {
                 if (listenerRef[0] != null) {
                     lm.removeUpdates(listenerRef[0]);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to remove location updates listener", e);
+            }
         };
 
         final LocationListener listener = new LocationListener() {
@@ -298,7 +309,9 @@ public class NativeAdhanPlugin extends Plugin {
                         lm.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper());
                         attached++;
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    Log.w(TAG, "Failed to request location updates from provider: " + provider, e);
+                }
             }
 
             if (attached == 0) {
@@ -361,7 +374,9 @@ public class NativeAdhanPlugin extends Plugin {
             if (lm != null) {
                 locEnabled = LocationManagerCompat.isLocationEnabled(lm);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to inspect location enabled status", e);
+        }
 
         JSObject ret = new JSObject();
         ret.put("canScheduleExactAlarms", canExact);
@@ -380,7 +395,9 @@ public class NativeAdhanPlugin extends Plugin {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 getContext().startActivity(intent);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to open exact alarm settings", e);
+        }
         call.resolve();
     }
 
@@ -393,12 +410,15 @@ public class NativeAdhanPlugin extends Plugin {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 getContext().startActivity(intent);
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to open direct battery optimization request", e);
             try {
                 Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
                 fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 getContext().startActivity(fallback);
-            } catch (Exception ignored2) {}
+            } catch (Exception fallbackErr) {
+                Log.w(TAG, "Failed to open fallback battery optimization settings", fallbackErr);
+            }
         }
         call.resolve();
     }
@@ -409,7 +429,9 @@ public class NativeAdhanPlugin extends Plugin {
             Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to open location source settings", e);
+        }
         call.resolve();
     }
 
@@ -426,7 +448,9 @@ public class NativeAdhanPlugin extends Plugin {
                 .putString("sys_bar_nav_color", navHex)
                 .putBoolean("sys_bar_is_dark", isDark)
                 .apply();
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to persist system bar preferences", e);
+        }
 
         if (getActivity() == null) {
             call.resolve();
@@ -438,7 +462,9 @@ public class NativeAdhanPlugin extends Plugin {
                 int statusColor = Color.parseColor(statusHex);
                 int navColor = Color.parseColor(navHex);
                 applyWindowSystemBars(window, statusColor, navColor, isDark);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to apply system bar colors", e);
+            }
             call.resolve();
         });
     }
@@ -506,7 +532,8 @@ public class NativeAdhanPlugin extends Plugin {
             JSObject ret = new JSObject();
             ret.put("ok", true);
             call.resolve(ret);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to start MediaKeepAliveService", e);
             JSObject ret = new JSObject();
             ret.put("ok", false);
             call.resolve(ret);
@@ -519,7 +546,9 @@ public class NativeAdhanPlugin extends Plugin {
             Intent svc = new Intent(getContext(), MediaKeepAliveService.class);
             svc.setAction(MediaKeepAliveService.ACTION_STOP);
             getContext().startService(svc);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to stop MediaKeepAliveService", e);
+        }
         call.resolve();
     }
 

@@ -59,7 +59,7 @@ export const PrayerMethodSheet: React.FC<PrayerMethodSheetProps> = ({
           <button
             type="button"
             onClick={() => onSavePrefs((p) => ({ ...p, offsets: { ...DEFAULT_PRAYER_OFFSETS } }))}
-            className="text-xs text-[var(--primary)] font-semibold cursor-pointer"
+            className="min-h-[44px] px-2 inline-flex items-center text-xs text-[var(--primary)] font-semibold cursor-pointer"
           >
             إعادة للصفر
           </button>
@@ -67,8 +67,11 @@ export const PrayerMethodSheet: React.FC<PrayerMethodSheetProps> = ({
         <div className="grid grid-cols-3 gap-2">
           {PRAYER_LIST.map((p) => (
             <div key={p.key} className="space-y-1">
-              <label className="block text-xs text-[var(--ink-2)]">{p.label}</label>
+              <label htmlFor={`prayer-offset-${p.key}`} className="block text-xs text-[var(--ink-2)]">
+                {p.label}
+              </label>
               <input
+                id={`prayer-offset-${p.key}`}
                 type="number"
                 min={-30}
                 max={30}
@@ -80,7 +83,7 @@ export const PrayerMethodSheet: React.FC<PrayerMethodSheetProps> = ({
                     offsets: { ...prev.offsets, [p.key]: val },
                   }));
                 }}
-                className="w-full h-10 px-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs text-center tabular-nums"
+                className="w-full h-11 min-h-[44px] px-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm text-center tabular-nums"
               />
             </div>
           ))}

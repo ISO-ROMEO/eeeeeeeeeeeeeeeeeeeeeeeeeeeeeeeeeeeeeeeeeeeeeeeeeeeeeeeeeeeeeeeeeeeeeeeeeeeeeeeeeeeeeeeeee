@@ -114,8 +114,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
         const parsed = JSON.parse(draftRaw) as TimingSegment[];
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch {
-      // ignore storage error
+    } catch (err) {
+      console.warn('[SyncStudioOverlay] Failed to read saved draft from localStorage:', err);
     }
     return recitation.timing?.segments ? [...recitation.timing.segments] : [];
   });
@@ -165,6 +165,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
   const importFileRef = useRef<HTMLInputElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const blobUrlRef = useRef<string | null>(null);
+  const promptTimerRef = useRef<number | null>(null);
   const recognitionRef = useRef<{ stop: () => void; start: () => void } | null>(null);
   const voiceActiveRef = useRef(false);
   const voiceCursorRef = useRef<{ ayahIdx: number; wordIdx: number; ayahStartMs: number }>({
@@ -190,10 +191,14 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[SyncStudioOverlay] Failed to stop speech recognition on unmount:', err);
         }
         recognitionRef.current = null;
+      }
+      if (promptTimerRef.current !== null) {
+        window.clearTimeout(promptTimerRef.current);
+        promptTimerRef.current = null;
       }
       if (blobUrlRef.current) {
         URL.revokeObjectURL(blobUrlRef.current);
@@ -205,16 +210,30 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    getSurahVerses(recitation.surahNumber).then((v) => {
-      if (active) setVerses(v);
-    });
-    getCachedAudioUrl(recitation.audioUrl).then((url) => {
-      if (!active) {
-        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
-        return;
-      }
-      assignAudioSrc(url);
-    });
+    getSurahVerses(recitation.surahNumber)
+      .then((v) => {
+        if (active) setVerses(v);
+      })
+      .catch((err) => {
+        console.warn('[SyncStudioOverlay] Failed to load surah verses:', err);
+        if (active) {
+          setStatusNotice({
+            type: 'error',
+            text: 'تعذّر تحميل آيات السورة لمطابقة التوقيتات.',
+          });
+        }
+      });
+    getCachedAudioUrl(recitation.audioUrl)
+      .then((url) => {
+        if (!active) {
+          if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+          return;
+        }
+        assignAudioSrc(url);
+      })
+      .catch((err) => {
+        console.warn('[SyncStudioOverlay] Failed to resolve cached audio URL:', err);
+      });
     return () => {
       active = false;
     };
@@ -224,8 +243,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     if (!isOpen) return;
     try {
       localStorage.setItem(`${DRAFT_PREFIX}${recitation.id}`, JSON.stringify(segments));
-    } catch {
-      // ignore quota error
+    } catch (err) {
+      console.warn('[SyncStudioOverlay] Failed to persist draft to localStorage:', err);
     }
   }, [isOpen, recitation.id, segments]);
 
@@ -276,8 +295,19 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     if (!audio) return;
     if (audio.paused) {
       audio.playbackRate = playbackSpeed;
-      audio.play().catch(() => {});
-      setIsPlaying(true);
+      audio
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+        })
+        .catch((err) => {
+          console.warn('[SyncStudioOverlay] Audio playback failed:', err);
+          setIsPlaying(false);
+          setStatusNotice({
+            type: 'error',
+            text: 'تعذّر تشغيل الصوت. تأكد من الرابط أو حمّل الملف محليًا.',
+          });
+        });
     } else {
       audio.pause();
       setIsPlaying(false);
@@ -475,7 +505,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
         type: 'ok',
         text: `تم تحليل الموجة الصوتية واكتشاف ${toArabicDigits(result.valleysMs.length, settings.digitsMode)} موضع سكتة بين الآيات.`,
       });
-    } catch {
+    } catch (err) {
+      console.warn('[SyncStudioOverlay] Local audio analysis failed:', err);
       setStatusNotice({ type: 'error', text: 'تعذر فك تشفير الملف الصوتي محليًا.' });
     } finally {
       setAnalyzingLocal(false);
@@ -487,8 +518,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
-      } catch {
-        // ignore
+      } catch (err) {
+        console.warn('[SyncStudioOverlay] Failed to stop speech recognition:', err);
       }
       recognitionRef.current = null;
     }
@@ -690,8 +721,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
         try {
           rec.start();
           return;
-        } catch {
-          // fall through to clean stop
+        } catch (err) {
+          console.warn('[SyncStudioOverlay] Speech recognition restart failed:', err);
         }
       }
       voiceActiveRef.current = false;
@@ -705,14 +736,22 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       setVoiceListening(true);
       setLiveTranscript('');
       if (audioRef.current?.paused) {
-        audioRef.current.play().catch(() => {});
-        setIsPlaying(true);
+        audioRef.current
+          .play()
+          .then(() => {
+            setIsPlaying(true);
+          })
+          .catch((err) => {
+            console.warn('[SyncStudioOverlay] Autoplay during voice tracking failed:', err);
+            setIsPlaying(false);
+          });
       }
       setStatusNotice({
         type: 'info',
         text: 'الاستماع الحيّ فعّال الآن — شغّل التلاوة بصوت مسموع أو اقرأ وسيتم تثبيت الآيات تلقائيًا.',
       });
-    } catch {
+    } catch (err) {
+      console.warn('[SyncStudioOverlay] Failed to start speech recognition:', err);
       setStatusNotice({ type: 'error', text: 'تعذر تشغيل خدمة التعرّف الصوتي.' });
     }
   };
@@ -845,8 +884,10 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
         type: 'ok',
         text: 'تم نسخ قالب التوقيت بنجاح! استخرِج ملف JSON المطابق مع التلاوة ثم ضعه بالأسفل.',
       });
-      window.setTimeout(() => setPromptCopied(false), 2600);
-    } catch {
+      if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
+      promptTimerRef.current = window.setTimeout(() => setPromptCopied(false), 2600);
+    } catch (clipErr) {
+      console.warn('[SyncStudioOverlay] Clipboard API copy failed, trying fallback:', clipErr);
       const ta = document.createElement('textarea');
       ta.value = prompt;
       ta.style.position = 'fixed';
@@ -860,8 +901,10 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           type: 'ok',
           text: 'تم نسخ قالب التوقيت بنجاح! استخرِج ملف JSON المطابق مع التلاوة ثم ضعه بالأسفل.',
         });
-        window.setTimeout(() => setPromptCopied(false), 2600);
-      } catch {
+        if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
+        promptTimerRef.current = window.setTimeout(() => setPromptCopied(false), 2600);
+      } catch (execErr) {
+        console.warn('[SyncStudioOverlay] Fallback copy failed:', execErr);
         setStatusNotice({
           type: 'error',
           text: 'تعذر النسخ التلقائي — تأكد من منح صلاحية الحافظة.',
@@ -903,8 +946,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           try {
             localStorage.removeItem(`${DRAFT_PREFIX}${recitation.id}`);
             localStorage.removeItem(`fareed_sync_draft_v2_${recitation.id}`);
-          } catch {
-            // ignore
+          } catch (storageErr) {
+            console.warn('[SyncStudioOverlay] Failed to clear draft after JSON save:', storageErr);
           }
           onSaved(payload);
           onClose();
@@ -1060,8 +1103,8 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       try {
         localStorage.removeItem(`${DRAFT_PREFIX}${recitation.id}`);
         localStorage.removeItem(`fareed_sync_draft_v2_${recitation.id}`);
-      } catch {
-        // ignore
+      } catch (storageErr) {
+        console.warn('[SyncStudioOverlay] Failed to clear draft after save:', storageErr);
       }
       onSaved(payload);
       onClose();
@@ -1081,10 +1124,6 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       setSaving(false);
     }
   };
-
-  if (!isOpen) return null;
-
-  const progressRatio = durationMs > 0 ? Math.min(1, Math.max(0, currentMs / durationMs)) : 0;
 
   const livePreview = useMemo(() => {
     if (!segments.length) return null;
@@ -1119,6 +1158,10 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
       wordProgressPct,
     };
   }, [segments, currentMs, verses, settings.digitsMode]);
+
+  if (!isOpen) return null;
+
+  const progressRatio = durationMs > 0 ? Math.min(1, Math.max(0, currentMs / durationMs)) : 0;
 
   return (
     <div
@@ -1316,7 +1359,7 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
               type="button"
               onClick={() => setStatusNotice(null)}
               aria-label="إغلاق التنبيه"
-              className="p-1 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-sm cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1396,8 +1439,15 @@ export const SyncStudioWorkspace: React.FC<SyncStudioWorkspaceProps> = ({
           onPlaySegment={(startMs) => {
             seekToMs(startMs);
             if (audioRef.current?.paused) {
-              audioRef.current.play().catch(() => {});
-              setIsPlaying(true);
+              audioRef.current
+                .play()
+                .then(() => {
+                  setIsPlaying(true);
+                })
+                .catch((err) => {
+                  console.warn('[SyncStudioOverlay] Segment preview playback failed:', err);
+                  setIsPlaying(false);
+                });
             }
           }}
           onToggleWords={(idx, isExpanded) =>

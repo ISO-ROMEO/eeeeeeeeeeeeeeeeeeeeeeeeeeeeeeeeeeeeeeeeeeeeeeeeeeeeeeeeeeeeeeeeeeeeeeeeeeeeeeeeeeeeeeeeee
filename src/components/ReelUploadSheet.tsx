@@ -169,6 +169,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
         );
       }
     } catch (err) {
+      console.warn('[ReelUploadSheet] Google Drive connect failed:', err);
       const msg = err instanceof Error ? err.message : 'تعذر ربط المساحة السحابية.';
       setDriveError(msg);
     } finally {
@@ -246,7 +247,8 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
       });
       setThumbFile(frameFile);
       showToast('تم التقاط صورة الغلاف من اللقطة الحالية.', 'success');
-    } catch {
+    } catch (err) {
+      console.warn('[ReelUploadSheet] Cover frame capture failed:', err);
       setErrorMsg('تعذر التقاط لقطة من هذا الرابط الخارجي (قيود CORS). يمكنك رفع صورة غلاف يدويًا.');
     } finally {
       setCapturingCover(false);
@@ -359,6 +361,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
       }
       onClose();
     } catch (err) {
+      console.warn('[ReelUploadSheet] Failed to save/upload reel:', err);
       const message =
         err instanceof Error && /[\u0600-\u06FF]/.test(err.message)
           ? err.message
@@ -660,7 +663,7 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
               if (!e.target.value.trim()) setVideoStoragePath(undefined);
             }}
             placeholder="أو رابط فيديو مباشر https://..."
-            className="w-full min-h-[40px] px-3 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-xs"
+            className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-xs"
           />
 
           {submitting && uploadStage === 'video' && uploadProgress !== null && (
@@ -699,7 +702,10 @@ export const ReelUploadSheet: React.FC<ReelUploadSheetProps> = ({
                     videoPreviewObjectUrl || isExternalDrivePreview ? undefined : 'anonymous'
                   }
                   onError={() => {
-                    if (previewDriveFileId) setPreviewUseEmbed(true);
+                    if (previewDriveFileId) {
+                      console.warn('[ReelUploadSheet] Direct video preview failed, falling back to Drive embed:', previewDriveFileId);
+                      setPreviewUseEmbed(true);
+                    }
                   }}
                   className="w-full max-h-56 rounded-sm bg-[var(--canvas)] border border-[var(--line)] object-contain"
                 />

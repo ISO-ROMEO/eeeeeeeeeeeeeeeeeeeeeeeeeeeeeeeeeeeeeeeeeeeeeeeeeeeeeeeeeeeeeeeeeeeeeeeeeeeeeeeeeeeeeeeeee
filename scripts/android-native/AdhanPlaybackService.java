@@ -19,12 +19,14 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 
 public class AdhanPlaybackService extends Service {
+    private static final String TAG = "AdhanPlaybackService";
     public static final String CHANNEL_ID = "sakina_adhan_service_v2";
     public static final int NOTIFICATION_ID = 7701;
 
@@ -93,14 +95,18 @@ public class AdhanPlaybackService extends Service {
             filter.addAction(Intent.ACTION_SCREEN_ON);
             ContextCompat.registerReceiver(this, powerButtonReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
             powerReceiverRegistered = true;
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to register power button receiver", e);
+        }
     }
 
     private void unregisterPowerReceiver() {
         if (!powerReceiverRegistered) return;
         try {
             unregisterReceiver(powerButtonReceiver);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to unregister power button receiver", e);
+        }
         powerReceiverRegistered = false;
     }
 
@@ -147,7 +153,8 @@ public class AdhanPlaybackService extends Service {
             } else {
                 startForeground(NOTIFICATION_ID, notification);
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to start AdhanPlaybackService in foreground", e);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -263,7 +270,9 @@ public class AdhanPlaybackService extends Service {
                 wakeLock.setReferenceCounted(false);
                 wakeLock.acquire(6 * 60 * 1000L);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to acquire adhan playback wake lock", e);
+        }
     }
 
     private void releaseWakeLock() {
@@ -271,7 +280,9 @@ public class AdhanPlaybackService extends Service {
             if (wakeLock != null && wakeLock.isHeld()) {
                 wakeLock.release();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to release adhan playback wake lock", e);
+        }
         wakeLock = null;
     }
 
@@ -293,7 +304,9 @@ public class AdhanPlaybackService extends Service {
             } else {
                 audioManager.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to request alarm audio focus", e);
+        }
     }
 
     private void abandonFocus() {
@@ -303,7 +316,9 @@ public class AdhanPlaybackService extends Service {
                 audioManager.abandonAudioFocusRequest(focusRequest);
                 focusRequest = null;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to abandon alarm audio focus", e);
+        }
     }
 
     private void startLocalAudio(String resName, boolean isAzkar) {
@@ -321,9 +336,10 @@ public class AdhanPlaybackService extends Service {
             return;
         }
 
+        android.content.res.AssetFileDescriptor afd = null;
         try {
             requestFocus();
-            android.content.res.AssetFileDescriptor afd = getResources().openRawResourceFd(rawId);
+            afd = getResources().openRawResourceFd(rawId);
             if (afd == null) {
                 stopAndFinish();
                 return;
@@ -337,17 +353,26 @@ public class AdhanPlaybackService extends Service {
             mediaPlayer = new MediaPlayer();
             mediaPlayer.setAudioAttributes(attrs);
             mediaPlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-            afd.close();
 
             mediaPlayer.setOnPreparedListener(MediaPlayer::start);
             mediaPlayer.setOnCompletionListener(mp -> stopAndFinish());
             mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                Log.w(TAG, "MediaPlayer error while playing adhan: what=" + what + " extra=" + extra);
                 stopAndFinish();
                 return true;
             });
             mediaPlayer.prepareAsync();
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to start local adhan audio: " + resName, e);
             stopAndFinish();
+        } finally {
+            if (afd != null) {
+                try {
+                    afd.close();
+                } catch (Exception closeErr) {
+                    Log.w(TAG, "Failed to close adhan AssetFileDescriptor", closeErr);
+                }
+            }
         }
     }
 
@@ -360,7 +385,9 @@ public class AdhanPlaybackService extends Service {
                 mediaPlayer.reset();
                 mediaPlayer.release();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to release adhan MediaPlayer", e);
+        }
         mediaPlayer = null;
         abandonFocus();
     }
@@ -374,7 +401,9 @@ public class AdhanPlaybackService extends Service {
             } else {
                 stopForeground(true);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to stop foreground state for AdhanPlaybackService", e);
+        }
         stopSelf();
     }
 

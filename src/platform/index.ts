@@ -205,7 +205,8 @@ export async function requestAndSchedulePrayerNotifications(params: {
         mode: 'native-local',
         message: `تمت جدولة ${notifications.length} تنبيهات محلية يومية بنجاح.`,
       };
-    } catch {
+    } catch (err) {
+      console.warn('[platform] LocalNotifications scheduling failed:', err);
       return {
         granted: false,
         scheduledCount: 0,
@@ -266,7 +267,9 @@ export function registerNativeBackListener(onBack: () => boolean): () => void {
   });
 
   return () => {
-    handlePromise.then((h) => h.remove()).catch(() => {});
+    handlePromise
+      .then((h) => h.remove())
+      .catch((err) => console.warn('[platform] Failed to remove backButton listener:', err));
   };
 }
 
@@ -301,7 +304,7 @@ export function registerNativeAppUrlListener(onUrl: (url: string) => void): () =
         onUrl(launch.url);
       }
     })
-    .catch(() => {});
+    .catch((err) => console.warn('[platform] getLaunchUrl failed:', err));
 
   const handlePromise = CapApp.addListener('appUrlOpen', (event) => {
     if (active && event?.url) {
@@ -312,7 +315,9 @@ export function registerNativeAppUrlListener(onUrl: (url: string) => void): () =
   return () => {
     active = false;
     window.removeEventListener('fareed:deep-link', onCustomDeepLink);
-    handlePromise.then((h) => h.remove()).catch(() => {});
+    handlePromise
+      .then((h) => h.remove())
+      .catch((err) => console.warn('[platform] Failed to remove appUrlOpen listener:', err));
   };
 }
 
@@ -371,7 +376,7 @@ export function updateMediaSession(params: {
         position: Math.min(params.durationSec, Math.max(0, params.currentSec || 0)),
       });
     }
-  } catch {
-    // Ignore media session errors on restricted browsers
+  } catch (err) {
+    console.warn('[platform] updateMediaSession failed:', err);
   }
 }

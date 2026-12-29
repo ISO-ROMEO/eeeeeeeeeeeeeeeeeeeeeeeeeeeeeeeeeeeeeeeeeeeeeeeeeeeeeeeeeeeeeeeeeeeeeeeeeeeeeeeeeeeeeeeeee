@@ -418,6 +418,7 @@ import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.webkit.WebView;
@@ -431,6 +432,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final String TAG = "MainActivity";
     public static final String ACTION_SILENCE_ALL_AUDIO = "com.isoromeo.faridhussain.reader.ACTION_SILENCE_ALL_AUDIO";
     public static final String ACTION_MEDIA_COMMAND = "com.isoromeo.faridhussain.reader.ACTION_MEDIA_COMMAND";
     public static final String PREFS_POWER_SILENCE_KEY = "double_power_silence_enabled";
@@ -462,7 +464,9 @@ public class MainActivity extends BridgeActivity {
                 if (MediaKeepAliveService.isRunning && bridge != null && bridge.getWebView() != null) {
                     try {
                         bridge.getWebView().resumeTimers();
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        Log.w(TAG, "Failed to resume WebView timers on screen toggle", e);
+                    }
                 }
                 SharedPreferences prefs = getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
                 boolean enabled = prefs.getBoolean(PREFS_POWER_SILENCE_KEY, true);
@@ -539,7 +543,9 @@ public class MainActivity extends BridgeActivity {
         if (bridge != null && bridge.getWebView() != null) {
             try {
                 bridge.getWebView().resumeTimers();
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to resume WebView timers onResume", e);
+            }
         }
         if (lastTopDp >= 0f || lastBottomDp >= 0f) {
             pushInsetsToWebView(Math.max(0f, lastTopDp), Math.max(0f, lastBottomDp));
@@ -554,7 +560,9 @@ public class MainActivity extends BridgeActivity {
             try {
                 bridge.getWebView().onResume();
                 bridge.getWebView().resumeTimers();
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to keep WebView active onPause", e);
+            }
         }
     }
 
@@ -564,7 +572,9 @@ public class MainActivity extends BridgeActivity {
         if (MediaKeepAliveService.isRunning && bridge != null && bridge.getWebView() != null) {
             try {
                 bridge.getWebView().resumeTimers();
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to keep WebView timers active onStop", e);
+            }
         }
     }
 
@@ -590,7 +600,9 @@ public class MainActivity extends BridgeActivity {
             int statusColor = Color.parseColor(statusHex);
             int navColor = Color.parseColor(navHex);
             NativeAdhanPlugin.applyWindowSystemBars(getWindow(), statusColor, navColor, isDark);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to apply persisted system bars", e);
+        }
     }
 
     @Override
@@ -598,7 +610,9 @@ public class MainActivity extends BridgeActivity {
         if (receiversRegistered) {
             try {
                 unregisterReceiver(silenceReceiver);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to unregister silenceReceiver", e);
+            }
             receiversRegistered = false;
         }
         super.onDestroy();
@@ -614,7 +628,9 @@ public class MainActivity extends BridgeActivity {
             filter.addAction(Intent.ACTION_SCREEN_ON);
             ContextCompat.registerReceiver(this, silenceReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
             receiversRegistered = true;
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to register silenceReceiver", e);
+        }
     }
 
     private void stopServiceIfRunning() {
@@ -622,12 +638,16 @@ public class MainActivity extends BridgeActivity {
             Intent stopSvc = new Intent(this, AdhanPlaybackService.class);
             stopSvc.setAction(AdhanPlaybackService.ACTION_STOP);
             startService(stopSvc);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to stop AdhanPlaybackService", e);
+        }
         try {
             Intent stopMedia = new Intent(this, MediaKeepAliveService.class);
             stopMedia.setAction(MediaKeepAliveService.ACTION_STOP);
             startService(stopMedia);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to stop MediaKeepAliveService", e);
+        }
     }
 
     private void dispatchPowerSilenceToWebView() {

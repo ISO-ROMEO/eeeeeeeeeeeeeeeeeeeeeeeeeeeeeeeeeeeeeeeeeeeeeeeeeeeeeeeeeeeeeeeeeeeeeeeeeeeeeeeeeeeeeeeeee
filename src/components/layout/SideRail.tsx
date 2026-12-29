@@ -430,7 +430,7 @@ export const SideRail: React.FC<SideRailProps> = ({
               }}
               aria-label={collapsed ? 'توسيع شريط التنقل' : 'طي شريط التنقل'}
               title={collapsed ? 'توسيع شريط التنقل' : 'طي شريط التنقل'}
-              className={`w-8 h-8 rounded-sm flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-sm flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                 isReels
                   ? 'text-[var(--reels-ink)]/65 hover:text-[var(--reels-ink)] hover:bg-[var(--reels-ink)]/10'
                   : 'text-[var(--ink-2)] hover:text-[var(--primary)] hover:bg-[var(--primary-tint)]'
@@ -693,7 +693,7 @@ export const SideRail: React.FC<SideRailProps> = ({
                 type="button"
                 onClick={onTogglePlayPause}
                 aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-                className={`w-8 h-8 rounded-sm flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 ${
+                className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-sm flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 ${
                   isReels
                     ? 'bg-[var(--reels-gold)] text-[var(--reels-on-gold)]'
                     : 'bg-[var(--primary)] text-[var(--on-primary)]'
@@ -793,7 +793,7 @@ export const SideRail: React.FC<SideRailProps> = ({
                 isReels ? 'text-[var(--reels-gold-soft)]' : 'text-[var(--primary)]'
               }`}
             >
-              بقلم إسلام رمضان
+              {makerConfig.makerTitle || 'بقلم إسلام رمضان'}
             </p>
             <p className={`text-xs ${isReels ? 'text-[var(--reels-ink)]/45' : 'text-[var(--ink-2)]'}`}>
               {makerConfig.copyrightText}

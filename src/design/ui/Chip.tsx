@@ -17,7 +17,7 @@ export const Chip: React.FC<ChipProps> = ({
     <button
       type={type}
       aria-pressed={active}
-      className={`min-h-[40px] px-4 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors duration-150 cursor-pointer ${
+      className={`min-h-[44px] px-4 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors duration-150 cursor-pointer ${
         active
           ? 'bg-[var(--primary)] text-[var(--on-primary)] border-transparent'
           : 'bg-[var(--surface)] text-[var(--ink-2)] border-[var(--line)] hover:border-[var(--primary)] hover:text-[var(--ink)]'

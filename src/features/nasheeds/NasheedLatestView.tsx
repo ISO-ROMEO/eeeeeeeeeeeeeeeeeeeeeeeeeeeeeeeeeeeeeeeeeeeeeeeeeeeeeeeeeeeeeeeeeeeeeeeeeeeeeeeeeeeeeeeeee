@@ -1,10 +1,42 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Clock, Loader2, Music2, Play, RefreshCw, Sparkles, WifiOff } from 'lucide-react';
 import type {
   LiveYouTubeNasheed,
   OnlineNasheedCollectionResult,
 } from '../../services/nasheedsApi';
 import { Button, EmptyState, Surface } from '../../design/ui';
+
+function formatSafeArabicDate(raw?: string | number): string | null {
+  if (!raw) return null;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('ar-EG');
+}
+
+const NasheedThumbImg: React.FC<{ src?: string; alt: string }> = ({ src, alt }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <span className="w-full h-full flex items-center justify-center bg-[var(--primary-tint)] text-[var(--primary)]">
+        <Music2 className="w-8 h-8 opacity-75" />
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+    />
+  );
+};
 
 export interface NasheedLatestViewProps {
   latestYt: LiveYouTubeNasheed[];
@@ -62,13 +94,7 @@ export const NasheedLatestView: React.FC<NasheedLatestViewProps> = ({
                   onClick={() => onOpenVideo(item)}
                   className="relative block aspect-video w-full overflow-hidden bg-[var(--surface-2)] text-start cursor-pointer group"
                 >
-                  <img
-                    src={item.thumbnailUrl}
-                    alt={item.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
+                  <NasheedThumbImg src={item.thumbnailUrl} alt={item.title} />
                   <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-center justify-center">
                     <span className="w-11 h-11 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shadow-lg">
                       <Play className="w-5 h-5 fill-current ms-0.5" />
@@ -84,18 +110,18 @@ export const NasheedLatestView: React.FC<NasheedLatestViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenVideo(item)}
-                    className="text-start cursor-pointer space-y-1"
+                    className="text-start cursor-pointer space-y-1 min-h-[44px]"
                   >
                     <p className="font-amiri text-base font-bold text-[var(--ink)] line-clamp-2 leading-snug">
                       {item.title}
                     </p>
                     <p className="text-xs text-[var(--ink-2)] truncate flex items-center gap-1.5">
                       <span>{item.author}</span>
-                      {item.publishedAt && (
+                      {formatSafeArabicDate(item.publishedAt) && (
                         <>
                           <span aria-hidden="true">·</span>
                           <Clock className="w-3 h-3 shrink-0" />
-                          <span>{new Date(item.publishedAt).toLocaleDateString('ar-EG')}</span>
+                          <span>{formatSafeArabicDate(item.publishedAt)}</span>
                         </>
                       )}
                     </p>
@@ -132,8 +158,8 @@ export const NasheedLatestView: React.FC<NasheedLatestViewProps> = ({
                       </p>
                       <p className="text-xs text-[var(--ink-2)] truncate tabular-nums">
                         {item.creator || 'أرشيف إسلامي'}
-                        {item.addedDate
-                          ? ` · ${new Date(item.addedDate).toLocaleDateString('ar-EG')}`
+                        {formatSafeArabicDate(item.addedDate)
+                          ? ` · ${formatSafeArabicDate(item.addedDate)}`
                           : ''}
                       </p>
                     </div>

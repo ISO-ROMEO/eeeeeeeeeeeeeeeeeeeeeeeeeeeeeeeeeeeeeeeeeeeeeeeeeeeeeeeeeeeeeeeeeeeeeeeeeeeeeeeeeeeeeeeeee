@@ -50,6 +50,7 @@ export const ReaderPagePickerSheet: React.FC<ReaderPagePickerSheetProps> = ({
             <button
               key={pg}
               type="button"
+              aria-current={isCurrent ? 'page' : undefined}
               onClick={() => {
                 triggerHaptic('light', hapticsEnabled);
                 onSelectPage(pg);

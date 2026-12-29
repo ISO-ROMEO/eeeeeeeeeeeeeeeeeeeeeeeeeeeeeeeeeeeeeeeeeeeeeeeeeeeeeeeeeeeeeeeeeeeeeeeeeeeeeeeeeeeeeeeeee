@@ -24,7 +24,7 @@ export const OwnerOrphansTab: React.FC<OwnerOrphansTabProps> = ({
       <p className="text-xs text-[var(--ink-2)]">
         مسارات التخزين التي حُذفت أو استُبدلت لإزالتها لاحقًا من التخزين السحابي بأمان.
       </p>
-      <IconButton label="تحديث اليتامى" variant="surface" onClick={onRefresh}>
+      <IconButton label="تحديث اليتامى" variant="surface" disabled={loading} onClick={onRefresh}>
         <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
       </IconButton>
     </div>

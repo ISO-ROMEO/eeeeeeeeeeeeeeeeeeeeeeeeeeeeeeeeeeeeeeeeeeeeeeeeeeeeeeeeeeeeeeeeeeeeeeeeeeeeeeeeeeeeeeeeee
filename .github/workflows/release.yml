@@ -146,7 +146,7 @@ jobs:
           npm install --no-audit --no-fund --legacy-peer-deps
           if [ -n "$RECITER_ICON_URL" ]; then
             sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
-            curl -fsSL "$RECITER_ICON_URL" -o /tmp/reciter-latest-icon
+            curl -fsSL --proto '=https' --tlsv1.2 "$RECITER_ICON_URL" -o /tmp/reciter-latest-icon
             node scripts/generate-assets.mjs --portrait /tmp/reciter-latest-icon
           fi
           CAPACITOR_BUILD=true npm run build
@@ -838,7 +838,7 @@ jobs:
       - name: Sync version & publish Android immediately
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_REPO: ${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
           APP_VER: ${{ needs.resolve_version.outputs.version }}
           RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
@@ -881,7 +881,7 @@ jobs:
       - name: Sync version & publish Windows immediately
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_REPO: ${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
           APP_VER: ${{ needs.resolve_version.outputs.version }}
           RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
@@ -923,7 +923,7 @@ jobs:
       - name: Sync version & publish Linux immediately
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_REPO: ${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
           APP_VER: ${{ needs.resolve_version.outputs.version }}
           RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
@@ -965,7 +965,7 @@ jobs:
       - name: Sync version & publish iOS immediately
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_REPO: ${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
           APP_VER: ${{ needs.resolve_version.outputs.version }}
           RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}
@@ -1007,7 +1007,7 @@ jobs:
       - name: Sync version & publish macOS immediately
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PUBLIC_RELEASES_REPO: ${{ secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
+          PUBLIC_RELEASES_REPO: ${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
           PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
           APP_VER: ${{ needs.resolve_version.outputs.version }}
           RELEASE_TAG: ${{ needs.resolve_version.outputs.tag }}

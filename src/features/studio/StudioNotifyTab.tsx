@@ -32,6 +32,7 @@ export const StudioNotifyTab: React.FC<StudioNotifyTabProps> = ({
         type="text"
         value={title}
         onChange={(e) => onTitleChange(e.target.value)}
+        aria-label="عنوان الإشعار"
         placeholder="عنوان الإشعار (مثال: إضافة تلاوة سورة مريم)"
         className="w-full min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
         required
@@ -40,6 +41,7 @@ export const StudioNotifyTab: React.FC<StudioNotifyTabProps> = ({
         rows={3}
         value={message}
         onChange={(e) => onMessageChange(e.target.value)}
+        aria-label="نص الإشعار"
         placeholder="نص الرسالة المختصرة..."
         className="w-full p-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm"
         required

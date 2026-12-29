@@ -78,18 +78,31 @@ function loadYouTubeIframeApi(): Promise<YTGlobal | null> {
 
   ytApiPromise = new Promise((resolve) => {
     const prevCallback = window.onYouTubeIframeAPIReady;
-    const timeoutId = window.setTimeout(() => resolve(window.YT?.Player ? window.YT : null), 6500);
+    const timeoutId = window.setTimeout(() => {
+      if (window.YT?.Player) {
+        resolve(window.YT);
+      } else {
+        console.warn('[SakinaVideoPlayer] YouTube IFrame API timed out');
+        ytApiPromise = null;
+        resolve(null);
+      }
+    }, 6500);
 
     window.onYouTubeIframeAPIReady = () => {
       window.clearTimeout(timeoutId);
       if (typeof prevCallback === 'function') {
         try {
           prevCallback();
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[SakinaVideoPlayer] Previous YouTube API ready callback failed:', err);
         }
       }
-      resolve(window.YT?.Player ? window.YT : null);
+      if (window.YT?.Player) {
+        resolve(window.YT);
+      } else {
+        ytApiPromise = null;
+        resolve(null);
+      }
     };
 
     const existing = document.querySelector('script[src*="youtube.com/iframe_api"]');
@@ -99,6 +112,9 @@ function loadYouTubeIframeApi(): Promise<YTGlobal | null> {
       script.async = true;
       script.onerror = () => {
         window.clearTimeout(timeoutId);
+        console.warn('[SakinaVideoPlayer] Failed to load YouTube IFrame API script');
+        script.remove();
+        ytApiPromise = null;
         resolve(null);
       };
       document.head.appendChild(script);
@@ -291,8 +307,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 const dur = playerRef.current?.getDuration() || 0;
                 if (dur > 0) setDurationSec(dur);
                 playerRef.current?.playVideo();
-              } catch {
-                // ignore autoplay block
+              } catch (err) {
+                console.warn('[SakinaVideoPlayer] Initial playVideo/getDuration blocked:', err);
               }
               if (postReadyGuard !== null) window.clearTimeout(postReadyGuard);
               postReadyGuard = window.setTimeout(() => {
@@ -335,7 +351,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
             },
           },
         });
-      } catch {
+      } catch (err) {
+        console.warn('[SakinaVideoPlayer] Failed to construct YouTube player:', err);
         setEmbedBlocked(true);
         setBuffering(false);
       }
@@ -351,8 +368,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
       clearHideTimer();
       try {
         playerRef.current?.destroy();
-      } catch {
-        // ignore
+      } catch (err) {
+        console.warn('[SakinaVideoPlayer] Failed to destroy YouTube player:', err);
       }
       playerRef.current = null;
     };
@@ -369,8 +386,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
         const dur = p.getDuration();
         if (Number.isFinite(cur)) setCurrentSec(cur);
         if (Number.isFinite(dur) && dur > 0) setDurationSec(dur);
-      } catch {
-        // ignore
+      } catch (err) {
+        console.warn('[SakinaVideoPlayer] Playback time poll failed:', err);
       }
     }, 450);
     return () => window.clearInterval(id);
@@ -418,8 +435,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
         setStartedOnce(true);
         revealControls(true);
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[SakinaVideoPlayer] togglePlay failed:', err);
     }
   };
 
@@ -431,8 +448,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
       p.seekTo(target, true);
       setCurrentSec(target);
       revealControls(true);
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[SakinaVideoPlayer] seekBy failed:', err);
     }
   };
 
@@ -443,8 +460,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
       p.seekTo(val, true);
       setCurrentSec(val);
       revealControls(true);
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[SakinaVideoPlayer] handleScrub failed:', err);
     }
   };
 
@@ -460,8 +477,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
         setMuted(true);
       }
       revealControls(true);
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[SakinaVideoPlayer] toggleMute failed:', err);
     }
   };
 
@@ -472,8 +489,8 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
     setSpeed(next);
     try {
       p?.setPlaybackRate(next);
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[SakinaVideoPlayer] setPlaybackRate failed:', err);
     }
     revealControls(true);
   };
@@ -504,11 +521,13 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
             : null;
         const result = exitFn?.();
         if (result && typeof (result as Promise<void>).catch === 'function') {
-          void (result as Promise<void>).catch(() => {
+          void (result as Promise<void>).catch((err) => {
+            console.warn('[SakinaVideoPlayer] exitFullscreen rejected:', err);
             setNativeFullscreen(false);
           });
         }
-      } catch {
+      } catch (err) {
+        console.warn('[SakinaVideoPlayer] exitFullscreen threw:', err);
         setNativeFullscreen(false);
       }
       return;
@@ -532,11 +551,13 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
     try {
       const result = requestFn();
       if (result && typeof (result as Promise<void>).catch === 'function') {
-        void (result as Promise<void>).catch(() => {
+        void (result as Promise<void>).catch((err) => {
+          console.warn('[SakinaVideoPlayer] requestFullscreen rejected, using pseudo fullscreen:', err);
           enterPseudoFullscreen();
         });
       }
-    } catch {
+    } catch (err) {
+      console.warn('[SakinaVideoPlayer] requestFullscreen threw, using pseudo fullscreen:', err);
       enterPseudoFullscreen();
     }
   };
@@ -593,7 +614,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => setAuthSheetOpen(true)}
-                className="min-h-[42px] px-5 rounded-md bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-lg hover:opacity-95 transition-opacity"
+                className="min-h-[44px] px-5 rounded-md bg-gradient-to-l from-[var(--gold)] to-[var(--gold-soft)] text-[var(--sanctuary-bar)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-lg hover:opacity-95 transition-opacity"
               >
                 <LogIn className="w-4 h-4" />
                 <span>تسجيل الدخول في التطبيق</span>
@@ -627,7 +648,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={() => setRetryToken((t) => t + 1)}
-                className="min-h-[40px] px-4 rounded-md bg-[color-mix(in_srgb,var(--sanctuary-ink)_16%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_28%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-md bg-[color-mix(in_srgb,var(--sanctuary-ink)_16%,transparent)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_28%,transparent)] text-[var(--sanctuary-ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>إعادة المحاولة</span>
@@ -635,7 +656,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
               <button
                 type="button"
                 onClick={handleToggleAppSubscribe}
-                className={`min-h-[40px] px-3.5 rounded-md border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`min-h-[44px] px-3.5 rounded-md border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                   isSub
                     ? 'bg-[color-mix(in_srgb,var(--gold)_24%,transparent)] border-[var(--gold-soft)] text-[var(--gold-soft)]'
                     : 'bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] border-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)]'
@@ -676,10 +697,10 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
           >
             {/* Top Bar */}
             <div
-              className={`flex items-center justify-between gap-2 px-3.5 bg-gradient-to-b from-[color-mix(in_srgb,var(--sanctuary-bar)_94%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_60%,transparent)] to-transparent ${
+              className={`flex items-center justify-between gap-2 px-3 bg-gradient-to-b from-[color-mix(in_srgb,var(--sanctuary-bar)_94%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_60%,transparent)] to-transparent ${
                 pseudoFullscreen
-                  ? 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5'
-                  : 'py-2.5'
+                  ? 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-2'
+                  : 'py-1.5'
               }`}
             >
               <div className="min-w-0 flex items-center gap-2">
@@ -697,13 +718,13 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                   type="button"
                   onClick={handleToggleAppSubscribe}
                   aria-label={isSub ? 'إلغاء الاشتراك المحلي' : 'متابعة داخل التطبيق'}
-                  className={`h-8 px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                  className={`min-h-[44px] min-w-[44px] px-3 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
                     isSub
                       ? 'bg-[color-mix(in_srgb,var(--gold)_28%,transparent)] border-[var(--gold-soft)] text-[var(--gold-soft)]'
                       : 'bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] text-[var(--sanctuary-ink)]'
                   }`}
                 >
-                  {isSub ? <BellRing className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
+                  {isSub ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
                   <span className="hidden sm:inline">{isSub ? 'متابع' : 'متابعة'}</span>
                 </button>
 
@@ -718,9 +739,9 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                       subtitle: 'مشاركة المقطع عبر تطبيقاتك',
                     })
                   }
-                  className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <Share2 className="w-3.5 h-3.5" />
+                  <Share2 className="w-4 h-4" />
                 </button>
 
                 {onMinimize ? (
@@ -728,9 +749,9 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                     type="button"
                     aria-label="تصغير إلى النافذة العائمة"
                     onClick={onMinimize}
-                    className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    <PictureInPicture2 className="w-3.5 h-3.5" />
+                    <PictureInPicture2 className="w-4 h-4" />
                   </button>
                 ) : null}
               </div>
@@ -742,7 +763,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 type="button"
                 onClick={() => seekBy(10)}
                 aria-label="تقديم ١٠ ثوانٍ"
-                className="w-10 h-10 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-bar)_80%,transparent)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[color-mix(in_srgb,var(--sanctuary-bar)_80%,transparent)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
               >
                 <RotateCw className="w-4 h-4" />
               </button>
@@ -766,7 +787,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                 type="button"
                 onClick={() => seekBy(-10)}
                 aria-label="ترجيع ١٠ ثوانٍ"
-                className="w-10 h-10 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-bar)_80%,transparent)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[color-mix(in_srgb,var(--sanctuary-bar)_80%,transparent)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -774,17 +795,17 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
 
             {/* Bottom Control Bar */}
             <div
-              className={`px-3.5 pt-4 bg-gradient-to-t from-[color-mix(in_srgb,var(--sanctuary-bar)_96%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_76%,transparent)] to-transparent space-y-2 ${
+              className={`px-3 pt-1.5 bg-gradient-to-t from-[color-mix(in_srgb,var(--sanctuary-bar)_96%,transparent)] via-[color-mix(in_srgb,var(--sanctuary-bar)_76%,transparent)] to-transparent space-y-0.5 ${
                 pseudoFullscreen
                   ? 'pb-[max(0.875rem,env(safe-area-inset-bottom))]'
-                  : 'pb-3'
+                  : 'pb-1.5'
               }`}
             >
               <div className="relative flex items-center gap-2.5" dir="ltr">
                 <span className="text-xs font-semibold text-[var(--sanctuary-ink)] tabular-nums min-w-[40px] text-center">
                   {formatVideoClock(currentSec)}
                 </span>
-                <div className="relative flex-1 h-5 flex items-center">
+                <div className="relative flex-1 h-11 flex items-center">
                   <div className="w-full h-1.5 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-soft)]"
@@ -813,7 +834,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                     type="button"
                     onClick={togglePlay}
                     aria-label={playing ? 'إيقاف' : 'تشغيل'}
-                    className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
                   >
                     {playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ms-0.5" />}
                   </button>
@@ -822,7 +843,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                     type="button"
                     onClick={toggleMute}
                     aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
-                    className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_24%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
                   >
                     {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                   </button>
@@ -834,7 +855,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                     onClick={cycleSpeed}
                     dir="ltr"
                     aria-label={`سرعة التشغيل ${speed}×`}
-                    className="h-8 px-2.5 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] text-[var(--gold-soft)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_18%,transparent)] text-xs font-semibold tabular-nums cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] text-[var(--gold-soft)] border border-[color-mix(in_srgb,var(--sanctuary-ink)_18%,transparent)] text-xs font-semibold tabular-nums cursor-pointer"
                   >
                     {speed}×
                   </button>
@@ -843,7 +864,7 @@ export const SakinaVideoPlayer: React.FC<SakinaVideoPlayerProps> = ({
                     type="button"
                     onClick={toggleFullscreen}
                     aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
-                    className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[color-mix(in_srgb,var(--sanctuary-ink)_14%,transparent)] text-[var(--sanctuary-ink)] flex items-center justify-center cursor-pointer"
                   >
                     {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                   </button>

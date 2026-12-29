@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlarmClock, BatteryCharging, Bell, Check, MapPin } from 'lucide-react';
 import { Button, Sheet } from '../design/ui';
 import {
@@ -40,23 +40,45 @@ export const NotificationPromptSheet: React.FC<NotificationPromptSheetProps> = (
   const [nativePerms, setNativePerms] = useState<NativeAlarmPermissions | null>(null);
 
   const isAndroid = isAndroidNative();
+  const mountedRef = useRef(true);
+  const refreshTimerRef = useRef<number | null>(null);
 
-  const refreshStates = async () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (refreshTimerRef.current !== null) {
+        window.clearTimeout(refreshTimerRef.current);
+      }
+    };
+  }, []);
+
+  const refreshStates = useCallback(async () => {
     const [nState, lState, aPerms] = await Promise.all([
       getNotificationPermissionState(),
       getLocationPermissionState(),
       isAndroid ? getNativeAlarmPermissions() : Promise.resolve(null),
     ]);
+    if (!mountedRef.current) return;
     setNotifGranted(nState === 'granted');
     setLocGranted(lState === 'granted');
     setNativePerms(aPerms);
+  }, [isAndroid]);
+
+  const scheduleRefresh = () => {
+    if (refreshTimerRef.current !== null) {
+      window.clearTimeout(refreshTimerRef.current);
+    }
+    refreshTimerRef.current = window.setTimeout(() => {
+      void refreshStates();
+    }, 1500);
   };
 
   useEffect(() => {
     if (open) {
       void refreshStates();
     }
-  }, [open]);
+  }, [open, refreshStates]);
 
   const handleAllowLocation = async () => {
     setLocBusy(true);
@@ -94,7 +116,8 @@ export const NotificationPromptSheet: React.FC<NotificationPromptSheetProps> = (
       } else {
         onFeedback?.(result.message, 'warning');
       }
-    } catch {
+    } catch (err) {
+      console.warn('[NotificationPromptSheet] notification request failed:', err);
       onFeedback?.('تعذر طلب إذن الإشعارات حاليًا.', 'warning');
     } finally {
       setNotifBusy(false);
@@ -156,7 +179,7 @@ export const NotificationPromptSheet: React.FC<NotificationPromptSheetProps> = (
               fullWidth
               onClick={() => {
                 void openNativeLocationSettings();
-                window.setTimeout(() => void refreshStates(), 1500);
+                scheduleRefresh();
               }}
             >
               تفعيل مفتاح الموقع (GPS) في الجهاز
@@ -210,7 +233,7 @@ export const NotificationPromptSheet: React.FC<NotificationPromptSheetProps> = (
               fullWidth
               onClick={() => {
                 void openExactAlarmSettings();
-                window.setTimeout(() => void refreshStates(), 1500);
+                scheduleRefresh();
               }}
             >
               فتح إعداد المنبّه الدقيق
@@ -237,7 +260,7 @@ export const NotificationPromptSheet: React.FC<NotificationPromptSheetProps> = (
               fullWidth
               onClick={() => {
                 void openBatteryOptimizationSettings();
-                window.setTimeout(() => void refreshStates(), 1500);
+                scheduleRefresh();
               }}
             >
               استثناء من قيود البطارية

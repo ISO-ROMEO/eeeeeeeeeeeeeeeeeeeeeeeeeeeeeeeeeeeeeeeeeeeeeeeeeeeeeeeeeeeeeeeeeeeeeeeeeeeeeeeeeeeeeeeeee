@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatArabicClock } from '../utils/arabicNumbers';
 import { triggerHaptic } from '../platform';
 
@@ -104,11 +104,11 @@ export const CameraZoomArcDial: React.FC<CameraZoomArcDialProps> = ({
     return totalWheelSpanDeg / span;
   }, [mode, max, min, timelineWindowSec, visibleHalfDeg, isCompact]);
 
-  const unitsPerPixel = useMemo(() => {
+  const getUnitsPerPixel = () => {
     const pxWidth = containerRef.current?.getBoundingClientRect().width || 320;
     const degPerPx = (visibleHalfDeg * 1.6) / Math.max(180, pxWidth);
     return degPerPx / Math.max(0.0001, degPerUnit);
-  }, [degPerUnit, visibleHalfDeg, isDragging]);
+  };
 
   const emitValue = (rawNext: number) => {
     const snapped = snapToStep(rawNext, min, max, step);
@@ -182,7 +182,7 @@ export const CameraZoomArcDial: React.FC<CameraZoomArcDialProps> = ({
     dragStateRef.current.lastTime = now;
 
     const totalDx = e.clientX - dragStateRef.current.startX;
-    const nextVal = dragStateRef.current.startValue - totalDx * unitsPerPixel;
+    const nextVal = dragStateRef.current.startValue - totalDx * getUnitsPerPixel();
     emitValue(nextVal);
   };
 
@@ -195,6 +195,7 @@ export const CameraZoomArcDial: React.FC<CameraZoomArcDialProps> = ({
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
 
+    const unitsPerPixel = getUnitsPerPixel();
     let velocityUnitsPerMs = -dragStateRef.current.velocityPxPerMs * unitsPerPixel;
     if (Math.abs(velocityUnitsPerMs) > 0.0005) {
       let currentVal = snapToStep(
@@ -392,7 +393,7 @@ export const CameraZoomArcDial: React.FC<CameraZoomArcDialProps> = ({
   const rimArcPath = `M ${rimLeft.x} ${rimLeft.y} A ${radius} ${radius} 0 0 1 ${rimRight.x} ${rimRight.y}`;
   const innerArcPath = `M ${innerLeft.x} ${innerLeft.y} A ${radius - (isCompact ? 36 : 44)} ${radius - (isCompact ? 36 : 44)} 0 0 1 ${innerRight.x} ${innerRight.y}`;
 
-  const uid = useMemo(() => Math.random().toString(36).slice(2, 8), []);
+  const uid = useId().replace(/:/g, '');
 
   return (
     <div
@@ -599,7 +600,7 @@ export const CameraZoomArcDial: React.FC<CameraZoomArcDialProps> = ({
                 type="button"
                 data-arc-milestone="true"
                 onClick={() => animateToTarget(m.value)}
-                className={`min-h-[36px] px-2.5 py-1 rounded-sm border text-xs font-semibold font-naskh tabular-nums transition active:scale-95 cursor-pointer ${
+                className={`min-h-[44px] px-3 py-1 rounded-sm border text-xs font-semibold font-naskh tabular-nums transition active:scale-95 cursor-pointer ${
                   active
                     ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)] shadow-xs'
                     : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--line)] hover:border-[var(--gold)]'

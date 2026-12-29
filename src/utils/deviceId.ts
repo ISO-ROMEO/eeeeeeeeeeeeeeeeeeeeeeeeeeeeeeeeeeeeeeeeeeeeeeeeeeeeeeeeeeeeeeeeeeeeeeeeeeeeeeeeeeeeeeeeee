@@ -15,8 +15,8 @@ function generateRandomHex(bytes = 12): string {
       crypto.getRandomValues(buf);
       return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
     }
-  } catch {
-    // Fallback below
+  } catch (err) {
+    console.warn('[deviceId] crypto.getRandomValues unavailable, using fallback:', err);
   }
   let out = '';
   while (out.length < bytes * 2) {
@@ -44,16 +44,16 @@ export function getDeviceId(): string {
       inMemoryDeviceId = stored;
       return stored;
     }
-  } catch {
-    // Ignore storage access errors (private browsing / restricted webview)
+  } catch (err) {
+    console.warn('[deviceId] Failed to read device ID from storage:', err);
   }
 
   const generated = `dev_${generateRandomHex(12)}`;
   inMemoryDeviceId = generated;
   try {
     window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, generated);
-  } catch {
-    // Keep in-memory fallback for this session
+  } catch (err) {
+    console.warn('[deviceId] Failed to persist device ID to storage:', err);
   }
   return generated;
 }
@@ -75,8 +75,8 @@ function readIdSet(key: string): Set<string> {
         return set;
       }
     }
-  } catch {
-    // Fallback to in-memory set
+  } catch (err) {
+    console.warn(`[deviceId] Failed to read "${key}" from storage:`, err);
   }
   if (mem) return new Set(mem);
   const empty = new Set<string>();
@@ -91,8 +91,8 @@ function writeIdSet(key: string, set: Set<string>): void {
   inMemorySets.set(key, nextSet);
   try {
     window.localStorage.setItem(key, JSON.stringify(trimmed));
-  } catch {
-    // Ignore storage quota errors
+  } catch (err) {
+    console.warn(`[deviceId] Failed to write "${key}" to storage:`, err);
   }
 }
 

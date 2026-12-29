@@ -87,7 +87,9 @@ export const PWAInstallRow: React.FC = () => {
         leading={<Smartphone className="w-5 h-5 text-[var(--primary)]" />}
         onClick={() => {
           if (isInstallable) {
-            install().catch(() => {});
+            install().catch((err) => {
+              console.warn('[PWAInstallButton] install prompt failed:', err);
+            });
           } else {
             setShowIOSGuide(true);
           }

@@ -184,21 +184,26 @@ export const OnboardingSheet: React.FC<OnboardingSheetProps> = ({
   };
 
   const handleEnableNotifications = async () => {
-    const { prefs, prayerTimes } = getResolvedPrayerTimesFromPrefs(settings.digitsMode);
-    const result = await requestAndSchedulePrayerNotifications({
-      enabledPrayers: prefs.enabledPrayers,
-      prayerTimes,
-      azkarMorning: true,
-      azkarEvening: true,
-    });
-    setNotifFeedback(result.message);
-    if (result.granted) {
-      setNotifGranted(true);
-      onUpdateSettings({
-        notifAdhan: true,
-        notifAzkarMorning: true,
-        notifAzkarEvening: true,
+    try {
+      const { prefs, prayerTimes } = getResolvedPrayerTimesFromPrefs(settings.digitsMode);
+      const result = await requestAndSchedulePrayerNotifications({
+        enabledPrayers: prefs.enabledPrayers,
+        prayerTimes,
+        azkarMorning: true,
+        azkarEvening: true,
       });
+      setNotifFeedback(result.message);
+      if (result.granted) {
+        setNotifGranted(true);
+        onUpdateSettings({
+          notifAdhan: true,
+          notifAzkarMorning: true,
+          notifAzkarEvening: true,
+        });
+      }
+    } catch (err) {
+      console.warn('[OnboardingSheet] enable notifications failed:', err);
+      setNotifFeedback('تعذر تفعيل التنبيهات حاليًا، يمكنك تفعيلها لاحقًا من الإعدادات.');
     }
   };
 
@@ -309,21 +314,26 @@ export const OnboardingSheet: React.FC<OnboardingSheetProps> = ({
           </div>
         )}
 
-        <div className="flex items-center gap-2 pt-2" aria-label="تقدم الجولة">
+        <div className="flex items-center justify-center gap-0.5 pt-1" aria-label="تقدم الجولة">
           {steps.map((s, idx) => (
             <button
               key={s.title}
               type="button"
               aria-label={`الخطوة ${idx + 1}`}
+              aria-current={idx === stepIndex ? 'step' : undefined}
               onClick={() => setStepIndex(idx)}
-              className={`h-2 rounded-full transition-all duration-150 cursor-pointer ${
-                idx === stepIndex
-                  ? isGoldAccent
-                    ? 'w-7 bg-[var(--gold)]'
-                    : 'w-7 bg-[var(--primary)]'
-                  : 'w-2 bg-[var(--line-strong)]'
-              }`}
-            />
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
+            >
+              <span
+                className={`block h-2 rounded-full transition-all duration-150 ${
+                  idx === stepIndex
+                    ? isGoldAccent
+                      ? 'w-7 bg-[var(--gold)]'
+                      : 'w-7 bg-[var(--primary)]'
+                    : 'w-2 bg-[var(--line-strong)]'
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>

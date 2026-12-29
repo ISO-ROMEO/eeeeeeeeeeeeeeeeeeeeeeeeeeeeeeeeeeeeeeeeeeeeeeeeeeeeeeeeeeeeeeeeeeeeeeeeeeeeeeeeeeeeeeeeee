@@ -34,27 +34,44 @@ jobs:
       - name: Build Web App for GitHub Pages (with 404.html, PWA & timestamped download page)
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          RELEASES_REPO: ${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
         run: |
           node scripts/sync-islamiyat-feed.mjs || true
           npm run build
           BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          RELEASES_REPO="${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}"
-          if [ -f dist/download.html ]; then
-            sed -i "s|__RELEASES_REPO__|${RELEASES_REPO}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist/download.html
-          fi
+          BUILD_TS="$BUILD_TS" node -e '
+            const fs = require("node:fs");
+            const p = "dist/download.html";
+            if (!fs.existsSync(p)) process.exit(0);
+            const repo = process.env.RELEASES_REPO || "ISO-ROMEO/FARIED-DOWNLOADER-APP";
+            const ts = process.env.BUILD_TS || "";
+            const next = fs.readFileSync(p, "utf8")
+              .replaceAll("__RELEASES_REPO__", repo)
+              .replaceAll("__BUILD_TIMESTAMP__", ts);
+            fs.writeFileSync(p, next, "utf8");
+          '
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
       - name: Build portable root archive separately
+        env:
+          RELEASES_REPO: ${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}
         run: |
           npx vite build --outDir dist-portable
           BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          RELEASES_REPO="${{ vars.PUBLIC_RELEASES_REPO || secrets.PUBLIC_RELEASES_REPO || 'ISO-ROMEO/FARIED-DOWNLOADER-APP' }}"
-          if [ -f dist-portable/download.html ]; then
-            sed -i "s|__RELEASES_REPO__|${RELEASES_REPO}|g; s|__BUILD_TIMESTAMP__|${BUILD_TS}|g" dist-portable/download.html
-          fi
+          BUILD_TS="$BUILD_TS" node -e '
+            const fs = require("node:fs");
+            const p = "dist-portable/download.html";
+            if (!fs.existsSync(p)) process.exit(0);
+            const repo = process.env.RELEASES_REPO || "ISO-ROMEO/FARIED-DOWNLOADER-APP";
+            const ts = process.env.BUILD_TS || "";
+            const next = fs.readFileSync(p, "utf8")
+              .replaceAll("__RELEASES_REPO__", repo)
+              .replaceAll("__BUILD_TIMESTAMP__", ts);
+            fs.writeFileSync(p, next, "utf8");
+          '
       - uses: actions/upload-artifact@v4
         with:
           name: web-dist

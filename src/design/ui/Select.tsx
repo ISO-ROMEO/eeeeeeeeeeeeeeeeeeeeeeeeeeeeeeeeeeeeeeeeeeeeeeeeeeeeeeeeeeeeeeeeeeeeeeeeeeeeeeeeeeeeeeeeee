@@ -159,7 +159,6 @@ export function Select<T extends string = string>({
         maxHeight: Math.min(320, openAbove ? rect.top - 16 : spaceBelow),
         top: openAbove ? undefined : rect.bottom + 6,
         bottom: openAbove ? window.innerHeight - rect.top + 6 : undefined,
-        zIndex: 80,
       });
     };
 
@@ -179,7 +178,7 @@ export function Select<T extends string = string>({
     triggerRef.current?.focus();
   };
 
-  const heightCls = size === 'sm' ? 'min-h-[36px] px-2.5 text-xs' : 'min-h-[44px] px-3 text-sm';
+  const heightCls = size === 'sm' ? 'min-h-[44px] px-3 text-xs' : 'min-h-[44px] px-3 text-sm';
 
   const renderOptions = () => {
     if (filteredOptions.length === 0) {
@@ -201,7 +200,7 @@ export function Select<T extends string = string>({
           disabled={opt.disabled}
           onMouseEnter={() => setActiveIndex(idx)}
           onClick={() => handleSelect(opt)}
-          className={`w-full text-start px-3.5 py-2.5 rounded-sm flex items-center justify-between gap-2.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+          className={`w-full min-h-[44px] text-start px-3.5 py-2.5 rounded-sm flex items-center justify-between gap-2.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
             isSelected
               ? 'bg-[var(--primary-tint)] text-[var(--primary)] font-semibold'
               : isActive
@@ -314,7 +313,7 @@ export function Select<T extends string = string>({
                         }}
                         placeholder={searchPlaceholder}
                         aria-label={searchPlaceholder}
-                        className="w-full h-10 ps-9 pe-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:border-[var(--primary)]"
+                        className="w-full h-11 ps-9 pe-3 rounded-lg bg-[var(--surface-2)] border border-[var(--line-strong)] text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:border-[var(--primary)]"
                       />
                     </div>
                   </div>
@@ -344,7 +343,7 @@ export function Select<T extends string = string>({
                 style={popoverStyle || undefined}
                 role="listbox"
                 aria-label={ariaLabel || label || placeholder}
-                className="bg-[var(--surface)] text-[var(--ink)] border border-[var(--line-strong)] rounded-md shadow-[var(--shadow-lg)] overflow-y-auto p-1.5 space-y-0.5"
+                className="z-layer-select bg-[var(--surface)] text-[var(--ink)] border border-[var(--line-strong)] rounded-md shadow-[var(--shadow-lg)] overflow-y-auto p-1.5 space-y-0.5"
               >
                 {renderOptions()}
               </div>

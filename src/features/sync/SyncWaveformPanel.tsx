@@ -157,13 +157,14 @@ export const SyncWaveformPanel: React.FC<SyncWaveformPanelProps> = ({
           {formatPreciseClockMs(currentMs, digitsMode)} /{' '}
           {formatPreciseClockMs(durationMs, digitsMode)}
         </span>
-        <div className="flex items-center gap-0.5 bg-[var(--surface-2)] border border-[var(--line)] rounded-sm p-0.5" dir="ltr">
+        <div className="flex flex-wrap items-center gap-0.5 bg-[var(--surface-2)] border border-[var(--line)] rounded-sm p-0.5" dir="ltr">
           {[0.75, 1, 1.25, 1.5, 2].map((sp) => (
             <button
               key={sp}
               type="button"
+              aria-pressed={playbackSpeed === sp}
               onClick={() => onSetPlaybackSpeed(sp)}
-              className={`px-2 py-0.5 rounded-sm text-xs font-semibold cursor-pointer ${
+              className={`min-w-[44px] min-h-[44px] px-2 rounded-sm text-xs font-semibold cursor-pointer tabular-nums ${
                 playbackSpeed === sp
                   ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                   : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
@@ -231,6 +232,12 @@ export const SyncWaveformPanel: React.FC<SyncWaveformPanelProps> = ({
 
     <div className="overflow-x-auto rounded-md bg-[var(--surface-2)] border border-[var(--line)] p-2">
       <div
+        role="slider"
+        tabIndex={0}
+        aria-label="شريط الموجة الصوتية"
+        aria-valuemin={0}
+        aria-valuemax={Math.max(1, Math.round(durationMs))}
+        aria-valuenow={Math.round(currentMs)}
         style={{ width: `${zoomLevel * 100}%` }}
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -240,7 +247,23 @@ export const SyncWaveformPanel: React.FC<SyncWaveformPanelProps> = ({
           );
           onSeekToMs(ratio * durationMs);
         }}
-        className="relative h-24 flex items-center gap-[2px] cursor-pointer select-none"
+        onKeyDown={(e) => {
+          if (durationMs <= 0) return;
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            onSeekToMs(Math.min(durationMs, currentMs + 2000));
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            onSeekToMs(Math.max(0, currentMs - 2000));
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            onSeekToMs(0);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            onSeekToMs(durationMs);
+          }
+        }}
+        className="relative h-24 flex items-center gap-[2px] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded-sm"
       >
         {(waveformPeaks.length > 0
           ? waveformPeaks
@@ -315,7 +338,7 @@ export const SyncWaveformPanel: React.FC<SyncWaveformPanelProps> = ({
               id="sync-jump-ayah"
               value={nextAyahToTap}
               onChange={(e) => onChangeNextAyahToTap(Number(e.target.value) || 1)}
-              className="h-9 px-2 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)]"
+              className="h-11 min-h-[44px] px-2 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-sm font-semibold text-[var(--ink)]"
             >
               {Array.from({ length: ayahCount }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>

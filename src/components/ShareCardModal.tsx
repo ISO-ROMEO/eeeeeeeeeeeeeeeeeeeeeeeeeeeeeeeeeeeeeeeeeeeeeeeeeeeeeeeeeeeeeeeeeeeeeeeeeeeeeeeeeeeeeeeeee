@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, Image as ImageIcon, Loader2, Share2 } from 'lucide-react';
 import { Button, Sheet } from '../design/ui';
 import { getShareableAppUrl, shareContent } from '../platform';
@@ -53,9 +53,19 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   const [format, setFormat] = useState<AyahCardFormat>('post');
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [rendering, setRendering] = useState(true);
+  const [renderError, setRenderError] = useState('');
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [sharingImage, setSharingImage] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   const isCustom = Boolean(customCard && !verse);
   const activeText = isCustom ? customCard!.text : verse?.text || '';
@@ -99,6 +109,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     let alive = true;
     let currentObjUrl = '';
     setRendering(true);
+    setRenderError('');
 
     (async () => {
       try {
@@ -111,6 +122,9 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         } else {
           setPreviewUrl(canvas.toDataURL('image/png'));
         }
+      } catch (err) {
+        console.warn('[ShareCardModal] card preview render failed:', err);
+        if (alive) setRenderError('تعذر تجهيز معاينة البطاقة، يمكنك إعادة المحاولة.');
       } finally {
         if (alive) setRendering(false);
       }
@@ -130,13 +144,20 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     return canvasToPngBlob(canvas);
   };
 
+  const markCopied = () => {
+    setCopied(true);
+    if (copiedTimerRef.current !== null) {
+      window.clearTimeout(copiedTimerRef.current);
+    }
+    copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2500);
+  };
+
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // ignore clipboard errors
+      markCopied();
+    } catch (err) {
+      console.warn('[ShareCardModal] clipboard copy failed:', err);
     }
   };
 
@@ -158,6 +179,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             return;
           } catch (err) {
             if (err instanceof Error && err.name === 'AbortError') return;
+            console.warn('[ShareCardModal] file share failed, falling back to text share:', err);
           }
         }
       }
@@ -168,8 +190,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         url: shareUrl,
       });
       if (res === 'copied') {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2500);
+        markCopied();
       }
     } finally {
       setSharingImage(false);
@@ -256,7 +277,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setThemeId(id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-md border text-xs font-semibold transition-all cursor-pointer ${
                     active
                       ? 'border-[var(--primary)] bg-[var(--primary-tint)] text-[var(--primary)] shadow-sm'
                       : 'border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink-2)] hover:border-[var(--line-strong)]'
@@ -276,7 +297,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             <button
               type="button"
               onClick={() => setFormat('post')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 format === 'post'
                   ? 'bg-[var(--surface)] text-[var(--primary)] shadow-sm'
                   : 'text-[var(--ink-2)]'
@@ -287,7 +308,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             <button
               type="button"
               onClick={() => setFormat('story')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 format === 'story'
                   ? 'bg-[var(--surface)] text-[var(--primary)] shadow-sm'
                   : 'text-[var(--ink-2)]'
@@ -300,7 +321,12 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
 
         {/* Live Rendered High-Resolution Card Preview */}
         <div className="relative rounded-lg overflow-hidden bg-[var(--surface-2)] border border-[var(--line-strong)] flex items-center justify-center p-3 min-h-[260px]">
-          {previewUrl ? (
+          {renderError ? (
+            <div className="flex flex-col items-center gap-2 text-xs text-[var(--danger)] py-12 text-center px-4">
+              <ImageIcon className="w-6 h-6" />
+              <span>{renderError}</span>
+            </div>
+          ) : previewUrl ? (
             <img
               src={previewUrl}
               alt={`معاينة بطاقة ${shareTitle}`}

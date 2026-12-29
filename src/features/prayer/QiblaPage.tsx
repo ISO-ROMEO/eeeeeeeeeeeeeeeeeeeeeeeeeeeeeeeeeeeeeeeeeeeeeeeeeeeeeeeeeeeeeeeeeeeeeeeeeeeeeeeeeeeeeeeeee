@@ -145,7 +145,8 @@ export const QiblaPage: React.FC = () => {
           return;
         }
         showToast('تم تفعيل حساس البوصلة الحية.', 'success');
-      } catch {
+      } catch (err) {
+        console.warn('[QiblaPage] Compass permission request failed:', err);
         setSensorSource('unsupported');
       }
     } else if (liveHeading === null) {
@@ -225,6 +226,7 @@ export const QiblaPage: React.FC = () => {
           <IconButton
             label="تحديث موقعي الدقيق GPS"
             variant="ghost"
+            disabled={locating}
             onClick={() => void handleRefreshGPS()}
           >
             <RotateCw className={`w-5 h-5 ${locating ? 'animate-spin' : ''}`} />
@@ -427,7 +429,7 @@ export const QiblaPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setUseManualMode(false)}
-                  className="text-xs font-semibold text-[var(--primary)] cursor-pointer"
+                  className="min-h-[44px] px-2 inline-flex items-center text-xs font-semibold text-[var(--primary)] cursor-pointer"
                 >
                   العودة للبوصلة الحية
                 </button>

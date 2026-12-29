@@ -84,7 +84,7 @@ export const Slider: React.FC<SliderProps> = ({
           onClick={() => applyStep(-1)}
           disabled={!canDecrement}
           aria-label={ariaLabel ? `تقليل ${ariaLabel}` : 'تقليل'}
-          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
             isGold ? 'sakina-slider-stepper-gold' : 'btn-3d-secondary text-[var(--ink)]'
           }`}
         >
@@ -142,7 +142,7 @@ export const Slider: React.FC<SliderProps> = ({
           onClick={() => applyStep(1)}
           disabled={!canIncrement}
           aria-label={ariaLabel ? `زيادة ${ariaLabel}` : 'زيادة'}
-          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
             isGold ? 'sakina-slider-stepper-gold' : 'btn-3d-secondary text-[var(--primary)]'
           }`}
         >

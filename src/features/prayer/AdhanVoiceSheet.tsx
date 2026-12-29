@@ -78,8 +78,9 @@ export const AdhanVoiceSheet: React.FC<AdhanVoiceSheetProps> = ({
           <button
             key={opt.key}
             type="button"
+            aria-pressed={adhanTargetPrayer === opt.key}
             onClick={() => onChangeTargetPrayer(opt.key)}
-            className={`px-2.5 py-1 rounded-sm text-xs font-semibold border cursor-pointer ${
+            className={`min-h-[44px] px-3 rounded-sm text-xs font-semibold border cursor-pointer ${
               adhanTargetPrayer === opt.key
                 ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)]'
                 : 'bg-[var(--surface-2)] text-[var(--ink-2)] border-[var(--line)]'
@@ -111,8 +112,9 @@ export const AdhanVoiceSheet: React.FC<AdhanVoiceSheetProps> = ({
               <button
                 key={cat}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onChangeCategory(cat)}
-                className={`px-3 py-1.5 rounded-sm text-xs font-semibold border cursor-pointer transition-colors ${
+                className={`min-h-[44px] px-3 rounded-sm text-xs font-semibold border cursor-pointer transition-colors ${
                   active
                     ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)]'
                     : 'bg-[var(--surface-2)] text-[var(--ink-2)] border-[var(--line)]'
@@ -156,9 +158,10 @@ export const AdhanVoiceSheet: React.FC<AdhanVoiceSheetProps> = ({
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div
-                  className="min-w-0 cursor-pointer flex-1"
+                <button
+                  type="button"
                   onClick={() => onAssignVoice(voice, fajrOnly)}
+                  className="min-w-0 min-h-[44px] flex-1 text-start cursor-pointer"
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="font-amiri text-sm font-bold text-[var(--ink)]">
@@ -174,7 +177,7 @@ export const AdhanVoiceSheet: React.FC<AdhanVoiceSheetProps> = ({
                     {ADHAN_CATEGORY_LABELS[voice.category] || 'عام'}
                     {voice.location ? ` · ${voice.location}` : ''}
                   </p>
-                </div>
+                </button>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   <IconButton
@@ -201,20 +204,21 @@ export const AdhanVoiceSheet: React.FC<AdhanVoiceSheetProps> = ({
               </div>
 
               {/* 1-5 Star Rating Row */}
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--line)]/60">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--line)]/60">
                 <span className="text-xs text-[var(--ink-2)]">
                   {rating > 0
                     ? `تقييمك: ${toArabicDigits(rating, digitsMode)} / ٥`
                     : 'قيّم صوت المؤذن'}
                 </span>
-                <div className="flex items-center gap-0.5" dir="ltr">
+                <div className="flex items-center" dir="ltr">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
                       key={star}
                       type="button"
+                      aria-pressed={star <= rating}
                       onClick={() => onRateVoice(voice.id, star)}
                       aria-label={`تقييم ${star} من 5`}
-                      className="p-1 cursor-pointer"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
                     >
                       <Star
                         className={`w-4 h-4 ${

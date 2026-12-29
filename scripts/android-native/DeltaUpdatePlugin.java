@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 
 import androidx.core.content.FileProvider;
 
@@ -42,6 +43,7 @@ import java.util.zip.ZipInputStream;
  */
 @CapacitorPlugin(name = "DeltaUpdate")
 public class DeltaUpdatePlugin extends Plugin {
+    private static final String TAG = "DeltaUpdatePlugin";
     public static final String PREFS_NAME = "fareed_delta_update_v1";
     public static final String KEY_OTA_VERSION_CODE = "ota_version_code";
     public static final String KEY_OTA_VERSION_NAME = "ota_version_name";
@@ -57,6 +59,7 @@ public class DeltaUpdatePlugin extends Plugin {
             }
             return pi.versionCode;
         } catch (Exception e) {
+            Log.w(TAG, "Failed to read installed native versionCode", e);
             return 0L;
         }
     }
@@ -87,7 +90,9 @@ public class DeltaUpdatePlugin extends Plugin {
         try {
             PackageInfo pi = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
             if (pi.versionName != null) nativeName = pi.versionName;
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to read installed native versionName", e);
+        }
 
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         int otaCode = prefs.getInt(KEY_OTA_VERSION_CODE, 0);
@@ -110,7 +115,8 @@ public class DeltaUpdatePlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             try {
                 allowed = getContext().getPackageManager().canRequestPackageInstalls();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to check canRequestPackageInstalls", e);
                 allowed = false;
             }
         }
@@ -132,13 +138,15 @@ public class DeltaUpdatePlugin extends Plugin {
             } else {
                 opened = true;
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to open unknown app sources settings", e);
             try {
                 Intent fallback = new Intent(Settings.ACTION_SECURITY_SETTINGS);
                 fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 getContext().startActivity(fallback);
                 opened = true;
-            } catch (Exception ignored2) {
+            } catch (Exception fallbackErr) {
+                Log.w(TAG, "Failed to open fallback security settings", fallbackErr);
                 opened = false;
             }
         }
@@ -188,13 +196,16 @@ public class DeltaUpdatePlugin extends Plugin {
                     Intent restart = Intent.makeRestartActivityTask(launch.getComponent());
                     context.startActivity(restart);
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to restart activity task cleanly", e);
                 try {
                     if (bridge != null && bridge.getWebView() != null) {
                         bridge.getWebView().reload();
                         return;
                     }
-                } catch (Exception ignored2) {}
+                } catch (Exception reloadErr) {
+                    Log.w(TAG, "Failed to reload WebView during restart fallback", reloadErr);
+                }
             }
             Runtime.getRuntime().exit(0);
         }, 450L);
@@ -221,7 +232,9 @@ public class DeltaUpdatePlugin extends Plugin {
             boolean allowed = false;
             try {
                 allowed = context.getPackageManager().canRequestPackageInstalls();
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to verify install permission before APK download", e);
+            }
             if (!allowed) {
                 JSObject ret = new JSObject();
                 ret.put("ok", false);
@@ -460,7 +473,8 @@ public class DeltaUpdatePlugin extends Plugin {
             byte[] sig = new byte[4];
             if (fis.read(sig) != 4) return false;
             return sig[0] == 0x50 && sig[1] == 0x4B && sig[2] == 0x03 && sig[3] == 0x04;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to read zip magic bytes", e);
             return false;
         }
     }
@@ -559,7 +573,8 @@ public class DeltaUpdatePlugin extends Plugin {
                 || host.equals("firebasestorage.googleapis.com")
                 || host.equals("storage.googleapis.com")
                 || host.endsWith(".run.app");
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Invalid update URL rejected", e);
             return false;
         }
     }
@@ -614,6 +629,7 @@ public class DeltaUpdatePlugin extends Plugin {
         if (apkPath == null) return;
         byte[] buf = new byte[16 * 1024];
         try (ZipFile apkZip = new ZipFile(apkPath)) {
+            String stagingCanonical = stagingDir.getCanonicalPath() + File.separator;
             Enumeration<? extends ZipEntry> entries = apkZip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
@@ -621,6 +637,11 @@ public class DeltaUpdatePlugin extends Plugin {
                 if (!name.startsWith(prefix) || entry.isDirectory()) continue;
                 String rel = name.substring("assets/public/".length());
                 File outFile = new File(stagingDir, rel);
+                String outCanonical = outFile.getCanonicalPath();
+                if (!outCanonical.startsWith(stagingCanonical)) {
+                    Log.w(TAG, "Blocked unsafe bundled audio path: " + name);
+                    continue;
+                }
                 File parent = outFile.getParentFile();
                 if (parent != null && !parent.exists()) parent.mkdirs();
                 try (InputStream in = apkZip.getInputStream(entry);
@@ -631,8 +652,8 @@ public class DeltaUpdatePlugin extends Plugin {
                     }
                 }
             }
-        } catch (Exception ignored) {
-            // Non-fatal
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to copy bundled audio assets from APK (non-fatal)", e);
         }
     }
 

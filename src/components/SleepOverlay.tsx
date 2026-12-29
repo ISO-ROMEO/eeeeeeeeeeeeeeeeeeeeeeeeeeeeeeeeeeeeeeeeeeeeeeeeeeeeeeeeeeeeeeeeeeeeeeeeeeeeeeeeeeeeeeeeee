@@ -4,6 +4,7 @@ import { Button } from '../design/ui';
 import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
 import { getSurahMeta } from '../data/quranData';
 import { usePlayerStore, useUiStore, useUserDataStore } from '../stores';
+import { useBodyScrollLock } from '../utils/scrollLock';
 
 interface SleepOverlayProps {
   onCancelTimer: () => void;
@@ -18,19 +19,26 @@ export const SleepOverlay: React.FC<SleepOverlayProps> = ({ onCancelTimer }) => 
 
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return undefined;
     const tick = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       setNowMs(Date.now());
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     const id = window.setInterval(tick, 1000);
     document.addEventListener('visibilitychange', tick);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   if (!open) return null;
 
@@ -52,7 +60,7 @@ export const SleepOverlay: React.FC<SleepOverlayProps> = ({ onCancelTimer }) => 
       role="dialog"
       aria-modal="true"
       aria-label="وضع النوم الليلي"
-      className="fixed inset-0 z-50 bg-[var(--canvas)] text-[var(--ink)] flex flex-col items-center justify-between p-8 text-center select-none"
+      className="fixed inset-0 z-50 bg-[var(--canvas)] text-[var(--ink)] flex flex-col items-center justify-between px-6 sm:px-8 pt-[max(2rem,var(--safe-top))] pb-[max(2rem,var(--safe-bottom))] text-center select-none"
     >
       <div className="w-full flex justify-end">
         <Button

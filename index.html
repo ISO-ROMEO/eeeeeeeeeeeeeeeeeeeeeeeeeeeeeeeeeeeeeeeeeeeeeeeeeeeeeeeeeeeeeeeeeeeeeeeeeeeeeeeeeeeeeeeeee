@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="emerald_garden" data-theme-mode="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>القارئ فريد حسين</title>
     <meta name="description" content="تطبيق تلاوات قرآنية للقارئ فريد حسين برواية حفص عن عاصم، مع المصحف الكامل، التزامن الصوتي الدقيق، مواقيت الصلاة، وحصن المسلم." />
     <meta property="og:title" content="القارئ فريد حسين" />
@@ -70,7 +70,11 @@
           if (ogImg) {
             ogImg.setAttribute('content', 'assets/icons/app-icon-' + iconKey + '-512.webp');
           }
-        } catch (e) {}
+        } catch (e) {
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('[theme-init] failed to apply saved theme:', e);
+          }
+        }
       })();
     </script>
   </head>

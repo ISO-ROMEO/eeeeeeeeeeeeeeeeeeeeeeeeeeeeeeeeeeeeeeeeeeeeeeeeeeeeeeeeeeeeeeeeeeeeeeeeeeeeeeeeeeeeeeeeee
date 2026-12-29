@@ -35,6 +35,8 @@ export interface ReciterPortraitProps {
   scrimHeightClassName?: string;
   /** Eager loading by default for hero surfaces */
   loading?: 'eager' | 'lazy';
+  /** Marks this portrait instance as the continuity landing target for SplashScreen */
+  isSplashTarget?: boolean;
 }
 
 const isRemoteOrDataUrl = (url?: string): boolean =>
@@ -68,6 +70,7 @@ export const ReciterPortrait: React.FC<ReciterPortraitProps> = ({
   fadeToSurface = false,
   fadeTarget = 'surface',
   focalPoint,
+  isSplashTarget = false,
   className,
   imgClassName = 'w-64 sm:w-72 h-auto max-h-68 sm:max-h-72 object-contain object-bottom select-none',
   scrimClassName,
@@ -227,7 +230,8 @@ export const ReciterPortrait: React.FC<ReciterPortraitProps> = ({
           {/* Elevated Living 3D Portrait Frame */}
           <div className="portrait-3d-figure relative z-layer-portrait flex items-end justify-center">
             <div
-              className={`portrait-3d-hero-frame relative overflow-hidden bg-[var(--sanctuary-bg-end)] max-w-full aspect-[3/4] ${
+              data-splash-portrait-target={isSplashTarget || size === 'hero' ? 'true' : undefined}
+              className={`portrait-3d-hero-frame relative overflow-hidden bg-[var(--surface-2)] dark:bg-[var(--sanctuary-bg-end)] max-w-full aspect-[3/4] ${
                 frameClassName ?? 'w-52 sm:w-60 md:w-[252px] max-h-[320px]'
               }`}
             >
@@ -304,6 +308,7 @@ export const ReciterPortrait: React.FC<ReciterPortraitProps> = ({
   return (
     <>
       <img
+        data-splash-portrait-target={isSplashTarget ? 'true' : undefined}
         src={resolvedCutoutSrc}
         alt={effectiveName}
         loading={loading}

@@ -19,8 +19,8 @@ export function readLocalPref<T extends string>(key: string, fallback: T, allowe
   try {
     const val = localStorage.getItem(key) as T | null;
     if (val && allowed.includes(val)) return val;
-  } catch {
-    // ignore
+  } catch (err) {
+    console.warn(`[readerPrefs] Failed to read "${key}" from localStorage:`, err);
   }
   return fallback;
 }
@@ -31,7 +31,7 @@ export function saveLastRead(surahNumber: number, surahName: string, ayahNumber:
       LAST_READ_KEY,
       JSON.stringify({ surahNumber, surahName, ayahNumber, page, updatedAt: Date.now() })
     );
-  } catch {
-    // ignore
+  } catch (err) {
+    console.warn('[readerPrefs] Failed to save last read position:', err);
   }
 }

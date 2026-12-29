@@ -11,11 +11,15 @@ or CTC emission alignment confidence fails, it returns an explicit non-200 error
 
 from __future__ import annotations
 
+import hmac
+import ipaddress
 import os
 import re
+import socket
 import tempfile
 import time
 from typing import Any, List, Optional
+from urllib.parse import urljoin, urlparse
 
 import httpx
 import numpy as np
@@ -27,6 +31,8 @@ MODEL_ID = os.environ.get(
     "CTC_MODEL_ID", "jonatasgrosman/wav2vec2-large-xlsr-53-arabic"
 ).strip()
 QURAN_VERSION = os.environ.get("QURAN_VERSION", "hafs-kufi-uthmani-1.0.0")
+MAX_AUDIO_BYTES = 150 * 1024 * 1024  # 150 MiB safety cap
+MAX_REDIRECTS = 5
 
 app = FastAPI(title="Sakina Quran CTC Aligner", version="3.0.0")
 
@@ -259,13 +265,78 @@ async def health() -> dict[str, Any]:
     return {"ok": True, "model": MODEL_ID}
 
 
+def _validate_audio_url(raw_url: str) -> str:
+    """Allow only public HTTPS URLs to prevent internal-network requests."""
+    url = raw_url.strip()
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ValueError("رابط الملف الصوتي يجب أن يبدأ بـ https:// ويكون صالحاً.")
+
+    hostname = parsed.hostname.lower().rstrip(".")
+    if hostname == "localhost" or hostname.endswith((".local", ".internal")):
+        raise ValueError("رابط الملف الصوتي غير مسموح به.")
+
+    try:
+        ip_obj = ipaddress.ip_address(hostname)
+    except ValueError:
+        try:
+            addr_infos = socket.getaddrinfo(hostname, parsed.port or 443, type=socket.SOCK_STREAM)
+        except socket.gaierror as exc:
+            raise ValueError(f"تعذر تحليل اسم النطاق للملف الصوتي: {hostname}") from exc
+        if not addr_infos:
+            raise ValueError(f"تعذر الوصول إلى عنوان النطاق للملف الصوتي: {hostname}")
+        for info in addr_infos:
+            resolved_ip = ipaddress.ip_address(info[4][0])
+            if not resolved_ip.is_global:
+                raise ValueError("رابط الملف الصوتي يشير إلى عنوان داخلي غير مسموح.")
+    else:
+        if not ip_obj.is_global:
+            raise ValueError("رابط الملف الصوتي يشير إلى عنوان داخلي غير مسموح.")
+
+    return url
+
+
+async def _download_audio_to_file(raw_url: str, dest_file: Any) -> None:
+    current_url = _validate_audio_url(raw_url)
+    async with httpx.AsyncClient(timeout=120.0, follow_redirects=False) as client:
+        for _ in range(MAX_REDIRECTS + 1):
+            async with client.stream("GET", current_url) as resp:
+                if resp.status_code in (301, 302, 303, 307, 308):
+                    location = resp.headers.get("location")
+                    if not location:
+                        raise ValueError("إعادة التوجيه لا تحتوي على رابط وجهة.")
+                    current_url = _validate_audio_url(urljoin(current_url, location))
+                    continue
+
+                resp.raise_for_status()
+                content_length = resp.headers.get("content-length")
+                if content_length:
+                    try:
+                        if int(content_length) > MAX_AUDIO_BYTES:
+                            raise ValueError("حجم الملف الصوتي يتجاوز الحد الأقصى المسموح به.")
+                    except ValueError as exc:
+                        if "يتجاوز" in str(exc):
+                            raise
+
+                downloaded = 0
+                async for chunk in resp.aiter_bytes(chunk_size=64 * 1024):
+                    downloaded += len(chunk)
+                    if downloaded > MAX_AUDIO_BYTES:
+                        raise ValueError("حجم الملف الصوتي يتجاوز الحد الأقصى المسموح به.")
+                    dest_file.write(chunk)
+                dest_file.flush()
+                return
+
+    raise ValueError("عدد إعادة التوجيهات للرابط الصوتي تجاوز الحد المسموح.")
+
+
 @app.post("/align")
 async def align_recitation(
     payload: AlignRequest, authorization: Optional[str] = Header(default=None)
 ) -> dict[str, Any]:
     if ALIGNER_SECRET:
         expected = f"Bearer {ALIGNER_SECRET}"
-        if authorization != expected:
+        if not hmac.compare_digest(authorization or "", expected):
             raise HTTPException(status_code=401, detail="Unauthorized aligner token")
 
     if not payload.verses:
@@ -278,13 +349,8 @@ async def align_recitation(
     try:
         import librosa
 
-        async with httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
-            resp = await client.get(payload.audioUrl)
-            resp.raise_for_status()
-
         with tempfile.NamedTemporaryFile(suffix=".audio", delete=True) as tmp:
-            tmp.write(resp.content)
-            tmp.flush()
+            await _download_audio_to_file(payload.audioUrl, tmp)
             samples, sample_rate = librosa.load(tmp.name, sr=16000, mono=True)
 
         peaks = extract_waveform_peaks(samples, 120)

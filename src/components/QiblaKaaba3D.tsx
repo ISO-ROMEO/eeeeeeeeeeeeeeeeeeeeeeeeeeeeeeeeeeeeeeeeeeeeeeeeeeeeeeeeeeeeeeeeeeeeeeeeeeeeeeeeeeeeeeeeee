@@ -26,7 +26,8 @@ function detectSoftwareGl(): boolean {
     const gpu = String(gl.getParameter(param) || '');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
+  } catch (err) {
+    console.warn('[QiblaKaaba3D] Software WebGL probe failed, falling back:', err);
     return true;
   }
 }
@@ -356,7 +357,8 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
         alpha: false,
         powerPreference: 'high-performance',
       });
-    } catch {
+    } catch (err) {
+      console.warn('[QiblaKaaba3D] WebGLRenderer initialization failed:', err);
       setWebglFailed(true);
       return;
     }
@@ -773,7 +775,8 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
     let lastPointerX = 0;
     let lastPointerY = 0;
 
-    let frameId = 0;
+    let rafId = 0;
+    let timeoutId = 0;
     let renderBusy = false;
     let renderDirty = false;
     let lastTime = performance.now();
@@ -791,15 +794,15 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
           }
           const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
           if (state === gl.UNSIGNALED) {
-            frameId = window.setTimeout(poll, 5);
+            timeoutId = window.setTimeout(poll, 5);
           } else {
             if (sync) gl.deleteSync(sync);
-            frameId = window.setTimeout(cb, 80);
+            timeoutId = window.setTimeout(cb, 80);
           }
         };
-        frameId = window.setTimeout(poll, 5);
+        timeoutId = window.setTimeout(poll, 5);
       } else {
-        frameId = window.setTimeout(cb, 80);
+        timeoutId = window.setTimeout(cb, 80);
       }
     };
 
@@ -846,7 +849,7 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
         return;
       }
       renderBusy = true;
-      frameId = requestAnimationFrame((now) => {
+      rafId = requestAnimationFrame((now) => {
         if (disposed) return;
         renderDirty = false;
         const needsMore = drawFrame(now);
@@ -893,17 +896,20 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
 
     const onPointerUp = (e: PointerEvent) => {
       isDragging = false;
-      renderer.domElement.releasePointerCapture?.(e.pointerId);
+      if (renderer.domElement.hasPointerCapture?.(e.pointerId)) {
+        renderer.domElement.releasePointerCapture(e.pointerId);
+      }
     };
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(timeoutId);
       if (!disposed) {
         setWebglFailed(true);
       }
@@ -932,14 +938,15 @@ export const QiblaKaaba3D: React.FC<QiblaKaaba3DProps> = ({
       disposed = true;
       triggerRenderRef.current = null;
       updateThemeRef.current = null;
-      cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(timeoutId);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored, false);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());

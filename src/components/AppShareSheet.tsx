@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { buildDirectShareLinks, copyTextSafely, type DirectShareLink } from '../utils/shareApp';
 import { useUiStore } from '../stores';
+import { useBodyScrollLock } from '../utils/scrollLock';
 
 function getPlatformIcon(id: DirectShareLink['id']) {
   switch (id) {
@@ -38,6 +39,21 @@ export const AppShareSheet: React.FC = () => {
 
   const [copied, setCopied] = useState(false);
   const [nativeBusy, setNativeBusy] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useBodyScrollLock(Boolean(payload));
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   const links = useMemo(() => {
     if (!payload) return [];
@@ -92,6 +108,7 @@ export const AppShareSheet: React.FC = () => {
       closeShareSheet();
     } catch (err) {
       if (!(err instanceof Error && err.name === 'AbortError')) {
+        console.warn('[AppShareSheet] native share failed:', err);
         showToast('يمكنك اختيار التطبيق مباشرة من القائمة بالأسفل', 'info');
       }
     } finally {
@@ -104,7 +121,10 @@ export const AppShareSheet: React.FC = () => {
     if (ok) {
       setCopied(true);
       showToast('تم نسخ الرسالة والرابط بنجاح', 'success');
-      window.setTimeout(() => setCopied(false), 2200);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2200);
     } else {
       showToast('تعذر نسخ الرابط تلقائيًا', 'warning');
     }
@@ -152,7 +172,7 @@ export const AppShareSheet: React.FC = () => {
               type="button"
               onClick={closeShareSheet}
               aria-label="إغلاق نافذة المشاركة"
-              className="w-9 h-9 rounded-full border border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink-2)] hover:text-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full border border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink-2)] hover:text-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -183,7 +203,10 @@ export const AppShareSheet: React.FC = () => {
                   rel={isExternalHttp ? 'noopener noreferrer' : undefined}
                   aria-label={`مشاركة عبر ${item.label}`}
                   onClick={() => {
-                    window.setTimeout(() => closeShareSheet(), 180);
+                    if (closeTimerRef.current !== null) {
+                      window.clearTimeout(closeTimerRef.current);
+                    }
+                    closeTimerRef.current = window.setTimeout(() => closeShareSheet(), 180);
                   }}
                   className="group min-h-[76px] p-2.5 rounded-lg border border-[var(--line)] bg-[var(--canvas)] hover:border-[color-mix(in_srgb,var(--gold)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
                 >

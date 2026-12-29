@@ -24,6 +24,7 @@ import {
   type DeltaProgressEvent,
   type UpdateEvaluation,
 } from '../services/appUpdateChecker';
+import { useBodyScrollLock } from '../utils/scrollLock';
 
 interface AppUpdateModalProps {
   evaluation: UpdateEvaluation | null;
@@ -45,6 +46,9 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
   const nativeAndroid = isDeltaUpdaterSupported();
   const isMandatory = Boolean(evaluation?.mandatory);
   const isFullApk = evaluation?.status === 'full_apk_required';
+  const isOpen = Boolean(evaluation && isAppUpdateCheckApplicable());
+
+  useBodyScrollLock(isOpen);
 
   useEffect(() => {
     if (!evaluation) return;
@@ -57,7 +61,9 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
       .then((info) => {
         if (info?.effectiveVersionName) setInstalledVersionName(info.effectiveVersionName);
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.warn('[AppUpdateModal] getInstalledVersionInfo failed:', err);
+      });
     if (nativeAndroid && isFullApk) {
       void canRequestInstallPackages().then((allowed) => {
         setNeedsPermission(!allowed);
@@ -107,7 +113,11 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
 
     if (!nativeAndroid) {
       if (isFullApk && directApkUrl) {
-        window.location.href = directApkUrl;
+        if (/^https?:\/\//i.test(directApkUrl)) {
+          window.location.href = directApkUrl;
+        } else {
+          setErrorText('رابط تنزيل الإصدار غير صالح.');
+        }
       } else {
         window.location.reload();
       }
@@ -207,7 +217,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
                 type="button"
                 onClick={onDismiss}
                 aria-label="إغلاق نافذة التحديث"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] text-[var(--sanctuary-ink)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] cursor-pointer"
+                className="flex h-11 w-11 min-w-[44px] min-h-[44px] shrink-0 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--sanctuary-ink)_25%,transparent)] bg-[color-mix(in_srgb,var(--sanctuary-ink)_12%,transparent)] text-[var(--sanctuary-ink)] hover:bg-[color-mix(in_srgb,var(--sanctuary-ink)_22%,transparent)] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -359,7 +369,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
                   href={directApkUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 px-2 text-xs font-semibold text-[var(--primary)] hover:underline"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-semibold text-[var(--primary)] hover:underline"
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{`تنزيل ${versionedApkName}`}</span>
@@ -372,7 +382,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
                 <button
                   type="button"
                   onClick={onDismiss}
-                  className="inline-flex min-h-[40px] items-center px-3 text-xs font-semibold text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center px-3 text-xs font-semibold text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
                 >
                   لاحقاً
                 </button>

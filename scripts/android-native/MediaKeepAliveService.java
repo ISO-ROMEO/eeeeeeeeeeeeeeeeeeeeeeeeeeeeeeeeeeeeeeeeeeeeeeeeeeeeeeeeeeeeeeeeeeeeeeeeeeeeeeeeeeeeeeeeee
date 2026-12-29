@@ -12,6 +12,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -24,6 +25,7 @@ import androidx.core.app.NotificationCompat;
  * Immediately releases CPU + Wi-Fi wake locks and stops itself when paused, idle, or finished.
  */
 public class MediaKeepAliveService extends Service {
+    private static final String TAG = "MediaKeepAliveService";
     public static final String CHANNEL_ID = "sakina_media_playback_v1";
     public static final String TRANSFER_CHANNEL_ID = "sakina_transfers_v1";
     public static final int NOTIFICATION_ID = 7801;
@@ -126,13 +128,15 @@ public class MediaKeepAliveService extends Service {
                 try {
                     startForeground(NOTIFICATION_ID, notif, fgsType);
                 } catch (Exception fallbackErr) {
+                    Log.w(TAG, "Failed to start foreground with type " + fgsType + ", falling back to media playback", fallbackErr);
                     startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
                 }
             } else {
                 startForeground(NOTIFICATION_ID, notif);
             }
             isRunning = true;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to start MediaKeepAliveService in foreground", e);
             isRunning = false;
             releaseLocks();
             stopSelf();
@@ -269,7 +273,9 @@ public class MediaKeepAliveService extends Service {
                 if (cpuWakeLock.isHeld()) cpuWakeLock.release();
                 cpuWakeLock.acquire(timeoutMs);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to acquire CPU wake lock", e);
+        }
 
         try {
             if (wifiLock == null) {
@@ -285,7 +291,9 @@ public class MediaKeepAliveService extends Service {
             if (wifiLock != null && !wifiLock.isHeld()) {
                 wifiLock.acquire();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to acquire Wi-Fi lock", e);
+        }
     }
 
     private void releaseLocks() {
@@ -293,12 +301,16 @@ public class MediaKeepAliveService extends Service {
             if (cpuWakeLock != null && cpuWakeLock.isHeld()) {
                 cpuWakeLock.release();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to release CPU wake lock", e);
+        }
         try {
             if (wifiLock != null && wifiLock.isHeld()) {
                 wifiLock.release();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to release Wi-Fi lock", e);
+        }
     }
 
     private void stopServiceGracefully() {
@@ -310,7 +322,9 @@ public class MediaKeepAliveService extends Service {
             } else {
                 stopForeground(true);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to stop foreground state for MediaKeepAliveService", e);
+        }
         stopSelf();
     }
 

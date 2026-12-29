@@ -46,12 +46,12 @@ export const OwnerRecitationsTab: React.FC<OwnerRecitationsTabProps> = ({
           <ListRow
             key={r.id}
             title={r.surahName}
-            subtitle={`${toArabicDigits(r.duration, digitsMode)} ث · ${toArabicDigits(
+            subtitle={`${toArabicDigits(r.duration || 0, digitsMode)} ث · ${toArabicDigits(
               r.listenCount || 0,
               digitsMode
             )} استماع`}
             trailing={
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
                 <Select
                   size="sm"
                   label={`حالة ${r.surahName}`}

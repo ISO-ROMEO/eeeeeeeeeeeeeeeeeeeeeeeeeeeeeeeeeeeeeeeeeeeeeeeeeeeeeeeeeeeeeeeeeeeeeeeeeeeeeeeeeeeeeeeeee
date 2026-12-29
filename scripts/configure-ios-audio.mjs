@@ -143,7 +143,11 @@ function main() {
         } catch (err) {
           console.warn(`::warning::Skipping iOS CAF conversion for ${file}: ${err?.message || err}`);
           if (fs.existsSync(dst)) {
-            try { fs.unlinkSync(dst); } catch {}
+            try {
+              fs.unlinkSync(dst);
+            } catch (unlinkErr) {
+              console.warn(`::warning::Could not remove incomplete file ${dst}: ${unlinkErr?.message || unlinkErr}`);
+            }
           }
           skipped.push(file);
         }

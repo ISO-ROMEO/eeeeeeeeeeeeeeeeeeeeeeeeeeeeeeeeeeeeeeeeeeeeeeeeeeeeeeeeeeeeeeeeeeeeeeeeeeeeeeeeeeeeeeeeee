@@ -72,9 +72,9 @@ export const ExternalMiniPlayer: React.FC = () => {
     if (hidden) return undefined;
     return externalAudioEngine.subscribeTime((sec, dur) => {
       const total = dur > 0 ? dur : snap.duration;
-      const pct = total > 0 ? Math.min(100, Math.max(0, (sec / total) * 100)) : 0;
+      const ratio = total > 0 ? Math.min(1, Math.max(0, sec / total)) : 0;
       if (progressBarRef.current) {
-        progressBarRef.current.style.width = `${pct}%`;
+        progressBarRef.current.style.transform = `scaleX(${ratio})`;
       }
       if (clockRef.current) {
         clockRef.current.textContent =
@@ -129,12 +129,12 @@ export const ExternalMiniPlayer: React.FC = () => {
         <div className="relative h-[3.5px] w-full bg-[var(--surface-2)]/90" aria-hidden="true">
           <div
             ref={progressBarRef}
-            className="h-full bg-gradient-to-l from-[var(--gold)] via-[var(--primary)] to-[var(--primary-deep)] transition-[width] duration-200"
-            style={{ width: '0%' }}
+            className="progress-scale-fill h-full w-full bg-gradient-to-l from-[var(--gold)] via-[var(--primary)] to-[var(--primary-deep)]"
+            style={{ transform: 'scaleX(0)' }}
           />
         </div>
 
-        <div className="min-h-[68px] px-2.5 sm:px-3.5 py-1.5 flex items-center justify-between gap-2.5">
+        <div className="min-h-[68px] px-2 min-[360px]:px-2.5 sm:px-3.5 py-1.5 flex items-center justify-between gap-1.5 min-[360px]:gap-2.5">
           <button
             type="button"
             onClick={() => navigate(track.sourceRoute)}
@@ -186,12 +186,12 @@ export const ExternalMiniPlayer: React.FC = () => {
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 min-[360px]:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => externalAudioEngine.togglePlayPause()}
               aria-label={snap.isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-              className="btn-3d-emerald w-11 h-11 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+              className="btn-3d-emerald w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer shrink-0"
             >
               {snap.isPlaying ? (
                 <Pause className="w-4.5 h-4.5 fill-current" />
@@ -205,7 +205,7 @@ export const ExternalMiniPlayer: React.FC = () => {
                 type="button"
                 onClick={() => externalAudioEngine.step(1)}
                 aria-label="المقطع التالي"
-                className="miniplayer-ctrl-btn hidden min-[300px]:flex w-10 h-10 rounded-full text-[var(--ink)] hover:text-[var(--primary)] hover:border-[var(--primary)] items-center justify-center cursor-pointer shrink-0"
+                className="miniplayer-ctrl-btn hidden min-[300px]:flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[var(--ink)] hover:text-[var(--primary)] hover:border-[var(--primary)] items-center justify-center cursor-pointer shrink-0"
               >
                 <SkipBack className="w-4 h-4" />
               </button>
@@ -216,7 +216,7 @@ export const ExternalMiniPlayer: React.FC = () => {
               onClick={() => externalAudioEngine.stopAndClose()}
               aria-label="إغلاق المشغّل الصوتي"
               title="إغلاق"
-              className="miniplayer-ctrl-btn w-9 h-9 rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] hover:border-[var(--danger)]/45 flex items-center justify-center cursor-pointer shrink-0"
+              className="miniplayer-ctrl-btn w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] hover:border-[var(--danger)]/45 flex items-center justify-center cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>

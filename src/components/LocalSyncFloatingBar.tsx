@@ -40,7 +40,7 @@ export const LocalSyncFloatingBar: React.FC = () => {
       type="button"
       onClick={() => navigate('/studio')}
       dir="rtl"
-      className="fixed top-[calc(var(--safe-top)+0.5rem)] start-3 lg:start-[calc(var(--rail-width)+0.75rem)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40 max-w-[min(calc(100vw-1.5rem),320px)] rounded-md bg-[var(--surface)] border border-[var(--line-strong)] shadow-[var(--shadow-md)] px-3 py-2 flex items-center gap-2.5 text-start cursor-pointer"
+      className="fixed top-[calc(var(--safe-top)+0.5rem)] start-3 lg:start-[calc(var(--rail-width)+0.75rem)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40 min-h-[44px] max-w-[min(calc(100vw-1.5rem),320px)] rounded-md bg-[var(--surface)] border border-[var(--line-strong)] shadow-[var(--shadow-md)] px-3 py-2 flex items-center gap-2.5 text-start cursor-pointer"
     >
       <Loader2 className="w-4 h-4 text-[var(--primary)] animate-spin shrink-0" />
       <div className="min-w-0 flex-1 space-y-1">
@@ -49,13 +49,13 @@ export const LocalSyncFloatingBar: React.FC = () => {
             مزامنة محلية · {activeJob.surahName}
           </span>
           <span className="text-[var(--ink-2)] tabular-nums shrink-0">
-            {activeJob.progress}%
+            {toArabicDigits(activeJob.progress, digitsMode)}٪
           </span>
         </div>
         <div className="h-1 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
           <div
-            className="h-full bg-[var(--primary)] transition-[width] duration-200"
-            style={{ width: `${Math.max(4, activeJob.progress)}%` }}
+            className="progress-scale-fill h-full w-full bg-[var(--primary)]"
+            style={{ transform: `scaleX(${Math.max(0.04, Math.min(1, activeJob.progress / 100))})` }}
           />
         </div>
         {pendingCount > 1 && (

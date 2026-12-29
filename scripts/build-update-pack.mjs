@@ -171,7 +171,11 @@ function tryCreateDeltaZip(distDir, outputZipPath) {
       sizeBytes: stat.size,
       sha256: sha256File(outputZipPath),
     };
-  } catch {
+  } catch (err) {
+    console.warn(
+      `[build-update-pack] Failed to create delta zip at ${outputZipPath}:`,
+      err instanceof Error ? err.message : String(err)
+    );
     return { created: false, sizeBytes: 0, sha256: '' };
   }
 }

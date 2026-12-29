@@ -115,7 +115,8 @@ export const ContentStudioManager: React.FC = () => {
       await deleteReel(deleteReelTarget, user.uid);
       showToast('تم حذف المقطع من مِشكاة.', 'info');
       setDeleteReelTarget(null);
-    } catch {
+    } catch (err) {
+      console.warn('[ContentStudioManager] deleteReel failed:', err);
       showToast('تعذر حذف المقطع.', 'danger');
     } finally {
       setDeletingReel(false);
@@ -151,7 +152,8 @@ export const ContentStudioManager: React.FC = () => {
       );
       showToast(editingPhraseId ? 'تم تعديل الذكر.' : 'تمت إضافة الذكر للمسبحة.', 'success');
       resetPhraseForm();
-    } catch {
+    } catch (err) {
+      console.warn('[ContentStudioManager] saveTasbeehPhrase failed:', err);
       showToast('تعذر الحفظ — تأكد من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setSavingPhrase(false);
@@ -192,10 +194,33 @@ export const ContentStudioManager: React.FC = () => {
       );
       showToast(editingDhikrId ? 'تم تعديل الذكر.' : 'تمت إضافة الذكر بنجاح.', 'success');
       resetDhikrForm();
-    } catch {
+    } catch (err) {
+      console.warn('[ContentStudioManager] saveCustomDhikr failed:', err);
       showToast('تعذر الحفظ — تأكد من إعدادات الحماية وصلاحية الحساب.', 'danger');
     } finally {
       setSavingDhikr(false);
+    }
+  };
+
+  const handleDeletePhrase = async (p: TasbeehPhrase) => {
+    if (!user) return;
+    try {
+      await deleteTasbeehPhrase(p.id, p.text, user.uid);
+      showToast('تم حذف الذكر من المسبحة.', 'info');
+    } catch (err) {
+      console.warn('[ContentStudioManager] deleteTasbeehPhrase failed:', err);
+      showToast('تعذر حذف الذكر — تأكد من الصلاحيات والاتصال.', 'danger');
+    }
+  };
+
+  const handleDeleteDhikr = async (z: CustomDhikrItem) => {
+    if (!user) return;
+    try {
+      await deleteCustomDhikr(z.id, z.title, user.uid);
+      showToast('تم حذف الذكر.', 'info');
+    } catch (err) {
+      console.warn('[ContentStudioManager] deleteCustomDhikr failed:', err);
+      showToast('تعذر حذف الذكر — تأكد من الصلاحيات والاتصال.', 'danger');
     }
   };
 
@@ -395,7 +420,7 @@ export const ContentStudioManager: React.FC = () => {
                       <IconButton
                         label="حذف"
                         variant="ghost"
-                        onClick={() => user && deleteTasbeehPhrase(p.id, p.text, user.uid)}
+                        onClick={() => void handleDeletePhrase(p)}
                         className="text-[var(--danger)]"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -507,7 +532,7 @@ export const ContentStudioManager: React.FC = () => {
                         <IconButton
                           label="حذف"
                           variant="ghost"
-                          onClick={() => user && deleteCustomDhikr(z.id, z.title, user.uid)}
+                          onClick={() => void handleDeleteDhikr(z)}
                           className="text-[var(--danger)]"
                         >
                           <Trash2 className="w-4 h-4" />

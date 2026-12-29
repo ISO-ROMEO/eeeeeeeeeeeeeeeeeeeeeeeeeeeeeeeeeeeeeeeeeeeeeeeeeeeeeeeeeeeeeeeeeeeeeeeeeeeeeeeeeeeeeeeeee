@@ -34,7 +34,8 @@ function tryGuardedReloadOnce(): boolean {
     );
     window.location.reload();
     return true;
-  } catch {
+  } catch (err) {
+    console.warn('[lazyWithRetry] Failed to check/set chunk reload guard:', err);
     return false;
   }
 }
@@ -44,8 +45,8 @@ export function clearChunkReloadGuard(): void {
     if (typeof window !== 'undefined') {
       window.sessionStorage.removeItem(CHUNK_RELOAD_KEY);
     }
-  } catch {
-    // ignore restricted storage
+  } catch (err) {
+    console.warn('[lazyWithRetry] Failed to clear chunk reload guard:', err);
   }
 }
 

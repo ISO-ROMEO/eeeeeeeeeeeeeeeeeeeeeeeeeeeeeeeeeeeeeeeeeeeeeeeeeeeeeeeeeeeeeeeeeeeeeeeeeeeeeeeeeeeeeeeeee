@@ -38,11 +38,11 @@ export function Segmented<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.value)}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[44px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
               fullWidth ? 'flex-1 text-center' : ''
             } ${
               active
-                ? 'btn-3d-primary !py-1.5'
+                ? 'btn-3d-primary'
                 : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--surface)]/65 transition-colors duration-150'
             }`}
           >

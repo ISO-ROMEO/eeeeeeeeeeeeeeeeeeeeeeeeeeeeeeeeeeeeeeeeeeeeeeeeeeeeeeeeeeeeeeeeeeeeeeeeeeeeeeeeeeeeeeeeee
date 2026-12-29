@@ -43,6 +43,12 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
       }
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code;
+      if (
+        code !== 'auth/popup-closed-by-user' &&
+        code !== 'auth/cancelled-popup-request'
+      ) {
+        console.warn('[AuthSheet] Google sign-in failed:', err);
+      }
       if (code === 'auth/google-sha1-mismatch') {
         setErrorMsg(
           'لتشغيل نافذة اختيار حسابات Google في تطبيق أندرويد، تأكد من مطابقة بصمة توقيع الحزمة في إعدادات المصادقة ثم أعد التحديث، أو ادخل مباشرة بالبريد الإلكتروني وكلمة المرور.'
@@ -126,6 +132,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
       onSuccess?.();
       onClose();
     } catch (err: unknown) {
+      console.warn('[AuthSheet] Email auth failed:', err);
       const code = (err as { code?: string })?.code;
       if (
         code === 'auth/user-not-found' ||
@@ -277,7 +284,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
                       setErrorMsg('');
                       setInfoMsg('');
                     }}
-                    className="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center px-1 -my-2 text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                   >
                     نسيت كلمة المرور؟
                   </button>
@@ -324,7 +331,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
               setErrorMsg('');
               setInfoMsg('');
             }}
-            className="text-xs text-[var(--primary)] hover:underline font-semibold cursor-pointer py-1"
+            className="min-h-[44px] inline-flex items-center justify-center px-2 text-xs text-[var(--primary)] hover:underline font-semibold cursor-pointer"
           >
             {mode === 'register'
               ? 'لديك حساب بالفعل؟ تسجيل الدخول'
@@ -339,7 +346,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({
               <button
                 type="button"
                 onClick={onOpenLegal}
-                className="underline text-[var(--primary)] font-semibold cursor-pointer"
+                className="min-h-[44px] inline-flex items-center px-1 underline text-[var(--primary)] font-semibold cursor-pointer"
               >
                 سياسة الخصوصية والشروط
               </button>

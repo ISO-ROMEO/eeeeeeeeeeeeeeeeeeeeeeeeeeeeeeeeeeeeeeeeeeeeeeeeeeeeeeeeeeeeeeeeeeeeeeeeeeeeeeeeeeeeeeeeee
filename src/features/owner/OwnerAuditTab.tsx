@@ -11,6 +11,12 @@ export interface OwnerAuditTabProps {
   digitsMode: 'arabic' | 'latin';
 }
 
+function formatSafeAuditDate(ts: number | string | undefined): string {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('ar-EG');
+}
+
 export const OwnerAuditTab: React.FC<OwnerAuditTabProps> = ({
   logs,
   loading,
@@ -27,7 +33,7 @@ export const OwnerAuditTab: React.FC<OwnerAuditTabProps> = ({
         <ShieldAlert className="w-4 h-4 text-[var(--gold)]" />
         <span>سجل الإجراءات الإدارية والرقابية</span>
       </span>
-      <span className="text-[var(--primary)]">
+      <span className="text-[var(--primary)] tabular-nums">
         إجمالي الاستماع: {toArabicDigits(totalListens, digitsMode)}
       </span>
     </Surface>
@@ -47,8 +53,8 @@ export const OwnerAuditTab: React.FC<OwnerAuditTabProps> = ({
             title={log.summary}
             subtitle={`${log.action} · ${log.target}`}
             trailing={
-              <span className="text-xs text-[var(--ink-2)]">
-                {new Date(log.timestamp).toLocaleDateString('ar-EG')}
+              <span className="text-xs text-[var(--ink-2)] tabular-nums">
+                {formatSafeAuditDate(log.timestamp)}
               </span>
             }
           />

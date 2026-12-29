@@ -111,6 +111,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
       <div className="grid grid-cols-2 min-[360px]:grid-cols-4 gap-2">
         <button
           type="button"
+          aria-pressed={isFavorite}
           onClick={() => {
             onToggleFavorite();
             triggerHaptic('light', hapticsEnabled);
@@ -147,6 +148,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
 
         <button
           type="button"
+          aria-pressed={Boolean(sleepTimer.mode)}
           onClick={() => {
             onClose();
             onOpenSleepSheet();
@@ -255,7 +257,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
             <button
               type="button"
               onClick={onClearAbLoop}
-              className="text-xs text-[var(--danger)] flex items-center gap-1 cursor-pointer"
+              className="min-h-[44px] px-2 text-xs text-[var(--danger)] flex items-center gap-1 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               إلغاء

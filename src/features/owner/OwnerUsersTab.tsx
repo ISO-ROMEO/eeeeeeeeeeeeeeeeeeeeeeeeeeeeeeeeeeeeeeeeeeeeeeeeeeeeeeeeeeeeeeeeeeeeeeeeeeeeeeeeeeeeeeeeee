@@ -110,12 +110,12 @@ export const OwnerUsersTab: React.FC<OwnerUsersTabProps> = ({
           نسخ HTML كلمة المرور
         </Button>
       </div>
-      <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+      <div className="flex flex-wrap items-center gap-4 pt-1 text-xs">
         <a
           href={`${import.meta.env.BASE_URL || '/'}email-templates/verify-email.html`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[var(--primary)] font-semibold underline"
+          className="min-h-[44px] inline-flex items-center text-[var(--primary)] font-semibold underline"
         >
           معاينة قالب التحقق HTML
         </a>
@@ -123,7 +123,7 @@ export const OwnerUsersTab: React.FC<OwnerUsersTabProps> = ({
           href={`${import.meta.env.BASE_URL || '/'}email-templates/reset-password.html`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[var(--primary)] font-semibold underline"
+          className="min-h-[44px] inline-flex items-center text-[var(--primary)] font-semibold underline"
         >
           معاينة قالب كلمة المرور HTML
         </a>
@@ -178,9 +178,10 @@ export const OwnerUsersTab: React.FC<OwnerUsersTabProps> = ({
           value={userSearch}
           onChange={(e) => onUserSearchChange(e.target.value)}
           placeholder="ابحث بالاسم أو البريد الإلكتروني..."
+          aria-label="ابحث بالاسم أو البريد الإلكتروني"
           className="w-full min-w-0 min-h-[44px] ps-10 pe-4 rounded-sm bg-[var(--surface)] border border-[var(--line)] text-sm"
         />
-        <Search className="w-4 h-4 text-[var(--gold)] absolute start-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[var(--gold)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
       </div>
       <IconButton
         label="تحديث القائمة"
@@ -231,7 +232,7 @@ export const OwnerUsersTab: React.FC<OwnerUsersTabProps> = ({
               title={friendlyName}
               subtitle={subtitleText}
               trailing={
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-sm bg-[var(--primary-tint)] text-[var(--primary)]">
                     {effectiveRole === 'owner'
                       ? 'مالك'

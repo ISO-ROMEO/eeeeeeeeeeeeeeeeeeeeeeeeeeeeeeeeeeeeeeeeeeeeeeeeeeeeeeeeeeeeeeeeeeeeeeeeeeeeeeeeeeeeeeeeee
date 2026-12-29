@@ -479,6 +479,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               avatarUrl={reciterProfile.avatarUrl}
               name={reciterProfile.name || 'القارئ فريد حسين'}
               enable3d={false}
+              isSplashTarget
               imgClassName="w-60 sm:w-64 md:w-72 h-auto max-h-[300px] object-contain object-bottom select-none"
               fadeToSurface
               fadeTarget="surface"
@@ -530,8 +531,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="space-y-1.5 pt-1 max-w-md mx-auto md:mx-0">
                   <div className="h-2 w-full rounded-full bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
                     <div
-                      className="h-full bg-[var(--primary)] rounded-full transition-all"
-                      style={{ width: `${heroTarget.progressPct}%` }}
+                      className="progress-scale-fill h-full w-full bg-[var(--primary)] rounded-full"
+                      style={{ transform: `scaleX(${Math.min(1, Math.max(0, heroTarget.progressPct / 100))})` }}
                     />
                   </div>
                   <div className="flex items-center justify-between text-xs text-[var(--ink-2)] tabular-nums">

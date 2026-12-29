@@ -116,7 +116,7 @@ export const TapSoundSheet: React.FC<TapSoundSheetProps> = ({
                       key={preset}
                       type="button"
                       onClick={() => handleVolumeCommit(preset)}
-                      className={`min-h-[38px] rounded-lg text-xs font-semibold tabular-nums cursor-pointer ${
+                      className={`min-h-[44px] rounded-lg text-xs font-semibold tabular-nums cursor-pointer ${
                         isActive ? 'btn-3d-primary' : 'btn-3d-secondary text-[var(--ink)]'
                       }`}
                     >

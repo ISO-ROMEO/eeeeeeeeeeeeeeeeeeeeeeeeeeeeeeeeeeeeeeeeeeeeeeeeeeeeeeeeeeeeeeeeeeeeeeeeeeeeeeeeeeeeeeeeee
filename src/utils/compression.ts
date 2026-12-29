@@ -37,13 +37,14 @@ export async function compressTextForStorage(raw: string): Promise<string> {
     const encoder = new TextEncoder();
     const cs = new CompressionStream('gzip');
     const writer = cs.writable.getWriter();
-    void writer.write(encoder.encode(raw));
-    void writer.close();
+    const writeDone = writer.write(encoder.encode(raw)).then(() => writer.close());
     const compressedBuf = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+    await writeDone;
     const encoded = `${GZIP_PREFIX}${uint8ToBase64(compressedBuf)}`;
     // Keep compressed output only if genuinely smaller than raw text
     return encoded.length < raw.length ? encoded : raw;
-  } catch {
+  } catch (err) {
+    console.warn('[compression] compressTextForStorage failed:', err);
     return raw;
   }
 }
@@ -55,11 +56,12 @@ export async function decompressTextFromStorage(stored: string): Promise<string>
     const payload = base64ToUint8(stored.slice(GZIP_PREFIX.length));
     const ds = new DecompressionStream('gzip');
     const writer = ds.writable.getWriter();
-    void writer.write(payload as BufferSource);
-    void writer.close();
+    const writeDone = writer.write(payload as BufferSource).then(() => writer.close());
     const decompressedBuf = await new Response(ds.readable).arrayBuffer();
+    await writeDone;
     return new TextDecoder().decode(decompressedBuf);
-  } catch {
+  } catch (err) {
+    console.warn('[compression] decompressTextFromStorage failed:', err);
     return '';
   }
 }
@@ -102,7 +104,8 @@ export async function compressImageBlob(
       return jpeg;
     }
     return file;
-  } catch {
+  } catch (err) {
+    console.warn('[compression] compressImageBlob failed:', err);
     return file;
   }
 }

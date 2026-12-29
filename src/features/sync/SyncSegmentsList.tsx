@@ -166,17 +166,17 @@ export const SyncSegmentsList: React.FC<SyncSegmentsListProps> = ({
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" dir="ltr">
-                <div className="p-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-between gap-1">
-                  <span className="font-semibold">
+                <div className="p-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="font-semibold tabular-nums">
                     Start: {formatPreciseClockMs(seg.startMs, 'latin')}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {[-100, -10, 10, 100].map((d) => (
                       <button
                         key={d}
                         type="button"
                         onClick={() => onNudgeSegment(idx, 'startMs', d)}
-                        className="px-2 py-1 rounded-sm bg-[var(--surface)] border border-[var(--line)] font-semibold cursor-pointer hover:border-[var(--primary)]"
+                        className="min-w-[44px] min-h-[44px] px-2 rounded-sm bg-[var(--surface)] border border-[var(--line)] font-semibold cursor-pointer hover:border-[var(--primary)] tabular-nums"
                       >
                         {d > 0 ? `+${d}` : d}
                       </button>
@@ -184,17 +184,17 @@ export const SyncSegmentsList: React.FC<SyncSegmentsListProps> = ({
                   </div>
                 </div>
 
-                <div className="p-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] flex items-center justify-between gap-1">
-                  <span className="font-semibold">
+                <div className="p-2 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="font-semibold tabular-nums">
                     End: {formatPreciseClockMs(seg.endMs, 'latin')}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {[-100, -10, 10, 100].map((d) => (
                       <button
                         key={d}
                         type="button"
                         onClick={() => onNudgeSegment(idx, 'endMs', d)}
-                        className="px-2 py-1 rounded-sm bg-[var(--surface)] border border-[var(--line)] font-semibold cursor-pointer hover:border-[var(--primary)]"
+                        className="min-w-[44px] min-h-[44px] px-2 rounded-sm bg-[var(--surface)] border border-[var(--line)] font-semibold cursor-pointer hover:border-[var(--primary)] tabular-nums"
                       >
                         {d > 0 ? `+${d}` : d}
                       </button>

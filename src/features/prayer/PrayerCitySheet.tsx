@@ -78,7 +78,7 @@ export const PrayerCitySheet: React.FC<PrayerCitySheetProps> = ({
             value={manualLat}
             onChange={(e) => onChangeManualLat(e.target.value)}
             aria-label="خط العرض"
-            className="h-10 px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs text-[var(--ink)]"
+            className="h-11 min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm tabular-nums text-[var(--ink)]"
             placeholder="خط العرض"
           />
           <input
@@ -87,7 +87,7 @@ export const PrayerCitySheet: React.FC<PrayerCitySheetProps> = ({
             value={manualLng}
             onChange={(e) => onChangeManualLng(e.target.value)}
             aria-label="خط الطول"
-            className="h-10 px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-xs text-[var(--ink)]"
+            className="h-11 min-h-[44px] px-3 rounded-sm bg-[var(--surface-2)] border border-[var(--line)] text-sm tabular-nums text-[var(--ink)]"
             placeholder="خط الطول"
           />
         </div>

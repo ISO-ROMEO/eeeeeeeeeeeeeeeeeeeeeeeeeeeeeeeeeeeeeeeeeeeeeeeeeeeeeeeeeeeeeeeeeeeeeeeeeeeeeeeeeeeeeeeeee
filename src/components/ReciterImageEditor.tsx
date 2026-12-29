@@ -50,8 +50,8 @@ async function compressImageToDataUrl(file: File, maxDim = 512): Promise<string>
               resolve(webp);
               return;
             }
-          } catch {
-            // fallback to jpeg
+          } catch (err) {
+            console.warn('[ReciterImageEditor] WebP encode failed, falling back to JPEG:', err);
           }
           const jpg = canvas.toDataURL('image/jpeg', quality);
           if (jpg.length <= targetMaxBytes || quality === 0.45) {
@@ -98,7 +98,7 @@ export const ReciterImageEditor: React.FC<ReciterImageEditorProps> = ({
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      showToast('حجم الصورة يجب ألا يتجاوز ١٠ ميجابايت.', 'warning');
+      showToast('حجم الصورة يجب ألا يتجاوز ٢٥ ميجابايت.', 'warning');
       return;
     }
 
@@ -113,7 +113,8 @@ export const ReciterImageEditor: React.FC<ReciterImageEditorProps> = ({
       });
       onAvatarChange(uploaded.url);
       showToast('تم رفع الصورة الجديدة بنجاح — اضغط «حفظ» لاعتمادها.', 'success');
-    } catch {
+    } catch (uploadErr) {
+      console.warn('[ReciterImageEditor] remote upload failed, using compressed local fallback:', uploadErr);
       // Fallback: compress tightly so it saves directly into Firestore
       try {
         const compactDataUrl = await compressImageToDataUrl(file, 512);

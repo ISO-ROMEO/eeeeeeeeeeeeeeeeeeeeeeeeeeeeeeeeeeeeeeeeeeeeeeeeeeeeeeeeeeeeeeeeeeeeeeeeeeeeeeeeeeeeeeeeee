@@ -21,6 +21,7 @@ import type {
 import { toArabicDigits } from '../utils/arabicNumbers';
 import { sanitizeSafeHttpsUrl } from '../utils/universalShare';
 import { useUserDataStore } from '../stores';
+import { useBodyScrollLock } from '../utils/scrollLock';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -81,6 +82,8 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
 
   const safeExternalUrl = sanitizeSafeHttpsUrl(source?.remoteUrl);
 
+  useBodyScrollLock(Boolean(source));
+
   // Measure container width for responsive fit-to-width rendering
   useEffect(() => {
     if (!source) return;
@@ -116,8 +119,8 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
       if (renderTaskRef.current) {
         try {
           renderTaskRef.current.cancel();
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[InAppPdfReader] render cancel failed:', err);
         }
         renderTaskRef.current = null;
       }
@@ -126,8 +129,8 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
       if (loadingTaskRef.current) {
         try {
           await loadingTaskRef.current.destroy();
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[InAppPdfReader] loadingTask destroy failed:', err);
         }
         loadingTaskRef.current = null;
       }
@@ -162,6 +165,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
         setPageInput(String(savedPage));
       } catch (err) {
         if (cancelled) return;
+        console.warn('[InAppPdfReader] PDF load failed:', err);
         const detail = err instanceof Error ? err.message : '';
         if (/invalid pdf/i.test(detail)) {
           setErrorMsg('الملف المحفوظ تالف أو غير مكتمل. احذف النسخة ثم أعد تنزيل الكتاب.');
@@ -184,14 +188,16 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
       if (renderTaskRef.current) {
         try {
           renderTaskRef.current.cancel();
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[InAppPdfReader] cleanup render cancel failed:', err);
         }
         renderTaskRef.current = null;
       }
       pdfDocRef.current = null;
       if (loadingTaskRef.current) {
-        void loadingTaskRef.current.destroy();
+        void loadingTaskRef.current.destroy().catch((err) => {
+          console.warn('[InAppPdfReader] cleanup destroy failed:', err);
+        });
         loadingTaskRef.current = null;
       }
     };
@@ -209,8 +215,8 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
       if (renderTaskRef.current) {
         try {
           renderTaskRef.current.cancel();
-        } catch {
-          // ignore
+        } catch (err) {
+          console.warn('[InAppPdfReader] prior render cancel failed:', err);
         }
         renderTaskRef.current = null;
       }
@@ -244,6 +250,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
       } catch (err) {
         const name = (err as { name?: string })?.name || '';
         if (name !== 'RenderingCancelledException' && !cancelled) {
+          console.warn('[InAppPdfReader] page render failed:', err);
           setErrorMsg('تعذّر رسم هذه الصفحة. جرّب التنقل إلى صفحة أخرى أو إعادة الفتح.');
         }
       } finally {
@@ -322,7 +329,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
             type="button"
             onClick={onClose}
             aria-label="إغلاق قارئ الكتاب"
-            className="w-10 h-10 shrink-0 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] hover:border-[var(--primary)] flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] hover:border-[var(--primary)] flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -349,7 +356,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
               target="_blank"
               rel="noopener noreferrer"
               aria-label="فتح الملف خارجيًا"
-              className="w-10 h-10 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--primary)] flex items-center justify-center"
             >
               <ExternalLink className="w-4 h-4" />
             </a>
@@ -377,7 +384,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
                   href={safeExternalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[42px] px-4 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="min-h-[44px] px-4 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>فتح خارجيًا</span>
@@ -386,7 +393,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[42px] px-4 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] cursor-pointer"
+                className="min-h-[44px] px-4 rounded-full bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] cursor-pointer"
               >
                 إغلاق
               </button>
@@ -414,7 +421,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
               disabled={pageNumber <= 1}
               onClick={() => goToPage(pageNumber - 1)}
               aria-label="الصفحة السابقة"
-              className="w-10 h-10 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] disabled:opacity-40 flex items-center justify-center cursor-pointer disabled:cursor-default"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] disabled:opacity-40 flex items-center justify-center cursor-pointer disabled:cursor-default"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -427,7 +434,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
                 onChange={(e) => setPageInput(e.target.value)}
                 onBlur={handlePageSubmit}
                 aria-label="رقم الصفحة"
-                className="w-12 h-10 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-center text-sm font-semibold text-[var(--ink)] tabular-nums focus:border-[var(--primary)] focus:outline-none"
+                className="w-12 h-11 min-h-[44px] rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-center text-sm font-semibold text-[var(--ink)] tabular-nums focus:border-[var(--primary)] focus:outline-none"
               />
               <span className="text-[var(--ink-2)] tabular-nums">
                 / {toArabicDigits(numPages, digitsMode)}
@@ -439,7 +446,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
               disabled={pageNumber >= numPages}
               onClick={() => goToPage(pageNumber + 1)}
               aria-label="الصفحة التالية"
-              className="w-10 h-10 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] disabled:opacity-40 flex items-center justify-center cursor-pointer disabled:cursor-default"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] disabled:opacity-40 flex items-center justify-center cursor-pointer disabled:cursor-default"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -452,7 +459,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
               disabled={zoom <= 0.7}
               onClick={() => setZoom((z) => Math.max(0.6, Math.round((z - 0.2) * 10) / 10))}
               aria-label="تصغير الصفحة"
-              className="w-10 h-10 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] disabled:opacity-40 flex items-center justify-center cursor-pointer disabled:cursor-default"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] disabled:opacity-40 flex items-center justify-center cursor-pointer disabled:cursor-default"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
@@ -460,7 +467,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
               type="button"
               onClick={() => setZoom(1)}
               aria-label="ملاءمة العرض"
-              className="min-w-[52px] h-10 px-2 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] tabular-nums flex items-center justify-center gap-1 cursor-pointer"
+              className="min-w-[56px] h-11 min-h-[44px] px-2.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] tabular-nums flex items-center justify-center gap-1 cursor-pointer"
             >
               <Maximize2 className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>{toArabicDigits(Math.round(zoom * 100), digitsMode)}%</span>
@@ -470,7 +477,7 @@ export const InAppPdfReader: React.FC<InAppPdfReaderProps> = ({ source, onClose 
               disabled={zoom >= 2.6}
               onClick={() => setZoom((z) => Math.min(2.6, Math.round((z + 0.2) * 10) / 10))}
               aria-label="تكبير الصفحة"
-              className="w-10 h-10 rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] disabled:opacity-40 flex items-center justify-center cursor-pointer disabled:cursor-default"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-md bg-[var(--surface-2)] border border-[var(--line)] text-[var(--ink)] disabled:opacity-40 flex items-center justify-center cursor-pointer disabled:cursor-default"
             >
               <ZoomIn className="w-4 h-4" />
             </button>

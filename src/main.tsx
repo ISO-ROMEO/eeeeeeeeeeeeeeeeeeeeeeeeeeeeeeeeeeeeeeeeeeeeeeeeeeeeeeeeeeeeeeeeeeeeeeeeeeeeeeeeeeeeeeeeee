@@ -28,16 +28,22 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       .getRegistrations()
       .then((registrations) => {
         registrations.forEach((registration) => {
-          registration.unregister().catch(() => {});
+          registration.unregister().catch((err) => {
+            console.warn('[main] Service worker unregister failed:', err);
+          });
         });
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.warn('[main] Failed to list service worker registrations:', err);
+      });
   } else {
     import('virtual:pwa-register')
       .then(({ registerSW }) => {
         registerSW({ immediate: true });
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.warn('[main] PWA service worker registration failed:', err);
+      });
   }
 }
 
