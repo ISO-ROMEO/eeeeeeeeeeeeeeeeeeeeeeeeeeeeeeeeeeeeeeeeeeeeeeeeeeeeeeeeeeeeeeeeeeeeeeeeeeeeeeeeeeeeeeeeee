@@ -57,7 +57,21 @@ function buildHeaders(token) {
   };
 }
 
-async function ensureRelease({ repo, token, tag, targetCommitish, name }) {
+const DEFAULT_RELEASE_NOTES = 'تحسينات وإصلاح بعض الأخطاء';
+const FORBIDDEN_NOTES_RE = /(?:ثغرة|ثغرات|أمان|امان|اختراق|security|vulnerability|vulnerabilities|cve-\d+)/i;
+
+function loadReleaseNotes(appVersion) {
+  const safeVer = String(appVersion || '').trim().replace(/^v/i, '');
+  if (!safeVer) return DEFAULT_RELEASE_NOTES;
+  const notesPath = path.resolve('release-notes', `v${safeVer}.md`);
+  if (!fs.existsSync(notesPath)) return DEFAULT_RELEASE_NOTES;
+  const raw = fs.readFileSync(notesPath, 'utf8').trim();
+  if (!raw || FORBIDDEN_NOTES_RE.test(raw)) return DEFAULT_RELEASE_NOTES;
+  const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 3);
+  return lines.length > 0 ? lines.join('\n') : DEFAULT_RELEASE_NOTES;
+}
+
+async function ensureRelease({ repo, token, tag, targetCommitish, name, body }) {
   const headers = buildHeaders(token);
   const byTagUrl = `https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`;
 
@@ -75,6 +89,7 @@ async function ensureRelease({ repo, token, tag, targetCommitish, name }) {
             tag_name: tag,
             ...(targetCommitish ? { target_commitish: targetCommitish } : {}),
             name,
+            body: body || DEFAULT_RELEASE_NOTES,
             draft: false,
             prerelease: false,
             make_latest: 'true',
@@ -83,9 +98,9 @@ async function ensureRelease({ repo, token, tag, targetCommitish, name }) {
         `Create release ${repo}@${tag}`
       );
       if (createRes.ok) return createRes.json();
-      const body = await createRes.text();
+      const errText = await createRes.text();
       // Another platform job may have created the exact same tag concurrently
-      if (createRes.status === 422 && /already_exists/i.test(body)) {
+      if (createRes.status === 422 && /already_exists/i.test(errText)) {
         await sleep(1000 + Math.floor(Math.random() * 1200));
         continue;
       }
@@ -94,7 +109,7 @@ async function ensureRelease({ repo, token, tag, targetCommitish, name }) {
           `::error::Create release failed (${createRes.status}) on ${repo}. Verify token has Contents: Read and write permission.`
         );
       }
-      throw new Error(`Create release failed on ${repo}: ${createRes.status} ${body}`);
+      throw new Error(`Create release failed on ${repo}: ${createRes.status} ${errText}`);
     }
 
     const errBody = await getRes.text();
@@ -128,6 +143,7 @@ async function publishAssetsToRepo({
     tag,
     targetCommitish,
     name: `القارئ فريد حسين — ${tag}`,
+    body: loadReleaseNotes(appVersion),
   });
   const uploadBase = String(release.upload_url || '').replace(/\{.*$/, '');
   const existing = Array.isArray(release.assets) ? release.assets : [];
@@ -290,11 +306,17 @@ function updatePublicDownloadHub({ publicRepo, token, tag, appVersion, filesDir,
       'apple-touch-icon.png',
       'icon.svg',
       'pwa-192x192.png',
+      'auth-action.html',
     ]) {
       const src = path.resolve('public', file);
       if (fs.existsSync(src)) {
         fs.copyFileSync(src, path.join(siteDir, file));
       }
+    }
+
+    const emailPortraitSrc = path.resolve('public/assets/images/reciter-portrait-256.webp');
+    if (fs.existsSync(emailPortraitSrc)) {
+      fs.copyFileSync(emailPortraitSrc, path.join(siteDir, 'assets/images/reciter-portrait-256.webp'));
     }
 
     for (const folder of ['screens', 'showcase', 'gallery']) {

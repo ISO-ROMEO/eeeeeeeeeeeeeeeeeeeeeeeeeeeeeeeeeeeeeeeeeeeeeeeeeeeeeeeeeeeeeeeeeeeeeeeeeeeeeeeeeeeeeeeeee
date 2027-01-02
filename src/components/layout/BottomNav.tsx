@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
-import { BookOpen, Clock, Compass, Film, Home, Menu } from 'lucide-react';
+import {
+  HomeIcon,
+  IbadaIcon,
+  LibraryIcon,
+  MishkatIcon,
+  PrayerIcon,
+  QuranIcon,
+} from '../../icons';
 import { triggerHaptic } from '../../platform';
 import { prefetchRoute } from '../../utils/routePrefetch';
 
@@ -14,37 +21,37 @@ export const PRIMARY_NAV_ROUTES = [
   {
     to: '/',
     label: 'الرئيسية',
-    Icon: Home,
+    Icon: HomeIcon,
     match: (path: string) => path === '/' || path === '/now',
   },
   {
     to: '/quran',
     label: 'المصحف',
-    Icon: BookOpen,
+    Icon: QuranIcon,
     match: (path: string) => path.startsWith('/quran') || path.startsWith('/read'),
   },
   {
     to: '/reels',
     label: 'مِشكاة',
-    Icon: Film,
+    Icon: MishkatIcon,
     match: (path: string) => path.startsWith('/reels'),
   },
   {
     to: '/prayer',
     label: 'المواقيت',
-    Icon: Clock,
+    Icon: PrayerIcon,
     match: (path: string) => path.startsWith('/prayer'),
   },
   {
     to: '/azkar',
     label: 'الأذكار',
-    Icon: Compass,
+    Icon: IbadaIcon,
     match: (path: string) => path.startsWith('/azkar'),
   },
   {
     to: '/more',
     label: 'المزيد',
-    Icon: Menu,
+    Icon: LibraryIcon,
     match: (path: string) => path === '/more' || path.startsWith('/more/'),
   },
 ] as const;
@@ -501,7 +508,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     }`}
                   >
                     <Icon
-                      className={`w-[16px] h-[16px] sm:w-[16px] sm:h-[16px] transition-all duration-200 ${
+                      size={18}
+                      active={isActive}
+                      className={`transition-all duration-200 ${
                         isActive
                           ? isReels
                             ? 'text-[var(--reels-on-gold)] nav-icon-svg-3d-active'
@@ -510,7 +519,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                             ? 'text-[var(--reels-ink)]/90 nav-icon-svg-3d group-hover:text-[var(--reels-ink)]'
                             : 'text-[var(--ink)]/85 nav-icon-svg-3d group-hover:text-[var(--primary)]'
                       }`}
-                      strokeWidth={isActive ? 2.35 : 1.95}
                     />
 
                     {showLiveEq && (

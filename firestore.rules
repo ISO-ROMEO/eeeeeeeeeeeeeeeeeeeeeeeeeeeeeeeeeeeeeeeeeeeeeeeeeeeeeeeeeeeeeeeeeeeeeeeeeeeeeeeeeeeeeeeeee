@@ -39,15 +39,54 @@ service cloud.firestore {
     }
 
     function isValidUserCreate(uid) {
-      return request.resource.data.keys().hasAll(['uid', 'role']) && request.resource.data.uid == uid && request.resource.data.role == 'listener' && (!('email' in request.resource.data) || request.resource.data.email == null || (request.resource.data.email is string && request.resource.data.email.size() <= 254)) && (!('displayName' in request.resource.data) || request.resource.data.displayName == null || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 120));
+      return request.resource.data.keys().hasAll(['uid', 'role'])
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'listener'
+        && (!('email' in request.resource.data) || request.resource.data.email == null || (request.resource.data.email is string && request.resource.data.email.size() <= 254))
+        && (!('displayName' in request.resource.data) || request.resource.data.displayName == null || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 120))
+        && (!('photoURL' in request.resource.data) || request.resource.data.photoURL == null || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 1024))
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is number)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is number);
+    }
+
+    function isValidUserUpdate() {
+      return request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && (!('email' in request.resource.data) || request.resource.data.email == null || (request.resource.data.email is string && request.resource.data.email.size() <= 254))
+        && (!('displayName' in request.resource.data) || request.resource.data.displayName == null || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 120))
+        && (!('photoURL' in request.resource.data) || request.resource.data.photoURL == null || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 1024))
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is number)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is number);
     }
 
     function isValidRecitation(data) {
       return data.keys().hasAll(['surahNumber', 'surahName', 'rewaya', 'audioUrl', 'duration']) && data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114 && data.surahName is string && data.surahName.size() >= 1 && data.surahName.size() <= 100 && data.rewaya is string && data.rewaya.size() >= 1 && data.rewaya.size() <= 120 && data.audioUrl is string && data.audioUrl.size() >= 8 && data.audioUrl.size() <= 2048 && data.duration is number && data.duration > 0 && data.duration <= 28800;
     }
 
-    function isListenIncrementOnly() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['listenCount']) && request.resource.data.listenCount is int && ((!('listenCount' in resource.data) && request.resource.data.listenCount == 1) || (resource.data.listenCount is int && request.resource.data.listenCount == resource.data.listenCount + 1));
+    function isValidListenKeyForAuth(k) {
+      return isSignedIn() && k is string && k.matches('^' + request.auth.uid + '_[0-9]{8}$');
+    }
+
+    function isListenIncrementOnly(recitationId) {
+      return isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['listenCount', 'lastListenKey'])
+        && isValidListenKeyForAuth(request.resource.data.lastListenKey)
+        && request.resource.data.listenCount is int
+        && ((!('listenCount' in resource.data) && request.resource.data.listenCount == 1) || (resource.data.listenCount is int && request.resource.data.listenCount == resource.data.listenCount + 1))
+        && !exists(/databases/$(database)/documents/recitations/$(recitationId)/listens/$(request.resource.data.lastListenKey))
+        && existsAfter(/databases/$(database)/documents/recitations/$(recitationId)/listens/$(request.resource.data.lastListenKey));
+    }
+
+    function isValidReciterProfile(data) {
+      return data.keys().hasOnly(['name', 'bio', 'avatarUrl', 'bannerUrl', 'portraitFocalPoint', 'socialLinks', 'updatedAt', 'updatedBy'])
+        && (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 120))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 1500))
+        && (!('avatarUrl' in data) || data.avatarUrl == null || (data.avatarUrl is string && data.avatarUrl.size() <= 1024))
+        && (!('bannerUrl' in data) || data.bannerUrl == null || (data.bannerUrl is string && data.bannerUrl.size() <= 1024))
+        && (!('portraitFocalPoint' in data) || data.portraitFocalPoint is map)
+        && (!('socialLinks' in data) || data.socialLinks is map)
+        && (!('updatedAt' in data) || data.updatedAt is number)
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128));
     }
 
     match /roles/{userId} {
@@ -59,7 +98,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isOwner());
       allow create: if isSignedIn() && request.auth.uid == userId && isValidUserCreate(userId);
-      allow update: if isSignedIn() && ((request.auth.uid == userId && request.resource.data.role == resource.data.role && request.resource.data.uid == resource.data.uid) || isOwner());
+      allow update: if isSignedIn() && isValidUserUpdate() && ((request.auth.uid == userId && request.resource.data.role == resource.data.role && request.resource.data.uid == resource.data.uid) || isOwner());
       allow delete: if isSignedIn() && (request.auth.uid == userId || isOwner());
 
       match /data/{docId} {
@@ -70,7 +109,10 @@ service cloud.firestore {
 
     match /settings/{docId} {
       allow read: if true;
-      allow write: if isOwnerOrReader() && (docId == 'reciterProfile' || isOwner());
+      allow write: if isOwnerOrReader() && (
+        (docId == 'reciterProfile' && isValidReciterProfile(request.resource.data))
+        || (isOwner() && request.resource.data.size() <= 30)
+      );
     }
 
     function isValidAppUpdateConfig(data) {
@@ -131,8 +173,23 @@ service cloud.firestore {
     match /recitations/{recitationId} {
       allow read: if true;
       allow create: if isOwnerOrReader() && isValidRecitation(request.resource.data);
-      allow update: if (isOwnerOrReader() && isValidRecitation(request.resource.data)) || isListenIncrementOnly();
+      allow update: if (isOwnerOrReader() && isValidRecitation(request.resource.data)) || isListenIncrementOnly(recitationId);
       allow delete: if isOwnerOrReader();
+
+      match /listens/{listenKey} {
+        allow get: if isSignedIn() && isValidListenKeyForAuth(listenKey);
+        allow list: if false;
+        allow create: if isSignedIn()
+          && isValidId(recitationId)
+          && isValidListenKeyForAuth(listenKey)
+          && exists(/databases/$(database)/documents/recitations/$(recitationId))
+          && request.resource.data.keys().hasAll(['userId', 'dayKey', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['userId', 'dayKey', 'createdAt'])
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.dayKey is string && request.resource.data.dayKey.matches('^[0-9]{8}$')
+          && request.resource.data.createdAt is number;
+        allow update, delete: if false;
+      }
 
       match /timings/{versionId} {
         allow read: if true;
@@ -186,9 +243,27 @@ service cloud.firestore {
         && data.createdAt is number && data.createdAt >= 0;
     }
 
+    match /errorReportRate/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastReportAt'])
+        && request.resource.data.lastReportAt == request.time;
+      allow update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastReportAt'])
+        && request.resource.data.lastReportAt == request.time
+        && request.time >= resource.data.lastReportAt + duration.value(60, 's');
+      allow delete: if false;
+    }
+
     match /errorReports/{reportId} {
       allow read: if isOwner();
-      allow create: if isValidId(reportId) && isValidErrorReportCreate(request.resource.data);
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidErrorReportCreate(request.resource.data)
+        && getAfter(/databases/$(database)/documents/errorReportRate/$(request.auth.uid)).data.lastReportAt == request.time;
       allow update: if isOwner()
         && isValidId(reportId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt', 'resolvedBy'])
@@ -244,21 +319,10 @@ service cloud.firestore {
         && data.status in ['published', 'draft'];
     }
 
-    function isValidDeviceKey(k) {
-      return k is string && k.size() >= 20 && k.size() <= 52 && k.matches('^dev_[a-zA-Z0-9]+$');
-    }
-
-    function isValidDeviceMarker(data, expectedKey) {
-      return data.keys().hasAll(['deviceId', 'createdAt'])
-        && data.keys().hasOnly(['deviceId', 'createdAt'])
-        && data.deviceId == expectedKey
-        && data.createdAt is number && data.createdAt >= 0;
-    }
-
-    function isValidDeviceLikeMarker(data, expectedKey) {
+    function isValidUidMarker(data, expectedUid) {
       return data.keys().hasAll(['userId', 'createdAt'])
         && data.keys().hasOnly(['userId', 'createdAt'])
-        && data.userId == expectedKey
+        && data.userId == expectedUid
         && data.createdAt is number && data.createdAt >= 0;
     }
 
@@ -280,8 +344,7 @@ service cloud.firestore {
     function isReelMetaEditOnly() {
       return isOwnerOrReader()
         && isValidReelMeta(request.resource.data)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['viewCount', 'likeCount', 'saveCount', 'commentCount', 'authorUid', 'createdAt'])
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['shareCount', 'lastViewActor', 'lastLikeActor', 'lastShareActor'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['viewCount', 'likeCount', 'saveCount', 'commentCount', 'shareCount', 'lastCommentId', 'authorUid', 'createdAt'])
         && request.resource.data.authorUid == resource.data.authorUid
         && request.resource.data.createdAt == resource.data.createdAt;
     }
@@ -296,14 +359,14 @@ service cloud.firestore {
         );
     }
 
-    function isReelActorDeltaCheck(fieldName, actorField, delta) {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([fieldName, actorField])
-        && isValidDeviceKey(request.resource.data[actorField])
-        && request.resource.data[fieldName] is int
-        && request.resource.data[fieldName] >= 0
+    function isReelCommentCounterDelta(delta) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentCount', 'lastCommentId'])
+        && isValidId(request.resource.data.lastCommentId)
+        && request.resource.data.commentCount is int
+        && request.resource.data.commentCount >= 0
         && (
-          (!(fieldName in resource.data) && delta == 1 && request.resource.data[fieldName] == 1)
-          || ((fieldName in resource.data) && resource.data[fieldName] is int && request.resource.data[fieldName] == resource.data[fieldName] + delta)
+          (!('commentCount' in resource.data) && delta == 1 && request.resource.data.commentCount == 1)
+          || (('commentCount' in resource.data) && resource.data.commentCount is int && request.resource.data.commentCount == resource.data.commentCount + delta)
         );
     }
 
@@ -326,23 +389,30 @@ service cloud.firestore {
       allow create: if isOwnerOrReader() && isValidId(reelId) && isValidReelCreate(request.resource.data);
       allow update: if isValidId(reelId) && (
         isReelMetaEditOnly()
-        || (isReelActorDeltaCheck('viewCount', 'lastViewActor', 1)
-            && !exists(/databases/$(database)/documents/reels/$(reelId)/views/$(request.resource.data.lastViewActor))
-            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/views/$(request.resource.data.lastViewActor)))
-        || (isReelActorDeltaCheck('shareCount', 'lastShareActor', 1)
-            && !exists(/databases/$(database)/documents/reels/$(reelId)/shares/$(request.resource.data.lastShareActor))
-            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/shares/$(request.resource.data.lastShareActor)))
-        || (isReelActorDeltaCheck('likeCount', 'lastLikeActor', 1)
-            && !exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.resource.data.lastLikeActor))
-            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.resource.data.lastLikeActor)))
-        || (isReelActorDeltaCheck('likeCount', 'lastLikeActor', -1)
-            && exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.resource.data.lastLikeActor))
-            && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.resource.data.lastLikeActor)))
-        || (isSignedIn() && isReelCounterDelta('likeCount', 1) && !exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)) && existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)))
-        || (isSignedIn() && isReelCounterDelta('likeCount', -1) && exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)) && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)))
-        || (isSignedIn() && isReelCounterDelta('saveCount', 1) && !exists(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)) && existsAfter(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)))
-        || (isSignedIn() && isReelCounterDelta('saveCount', -1) && exists(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)) && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)))
-        || (isSignedIn() && isVerifiedIfEmailProvider() && (isReelCounterDelta('commentCount', 1) || isReelCounterDelta('commentCount', -1)))
+        || (isSignedIn() && isReelCounterDelta('viewCount', 1)
+            && !exists(/databases/$(database)/documents/reels/$(reelId)/views/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/views/$(request.auth.uid)))
+        || (isSignedIn() && isReelCounterDelta('shareCount', 1)
+            && !exists(/databases/$(database)/documents/reels/$(reelId)/shares/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/shares/$(request.auth.uid)))
+        || (isSignedIn() && isReelCounterDelta('likeCount', 1)
+            && !exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)))
+        || (isSignedIn() && isReelCounterDelta('likeCount', -1)
+            && exists(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid)))
+        || (isSignedIn() && isReelCounterDelta('saveCount', 1)
+            && !exists(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)))
+        || (isSignedIn() && isReelCounterDelta('saveCount', -1)
+            && exists(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid)))
+        || (isSignedIn() && isVerifiedIfEmailProvider() && isReelCommentCounterDelta(1)
+            && !exists(/databases/$(database)/documents/reels/$(reelId)/comments/$(request.resource.data.lastCommentId))
+            && existsAfter(/databases/$(database)/documents/reels/$(reelId)/comments/$(request.resource.data.lastCommentId)))
+        || (isSignedIn() && isVerifiedIfEmailProvider() && isReelCommentCounterDelta(-1)
+            && exists(/databases/$(database)/documents/reels/$(reelId)/comments/$(request.resource.data.lastCommentId))
+            && !existsAfter(/databases/$(database)/documents/reels/$(reelId)/comments/$(request.resource.data.lastCommentId)))
       );
       allow delete: if isOwnerOrReader() && isValidId(reelId);
 
@@ -401,30 +471,27 @@ service cloud.firestore {
         }
       }
 
-      match /views/{deviceId} {
-        allow get: if isValidId(reelId) && isValidDeviceKey(deviceId);
+      match /views/{userId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(reelId);
         allow list: if false;
-        allow create: if isValidId(reelId) && isValidDeviceKey(deviceId) && isValidDeviceMarker(request.resource.data, deviceId) && exists(/databases/$(database)/documents/reels/$(reelId));
+        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(reelId) && isValidUidMarker(request.resource.data, userId) && exists(/databases/$(database)/documents/reels/$(reelId));
         allow update: if false;
-        allow delete: if isOwnerOrReader() && isValidId(reelId) && isValidDeviceKey(deviceId);
+        allow delete: if isOwnerOrReader() && isValidId(reelId);
       }
 
-      match /shares/{deviceId} {
-        allow get: if isValidId(reelId) && isValidDeviceKey(deviceId);
+      match /shares/{userId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(reelId);
         allow list: if false;
-        allow create: if isValidId(reelId) && isValidDeviceKey(deviceId) && isValidDeviceMarker(request.resource.data, deviceId) && exists(/databases/$(database)/documents/reels/$(reelId));
+        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(reelId) && isValidUidMarker(request.resource.data, userId) && exists(/databases/$(database)/documents/reels/$(reelId));
         allow update: if false;
-        allow delete: if isOwnerOrReader() && isValidId(reelId) && isValidDeviceKey(deviceId);
+        allow delete: if isOwnerOrReader() && isValidId(reelId);
       }
 
       match /likes/{userId} {
-        allow get: if isValidId(reelId) && ((isSignedIn() && request.auth.uid == userId) || isValidDeviceKey(userId));
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(reelId);
         allow list: if false;
-        allow create: if isValidId(reelId) && (
-          (isSignedIn() && request.auth.uid == userId && request.resource.data.userId == userId)
-          || (isValidDeviceKey(userId) && isValidDeviceLikeMarker(request.resource.data, userId))
-        ) && exists(/databases/$(database)/documents/reels/$(reelId));
-        allow delete: if isValidId(reelId) && ((isSignedIn() && request.auth.uid == userId) || isValidDeviceKey(userId));
+        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(reelId) && isValidUidMarker(request.resource.data, userId) && exists(/databases/$(database)/documents/reels/$(reelId));
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(reelId);
         allow update: if false;
       }
 

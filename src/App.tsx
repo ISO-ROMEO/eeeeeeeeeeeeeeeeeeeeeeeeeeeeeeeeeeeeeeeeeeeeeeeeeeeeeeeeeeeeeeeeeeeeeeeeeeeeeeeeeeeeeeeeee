@@ -8,6 +8,7 @@ import {
   useNavigate,
 } from 'react-router';
 import { onAuthStateChanged } from 'firebase/auth';
+import { SplashScreen } from './components/SplashScreen';
 import type { SettingsState } from './types';
 import {
   auth,
@@ -57,6 +58,7 @@ import { audioEngine, externalAudioEngine, syncEngine } from './engines';
 import { adhanEngine } from './services/adhanEngine';
 import { Capacitor } from '@capacitor/core';
 import {
+  clearMediaSession,
   registerNativeAppUrlListener,
   registerNativeBackListener,
   updateMediaSession,
@@ -68,7 +70,6 @@ import {
   PRE_ADHAN_LEAD_MS,
   attachAdhanNotificationActionListener,
   buildSkipPrayerKey,
-  getNotificationPermissionState,
   isPrayerSkipped,
   markPrayerSkipped,
   notifySystemEvent,
@@ -119,6 +120,10 @@ import { AppShareSheet } from './components/AppShareSheet';
 import { NotificationPromptSheet } from './components/NotificationPromptSheet';
 import { RecitationUpdateBanner } from './components/RecitationUpdateBanner';
 import { AppUpdateModal } from './components/AppUpdateModal';
+import { ConfirmSheetHost } from './components/ConfirmSheet';
+import { EmailVerificationGate } from './components/EmailVerificationGate';
+import { WhatsNewModal } from './components/WhatsNewModal';
+import { closeTopOverlay } from './utils/overlayStack';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { HomePage } from './pages/HomePage';
 import { MorePage } from './pages/MorePage';
@@ -202,6 +207,7 @@ const SyncStudioWorkspace = lazyWithRetry(() =>
 );
 
 const NOTIF_PROMPT_DISMISSED_KEY = 'fareed_notif_prompt_dismissed_at_v1';
+const SPLASH_SEEN_KEY = 'fareed_splash_seen_v1';
 
 function AppContent() {
   const navigate = useNavigate();
@@ -256,7 +262,25 @@ function AppContent() {
   const setSyncModalRec = useUiStore((s) => s.setSyncModalRecitation);
   const setOnboardingOpen = useUiStore((s) => s.setOnboardingOpen);
 
-  const showSplash = false;
+  const [isRepeatSplashVisit] = useState(() => {
+    try {
+      return localStorage.getItem(SPLASH_SEEN_KEY) === '1';
+    } catch (err) {
+      console.warn('[App] failed to read splash seen flag:', err);
+      return false;
+    }
+  });
+  const [showSplash, setShowSplash] = useState(
+    () => !(typeof window !== 'undefined' && window.location.pathname.includes('/auth/action'))
+  );
+  const handleDismissSplash = useCallback(() => {
+    try {
+      localStorage.setItem(SPLASH_SEEN_KEY, '1');
+    } catch (err) {
+      console.warn('[App] failed to persist splash seen flag:', err);
+    }
+    setShowSplash(false);
+  }, []);
   const [roleTourOverride, setRoleTourOverride] = useState<TourRole | null>(null);
   const [notifPromptOpen, setNotifPromptOpen] = useState(false);
   const [appUpdateModal, setAppUpdateModal] = useState<UpdateEvaluation | null>(null);
@@ -359,53 +383,10 @@ function AppContent() {
     };
   }, []);
 
-  // Automatically prompt for essential permissions (Location + Notifications) after splash
+  // Permissions are requested strictly on demand (never auto-popped after 4.5s — B14 / N4).
   useEffect(() => {
-    if (showSplash || notifCheckedRef.current) return;
     notifCheckedRef.current = true;
-
-    let dismissedAt = 0;
-    try {
-      dismissedAt = Number(localStorage.getItem(NOTIF_PROMPT_DISMISSED_KEY) || 0);
-    } catch {
-      dismissedAt = 0;
-    }
-    const cooldownMs = 3 * 24 * 60 * 60 * 1000;
-    const withinCooldown = dismissedAt > 0 && Date.now() - dismissedAt < cooldownMs;
-
-    const timer = window.setTimeout(async () => {
-      if (withinCooldown) return;
-      const [notifState, locState] = await Promise.all([
-        getNotificationPermissionState(),
-        import('./services/permissions').then((m) => m.getLocationPermissionState()),
-      ]);
-      const needsNotif = notifState === 'prompt';
-      const needsLoc = locState === 'prompt';
-      if (needsNotif || needsLoc) {
-        if (Capacitor.isNativePlatform()) {
-          setNotifPromptOpen(true);
-        } else {
-          // On web browsers, never hijack the first click with a blocking modal; offer a non-blocking action toast instead
-          try {
-            localStorage.setItem(NOTIF_PROMPT_DISMISSED_KEY, String(Date.now()));
-          } catch (err) {
-            console.warn('[App] failed to persist notification prompt cooldown:', err);
-          }
-          showToast(
-            'يمكنك تفعيل الموقع والتنبيهات لتحديد مواقيت الصلاة بدقة.',
-            'info',
-            7000,
-            {
-              label: 'تفعيل الآن',
-              onClick: () => setNotifPromptOpen(true),
-            }
-          );
-        }
-      }
-    }, Capacitor.isNativePlatform() ? 4500 : 10000);
-
-    return () => window.clearTimeout(timer);
-  }, [showSplash, updateSettings, showToast]);
+  }, []);
 
   // Preload only the two lightest core tabs during idle time to keep RAM lean;
   // all other routes prefetch on user intent (hover/touch/focus) via routePrefetch.
@@ -490,7 +471,22 @@ function AppContent() {
         unsubRole();
         unsubRole = null;
       }
-      if (fbUser) {
+      if (fbUser && !fbUser.isAnonymous) {
+        const providerId = fbUser.providerData?.[0]?.providerId;
+        if (providerId === 'password' && !fbUser.emailVerified) {
+          // Do not enter app or call ensureUserProfile until email is verified (A1/B9)
+          setUser({
+            uid: fbUser.uid,
+            email: fbUser.email,
+            displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'مستخدم جديد',
+            photoURL: fbUser.photoURL,
+            role: 'listener',
+            emailVerified: false,
+            providerId: 'password',
+            createdAt: Date.now(),
+          });
+          return;
+        }
         const profile = await ensureUserProfile(fbUser);
         if (authSessionSeqRef.current !== mySeq) return;
         setUser(profile);
@@ -1430,18 +1426,30 @@ function AppContent() {
     setUpdateBannerDismissedTick((t) => t + 1);
   }, [pendingRecitationUpdates]);
 
-  // Android / Browser back
+  // Android back-stack: close top overlay -> go back if idx > 0 -> go home -> double-tap exit (B5)
+  const lastBackPressRef = useRef(0);
   const handleNativeBack = useCallback(() => {
-    if (window.history.length > 1) {
+    if (closeTopOverlay()) {
+      return true;
+    }
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) {
       navigate(-1);
       return true;
     }
-    if (window.location.pathname !== '/') {
+    if (location.pathname !== '/') {
       navigate('/', { replace: true });
       return true;
     }
-    return false;
-  }, [navigate]);
+    const now = Date.now();
+    if (now - lastBackPressRef.current < 2000) {
+      lastBackPressRef.current = 0;
+      return false;
+    }
+    lastBackPressRef.current = now;
+    showToast('اضغط مرة أخرى للخروج', 'info', 2000);
+    return true;
+  }, [navigate, location.pathname, showToast]);
 
   useEffect(() => {
     return registerNativeBackListener(handleNativeBack);
@@ -1693,7 +1701,10 @@ function AppContent() {
 
   // OS Lockscreen Media Session
   useEffect(() => {
-    if (!currentRecitation) return;
+    if (!currentRecitation) {
+      clearMediaSession('primary');
+      return;
+    }
     const meta = SURAHS_META.find((s) => s.number === currentRecitation.surahNumber);
     const liveArtwork =
       reciterProfile.avatarUrl && /^(https?:\/\/|data:image\/)/i.test(reciterProfile.avatarUrl)
@@ -1705,6 +1716,7 @@ function AppContent() {
       artist: reciterProfile.name,
     });
     updateMediaSession({
+      owner: 'primary',
       title: trackTitle,
       artist: reciterProfile.name,
       album: `القارئ فريد حسين — ${currentRecitation.rewaya}`,
@@ -1715,7 +1727,10 @@ function AppContent() {
       playbackRate: settings.playbackRate,
       onPlay: () => audioEngine.play(),
       onPause: () => audioEngine.pause(),
-      onStop: () => audioEngine.pause(),
+      onStop: () => {
+        audioEngine.pause();
+        clearMediaSession('primary');
+      },
       onPrev: handlePrevSurah,
       onNext: handleNextSurah,
       onSeekTo: handleSeekSec,
@@ -1760,6 +1775,15 @@ function AppContent() {
         onOpenLogout={() => setLogoutModalOpen(true)}
         onTogglePlayPause={handleTogglePlayPause}
         onNextSurah={handleNextSurah}
+        topBanner={
+          <RecitationUpdateBanner
+            pendingRecitations={showSplash ? [] : pendingRecitationUpdates}
+            tasks={downloadTasks}
+            updating={isBatchUpdating}
+            onUpdateAll={handleApplyRecitationUpdates}
+            onDismiss={handleDismissRecitationUpdates}
+          />
+        }
       >
         <ErrorBoundary
           resetKey={location.pathname}
@@ -1925,14 +1949,6 @@ function AppContent() {
 
       <AppShareSheet />
 
-      <RecitationUpdateBanner
-        pendingRecitations={showSplash ? [] : pendingRecitationUpdates}
-        tasks={downloadTasks}
-        updating={isBatchUpdating}
-        onUpdateAll={handleApplyRecitationUpdates}
-        onDismiss={handleDismissRecitationUpdates}
-      />
-
       <AppUpdateModal
         evaluation={showSplash ? null : appUpdateModal}
         onDismiss={() => setAppUpdateModal(null)}
@@ -1949,6 +1965,37 @@ function AppContent() {
             onSaved={() => {}}
           />
         </Suspense>
+      )}
+      <ConfirmSheetHost />
+
+      <WhatsNewModal disabled={showSplash || onboardingOpen || Boolean(appUpdateModal)} />
+
+      {!showSplash &&
+        user &&
+        user.providerId === 'password' &&
+        user.emailVerified === false && (
+          <EmailVerificationGate
+            user={user}
+            onVerified={(profile) => {
+              setUser(profile);
+              showToast('تم تأكيد بريدك الإلكتروني بنجاح.', 'success');
+            }}
+            onChangeEmail={() => {
+              setAuthSheetOpen(true);
+            }}
+            onSignedOut={() => {
+              setUser(null);
+            }}
+          />
+        )}
+
+      {showSplash && (
+        <SplashScreen
+          makerConfig={makerConfig}
+          reciterProfile={reciterProfile}
+          isRepeatVisit={isRepeatSplashVisit}
+          onDismiss={handleDismissSplash}
+        />
       )}
     </>
   );

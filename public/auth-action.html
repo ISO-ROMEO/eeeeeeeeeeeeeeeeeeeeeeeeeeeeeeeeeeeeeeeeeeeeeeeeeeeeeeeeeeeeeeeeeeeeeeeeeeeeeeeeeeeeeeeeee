@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>تأكيد الحساب واستعادة كلمة المرور — القارئ فريد حسين</title>
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <style>
+    :root {
+      --canvas: #EEF3EC;
+      --surface: #FBFDF9;
+      --ink: #10251C;
+      --ink-2: #3E5A4C;
+      --primary: #0F6B4F;
+      --light: #C08A2E;
+      --light-ink: #7A5410;
+      --line: #CBD9CC;
+      --danger: #A3322B;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 0%, rgba(192,138,46,.14), transparent 55%), var(--canvas);
+      color: var(--ink);
+      font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(16,37,28,.08);
+    }
+    .brand { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 16px; }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 700; color: var(--ink); }
+    p { margin: 0 0 16px; font-size: 14px; line-height: 1.7; color: var(--ink-2); }
+    .field { position: relative; text-align: right; margin-bottom: 12px; }
+    label { display: block; font-size: 13px; color: var(--ink); margin-bottom: 6px; font-weight: 600; }
+    input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px 0 46px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #FFFFFF;
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      direction: ltr;
+      text-align: left;
+    }
+    input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .toggle {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      height: 28px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--canvas);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .meter { display: flex; gap: 6px; margin: 4px 0 8px; }
+    .meter i { flex: 1; height: 5px; border-radius: 99px; background: var(--line); transition: background .2s; }
+    .meter i.on.weak { background: var(--danger); }
+    .meter i.on.mid { background: var(--light); }
+    .meter i.on.good { background: var(--primary); }
+    .hint { font-size: 12px; color: var(--ink-2); text-align: right; min-height: 18px; margin-bottom: 12px; }
+    .hint.err { color: var(--danger); }
+    .hint.ok { color: var(--primary); }
+    .btn {
+      width: 100%;
+      height: 46px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-ghost { background: transparent; color: var(--primary); border: 1px solid var(--line); margin-top: 10px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      color: var(--light-ink);
+      background: rgba(192,138,46,.14);
+      margin-bottom: 12px;
+    }
+    .hidden { display: none; }
+    .err-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(163,50,43,.09);
+      color: var(--danger);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" aria-live="polite">
+    <div class="brand">
+      <svg width="56" height="56" viewBox="0 0 512 512" aria-hidden="true">
+        <rect width="512" height="512" rx="112" fill="#0E4F3D"/>
+        <path d="M122 424V214C122 146 196 116 256 70C316 116 390 146 390 214V424Z" fill="#F6F0DF"/>
+        <path d="M148 424V222C148 166 208 138 256 102C304 138 364 166 364 222V424Z" fill="#0A3A2D"/>
+        <path d="M256 104V190" stroke="#E9B94F" stroke-width="8"/>
+        <path d="M224 194H288" stroke="#F2C661" stroke-width="16" stroke-linecap="round"/>
+        <path d="M232 200C232 236 190 250 190 298C190 338 219 366 256 366C293 366 322 338 322 298C322 250 280 236 280 200" fill="none" stroke="#F2C661" stroke-width="14" stroke-linecap="round"/>
+        <g stroke="#FFE29A" stroke-width="11" stroke-linecap="round"><path d="M224 291V309M240 280V320M256 262V336M272 280V320M288 291V309"/></g>
+      </svg>
+      <span class="badge">القارئ فريد حسين</span>
+    </div>
+
+    <section id="loading">
+      <h1>جارٍ التحقق من الرابط...</h1>
+      <p>لحظات من فضلك حتى نتأكد من صلاحية رابط حسابك.</p>
+    </section>
+
+    <section id="reset-form" class="hidden">
+      <h1>تعيين كلمة مرور جديدة</h1>
+      <p id="reset-email">أدخل كلمة مرور قوية لحسابك (٨ أحرف على الأقل).</p>
+      <div id="reset-err" class="err-box hidden"></div>
+      <form id="pw-form" novalidate>
+        <div class="field">
+          <label for="pw1">كلمة المرور الجديدة</label>
+          <input id="pw1" type="password" autocomplete="new-password" minlength="8" required />
+          <button type="button" class="toggle" data-target="pw1">إظهار</button>
+        </div>
+        <div class="meter" aria-hidden="true"><i id="m1"></i><i id="m2"></i><i id="m3"></i><i id="m4"></i></div>
+        <div id="strength-txt" class="hint">استخدم ٨ أحرف أو أكثر مع أرقام ورموز.</div>
+        <div class="field">
+          <label for="pw2">تأكيد كلمة المرور</label>
+          <input id="pw2" type="password" autocomplete="new-password" minlength="8" required />
+          <button type="button" class="toggle" data-target="pw2">إظهار</button>
+        </div>
+        <div id="match-txt" class="hint"></div>
+        <button id="submit-pw" type="submit" class="btn" disabled>حفظ كلمة المرور الجديدة</button>
+      </form>
+    </section>
+
+    <section id="success" class="hidden">
+      <h1 id="ok-title">تمت العملية بنجاح</h1>
+      <p id="ok-desc">يمكنك الآن العودة إلى التطبيق ومتابعة الاستخدام.</p>
+      <a id="open-app" class="btn" href="https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/">افتح التطبيق</a>
+    </section>
+
+    <section id="invalid" class="hidden">
+      <h1>انتهت صلاحية الرابط أو استُخدم من قبل</h1>
+      <p id="inv-desc">لأسباب تنظيمية يُستخدم كل رابط مرة واحدة فقط. يمكنك طلب رابط جديد من داخل التطبيق.</p>
+      <a class="btn" href="https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/">العودة إلى التطبيق</a>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var API_BASE = "https://identitytoolkit.googleapis.com/v1/";
+      var params = new URLSearchParams(window.location.search);
+      var mode = params.get("mode") || "";
+      var oobCode = params.get("oobCode") || "";
+      var apiKey = params.get("apiKey") || "AIzaSyDpa3S9cEklcngnT0SA33s7zi-yUyXPovc";
+      var continueUrl = params.get("continueUrl") || "https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/";
+      if (!/^https:\/\/(iso-romeo\.github\.io\/FARIED-DOWNLOADER-APP|localhost)/.test(continueUrl)) {
+        continueUrl = "https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/";
+      }
+
+      var show = function (id) {
+        ["loading", "reset-form", "success", "invalid"].forEach(function (k) {
+          document.getElementById(k).classList.toggle("hidden", k !== id);
+        });
+      };
+
+      document.getElementById("open-app").href = continueUrl;
+
+      if (!oobCode || (mode !== "resetPassword" && mode !== "verifyEmail")) {
+        show("invalid");
+        return;
+      }
+
+      function callAuth(endpoint, payload) {
+        return fetch(API_BASE + endpoint + "?key=" + encodeURIComponent(apiKey), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).then(function (r) {
+          return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+        });
+      }
+
+      if (mode === "verifyEmail") {
+        callAuth("accounts:update", { oobCode: oobCode }).then(function (res) {
+          if (res.ok) {
+            document.getElementById("ok-title").textContent = "تم تأكيد بريدك الإلكتروني بنجاح";
+            document.getElementById("ok-desc").textContent = "يمكنك الآن فتح التطبيق والضغط على «أكّدتُ» للدخول إلى حسابك.";
+            show("success");
+          } else {
+            show("invalid");
+          }
+        }).catch(function () { show("invalid"); });
+        return;
+      }
+
+      callAuth("accounts:resetPassword", { oobCode: oobCode }).then(function (res) {
+        if (!res.ok) { show("invalid"); return; }
+        if (res.data && res.data.email) {
+          document.getElementById("reset-email").textContent = "تعيين كلمة مرور جديدة للحساب: " + res.data.email;
+        }
+        show("reset-form");
+      }).catch(function () { show("invalid"); });
+
+      document.querySelectorAll(".toggle").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var input = document.getElementById(btn.getAttribute("data-target"));
+          var isPw = input.type === "password";
+          input.type = isPw ? "text" : "password";
+          btn.textContent = isPw ? "إخفاء" : "إظهار";
+        });
+      });
+
+      var pw1 = document.getElementById("pw1");
+      var pw2 = document.getElementById("pw2");
+      var submit = document.getElementById("submit-pw");
+      var strengthTxt = document.getElementById("strength-txt");
+      var matchTxt = document.getElementById("match-txt");
+      var errBox = document.getElementById("reset-err");
+
+      function calcScore(v) {
+        var s = 0;
+        if (v.length >= 8) s++;
+        if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
+        if (/[0-9]/.test(v)) s++;
+        if (/[^A-Za-z0-9]/.test(v) || v.length >= 12) s++;
+        return s;
+      }
+
+      function validate() {
+        var v1 = pw1.value;
+        var v2 = pw2.value;
+        var score = calcScore(v1);
+        var cls = score <= 1 ? "weak" : score <= 2 ? "mid" : "good";
+        for (var i = 1; i <= 4; i++) {
+          var bar = document.getElementById("m" + i);
+          bar.className = i <= score ? "on " + cls : "";
+        }
+        if (!v1) {
+          strengthTxt.textContent = "استخدم ٨ أحرف أو أكثر مع أرقام ورموز.";
+          strengthTxt.className = "hint";
+        } else if (v1.length < 8) {
+          strengthTxt.textContent = "قصيرة جدًا — يجب أن تكون ٨ أحرف على الأقل.";
+          strengthTxt.className = "hint err";
+        } else {
+          strengthTxt.textContent = score <= 2 ? "مقبولة — يُفضّل إضافة أرقام أو رموز." : "كلمة مرور قوية.";
+          strengthTxt.className = "hint ok";
+        }
+        var matched = v2.length > 0 && v1 === v2;
+        if (!v2) {
+          matchTxt.textContent = "";
+          matchTxt.className = "hint";
+        } else if (matched) {
+          matchTxt.textContent = "كلمتا المرور متطابقتان.";
+          matchTxt.className = "hint ok";
+        } else {
+          matchTxt.textContent = "كلمتا المرور غير متطابقتين.";
+          matchTxt.className = "hint err";
+        }
+        submit.disabled = !(v1.length >= 8 && matched);
+      }
+
+      pw1.addEventListener("input", validate);
+      pw2.addEventListener("input", validate);
+
+      document.getElementById("pw-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (submit.disabled) return;
+        errBox.classList.add("hidden");
+        submit.disabled = true;
+        submit.textContent = "جارٍ الحفظ...";
+        callAuth("accounts:resetPassword", { oobCode: oobCode, newPassword: pw1.value }).then(function (res) {
+          if (res.ok) {
+            document.getElementById("ok-title").textContent = "تم تحديث كلمة المرور بنجاح";
+            document.getElementById("ok-desc").textContent = "يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة من داخل التطبيق.";
+            show("success");
+          } else {
+            errBox.textContent = "تعذّر حفظ كلمة المرور. ربما انتهت صلاحية الرابط.";
+            errBox.classList.remove("hidden");
+            submit.disabled = false;
+            submit.textContent = "حفظ كلمة المرور الجديدة";
+          }
+        }).catch(function () {
+          errBox.textContent = "تحقق من اتصال الإنترنت ثم حاول مرة أخرى.";
+          errBox.classList.remove("hidden");
+          submit.disabled = false;
+          submit.textContent = "حفظ كلمة المرور الجديدة";
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

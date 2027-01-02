@@ -1,120 +1,177 @@
 import type { ThemeId } from '../types';
 
-export type SakinaThemeMode = 'system' | 'light' | 'dark' | 'oled' | 'sunset' | 'emerald';
+export type SakinaThemeMode = 'rawda' | 'raqq' | 'fajr' | 'sama' | 'ward';
 
-export type ResolvedSakinaTheme =
-  | 'sakina_light'
-  | 'sakina_dark'
-  | 'sakina_oled'
-  | 'sakina_sunset'
-  | 'emerald_garden';
+export type ResolvedSakinaTheme = SakinaThemeMode;
 
-export const SAKINA_THEME_OPTIONS: Array<{
+export interface ThemePalettePreview {
   id: SakinaThemeMode;
   label: string;
   description: string;
-}> = [
-  { id: 'emerald', label: 'روضة', description: 'المظهر الرئيسي — أوراق زمردية ناعمة ومريحة' },
-  { id: 'system', label: 'تلقائي', description: 'يتبع مظهر النظام تلقائيًا' },
-  { id: 'light', label: 'نهاري', description: 'رق دافئ مريح للقراءة الطويلة' },
-  { id: 'dark', label: 'ليلي', description: 'حبر داكن هادئ للإضاءة الخافتة' },
-  { id: 'oled', label: 'داكن OLED', description: 'أسود خالص لتوفير البطارية ليلاً' },
-  { id: 'sunset', label: 'غسق', description: 'دفء الشفق الهادئ قبل العشاء' },
+  canvas: string;
+  surface: string;
+  ink: string;
+  ink2: string;
+  primary: string;
+  light: string;
+  lightInk: string;
+  line: string;
+}
+
+export const THEME_PALETTES: Record<SakinaThemeMode, ThemePalettePreview> = {
+  rawda: {
+    id: 'rawda',
+    label: 'الروضة',
+    description: 'الافتراضي — أخضر هادئ مريح للعين',
+    canvas: '#EEF3EC',
+    surface: '#FBFDF9',
+    ink: '#10251C',
+    ink2: '#3E5A4C',
+    primary: '#0F6B4F',
+    light: '#C08A2E',
+    lightInk: '#7A5410',
+    line: '#CBD9CC',
+  },
+  raqq: {
+    id: 'raqq',
+    label: 'الرَّقّ',
+    description: 'ورق دافئ مستوحى من المصاحف العتيقة',
+    canvas: '#F3EBDD',
+    surface: '#FBF6EC',
+    ink: '#2A1F14',
+    ink2: '#5A4A38',
+    primary: '#1F4E79',
+    light: '#B4572E',
+    lightInk: '#8A3B1C',
+    line: '#D9CBB2',
+  },
+  fajr: {
+    id: 'fajr',
+    label: 'الفجر',
+    description: 'سكينة السحر بنبرة بنفسجية ودفء الفجر',
+    canvas: '#F2EEF6',
+    surface: '#FCFAFF',
+    ink: '#1E1830',
+    ink2: '#4D4568',
+    primary: '#4B3F8F',
+    light: '#D9784E',
+    lightInk: '#9C4A24',
+    line: '#D6CCE4',
+  },
+  sama: {
+    id: 'sama',
+    label: 'السماء',
+    description: 'صفاء سماوي منعش للقراءة النهارية',
+    canvas: '#EAF3F6',
+    surface: '#FAFDFE',
+    ink: '#0C2430',
+    ink2: '#34535F',
+    primary: '#0B6780',
+    light: '#C9971F',
+    lightInk: '#7D5A06',
+    line: '#C3D9E0',
+  },
+  ward: {
+    id: 'ward',
+    label: 'الورد',
+    description: 'رقة وردية هادئة مع لمسة زيتونية',
+    canvas: '#F8EEF0',
+    surface: '#FFFAFB',
+    ink: '#2E141C',
+    ink2: '#5F3D47',
+    primary: '#9A2F55',
+    light: '#3F7D5A',
+    lightInk: '#2C5C40',
+    line: '#E3C7CF',
+  },
+};
+
+export const SAKINA_THEME_OPTIONS: ThemePalettePreview[] = [
+  THEME_PALETTES.rawda,
+  THEME_PALETTES.raqq,
+  THEME_PALETTES.fajr,
+  THEME_PALETTES.sama,
+  THEME_PALETTES.ward,
 ];
 
 export const THEME_META_COLOR: Record<ResolvedSakinaTheme, string> = {
-  sakina_light: '#EDE7DA',
-  sakina_dark: '#0D1110',
-  sakina_oled: '#000000',
-  sakina_sunset: '#160F12',
-  emerald_garden: '#E4ECE5',
+  rawda: '#EEF3EC',
+  raqq: '#F3EBDD',
+  fajr: '#F2EEF6',
+  sama: '#EAF3F6',
+  ward: '#F8EEF0',
 };
 
 export const THEME_SURFACE_COLOR: Record<ResolvedSakinaTheme, string> = {
-  sakina_light: '#FFFFFF',
-  sakina_dark: '#1A2220',
-  sakina_oled: '#141917',
-  sakina_sunset: '#281B20',
-  emerald_garden: '#FFFFFF',
+  rawda: '#FBFDF9',
+  raqq: '#FBF6EC',
+  fajr: '#FCFAFF',
+  sama: '#FAFDFE',
+  ward: '#FFFAFB',
 };
 
+/**
+ * Normalizes any current or legacy theme identifier to one of the 5 light themes.
+ * Legacy dark/oled/sunset/system/emerald themes migrate automatically to `rawda`.
+ * Legacy light/dawn_manuscript themes migrate to `raqq`.
+ */
 export function mapLegacyThemeToSakina(
   themeId: ThemeId | SakinaThemeMode | string | undefined
 ): SakinaThemeMode {
   switch (themeId) {
-    case 'mihrab_night':
+    case 'raqq':
+    case 'light':
+    case 'dawn_manuscript':
+    case 'sakina_light':
+      return 'raqq';
+    case 'fajr':
+      return 'fajr';
+    case 'sama':
+      return 'sama';
+    case 'ward':
+      return 'ward';
+    case 'rawda':
+    case 'emerald':
+    case 'emerald_garden':
     case 'dark':
     case 'sakina_dark':
-      return 'dark';
-    case 'sakina_oled':
+    case 'mihrab_night':
     case 'oled':
-      return 'oled';
-    case 'sakina_sunset':
+    case 'sakina_oled':
     case 'sunset':
-      return 'sunset';
-    case 'emerald_garden':
-    case 'emerald':
-      return 'emerald';
-    case 'living_horizon':
+    case 'sakina_sunset':
     case 'system':
-      return 'system';
-    case 'dawn_manuscript':
-    case 'light':
-    case 'sakina_light':
-      return 'light';
+    case 'living_horizon':
     default:
-      return 'emerald';
+      return 'rawda';
   }
 }
 
 export function resolveThemeFromMode(
-  mode: SakinaThemeMode | ThemeId | string,
-  prefersDark?: boolean
+  mode: SakinaThemeMode | ThemeId | string
 ): ResolvedSakinaTheme {
-  const normalized = mapLegacyThemeToSakina(mode);
-  if (normalized === 'dark') return 'sakina_dark';
-  if (normalized === 'oled') return 'sakina_oled';
-  if (normalized === 'sunset') return 'sakina_sunset';
-  if (normalized === 'emerald') return 'emerald_garden';
-  if (normalized === 'system') {
-    const sysDark =
-      prefersDark ??
-      (typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-    return sysDark ? 'sakina_dark' : 'emerald_garden';
-  }
-  if (normalized === 'light') return 'sakina_light';
-  return 'emerald_garden';
+  return mapLegacyThemeToSakina(mode);
 }
 
-export function isDarkResolvedTheme(theme: ResolvedSakinaTheme): boolean {
-  return theme === 'sakina_dark' || theme === 'sakina_oled' || theme === 'sakina_sunset';
+export function isDarkResolvedTheme(_theme: ResolvedSakinaTheme): boolean {
+  return false;
 }
 
-export const IMMERSIVE_DARK_BAR_COLOR = '#05100D';
-
+/**
+ * System bars always match the active theme's `canvas` color with dark icons.
+ */
 export function getSystemBarPalette(
-  resolved: ResolvedSakinaTheme,
-  isImmersiveDark = false
+  resolved: ResolvedSakinaTheme
 ): { statusBarColor: string; navBarColor: string; isDark: boolean } {
-  if (isImmersiveDark) {
-    return {
-      statusBarColor: IMMERSIVE_DARK_BAR_COLOR,
-      navBarColor: IMMERSIVE_DARK_BAR_COLOR,
-      isDark: true,
-    };
-  }
-  const canvasColor = THEME_META_COLOR[resolved];
+  const canvasColor = THEME_META_COLOR[resolved] || THEME_META_COLOR.rawda;
   return {
     statusBarColor: canvasColor,
     navBarColor: canvasColor,
-    isDark: isDarkResolvedTheme(resolved),
+    isDark: false,
   };
 }
 
-let activeImmersiveDark = false;
-
-function syncDocumentBarMeta(statusBarColor: string, isDark: boolean): void {
+function syncDocumentBarMeta(statusBarColor: string): void {
   if (typeof document === 'undefined') return;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
@@ -122,29 +179,25 @@ function syncDocumentBarMeta(statusBarColor: string, isDark: boolean): void {
   }
   const appleStatusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if (appleStatusBar) {
-    appleStatusBar.setAttribute('content', isDark ? 'black-translucent' : 'default');
+    appleStatusBar.setAttribute('content', 'default');
   }
 }
 
-async function syncNativeSystemBars(
-  resolved: ResolvedSakinaTheme,
-  isImmersiveDark = activeImmersiveDark
-): Promise<void> {
+async function syncNativeSystemBars(resolved: ResolvedSakinaTheme): Promise<void> {
   if (typeof window === 'undefined') return;
   try {
     const { Capacitor } = await import('@capacitor/core');
     if (!Capacitor.isNativePlatform()) return;
-    const { statusBarColor, navBarColor, isDark } = getSystemBarPalette(resolved, isImmersiveDark);
+    const { statusBarColor, navBarColor } = getSystemBarPalette(resolved);
 
     const { StatusBar, Style } = await import('@capacitor/status-bar');
-    // overlaysWebView: true keeps layout consistent on Android 15+ edge-to-edge & iOS
     await StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
     await StatusBar.setBackgroundColor({ color: statusBarColor }).catch(() => {});
-    // In Capacitor: Style.Dark = light (white) icons for dark bg; Style.Light = dark icons for light bg
-    await StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
+    // Capacitor Style.Light = dark icons for light background
+    await StatusBar.setStyle({ style: Style.Light }).catch(() => {});
 
     const { syncNativeSystemBarsColor } = await import('../services/nativeAdhan');
-    await syncNativeSystemBarsColor(statusBarColor, navBarColor, isDark);
+    await syncNativeSystemBarsColor(statusBarColor, navBarColor, false);
   } catch {
     // Ignore when running outside native shell
   }
@@ -152,28 +205,26 @@ async function syncNativeSystemBars(
 
 export function syncSystemBarsForRoute(
   mode: SakinaThemeMode | ThemeId | string,
-  isImmersiveDark: boolean
+  _isImmersiveDark?: boolean
 ): void {
-  activeImmersiveDark = isImmersiveDark;
   const resolved = resolveThemeFromMode(mode);
-  const { statusBarColor, isDark } = getSystemBarPalette(resolved, isImmersiveDark);
-  syncDocumentBarMeta(statusBarColor, isDark);
-  void syncNativeSystemBars(resolved, isImmersiveDark);
+  const { statusBarColor } = getSystemBarPalette(resolved);
+  syncDocumentBarMeta(statusBarColor);
+  void syncNativeSystemBars(resolved);
 }
 
 export function applySakinaTheme(mode: SakinaThemeMode | ThemeId | string): ResolvedSakinaTheme {
   const resolved = resolveThemeFromMode(mode);
-  const isDark = isDarkResolvedTheme(resolved);
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.setAttribute('data-theme', resolved);
-    root.setAttribute('data-theme-mode', isDark ? 'dark' : 'light');
+    root.setAttribute('data-theme-mode', 'light');
     root.style.backgroundColor = THEME_META_COLOR[resolved];
-    root.style.colorScheme = isDark ? 'dark' : 'light';
+    root.style.colorScheme = 'light';
   }
-  const palette = getSystemBarPalette(resolved, activeImmersiveDark);
-  syncDocumentBarMeta(palette.statusBarColor, palette.isDark);
-  void syncNativeSystemBars(resolved, activeImmersiveDark);
+  const palette = getSystemBarPalette(resolved);
+  syncDocumentBarMeta(palette.statusBarColor);
+  void syncNativeSystemBars(resolved);
   if (typeof window !== 'undefined') {
     void import('../utils/dynamicAppIcon')
       .then(({ syncThemeAppIcon }) => syncThemeAppIcon(resolved))

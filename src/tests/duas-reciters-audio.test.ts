@@ -11,16 +11,16 @@ import {
 
 describe('Adhan voices library', () => {
   it('contains expanded verified unique muezzins with HTTPS URLs', () => {
-    expect(DEFAULT_ADHAN_VOICES.length).toBeGreaterThanOrEqual(40);
+    expect(DEFAULT_ADHAN_VOICES.length).toBeGreaterThanOrEqual(34);
     const ids = new Set(DEFAULT_ADHAN_VOICES.map((v) => v.id));
     expect(ids.size).toBe(DEFAULT_ADHAN_VOICES.length);
     for (const v of DEFAULT_ADHAN_VOICES) {
       expect(v.audioUrl).toMatch(/^(https:\/\/|\/audio\/)/);
       expect((v.muezzin || v.name).trim().length).toBeGreaterThan(2);
     }
-    expect(DEFAULT_ADHAN_VOICES.some((v) => v.id === 'minshawi')).toBe(true);
-    expect(DEFAULT_ADHAN_VOICES.some((v) => v.id === 'alafasy_fajr' && v.fajrOnly)).toBe(true);
-    expect(DEFAULT_ADHAN_VOICES.some((v) => v.id === 'makkah_fajr' && v.fajrOnly)).toBe(true);
+    expect(DEFAULT_ADHAN_VOICES.some((v) => v.id === 'minshawi' && v.isLocal)).toBe(true);
+    expect(DEFAULT_ADHAN_VOICES.some((v) => v.id === 'makkah_fajr' && v.fajrOnly && v.isLocal)).toBe(true);
+    expect(DEFAULT_ADHAN_VOICES.filter((v) => v.isLocal)).toHaveLength(2);
   });
 });
 

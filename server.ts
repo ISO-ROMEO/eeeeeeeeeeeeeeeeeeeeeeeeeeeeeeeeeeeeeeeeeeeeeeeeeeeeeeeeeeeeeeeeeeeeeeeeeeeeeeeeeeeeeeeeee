@@ -2,14 +2,8 @@ import express, { type Request, type Response } from 'express';
 import path from 'path';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import crypto from 'node:crypto';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { Readable } from 'node:stream';
-import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
-
-const execFileAsync = promisify(execFile);
 
 function logUnexpectedFsError(context: string, err: unknown, ignoreEnoent = false): void {
   const code = (err as { code?: string } | null)?.code;
@@ -67,8 +61,8 @@ const EXT_TO_MIME: Record<string, string> = {
   '.avif': 'image/avif',
 };
 
-const BOOTSTRAP_OWNER_EMAIL = 'iso84268e@gmail.com';
-const BOOTSTRAP_READER_EMAIL = 'fareedhosiensinger@gmail.com';
+const BOOTSTRAP_OWNER_EMAIL = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
+const BOOTSTRAP_READER_EMAIL = (process.env.READER_EMAIL || '').trim().toLowerCase();
 
 function loadFirebaseConfig(): FirebasePublicConfig | null {
   try {
@@ -91,26 +85,6 @@ const firebaseConfig = loadFirebaseConfig();
 
 function isValidCategory(value: string): value is UploadCategory {
   return Object.prototype.hasOwnProperty.call(ALLOWED_CATEGORIES, value);
-}
-
-function sanitizeFileName(raw: string, category: UploadCategory): { safeName: string; ext: string } | null {
-  const base = path.basename(String(raw || '').trim());
-  const rawExt = path.extname(base).toLowerCase();
-  if (!ALLOWED_CATEGORIES[category].exts.has(rawExt)) {
-    return null;
-  }
-  const stem = base
-    .slice(0, Math.max(0, base.length - rawExt.length))
-    .replace(/[^a-zA-Z0-9_-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 60);
-  const finalStem = stem || category;
-  const suffix = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-  return {
-    safeName: `${finalStem}-${suffix}${rawExt}`,
-    ext: rawExt,
-  };
 }
 
 function resolveSafeFilePath(category: UploadCategory, filename: string): string | null {
@@ -170,7 +144,11 @@ async function verifyAdminCaller(req: Request): Promise<{ ok: true; uid: string;
       return { ok: false, status: 401, message: 'تعذر التحقق من هوية المستخدم.' };
     }
 
-    if (emailVerified && (email === BOOTSTRAP_OWNER_EMAIL || email === BOOTSTRAP_READER_EMAIL)) {
+    if (
+      emailVerified &&
+      ((BOOTSTRAP_OWNER_EMAIL && email === BOOTSTRAP_OWNER_EMAIL) ||
+        (BOOTSTRAP_READER_EMAIL && email === BOOTSTRAP_READER_EMAIL))
+    ) {
       return { ok: true, uid, email };
     }
 
@@ -268,12 +246,46 @@ async function startServer() {
     )
   );
 
-  // Baseline security headers & scoped CORS for public media vs authenticated admin endpoints
+  // Production is the default: Vite dev middleware only mounts when NODE_ENV === 'development'
+  const isDev = process.env.NODE_ENV === 'development';
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
+
+  // Lightweight per-IP rate limiter for /api/* routes (120 req/min)
+  const apiHits = new Map<string, { count: number; resetAt: number }>();
+  app.use('/api', (req, res, next) => {
+    const key = String(req.ip || req.socket.remoteAddress || 'unknown');
+    const now = Date.now();
+    let bucket = apiHits.get(key);
+    if (!bucket || now >= bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + 60_000 };
+      apiHits.set(key, bucket);
+      if (apiHits.size > 5000) {
+        for (const [k, v] of apiHits) {
+          if (now >= v.resetAt) apiHits.delete(k);
+        }
+      }
+    }
+    bucket.count += 1;
+    if (bucket.count > 120) {
+      res.setHeader('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)));
+      return res.status(429).json({ error: 'تم تجاوز حد الطلبات المسموح به. حاول بعد قليل.' });
+    }
+    return next();
+  });
+
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), payment=(), usb=()');
+    if (!isDev) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://apis.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://*.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'self';"
+      );
+    }
 
     const isAdminMutation =
       req.path.startsWith('/api/media/') || req.path.startsWith('/api/alignment/');
@@ -362,9 +374,10 @@ async function startServer() {
     const requestedKind =
       requestedKindRaw === 'video' || secFetchDest === 'video'
         ? 'video'
-        : requestedKindRaw === 'image' || secFetchDest === 'image'
-          ? 'image'
-          : 'audio';
+        : 'audio';
+    if (requestedKindRaw === 'image' || secFetchDest === 'image') {
+      return res.status(415).json({ error: 'بث الصور عبر الوسيط غير مدعوم؛ يقتصر الوسيط على الصوت والفيديو.' });
+    }
     if (!/^[a-zA-Z0-9_-]{10,120}$/.test(fileId)) {
       return res.status(400).json({ error: 'معرّف الملف غير صالح.' });
     }
@@ -498,14 +511,6 @@ async function startServer() {
         });
       }
 
-      const ALLOWED_IMAGE_MIMES = new Set([
-        'image/jpeg',
-        'image/jpg',
-        'image/png',
-        'image/webp',
-        'image/avif',
-        'image/gif',
-      ]);
       const ALLOWED_AUDIO_MIMES = new Set([
         'audio/mpeg',
         'audio/mp3',
@@ -553,8 +558,6 @@ async function startServer() {
             : rawType === 'video/avi' || rawType === 'video/x-msvideo'
               ? 'video/mp4'
               : rawType;
-      } else if (ALLOWED_IMAGE_MIMES.has(rawType)) {
-        mediaMime = rawType === 'image/jpg' ? 'image/jpeg' : rawType;
       } else if (ALLOWED_AUDIO_MIMES.has(rawType)) {
         if (rawType === 'audio/mp3') mediaMime = 'audio/mpeg';
         else if (rawType === 'audio/x-m4a' || rawType === 'audio/m4a') mediaMime = 'audio/mp4';
@@ -579,12 +582,7 @@ async function startServer() {
         else if (/\.wav/i.test(disp)) mediaMime = 'audio/wav';
         else if (/\.aac/i.test(disp)) mediaMime = 'audio/aac';
         else if (/\.webm/i.test(disp)) mediaMime = requestedKind === 'audio' ? 'audio/webm' : 'video/webm';
-        else if (/\.png/i.test(disp)) mediaMime = 'image/png';
-        else if (/\.webp/i.test(disp)) mediaMime = 'image/webp';
-        else if (/\.avif/i.test(disp)) mediaMime = 'image/avif';
-        else if (/\.jpe?g/i.test(disp)) mediaMime = 'image/jpeg';
         else if (requestedKind === 'video') mediaMime = 'video/mp4';
-        else if (requestedKind === 'image') mediaMime = 'image/jpeg';
         else mediaMime = 'audio/mpeg';
       } else {
         try {
@@ -634,200 +632,13 @@ async function startServer() {
   });
 
   /**
-   * Direct server media upload (replaces Firebase Storage completely).
-   * Restricted to verified Owner / Reader accounts matching firestore.rules.
+   * B12: Server-side disk upload (/api/media/upload) is retired because container
+   * disks are ephemeral (Cloud Run). Clients upload directly via resumable cloud storage.
    */
-  const MAX_SERVER_UPLOAD_BYTES = 500 * 1024 * 1024; // 500 MB streamed directly to disk (zero RAM buffer)
-
-  app.post('/api/media/upload', async (req, res) => {
-    const auth = await verifyAdminCaller(req);
-    if (!auth.ok) {
-      return res.status(auth.status).json({ error: auth.message });
-    }
-
-    const categoryRaw = String(req.query.category || '').trim();
-    if (!isValidCategory(categoryRaw)) {
-      return res.status(400).json({ error: 'تصنيف الملف غير صالح.' });
-    }
-
-    const originalName = String(req.query.filename || req.headers['x-file-name'] || '').trim();
-    const sanitized = sanitizeFileName(originalName, categoryRaw);
-    if (!sanitized) {
-      return res.status(400).json({
-        error: 'صيغة الملف غير مدعومة لهذا القسم.',
-      });
-    }
-
-    const declaredLength = Number(req.headers['content-length'] || 0);
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_SERVER_UPLOAD_BYTES) {
-      return res.status(413).json({
-        error:
-          'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم التخزين السحابي لرفع الملفات حتى ٢ جيجابايت.',
-      });
-    }
-
-    const categoryDir = path.resolve(UPLOADS_ROOT, categoryRaw);
-    const targetPath = path.resolve(categoryDir, sanitized.safeName);
-    if (!targetPath.startsWith(categoryDir + path.sep)) {
-      return res.status(400).json({ error: 'مسار الملف غير آمن.' });
-    }
-
-    const tmpPath = `${targetPath}.tmp`;
-    try {
-      await fsp.mkdir(categoryDir, { recursive: true });
-      const hash = crypto.createHash('sha256');
-      let totalBytes = 0;
-      let tooLarge = false;
-
-      await new Promise<void>((resolve, reject) => {
-        const ws = fs.createWriteStream(tmpPath);
-        let settled = false;
-        const fail = (err: Error) => {
-          if (settled) return;
-          settled = true;
-          ws.destroy();
-          reject(err);
-        };
-
-        req.on('data', (chunk: Buffer) => {
-          totalBytes += chunk.length;
-          if (totalBytes > MAX_SERVER_UPLOAD_BYTES) {
-            tooLarge = true;
-            req.unpipe(ws);
-            fail(new Error('FILE_TOO_LARGE'));
-            req.resume();
-            return;
-          }
-          hash.update(chunk);
-        });
-        req.on('aborted', () => fail(new Error('UPLOAD_ABORTED')));
-        req.on('error', fail);
-        ws.on('error', fail);
-        ws.on('finish', () => {
-          if (!settled) {
-            settled = true;
-            resolve();
-          }
-        });
-
-        req.pipe(ws);
-      });
-
-      if (tooLarge) {
-        await fsp.unlink(tmpPath).catch((err) => logUnexpectedFsError('unlink oversized upload tmp', err, true));
-        return res.status(413).json({
-          error:
-            'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم التخزين السحابي لرفع الملفات حتى ٢ جيجابايت.',
-        });
-      }
-
-      if (totalBytes === 0) {
-        await fsp.unlink(tmpPath).catch((err) => logUnexpectedFsError('unlink empty upload tmp', err, true));
-        return res.status(400).json({ error: 'الملف فارغ، يرجى اختيار ملف صالح.' });
-      }
-
-      // Best-effort maximum-efficiency media optimization using ffmpeg (keeps original if compression is not smaller)
-      let finalPath = targetPath;
-      let finalExt = sanitized.ext;
-      let finalName = sanitized.safeName;
-      let finalSize = totalBytes;
-      let compressed = false;
-
-      if (totalBytes > 64 * 1024) {
-        const optBase = path.basename(targetPath, sanitized.ext);
-        let optPath = '';
-        let optExt = '';
-        let ffmpegArgs: string[] | null = null;
-
-        if (categoryRaw === 'recitations' || categoryRaw === 'adhan') {
-          optExt = '.m4a';
-          optPath = path.join(categoryDir, `${optBase}-opt${optExt}`);
-          // Crystal-clear voice-optimized AAC 56k mono + faststart for low bandwidth & tiny offline storage
-          ffmpegArgs = [
-            '-y', '-loglevel', 'error', '-i', tmpPath,
-            '-vn', '-ac', '1', '-ar', '32000', '-c:a', 'aac', '-b:a', '56k',
-            '-movflags', '+faststart', optPath,
-          ];
-        } else if (categoryRaw === 'reels') {
-          optExt = '.mp4';
-          optPath = path.join(categoryDir, `${optBase}-opt${optExt}`);
-          // Faststart moov atom at front + H.264 720p max + compact AAC audio for smooth chunked streaming
-          ffmpegArgs = [
-            '-y', '-loglevel', 'error', '-i', tmpPath,
-            '-vf', "scale='min(720,iw)':-2",
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-pix_fmt', 'yuv420p',
-            '-c:a', 'aac', '-ac', '1', '-b:a', '56k',
-            '-movflags', '+faststart', optPath,
-          ];
-        } else if (categoryRaw === 'images') {
-          optExt = '.webp';
-          optPath = path.join(categoryDir, `${optBase}-opt${optExt}`);
-          ffmpegArgs = [
-            '-y', '-loglevel', 'error', '-i', tmpPath,
-            '-vf', "scale='min(1280,iw)':-1:flags=lanczos",
-            '-quality', '76', '-compression_level', '6', optPath,
-          ];
-        }
-
-        if (ffmpegArgs && optPath) {
-          try {
-            await execFileAsync('ffmpeg', ffmpegArgs, { timeout: 120000 });
-            const st = await fsp.stat(optPath);
-            if (st.size > 512 && st.size < totalBytes) {
-              const destName = `${optBase}${optExt}`;
-              finalPath = path.join(categoryDir, destName);
-              finalName = destName;
-              finalExt = optExt;
-              finalSize = st.size;
-              await fsp.rename(optPath, finalPath);
-              await fsp.unlink(tmpPath).catch((err) => logUnexpectedFsError('unlink original tmp after optimization', err, true));
-              compressed = true;
-            } else {
-              await fsp.unlink(optPath).catch((err) => logUnexpectedFsError('unlink larger optimized output', err, true));
-            }
-          } catch (err) {
-            logUnexpectedFsError('ffmpeg optimization skipped', err);
-            await fsp.unlink(optPath).catch((unlinkErr) => logUnexpectedFsError('unlink failed optimized output', unlinkErr, true));
-          }
-        }
-      }
-
-      if (!compressed) {
-        await fsp.rename(tmpPath, targetPath);
-      }
-      if (categoryRaw === 'recitations') {
-        invalidateRecitationsVersionCache();
-      }
-
-      const sha256 = compressed
-        ? crypto.createHash('sha256').update(await fsp.readFile(finalPath)).digest('hex')
-        : hash.digest('hex');
-      const mime = EXT_TO_MIME[finalExt] || ALLOWED_CATEGORIES[categoryRaw].mimeFallback;
-
-      return res.status(201).json({
-        url: `/uploads/${categoryRaw}/${encodeURIComponent(finalName)}`,
-        path: `uploads/${categoryRaw}/${finalName}`,
-        filename: finalName,
-        size: finalSize,
-        originalSize: totalBytes,
-        compressed,
-        contentType: mime,
-        sha256,
-      });
-    } catch (err) {
-      await fsp.unlink(tmpPath).catch((unlinkErr) => logUnexpectedFsError('unlink failed upload tmp', unlinkErr, true));
-      if (err instanceof Error && err.message === 'FILE_TOO_LARGE') {
-        return res.status(413).json({
-          error:
-            'حجم الملف يتجاوز الحد الأقصى للخادم (500 ميجابايت). استخدم التخزين السحابي لرفع الملفات حتى ٢ جيجابايت.',
-        });
-      }
-      if (err instanceof Error && err.message === 'UPLOAD_ABORTED') {
-        return res.status(499).json({ error: 'تم إلغاء رفع الملف قبل اكتماله.' });
-      }
-      console.error('Direct upload write error:', err);
-      return res.status(500).json({ error: 'تعذر حفظ الملف على الخادم.' });
-    }
+  app.post('/api/media/upload', (_req, res) => {
+    return res.status(410).json({
+      error: 'تم إيقاف الرفع إلى قرص الخادم؛ استخدم الرفع المباشر القابل للاستئناف إلى التخزين السحابي.',
+    });
   });
 
   /**
@@ -866,7 +677,7 @@ async function startServer() {
     }
   });
 
-  app.use(express.json({ limit: '50mb' }));
+  app.use(express.json({ limit: '256kb' }));
 
   /**
    * Real forced-alignment bridge.
@@ -1520,81 +1331,9 @@ async function startServer() {
     'تلاوة نادرة الشيخ عبد الباسط والمنشاوي',
   ] as const;
 
-  const ISLAMIC_REQUIRED_HINT_RE =
-    /قر[آا]ن|تلاو|خطب|تفسير|سير[ةه]|حديث|فتو|شيخ|إسلام|اسلام|صلا[ةه]|ذكر|دعاء|فقه|عقيد[ةه]|رقائق|صحاب|رمضان|زكا|صوم|حج|الله|النبي|محمد|زين\s*خير|زين\s*نور|الشعراوي|العثيمين|ابن\s*باز|النابلسي|المغامسي|العريفي|بديع|حسان|يعقوب|الشنقيطي|الكملي|عبد\s*الباسط|المنشاوي|الحصري|العفاسي|موعظ|درس\s+علمي|توب[ةه]|آخرة|الجنة|إيمان|ايمان|بودكاست/;
-
-  async function fetchYouTubeLiveIslamicVideos(rawQuery: string): Promise<ServerYouTubeVideo[]> {
-    const cleanQ = rawQuery.trim().slice(0, 100);
-    if (cleanQ.length < 2) return [];
-    const hasHint = ISLAMIC_REQUIRED_HINT_RE.test(cleanQ);
-    const searchStr = hasHint ? cleanQ : `${cleanQ} إسلامي`;
-    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchStr)}`;
-    try {
-      const resp = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
-          'Accept-Language': 'ar,en;q=0.8',
-        },
-        signal: AbortSignal.timeout(9000),
-      });
-      if (!resp.ok) return [];
-      const html = await resp.text();
-      const marker = 'var ytInitialData = ';
-      const startIdx = html.indexOf(marker);
-      if (startIdx === -1) return [];
-      const jsonStart = startIdx + marker.length;
-      const endIdx = html.indexOf(';</script>', jsonStart);
-      if (endIdx === -1) return [];
-      const data = JSON.parse(html.slice(jsonStart, endIdx)) as unknown;
-      const renderers: Record<string, unknown>[] = [];
-      collectYtVideoRenderers(data, renderers);
-
-      const seen = new Set<string>();
-      const results: ServerYouTubeVideo[] = [];
-      for (const vr of renderers) {
-        const videoId = typeof vr.videoId === 'string' ? vr.videoId.trim() : '';
-        if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) || seen.has(videoId)) continue;
-        const title = extractYtText(vr.title);
-        const author = extractYtText(vr.ownerText || vr.longBylineText || vr.shortBylineText);
-        if (!title || !isSafeIslamicVideo(title, author) || !isSafeNasheedContent(title, author)) continue;
-        if (!ISLAMIC_REQUIRED_HINT_RE.test(`${title} ${author}`)) continue;
-        seen.add(videoId);
-
-        let browseChannelId = '';
-        const ownerObj = (vr.ownerText || vr.longBylineText) as {
-          runs?: Array<{ navigationEndpoint?: { browseEndpoint?: { browseId?: string } } }>;
-        } | undefined;
-        const candidateId = ownerObj?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId;
-        if (typeof candidateId === 'string' && /^UC[A-Za-z0-9_-]{22}$/.test(candidateId)) {
-          browseChannelId = candidateId;
-        }
-
-        const isShort = /#shorts?\b|#شورتس\b/i.test(title);
-        const categories = classifyIslamicVideo(browseChannelId, title, author, isShort);
-        const rawViews = extractYtText(vr.viewCountText || vr.shortViewCountText);
-        const numericViews = Number(rawViews.replace(/[^\d]/g, '')) || 0;
-
-        results.push({
-          videoId,
-          channelId: browseChannelId,
-          author: author || 'قناة إسلامية',
-          title,
-          description: '',
-          publishedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          thumbnailUrl: `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`,
-          watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
-          views: numericViews,
-          isShort,
-          category: categories.find((c) => c !== 'shorts') || 'lessons',
-          categories,
-        });
-        if (results.length >= 28) break;
-      }
-      return results;
-    } catch {
-      return [];
-    }
+  async function fetchYouTubeLiveIslamicVideos(_rawQuery: string): Promise<ServerYouTubeVideo[]> {
+    // HTML scraping of YouTube search pages removed per S3; use official RSS / YouTube Data API only.
+    return [];
   }
 
   app.get('/api/islamiyat/discover', async (req, res) => {
@@ -1691,90 +1430,9 @@ async function startServer() {
   } | null = null;
   let lastNasheedForceAt = 0;
 
-  function collectYtVideoRenderers(node: unknown, out: Record<string, unknown>[], depth = 0): void {
-    if (!node || depth > 24 || out.length >= 40) return;
-    if (Array.isArray(node)) {
-      for (const item of node) {
-        collectYtVideoRenderers(item, out, depth + 1);
-        if (out.length >= 40) return;
-      }
-      return;
-    }
-    if (typeof node === 'object') {
-      const obj = node as Record<string, unknown>;
-      if (obj.videoRenderer && typeof obj.videoRenderer === 'object') {
-        out.push(obj.videoRenderer as Record<string, unknown>);
-        return;
-      }
-      for (const val of Object.values(obj)) {
-        collectYtVideoRenderers(val, out, depth + 1);
-        if (out.length >= 40) return;
-      }
-    }
-  }
-
-  function extractYtText(field: unknown): string {
-    if (!field || typeof field !== 'object') return '';
-    const f = field as { simpleText?: string; runs?: Array<{ text?: string }> };
-    if (typeof f.simpleText === 'string') return f.simpleText.trim();
-    if (Array.isArray(f.runs)) return f.runs.map((r) => r.text || '').join('').trim();
-    return '';
-  }
-
-  async function fetchYouTubeLiveNasheedSearch(query: string): Promise<ServerNasheedYouTubeItem[]> {
-    const qLower = query.toLowerCase();
-    const hasHint = /نشيد|اناشيد|أناشيد|ابتهال|انشاد|إنشاد|مديح|nasheed|anashid|ibtihal|salawat|قصيدة|موشح|تواشيح/.test(qLower);
-    const searchStr = hasHint ? query : `${query} نشيد اسلامي`;
-    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchStr)}`;
-    try {
-      const resp = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
-          'Accept-Language': 'ar,en;q=0.8',
-        },
-        signal: AbortSignal.timeout(9000),
-      });
-      if (!resp.ok) return [];
-      const html = await resp.text();
-      const marker = 'var ytInitialData = ';
-      const startIdx = html.indexOf(marker);
-      if (startIdx === -1) return [];
-      const jsonStart = startIdx + marker.length;
-      const endIdx = html.indexOf(';</script>', jsonStart);
-      if (endIdx === -1) return [];
-      const data = JSON.parse(html.slice(jsonStart, endIdx)) as unknown;
-      const renderers: Record<string, unknown>[] = [];
-      collectYtVideoRenderers(data, renderers);
-
-      const seen = new Set<string>();
-      const results: ServerNasheedYouTubeItem[] = [];
-      for (const vr of renderers) {
-        const videoId = typeof vr.videoId === 'string' ? vr.videoId.trim() : '';
-        if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) || seen.has(videoId)) continue;
-        const title = extractYtText(vr.title);
-        const author = extractYtText(vr.ownerText || vr.longBylineText || vr.shortBylineText);
-        if (!isSafeNasheedContent(title, author)) continue;
-        seen.add(videoId);
-        const publishedText = extractYtText(vr.publishedTimeText);
-        const lengthText = extractYtText(vr.lengthText);
-        const viewsText = extractYtText(vr.shortViewCountText || vr.viewCountText);
-        results.push({
-          videoId,
-          author,
-          title,
-          publishedAt: '',
-          publishedText,
-          lengthText,
-          viewsText,
-          thumbnailUrl: `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`,
-          watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
-        });
-        if (results.length >= 24) break;
-      }
-      return results;
-    } catch {
-      return [];
-    }
+  async function fetchYouTubeLiveNasheedSearch(_query: string): Promise<ServerNasheedYouTubeItem[]> {
+    // HTML scraping of YouTube search pages removed per S3; use Archive.org / iTunes / official RSS only.
+    return [];
   }
 
   async function fetchArchiveNasheedSearch(
@@ -2425,7 +2083,8 @@ async function startServer() {
     return next(err);
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (isDev) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,

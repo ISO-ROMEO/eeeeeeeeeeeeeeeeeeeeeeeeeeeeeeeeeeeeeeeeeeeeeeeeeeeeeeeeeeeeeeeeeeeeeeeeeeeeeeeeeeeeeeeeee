@@ -76,14 +76,14 @@ describe('legalConfig service & typography options', () => {
     expect(blueprint).toContain('"fontFamily"');
   });
 
-  it('imports all bundled fontsource families including Reem Kufi and Tajawal', () => {
+  it('imports only the 3 approved fontsource families (IBM Plex Sans Arabic, Amiri Quran, Reem Kufi)', () => {
     const main = readText('src/main.tsx');
-    expect(main).toContain("@fontsource/reem-kufi/400.css");
-    expect(main).toContain("@fontsource/tajawal/400.css");
-    expect(main).toContain("@fontsource/amiri/400.css");
+    expect(main).toContain("@fontsource/reem-kufi/600.css");
     expect(main).toContain("@fontsource/amiri-quran/400.css");
-    expect(main).toContain("@fontsource/aref-ruqaa/400.css");
     expect(main).toContain("@fontsource/ibm-plex-sans-arabic/400.css");
+    expect(main).toContain("@fontsource/ibm-plex-sans-arabic/600.css");
+    expect(main).not.toContain("@fontsource/tajawal");
+    expect(main).not.toContain("@fontsource/aref-ruqaa");
   });
 
   it('pins macOS GitHub Actions workflows to macos-15 to prevent macos-latest queue starvation', () => {

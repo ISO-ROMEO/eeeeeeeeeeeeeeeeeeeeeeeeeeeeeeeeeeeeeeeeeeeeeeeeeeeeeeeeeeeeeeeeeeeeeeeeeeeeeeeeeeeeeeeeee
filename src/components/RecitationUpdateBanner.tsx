@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CheckCircle2, Download, RefreshCw, Sparkles, X } from 'lucide-react';
+import { AppIcon, RefreshIcon } from '../icons';
 import type { Recitation } from '../types';
 import type { DownloadTask } from '../services/downloadManager';
 import { formatPendingSurahSummary } from '../services/recitationUpdates';
@@ -15,8 +15,8 @@ interface RecitationUpdateBannerProps {
 }
 
 /**
- * Tactile 3D floating update card triggered automatically when new or updated
- * recitations are detected online.
+ * Compact, non-blocking update strip docked near the top edge so it never covers
+ * the hero action buttons on mobile or the gallery cards on desktop.
  */
 export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
   pendingRecitations,
@@ -70,118 +70,72 @@ export const RecitationUpdateBanner: React.FC<RecitationUpdateBannerProps> = ({
 
   return (
     <div
-      className="hide-when-keyboard fixed inset-x-3 sm:inset-x-auto sm:start-4 lg:start-[calc(var(--rail-width)+1rem)] sm:w-[390px] bottom-[calc(var(--bottom-chrome)+var(--miniplayer-height)+var(--nav-pad-bottom)+0.75rem)] lg:bottom-[calc(var(--miniplayer-height)+1rem)] z-40 rounded-lg overflow-hidden toast-3d-card border-2 border-[var(--gold)]/45 p-4 transition-all"
+      className="hide-when-keyboard w-full bg-[var(--surface)] border-b border-[var(--line-strong)] px-3 sm:px-5 py-2 transition-all"
       role="region"
       aria-live="polite"
       aria-label="تحديثات تلاوات جديدة"
     >
-      {/* Top 3D metallic sheen strip */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 top-0 h-[2px] rounded-full bg-gradient-to-l from-transparent via-[var(--gold)] to-transparent opacity-80"
-      />
-
-      <div className="flex items-start gap-3.5">
-        {/* Sculpted 3D Medallion Icon */}
+      <div className="max-w-5xl mx-auto flex items-center gap-3">
         <div
-          className={`w-12 h-12 shrink-0 rounded-lg flex items-center justify-center border border-[var(--gold-soft)]/65 shadow-[var(--shadow-sm)] ${
+          className={`w-8 h-8 shrink-0 rounded-md flex items-center justify-center ${
             allDone
-              ? 'bg-[var(--success)] text-[var(--on-primary)]'
+              ? 'bg-[var(--primary)] text-[var(--on-primary)]'
               : hasFailure
-                ? 'bg-[var(--danger)] text-[var(--nav-active-ink)]'
-                : 'bg-[var(--nav-active-bg-mid)] text-[var(--gold-soft)]'
+                ? 'bg-[var(--danger)] text-[var(--on-primary)]'
+                : 'bg-[var(--primary-tint)] text-[var(--primary)]'
           }`}
         >
           {allDone ? (
-            <CheckCircle2 className="w-6 h-6" strokeWidth={2.3} />
+            <AppIcon name="check" size={16} />
           ) : isBusy ? (
-            <RefreshCw className="w-6 h-6 animate-spin" strokeWidth={2.3} />
+            <RefreshIcon size={16} className="animate-spin" />
           ) : (
-            <Sparkles className="w-6 h-6" strokeWidth={2.2} />
+            <AppIcon name="download" size={16} active />
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <span className={`inline-block text-xs font-semibold tracking-wide rounded-full px-2 py-0.5 mb-1 border ${
-                hasFailure
-                  ? 'text-[var(--danger)] bg-[var(--danger)]/10 border-[var(--danger)]/30'
-                  : 'text-[var(--gold)] bg-[var(--gold)]/12 border-[var(--gold)]/30'
-              }`}>
-                {allDone
-                  ? 'مكتمل'
-                  : isBusy
-                    ? 'جاري التنزيل'
-                    : hasFailure
-                      ? 'تعذّر التحديث'
-                      : 'تحديث جديد متاح'}
-              </span>
-              <h3 className="text-sm font-semibold text-[var(--ink)] leading-snug">
-                {allDone
-                  ? 'تم تنزيل التلاوات الجديدة بنجاح'
-                  : isBusy
-                    ? 'جاري تحديث التلاوات الآن…'
-                    : hasFailure
-                      ? 'لم يكتمل تنزيل التلاوة'
-                      : pendingRecitations.length === 1
-                        ? 'تتوفر تلاوة جديدة جاهزة للتحديث'
-                        : `تتوفر ${countLabel} تلاوات جديدة`}
-              </h3>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-[var(--ink)] truncate">
+            {allDone
+              ? 'اكتمل تنزيل التلاوات الجديدة'
+              : isBusy
+                ? `جاري التحديث (${toArabicDigits(progressStats.avgPct, digitsMode)}٪)`
+                : hasFailure
+                  ? 'تعذّر إكمال تنزيل التلاوة'
+                  : pendingRecitations.length === 1
+                    ? `تلاوة جديدة: ${summary}`
+                    : `${countLabel} تلاوات جديدة متاحة`}
+          </p>
+          {hasFailure && progressStats.firstError ? (
+            <p className="text-xs text-[var(--danger)] truncate">{progressStats.firstError}</p>
+          ) : isBusy ? (
+            <div className="mt-1 h-1.5 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--primary)] transition-all duration-200"
+                style={{ width: `${Math.max(8, progressStats.avgPct)}%` }}
+              />
             </div>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!isBusy && !allDone && (
             <button
               type="button"
-              onClick={onDismiss}
-              aria-label="إغلاق إشعار التحديث"
-              title="إغلاق"
-              className="btn-3d-secondary w-11 h-11 min-w-[44px] min-h-[44px] -mt-1.5 -me-1.5 shrink-0 rounded-full flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--danger)] cursor-pointer"
+              onClick={onUpdateAll}
+              className="min-h-[36px] px-3 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer hover:opacity-95 active:scale-[0.98]"
             >
-              <X className="w-4 h-4" />
+              {hasFailure ? 'إعادة' : 'تحديث'}
             </button>
-          </div>
-
-          <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-            {hasFailure
-              ? progressStats.firstError || `تعذّر تنزيل ${summary}. تحقق من الاتصال أو صلاحية مشاركة الملف ثم أعد المحاولة.`
-              : `${summary} — تُحفظ على جهازك للاستماع بلا إنترنت.`}
-          </p>
-
-          {isBusy && (
-            <div className="pt-1.5 space-y-1.5">
-              <div className="sakina-slider-track w-full">
-                <div
-                  className="sakina-slider-fill"
-                  style={{ width: `${Math.max(6, progressStats.avgPct)}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-xs font-semibold text-[var(--primary)] tabular-nums">
-                <span>
-                  {toArabicDigits(progressStats.completed, digitsMode)} / {countLabel}
-                </span>
-                <span>{toArabicDigits(progressStats.avgPct, digitsMode)}٪</span>
-              </div>
-            </div>
           )}
-
-          {!isBusy && !allDone && (
-            <div className="pt-2.5 flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onUpdateAll}
-                className="btn-3d-primary min-h-[44px] flex-1 px-4 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-4 h-4" strokeWidth={2.4} />
-                <span>{hasFailure ? 'إعادة المحاولة' : 'تحديث الآن'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={onDismiss}
-                className="btn-3d-secondary min-h-[44px] px-4 rounded-md text-xs font-semibold text-[var(--ink)] cursor-pointer"
-              >
-                لاحقًا
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="إغلاق إشعار التحديث"
+            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-md flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer"
+          >
+            <AppIcon name="close" size={16} />
+          </button>
         </div>
       </div>
     </div>

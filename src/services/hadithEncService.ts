@@ -7,7 +7,7 @@ import {
 } from './islamicLibraryStore';
 
 const HADEETH_ENC_BASE = 'https://hadeethenc.com/api/v1';
-const HADITH_BOOK_CDN_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions';
+const HADITH_BOOK_CDN_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784/editions';
 
 async function fetchWithTimeout(url: string, timeoutMs = 15000): Promise<Response> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;

@@ -10,12 +10,14 @@ import {
   db,
   deleteDoc,
   doc,
+  ensureAnonymousAuth,
   limit,
   onSnapshot,
   orderBy,
   query,
-  setDoc,
+  serverTimestamp,
   updateDoc,
+  writeBatch,
 } from './firebase';
 import { getPlatformKind } from '../platform';
 import { APP_VERSION_NAME } from './appUpdateChecker';
@@ -65,7 +67,12 @@ async function flushPendingCloudReports(): Promise<void> {
         break;
       }
       try {
-        await setDoc(doc(db, 'errorReports', id), entry.payload);
+        const uid = await ensureAnonymousAuth();
+        if (!uid) break;
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'errorReports', id), entry.payload);
+        batch.set(doc(db, 'errorReportRate', uid), { lastReportAt: serverTimestamp() });
+        await batch.commit();
         sessionCloudCount += 1;
         pendingCloudWrites.delete(id);
       } catch (err) {
@@ -337,7 +344,15 @@ export async function reportAppError(params: {
 
   activeCloudWrites += 1;
   try {
-    await setDoc(doc(db, 'errorReports', report.id), payload);
+    const uid = await ensureAnonymousAuth();
+    if (!uid) {
+      enqueuePendingCloudWrite(report, payload, params.bypassRateLimit);
+      return report;
+    }
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'errorReports', report.id), payload);
+    batch.set(doc(db, 'errorReportRate', uid), { lastReportAt: serverTimestamp() });
+    await batch.commit();
     sessionCloudCount += 1;
     pendingCloudWrites.delete(report.id);
   } catch (err) {

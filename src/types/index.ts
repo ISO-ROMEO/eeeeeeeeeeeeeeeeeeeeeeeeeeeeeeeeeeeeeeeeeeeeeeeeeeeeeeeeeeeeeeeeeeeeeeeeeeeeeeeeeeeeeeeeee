@@ -21,13 +21,23 @@ export type TapSoundProfile =
   | 'mechanical'
   | 'soft_tap';
 
-export type SakinaThemeMode = 'system' | 'light' | 'dark' | 'oled' | 'sunset' | 'emerald';
+export type SakinaThemeMode = 'rawda' | 'raqq' | 'fajr' | 'sama' | 'ward';
 
 export type LegacyThemeId =
+  | 'system'
+  | 'light'
+  | 'dark'
+  | 'oled'
+  | 'sunset'
+  | 'emerald'
   | 'dawn_manuscript'
   | 'mihrab_night'
   | 'emerald_garden'
-  | 'living_horizon';
+  | 'living_horizon'
+  | 'sakina_light'
+  | 'sakina_dark'
+  | 'sakina_oled'
+  | 'sakina_sunset';
 
 export type ThemeId = SakinaThemeMode | LegacyThemeId;
 export type DigitsMode = 'arabic' | 'latin';

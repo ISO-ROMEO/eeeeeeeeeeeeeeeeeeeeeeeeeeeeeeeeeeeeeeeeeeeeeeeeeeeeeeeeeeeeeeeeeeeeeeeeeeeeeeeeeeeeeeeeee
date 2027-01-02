@@ -58,7 +58,8 @@ describe('Mishkat chunked streaming, zero local video cache, and compression', (
 
     expect(serverSrc).toContain('VIDEO_CHUNK_BYTES');
     expect(serverSrc).toContain("no-store, no-cache, must-revalidate, no-transform");
-    expect(serverSrc).toContain("execFileAsync('ffmpeg'");
+    expect(serverSrc).toContain("res.status(410)");
+    expect(serverSrc).not.toContain("execFileAsync('ffmpeg'");
     expect(viteSrc).toContain("handler: 'NetworkOnly'");
     expect(viteSrc).toContain('\\/uploads\\/(?!reels\\/)');
     expect(reelCardSrc).toContain("preload={isActive ? 'metadata' : 'none'}");

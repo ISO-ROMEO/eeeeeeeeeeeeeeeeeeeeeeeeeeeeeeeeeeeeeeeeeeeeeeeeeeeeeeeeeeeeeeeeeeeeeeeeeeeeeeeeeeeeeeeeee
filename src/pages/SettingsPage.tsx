@@ -16,6 +16,7 @@ import {
 import { BASMALAH_TEXT } from '../data/quranData';
 import { SAKINA_THEME_OPTIONS, mapLegacyThemeToSakina } from '../design/theme';
 import { toArabicDigits } from '../utils/arabicNumbers';
+import { requestDeleteConfirmation } from '../components/ConfirmSheet';
 import {
   AUDIO_CACHE_UPDATED_EVENT,
   clearAllCachedAudio,
@@ -117,15 +118,18 @@ export const SettingsPage: React.FC = () => {
     };
   }, []);
 
-  const handleClearCache = async () => {
-    try {
-      await clearAllCachedAudio();
-      setCachedBytes(0);
-      showToast('تم تفريغ ذاكرة السور المحفوظة بنجاح', 'success');
-    } catch (err) {
-      console.warn('[SettingsPage] failed to clear cached audio:', err);
-      showToast('تعذّر تفريغ ذاكرة السور المحفوظة الآن', 'danger');
-    }
+  const handleClearCache = () => {
+    requestDeleteConfirmation({
+      title: 'مسح التخزين المؤقت',
+      itemName: 'ذاكرة السور المحفوظة دون اتصال',
+      freedBytes: cachedBytes,
+      confirmLabel: 'مسح التخزين',
+      onConfirm: async () => {
+        await clearAllCachedAudio();
+        setCachedBytes(0);
+        showToast('تم تفريغ ذاكرة السور المحفوظة بنجاح', 'success');
+      },
+    });
   };
 
   useEffect(() => {
@@ -347,14 +351,14 @@ export const SettingsPage: React.FC = () => {
       <ScreenHeader title="الإعدادات" backTo="/more" />
 
       <div className="max-w-3xl w-full mx-auto px-4 py-4 space-y-5">
-        {/* 1. Sakina 6 Themes */}
+        {/* 1. Light Identity Themes (Live Previews) */}
         <Surface variant="default" padding="md" className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
             <Palette className="w-4 h-4" />
             <span>المظهر والسمات</span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {SAKINA_THEME_OPTIONS.map((t) => {
               const active = activeThemeMode === t.id;
               return (
@@ -362,17 +366,43 @@ export const SettingsPage: React.FC = () => {
                   key={t.id}
                   type="button"
                   onClick={() => updateSettings({ theme: t.id })}
-                  className={`p-3 rounded-md border text-start transition-colors cursor-pointer space-y-1 ${
+                  className={`p-3 rounded-lg border text-start transition-colors cursor-pointer space-y-2.5 ${
                     active
                       ? 'bg-[var(--primary-tint)] border-[var(--primary)]'
                       : 'bg-[var(--surface-2)] border-[var(--line)] hover:border-[var(--line-strong)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[var(--ink)]">{t.label}</span>
-                    {active && <Check className="w-4 h-4 text-[var(--primary)] shrink-0" />}
+                  {/* Live mini-screen swatch preview */}
+                  <div
+                    className="h-14 w-full rounded-md border p-2 flex flex-col justify-between overflow-hidden"
+                    style={{ backgroundColor: t.canvas, borderColor: t.line }}
+                    aria-hidden="true"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="h-2.5 w-14 rounded-full"
+                        style={{ backgroundColor: t.primary }}
+                      />
+                      <span
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: t.light }}
+                      />
+                    </div>
+                    <div
+                      className="h-6 w-full rounded-sm border px-2 flex items-center gap-2"
+                      style={{ backgroundColor: t.surface, borderColor: t.line }}
+                    >
+                      <span className="h-1.5 w-10 rounded-full" style={{ backgroundColor: t.ink }} />
+                      <span className="h-1.5 w-8 rounded-full opacity-60" style={{ backgroundColor: t.ink2 }} />
+                    </div>
                   </div>
-                  <p className="text-xs text-[var(--ink-2)] leading-snug">{t.description}</p>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[var(--ink)]">{t.label}</span>
+                      {active && <Check className="w-4 h-4 text-[var(--primary)] shrink-0" />}
+                    </div>
+                    <p className="text-xs text-[var(--ink-2)] leading-snug">{t.description}</p>
+                  </div>
                 </button>
               );
             })}

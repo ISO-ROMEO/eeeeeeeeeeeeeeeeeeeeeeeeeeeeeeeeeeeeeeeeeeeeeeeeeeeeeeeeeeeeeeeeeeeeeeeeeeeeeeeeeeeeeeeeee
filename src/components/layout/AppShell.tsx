@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { WifiOff } from 'lucide-react';
+import { WifiOffIcon } from '../../icons';
 import type { AppMakerConfig, Recitation, ReciterProfile, UserProfile } from '../../types';
 import { syncSystemBarsForRoute } from '../../design/theme';
 import { ToastContainer } from '../../design/ui';
@@ -30,6 +30,7 @@ export interface AppShellProps {
   onOpenLogout: () => void;
   onTogglePlayPause: () => void;
   onNextSurah: () => void;
+  topBanner?: React.ReactNode;
 }
 
 const RAIL_STORAGE_KEY = 'fh_nav_rail_collapsed';
@@ -48,6 +49,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   onOpenLogout,
   onTogglePlayPause,
   onNextSurah,
+  topBanner,
 }) => {
   const { pathname } = useLocation();
   useKeyboardOpen();
@@ -156,9 +158,19 @@ export const AppShell: React.FC<AppShellProps> = ({
       {isOffline && !isReelsRoute && !isNowPlayingRoute && (
         <div className="lg:ps-[var(--rail-width)] transition-[padding-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pt-safe bg-[var(--warning-tint)] border-b border-[var(--line)]">
           <div className="px-4 py-2 text-center text-xs font-medium text-[var(--warning)] flex items-center justify-center gap-2">
-            <WifiOff className="w-4 h-4 shrink-0" />
+            <WifiOffIcon size={16} className="shrink-0" />
             <span>أنت تتصفح الآن دون اتصال — المصحف والأذكار والمواقيت متاحة بالكامل</span>
           </div>
+        </div>
+      )}
+
+      {topBanner && !isReelsRoute && !isNowPlayingRoute && (
+        <div
+          className={`lg:ps-[var(--rail-width)] transition-[padding-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isOffline ? '' : 'pt-safe'
+          }`}
+        >
+          {topBanner}
         </div>
       )}
 

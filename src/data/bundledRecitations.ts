@@ -1,48 +1,17 @@
 import type { Recitation } from '../types';
 import {
   SURAH_076_SHA256,
-  SURAH_076_VERIFIED_TIMING,
   getSurah076TimingForRecitation,
 } from './surah076Timing';
 import { isFirestoreAudioUrl } from '../services/firestoreAudioStore';
 import { isGoogleDriveStoragePath } from '../services/googleDriveStore';
 
-function localRecitationUrl(relativePath: string): string {
-  const base = (import.meta.env?.BASE_URL || '/').replace(/\/+$/, '');
-  const clean = relativePath.replace(/^\/+/, '');
-  return `${base}/${clean}`;
-}
-
 /**
  * Built-in Quran recitations packaged directly inside the app bundle / APK.
- *
- * Why:
- * - Zero dependency on Firebase Storage or paid cloud buckets.
- * - Instant offline playback on first open.
- * - Travels automatically when the APK is shared peer-to-peer (e.g. SHAREit),
- *   without ever bundling user accounts, sessions, or private bookmarks.
+ * Per F3 size budget, `audio/recitations/surah-076.mp3` (~3.8 MB) is no longer bundled
+ * locally inside the APK; recitations are streamed/downloaded on demand.
  */
-export const BUNDLED_RECITATIONS: Recitation[] = [
-  {
-    id: 'bundled-surah-076',
-    surahNumber: 76,
-    surahName: 'الإنسان',
-    rewaya: 'حفص عن عاصم',
-    audioUrl: localRecitationUrl('audio/recitations/surah-076.mp3'),
-    format: 'mp3',
-    sha256: SURAH_076_SHA256,
-    duration: 331,
-    durationMs: 330762,
-    status: 'published',
-    listenCount: 0,
-    isBundled: true,
-    offlineReady: true,
-    bundledSizeBytes: 3_969_507,
-    timing: SURAH_076_VERIFIED_TIMING,
-    createdAt: 1766257320000,
-    updatedAt: 1797806400000,
-  },
-];
+export const BUNDLED_RECITATIONS: Recitation[] = [];
 
 function isPlayableRecitationUrl(raw?: string | null): boolean {
   if (!raw) return false;

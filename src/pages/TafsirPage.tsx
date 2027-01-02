@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { requestDeleteConfirmation } from '../components/ConfirmSheet';
 import {
   BookOpen,
   Check,
@@ -262,17 +263,23 @@ export const TafsirPage: React.FC = () => {
     abortRef.current?.abort();
   };
 
-  const handleDeleteEdition = async () => {
+  const handleDeleteEdition = () => {
     triggerHaptic('light', settings.hapticsEnabled);
-    try {
-      await deleteTafsirEdition(activeEdition.slug);
-      await refreshSummary();
-      setFromCache(false);
-      showToast(`حُذفت نسخة ${activeEdition.name} من الذاكرة المحلية.`, 'info');
-    } catch (err) {
-      console.warn('[TafsirPage] deleteTafsirEdition failed:', err);
-      showToast('تعذّر حذف التفسير من الذاكرة المحلية.', 'danger');
-    }
+    requestDeleteConfirmation({
+      itemName: activeEdition.name,
+      description: 'سيُحذف التفسير من الذاكرة المحلية على جهازك فقط.',
+      onConfirm: async () => {
+        try {
+          await deleteTafsirEdition(activeEdition.slug);
+          await refreshSummary();
+          setFromCache(false);
+          showToast(`حُذفت نسخة ${activeEdition.name} من الذاكرة المحلية.`, 'info');
+        } catch (err) {
+          console.warn('[TafsirPage] deleteTafsirEdition failed:', err);
+          showToast('تعذّر حذف التفسير من الذاكرة المحلية.', 'danger');
+        }
+      },
+    });
   };
 
   const handleCopyAyah = async (ayahNum: number, quranText: string, tafsirText: string) => {

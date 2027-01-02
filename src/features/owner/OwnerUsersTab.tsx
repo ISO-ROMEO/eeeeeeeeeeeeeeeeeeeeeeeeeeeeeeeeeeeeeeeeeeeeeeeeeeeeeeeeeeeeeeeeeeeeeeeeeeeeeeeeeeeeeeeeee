@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, Copy, Loader2, RefreshCw, Search, Trash2 } from 'lucide-react';
 import type { UserProfile } from '../../types';
-import { BOOTSTRAP_READER_EMAIL, deriveDisplayName } from '../../services/firebase';
+import { deriveDisplayName } from '../../services/firebase';
 import { toArabicDigits } from '../../utils/arabicNumbers';
 import { Button, EmptyState, IconButton, ListGroup, ListRow, Surface } from '../../design/ui';
 
@@ -213,19 +213,12 @@ export const OwnerUsersTab: React.FC<OwnerUsersTabProps> = ({
     ) : (
       <ListGroup title={`المستخدمون (${toArabicDigits(users.length, digitsMode)})`}>
         {users.map((u) => {
-          const isBootstrapReader =
-            (u.email || '').trim().toLowerCase() === BOOTSTRAP_READER_EMAIL;
           const explicitRole = roleDocsMap[u.uid];
-          const effectiveRole =
-            explicitRole || (isBootstrapReader ? 'reader' : u.role || 'listener');
+          const effectiveRole = explicitRole || u.role || 'listener';
           const friendlyName = deriveDisplayName(u.displayName, u.email);
           const isSelf = u.uid === currentUser.uid;
           const isBusy = updatingRoleUid === u.uid;
-          const subtitleText = isBootstrapReader
-            ? explicitRole === 'listener'
-              ? `${u.email || u.uid} · قارئ مُعطّل بواسطة المالك`
-              : `${u.email || u.uid} · قارئ افتراضي (قابل للتعديل)`
-            : u.email || u.uid;
+          const subtitleText = u.email || u.uid;
           return (
             <ListRow
               key={u.uid}

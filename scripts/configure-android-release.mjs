@@ -125,6 +125,24 @@ export function patchBuildGradle(gradleContent, options) {
     }
   }
 
+  // Enable R8 code & resource shrinking in release builds (S6 / F8)
+  if (/(buildTypes\s*\{[\s\S]*?release\s*\{)/.test(next)) {
+    next = next.replace(
+      /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+      (match) => {
+        let block = match;
+        if (!/minifyEnabled\s+true/.test(next.slice(next.search(/buildTypes\s*\{/)))) {
+          block += `\n            minifyEnabled true`;
+        }
+        if (!/shrinkResources\s+true/.test(next.slice(next.search(/buildTypes\s*\{/)))) {
+          block += `\n            shrinkResources true`;
+        }
+        return block;
+      }
+    );
+  }
+  next = next.replace(/minifyEnabled\s+false/g, 'minifyEnabled true');
+
   // AGP 9 removed legacy proguard-android.txt; always use proguard-android-optimize.txt
   next = next.replace(/proguard-android\.txt/g, 'proguard-android-optimize.txt');
 
@@ -181,7 +199,7 @@ export function patchVariablesGradle(varsContent, options = {}) {
 /**
  * Ensures maximum hardware/storage compatibility in `AndroidManifest.xml`:
  *  - `android:installLocation="auto"` for low-storage phones
- *  - `android:allowBackup="true"` to keep user data across updates
+ *  - `android:allowBackup="false"` and `android:usesCleartextTraffic="false"` for security hardening (S6)
  *  - Strips legacy `android:extractNativeLibs` (AGP 9 requires `packaging.jniLibs.useLegacyPackaging` in build.gradle)
  *  - Marks optional sensors/hardware as `required="false"` so budget phones aren't blocked
  */
@@ -195,8 +213,16 @@ export function patchAndroidManifest(manifestContent) {
     );
   }
 
-  if (next.includes('android:allowBackup="false"')) {
-    next = next.replace('android:allowBackup="false"', 'android:allowBackup="true"');
+  if (next.includes('android:allowBackup="true"')) {
+    next = next.replace('android:allowBackup="true"', 'android:allowBackup="false"');
+  } else if (!next.includes('android:allowBackup=')) {
+    next = next.replace(/<application\b/, '<application android:allowBackup="false"');
+  }
+
+  if (next.includes('android:usesCleartextTraffic="true"')) {
+    next = next.replace('android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="false"');
+  } else if (!next.includes('android:usesCleartextTraffic=')) {
+    next = next.replace(/<application\b/, '<application android:usesCleartextTraffic="false"');
   }
 
   next = next.replace(/\s+android:extractNativeLibs="[^"]*"/g, '');
@@ -324,11 +350,11 @@ export function patchAndroidManifest(manifestContent) {
 /**
  * Pure patcher for `android/app/src/main/res/values/styles.xml` and `values-night/styles.xml`.
  * Keeps the native launch window, status bar, and 3-button/gesture navigation bar matched
- * to Rawdah's light (#E4ECE5) and dark (#0D1110) identity from frame 0 before WebView paints.
+ * to Rawda's light (#EEF3EC) identity with dark icons from frame 0 before WebView paints.
  */
-export function patchAndroidStyles(stylesContent, isNight = false) {
-  const bgColor = isNight ? '#0D1110' : '#E4ECE5';
-  const lightBars = isNight ? 'false' : 'true';
+export function patchAndroidStyles(stylesContent, _isNight = false) {
+  const bgColor = '#EEF3EC';
+  const lightBars = 'true';
   const styleItems = [
     `        <item name="android:windowBackground">${bgColor}</item>`,
     `        <item name="android:statusBarColor">${bgColor}</item>`,
@@ -524,6 +550,9 @@ public class MainActivity extends BridgeActivity {
         registerSilenceReceivers();
 
         if (bridge != null && bridge.getWebView() != null) {
+            if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+                WebView.setWebContentsDebuggingEnabled(false);
+            }
             bridge.getWebView().getSettings().setGeolocationEnabled(true);
             bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
         }
@@ -591,7 +620,7 @@ public class MainActivity extends BridgeActivity {
             SharedPreferences prefs = getSharedPreferences(AdhanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE);
             int uiNight = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
             boolean systemIsDark = (uiNight == Configuration.UI_MODE_NIGHT_YES);
-            String defaultHex = systemIsDark ? "#0D1110" : "#E4ECE5";
+            String defaultHex = "#EEF3EC";
             String statusHex = prefs.getString("sys_bar_status_color", defaultHex);
             String navHex = prefs.getString("sys_bar_nav_color", statusHex);
             boolean isDark = prefs.contains("sys_bar_is_dark")
@@ -811,7 +840,46 @@ function main() {
   const existingNight = fs.existsSync(stylesNightPath)
     ? fs.readFileSync(stylesNightPath, 'utf8')
     : '';
-  fs.writeFileSync(stylesNightPath, patchAndroidStyles(existingNight, true), 'utf8');
+  fs.writeFileSync(stylesNightPath, patchAndroidStyles(existingNight, false), 'utf8');
+
+  // Generate adaptive VectorDrawable launcher icons (Section 12: #0E4F3D bg, safe zone 66/108dp, monochrome)
+  const drawableDir = path.join(root, 'android/app/src/main/res/drawable');
+  const mipmapAnyDir = path.join(root, 'android/app/src/main/res/mipmap-anydpi-v26');
+  fs.mkdirSync(drawableDir, { recursive: true });
+  fs.mkdirSync(mipmapAnyDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(drawableDir, 'ic_launcher_background.xml'),
+    `<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n    <path android:fillColor="#0E4F3D" android:pathData="M0,0h108v108h-108z"/>\n</vector>\n`,
+    'utf8'
+  );
+  const fgVector = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+    <group android:pivotX="256" android:pivotY="256" android:scaleX="0.62" android:scaleY="0.62">
+        <path android:fillColor="#F6F0DF" android:pathData="M122,424V214C122,146 196,116 256,70C316,116 390,146 390,214V424Z"/>
+        <path android:fillColor="#0A3A2D" android:pathData="M148,424V222C148,166 208,138 256,102C304,138 364,166 364,222V424Z"/>
+        <path android:strokeColor="#E9B94F" android:strokeWidth="8" android:pathData="M256,104V190"/>
+        <path android:strokeColor="#F2C661" android:strokeWidth="16" android:strokeLineCap="round" android:pathData="M224,194H288"/>
+        <path android:strokeColor="#F2C661" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M232,200C232,236 190,250 190,298C190,338 219,366 256,366C293,366 322,338 322,298C322,250 280,236 280,200"/>
+        <path android:strokeColor="#FFE29A" android:strokeWidth="11" android:strokeLineCap="round" android:pathData="M224,291V309M240,280V320M256,262V336M272,280V320M288,291V309"/>
+        <path android:strokeColor="#F2C661" android:strokeWidth="12" android:strokeLineCap="round" android:pathData="M228,390H284M240,370L234,390M272,370L278,390"/>
+        <path android:strokeColor="#F6F0DF" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M104,428H408"/>
+    </group>
+</vector>
+`;
+  const monoVector = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+    <group android:pivotX="256" android:pivotY="256" android:scaleX="0.62" android:scaleY="0.62">
+        <path android:strokeColor="#000000" android:strokeWidth="16" android:strokeLineJoin="round" android:pathData="M122,424V214C122,146 196,116 256,70C316,116 390,146 390,214V424Z"/>
+        <path android:strokeColor="#000000" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M256,104V190M224,194H288M232,200C232,236 190,250 190,298C190,338 219,366 256,366C293,366 322,338 322,298C322,250 280,236 280,200"/>
+        <path android:strokeColor="#000000" android:strokeWidth="12" android:strokeLineCap="round" android:pathData="M224,291V309M240,280V320M256,262V336M272,280V320M288,291V309M104,428H408"/>
+    </group>
+</vector>
+`;
+  fs.writeFileSync(path.join(drawableDir, 'ic_launcher_foreground.xml'), fgVector, 'utf8');
+  fs.writeFileSync(path.join(drawableDir, 'ic_launcher_monochrome.xml'), monoVector, 'utf8');
+  const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@drawable/ic_launcher_background" />\n    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n</adaptive-icon>\n`;
+  fs.writeFileSync(path.join(mipmapAnyDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
+  fs.writeFileSync(path.join(mipmapAnyDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
 
   // Ensure res/xml/file_paths.xml exposes cache/updates/ for in-app FileProvider APK installation
   const xmlDir = path.join(root, 'android/app/src/main/res/xml');
@@ -832,6 +900,27 @@ function main() {
   const javaDstDir = path.join(root, 'android/app/src/main/java/com/isoromeo/faridhussain/reader');
   const javaCount = copyDirectoryFiles(path.join(root, 'scripts/android-native'), javaDstDir, '.java');
   fs.mkdirSync(javaDstDir, { recursive: true });
+  const rawUpdatePubKey = String(process.env.UPDATE_PUBLIC_KEY || '');
+  if (rawUpdatePubKey.trim()) {
+    const spkiB64 = rawUpdatePubKey
+      .replace(/-----BEGIN PUBLIC KEY-----/g, '')
+      .replace(/-----END PUBLIC KEY-----/g, '')
+      .replace(/\\n/g, '')
+      .replace(/\s+/g, '')
+      .trim();
+    const copiedDeltaPath = path.join(javaDstDir, 'DeltaUpdatePlugin.java');
+    if (spkiB64 && fs.existsSync(copiedDeltaPath)) {
+      const src = fs.readFileSync(copiedDeltaPath, 'utf8');
+      fs.writeFileSync(
+        copiedDeltaPath,
+        src.replace(
+          'private static final String UPDATE_PUBLIC_KEY_SPKI_B64 = "";',
+          `private static final String UPDATE_PUBLIC_KEY_SPKI_B64 = "${spkiB64}";`
+        ),
+        'utf8'
+      );
+    }
+  }
   fs.writeFileSync(path.join(javaDstDir, 'MainActivity.java'), buildMainActivityJava(), 'utf8');
 
   // Bundle local Adhan MP3s into Android res/raw/ for instant zero-lag offline playback.

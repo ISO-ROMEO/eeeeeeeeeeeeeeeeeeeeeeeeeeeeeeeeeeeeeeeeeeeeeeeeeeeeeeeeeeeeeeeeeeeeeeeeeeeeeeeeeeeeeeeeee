@@ -37,36 +37,45 @@ describe('Sakina theme system and stores', () => {
     vi.stubGlobal('localStorage', createMemoryStorage());
   });
 
-  it('maps legacy v1/v2 themes cleanly to Sakina modes', () => {
-    expect(mapLegacyThemeToSakina('dawn_manuscript')).toBe('light');
-    expect(mapLegacyThemeToSakina('mihrab_night')).toBe('dark');
-    expect(mapLegacyThemeToSakina('living_horizon')).toBe('system');
-    expect(mapLegacyThemeToSakina('emerald_garden')).toBe('emerald');
-    expect(mapLegacyThemeToSakina('oled')).toBe('oled');
-    expect(mapLegacyThemeToSakina('sunset')).toBe('sunset');
+  it('maps legacy themes cleanly to the 5 light modes', () => {
+    expect(mapLegacyThemeToSakina('dawn_manuscript')).toBe('raqq');
+    expect(mapLegacyThemeToSakina('light')).toBe('raqq');
+    expect(mapLegacyThemeToSakina('mihrab_night')).toBe('rawda');
+    expect(mapLegacyThemeToSakina('dark')).toBe('rawda');
+    expect(mapLegacyThemeToSakina('living_horizon')).toBe('rawda');
+    expect(mapLegacyThemeToSakina('system')).toBe('rawda');
+    expect(mapLegacyThemeToSakina('emerald_garden')).toBe('rawda');
+    expect(mapLegacyThemeToSakina('oled')).toBe('rawda');
+    expect(mapLegacyThemeToSakina('sunset')).toBe('rawda');
+    expect(mapLegacyThemeToSakina('fajr')).toBe('fajr');
+    expect(mapLegacyThemeToSakina('sama')).toBe('sama');
+    expect(mapLegacyThemeToSakina('ward')).toBe('ward');
   });
 
-  it('resolves system theme according to prefersDark and identifies dark themes', () => {
-    expect(resolveThemeFromMode('system', true)).toBe('sakina_dark');
-    expect(resolveThemeFromMode('system', false)).toBe('emerald_garden');
-    expect(isDarkResolvedTheme('sakina_dark')).toBe(true);
-    expect(isDarkResolvedTheme('sakina_oled')).toBe(true);
-    expect(isDarkResolvedTheme('sakina_sunset')).toBe(true);
-    expect(isDarkResolvedTheme('sakina_light')).toBe(false);
-    expect(isDarkResolvedTheme('emerald_garden')).toBe(false);
+  it('resolves all 5 modes as light themes', () => {
+    expect(resolveThemeFromMode('rawda')).toBe('rawda');
+    expect(resolveThemeFromMode('raqq')).toBe('raqq');
+    expect(resolveThemeFromMode('fajr')).toBe('fajr');
+    expect(resolveThemeFromMode('sama')).toBe('sama');
+    expect(resolveThemeFromMode('ward')).toBe('ward');
+    expect(isDarkResolvedTheme('rawda')).toBe(false);
+    expect(isDarkResolvedTheme('raqq')).toBe(false);
+    expect(isDarkResolvedTheme('fajr')).toBe(false);
+    expect(isDarkResolvedTheme('sama')).toBe(false);
+    expect(isDarkResolvedTheme('ward')).toBe(false);
   });
 
-  it('migrates legacy v1 localStorage settings cleanly', () => {
+  it('migrates legacy v1 localStorage settings cleanly to rawda', () => {
     localStorage.setItem('fareed_theme', 'mihrab_night');
     localStorage.setItem('fareed_font_size', '1.25');
     localStorage.setItem('fareed_reading_mode', 'ayah');
     const loaded = loadSettings();
-    expect(loaded.theme).toBe('dark');
+    expect(loaded.theme).toBe('rawda');
     expect(loaded.fontSizeScale).toBe(1.25);
     expect(loaded.readingMode).toBe('ayah');
 
-    const saved = saveSettings({ ...loaded, theme: 'oled' });
-    expect(saved.theme).toBe('oled');
+    const saved = saveSettings({ ...loaded, theme: 'fajr' });
+    expect(saved.theme).toBe('fajr');
   });
 
   it('manages bookmarks, favorites, and toasts in Zustand stores', () => {

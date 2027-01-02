@@ -26,7 +26,18 @@ describe('Deletable bundled recitations (Surah Al-Insan #76)', () => {
 
   it('detects deletion tombstones and excludes bundled Surah 76 from merged recitations', () => {
     expect(isDeletedBundledTombstone(tombstone)).toBe(true);
-    expect(isDeletedBundledTombstone(BUNDLED_RECITATIONS[0])).toBe(false);
+    expect(
+      isDeletedBundledTombstone({
+        id: 'cloud-76',
+        surahNumber: 76,
+        surahName: 'الإنسان',
+        rewaya: 'حفص عن عاصم',
+        audioUrl: 'https://example.com/76.mp3',
+        duration: 331,
+        status: 'published',
+      })
+    ).toBe(false);
+    expect(BUNDLED_RECITATIONS).toHaveLength(0);
 
     const merged = mergeRecitations([tombstone]);
     expect(merged.some((r) => r.id === 'bundled-surah-076')).toBe(false);

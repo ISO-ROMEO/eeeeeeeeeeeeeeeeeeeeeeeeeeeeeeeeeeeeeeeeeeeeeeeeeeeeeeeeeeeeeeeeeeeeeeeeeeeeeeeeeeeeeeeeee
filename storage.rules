@@ -34,6 +34,10 @@ service firebase.storage {
       return isSignedIn() && isVerifiedIfEmailProvider() && (isOwnerEmail() || (hasRoleDoc() && roleDocValue() == 'owner'));
     }
 
+    function isAllowedImage() {
+      return request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+    }
+
     match /recitations/{allPaths=**} {
       allow read: if true;
       allow write: if isAuthorizedUploader() && request.resource != null && request.resource.size <= 150 * 1024 * 1024 && (request.resource.contentType.matches('audio/.*') || request.resource.contentType == 'application/ogg');
@@ -42,7 +46,7 @@ service firebase.storage {
 
     match /reciter/{allPaths=**} {
       allow read: if true;
-      allow write: if isAuthorizedUploader() && request.resource != null && request.resource.size <= 10 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow write: if isAuthorizedUploader() && request.resource != null && request.resource.size <= 10 * 1024 * 1024 && isAllowedImage();
       allow delete: if isAuthorizedUploader();
     }
 
@@ -56,7 +60,7 @@ service firebase.storage {
       allow read: if true;
       allow write: if isAuthorizedUploader() && request.resource != null && (
         (request.resource.contentType.matches('video/.*') && request.resource.size <= 100 * 1024 * 1024)
-        || (request.resource.contentType.matches('image/.*') && request.resource.size <= 10 * 1024 * 1024)
+        || (isAllowedImage() && request.resource.size <= 10 * 1024 * 1024)
       );
       allow delete: if isAuthorizedUploader();
     }

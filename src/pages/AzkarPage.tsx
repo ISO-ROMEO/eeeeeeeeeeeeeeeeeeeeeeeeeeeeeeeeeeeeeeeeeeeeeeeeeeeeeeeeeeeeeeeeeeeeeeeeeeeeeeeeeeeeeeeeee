@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { requestDeleteConfirmation } from '../components/ConfirmSheet';
 import {
   BookOpen,
   Bookmark,
@@ -184,15 +185,22 @@ export const AzkarPage: React.FC = () => {
     }
   };
 
-  const handleDeleteCustomDhikr = async (id: string, title: string) => {
+  const handleDeleteCustomDhikr = (id: string, title: string) => {
     if (!user) return;
-    try {
-      await deleteCustomDhikr(id, title, user.uid);
-      showToast('تم حذف الذكر.', 'info');
-    } catch (err) {
-      console.warn('[AzkarPage] deleteCustomDhikr failed:', err);
-      showToast('تعذر حذف الذكر.', 'danger');
-    }
+    const uid = user.uid;
+    requestDeleteConfirmation({
+      itemName: title,
+      description: 'سيُحذف هذا الذكر المخصّص من القائمة.',
+      onConfirm: async () => {
+        try {
+          await deleteCustomDhikr(id, title, uid);
+          showToast('تم حذف الذكر.', 'info');
+        } catch (err) {
+          console.warn('[AzkarPage] deleteCustomDhikr failed:', err);
+          showToast('تعذر حذف الذكر.', 'danger');
+        }
+      },
+    });
   };
 
   // Category Index Stats

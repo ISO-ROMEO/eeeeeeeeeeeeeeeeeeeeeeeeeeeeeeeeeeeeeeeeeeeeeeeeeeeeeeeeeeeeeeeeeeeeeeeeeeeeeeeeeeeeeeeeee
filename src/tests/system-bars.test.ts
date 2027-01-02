@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  IMMERSIVE_DARK_BAR_COLOR,
   THEME_META_COLOR,
   getSystemBarPalette,
   type ResolvedSakinaTheme,
@@ -15,28 +14,15 @@ import {
 const root = process.cwd();
 
 describe('System bars (status bar & navigation bar) identity sync', () => {
-  it('matches both status bar and navigation bar seamlessly to canvas across all 5 themes', () => {
-    const cases: Array<[ResolvedSakinaTheme, boolean]> = [
-      ['sakina_light', false],
-      ['sakina_dark', true],
-      ['sakina_oled', true],
-      ['sakina_sunset', true],
-      ['emerald_garden', false],
-    ];
+  it('matches both status bar and navigation bar to canvas with dark icons across all 5 light themes', () => {
+    const themes: ResolvedSakinaTheme[] = ['rawda', 'raqq', 'fajr', 'sama', 'ward'];
 
-    for (const [theme, expectedDark] of cases) {
-      const palette = getSystemBarPalette(theme, false);
+    for (const theme of themes) {
+      const palette = getSystemBarPalette(theme);
       expect(palette.statusBarColor).toBe(THEME_META_COLOR[theme]);
       expect(palette.navBarColor).toBe(THEME_META_COLOR[theme]);
-      expect(palette.isDark).toBe(expectedDark);
+      expect(palette.isDark).toBe(false);
     }
-  });
-
-  it('switches both bars to dark sanctuary palette with light icons on immersive dark routes', () => {
-    const palette = getSystemBarPalette('sakina_light', true);
-    expect(palette.statusBarColor).toBe(IMMERSIVE_DARK_BAR_COLOR);
-    expect(palette.navBarColor).toBe(IMMERSIVE_DARK_BAR_COLOR);
-    expect(palette.isDark).toBe(true);
   });
 
   it('patches Android day and night styles.xml idempotently with matched bars and zero divider', () => {
@@ -51,20 +37,14 @@ describe('System bars (status bar & navigation bar) identity sync', () => {
 </resources>`;
 
     const light = patchAndroidStyles(sample, false);
-    expect(light).toContain('<item name="android:statusBarColor">#E4ECE5</item>');
-    expect(light).toContain('<item name="android:navigationBarColor">#E4ECE5</item>');
+    expect(light).toContain('<item name="android:statusBarColor">#EEF3EC</item>');
+    expect(light).toContain('<item name="android:navigationBarColor">#EEF3EC</item>');
     expect(light).toContain('<item name="android:windowLightStatusBar">true</item>');
     expect(light).toContain('android:windowLightNavigationBar" tools:targetApi="27">true</item>');
     expect(light).toContain('android:navigationBarDividerColor" tools:targetApi="28">@android:color/transparent</item>');
     expect(light).toContain('android:enforceNavigationBarContrast" tools:targetApi="29">false</item>');
 
-    // Idempotency check
     expect(patchAndroidStyles(light, false)).toBe(light);
-
-    const night = patchAndroidStyles('', true);
-    expect(night).toContain('<item name="android:statusBarColor">#0D1110</item>');
-    expect(night).toContain('<item name="android:navigationBarColor">#0D1110</item>');
-    expect(night).toContain('<item name="android:windowLightStatusBar">false</item>');
   });
 
   it('restores persisted system bars in MainActivity and guards API 24-25 navigation icons', () => {
@@ -72,7 +52,6 @@ describe('System bars (status bar & navigation bar) identity sync', () => {
     expect(mainJava).toContain('applyPersistedSystemBars();');
     expect(mainJava).toContain('onWindowFocusChanged(boolean hasFocus)');
     expect(mainJava).toContain('NativeAdhanPlugin.applyWindowSystemBars(');
-    expect(mainJava).toContain('Configuration.UI_MODE_NIGHT_MASK');
 
     const pluginJava = fs.readFileSync(
       path.join(root, 'scripts/android-native/NativeAdhanPlugin.java'),
@@ -87,15 +66,15 @@ describe('System bars (status bar & navigation bar) identity sync', () => {
     expect(pluginJava).toContain('setStatusBarContrastEnforced(false)');
   });
 
-  it('keeps CSS safe-area offsets honest (no inflated multipliers) and syncs PWA/iOS config', () => {
+  it('keeps CSS safe-area offsets honest and syncs PWA theme color to rawda (#EEF3EC)', () => {
     const tokens = fs.readFileSync(path.join(root, 'src/design/tokens.css'), 'utf8');
     expect(tokens).not.toContain('var(--safe-top) * 2');
     expect(tokens).not.toContain('var(--safe-bottom) * 1.5');
-    expect(tokens).toContain('--sanctuary-bar: #05100D;');
+    expect(tokens).toContain('--canvas: #EEF3EC;');
 
     const viteCfg = fs.readFileSync(path.join(root, 'vite.config.ts'), 'utf8');
-    expect(viteCfg).toContain("theme_color: '#E4ECE5'");
-    expect(viteCfg).toContain("background_color: '#E4ECE5'");
+    expect(viteCfg).toContain("theme_color: '#EEF3EC'");
+    expect(viteCfg).toContain("background_color: '#EEF3EC'");
 
     const iosScript = fs.readFileSync(path.join(root, 'scripts/configure-ios-audio.mjs'), 'utf8');
     expect(iosScript).toContain('UIViewControllerBasedStatusBarAppearance');

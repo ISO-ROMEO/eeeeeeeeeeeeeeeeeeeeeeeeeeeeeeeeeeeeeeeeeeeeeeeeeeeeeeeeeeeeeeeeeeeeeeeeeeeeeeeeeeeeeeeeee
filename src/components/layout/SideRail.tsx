@@ -1,33 +1,32 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import {
-  BookMarked,
-  BookOpen,
-  Clock,
-  Compass,
-  Crown,
-  Film,
-  Headphones,
-  HeartHandshake,
-  Home,
-  LogIn,
-  Menu,
-  Mic,
-  Music2,
-  PanelRightClose,
-  PanelRightOpen,
-  Pause,
-  Play,
-  ScrollText,
-  Settings,
-  Sparkles,
-  Tv,
-} from 'lucide-react';
+  BookIcon,
+  CrownIcon,
+  HeadphonesIcon,
+  HeartIcon,
+  HomeIcon,
+  IbadaIcon,
+  LibraryIcon,
+  LoginIcon,
+  MicIcon,
+  MishkatIcon,
+  MusicIcon,
+  PanelCloseIcon,
+  PanelOpenIcon,
+  PauseIcon,
+  PlayIcon,
+  PrayerIcon,
+  QuranIcon,
+  RubElHizbIcon,
+  ScrollIcon,
+  SettingsIcon,
+  TvIcon,
+} from '../../icons';
 import type { AppMakerConfig, Recitation, ReciterProfile, UserProfile } from '../../types';
 import { SURAHS_META } from '../../data/quranData';
 import { triggerHaptic } from '../../platform';
 import { prefetchRoute } from '../../utils/routePrefetch';
-import { Library3DIcon } from '../icons/Library3DIcon';
 
 export interface SideRailProps {
   reciterProfile: ReciterProfile;
@@ -48,42 +47,42 @@ const PRIMARY_ITEMS = [
     to: '/',
     label: 'الرئيسية',
     shortcut: 'Alt+1',
-    Icon: Home,
+    Icon: HomeIcon,
     match: (path: string) => path === '/' || path === '/now',
   },
   {
     to: '/quran',
     label: 'المصحف',
     shortcut: 'Alt+2',
-    Icon: BookOpen,
+    Icon: QuranIcon,
     match: (path: string) => path.startsWith('/quran') || path.startsWith('/read'),
   },
   {
     to: '/reels',
     label: 'مِشكاة (المقاطع)',
     shortcut: 'Alt+3',
-    Icon: Film,
+    Icon: MishkatIcon,
     match: (path: string) => path.startsWith('/reels'),
   },
   {
     to: '/prayer',
     label: 'المواقيت',
     shortcut: 'Alt+4',
-    Icon: Clock,
+    Icon: PrayerIcon,
     match: (path: string) => path.startsWith('/prayer'),
   },
   {
     to: '/azkar',
     label: 'الأذكار',
     shortcut: 'Alt+5',
-    Icon: Compass,
+    Icon: IbadaIcon,
     match: (path: string) => path.startsWith('/azkar'),
   },
   {
     to: '/more',
     label: 'المزيد',
     shortcut: 'Alt+6',
-    Icon: Menu,
+    Icon: LibraryIcon,
     match: (path: string) => path === '/more' || path === '/about',
   },
 ] as const;
@@ -117,55 +116,55 @@ export const SideRail: React.FC<SideRailProps> = ({
       {
         to: '/reciters',
         label: 'القُرّاء',
-        Icon: Headphones,
+        Icon: HeadphonesIcon,
         match: (path: string) => path.startsWith('/reciters'),
       },
       {
         to: '/nasheeds',
         label: 'الأناشيد الإسلامية',
-        Icon: Music2,
+        Icon: MusicIcon,
         match: (path: string) => path.startsWith('/nasheeds'),
       },
       {
         to: '/islamiyat',
         label: 'إسلاميات',
-        Icon: Tv,
+        Icon: TvIcon,
         match: (path: string) => path.startsWith('/islamiyat'),
       },
       {
         to: '/duas',
         label: 'الأدعية',
-        Icon: HeartHandshake,
+        Icon: HeartIcon,
         match: (path: string) => path.startsWith('/duas'),
       },
       {
         to: '/tafsir',
         label: 'التفاسير',
-        Icon: BookMarked,
+        Icon: BookIcon,
         match: (path: string) => path.startsWith('/tafsir'),
       },
       {
         to: '/books',
         label: 'المكتبة والكتب',
-        Icon: Library3DIcon,
+        Icon: LibraryIcon,
         match: (path: string) => path.startsWith('/books'),
       },
       {
         to: '/hadith',
         label: 'الأحاديث النبوية',
-        Icon: ScrollText,
+        Icon: ScrollIcon,
         match: (path: string) => path.startsWith('/hadith'),
       },
       {
         to: '/tasbeeh',
         label: 'المسبحة',
-        Icon: Sparkles,
+        Icon: RubElHizbIcon,
         match: (path: string) => path.startsWith('/tasbeeh'),
       },
       {
         to: '/settings',
         label: 'الإعدادات',
-        Icon: Settings,
+        Icon: SettingsIcon,
         match: (path: string) => path.startsWith('/settings'),
       },
     ];
@@ -173,7 +172,7 @@ export const SideRail: React.FC<SideRailProps> = ({
       items.push({
         to: '/studio',
         label: 'استوديو القارئ',
-        Icon: Mic,
+        Icon: MicIcon,
         match: (path: string) => path.startsWith('/studio'),
       });
     }
@@ -181,7 +180,7 @@ export const SideRail: React.FC<SideRailProps> = ({
       items.push({
         to: '/owner',
         label: 'إدارة المالك',
-        Icon: Crown,
+        Icon: CrownIcon,
         match: (path: string) => path.startsWith('/owner'),
       });
     }
@@ -437,9 +436,9 @@ export const SideRail: React.FC<SideRailProps> = ({
               }`}
             >
               {collapsed ? (
-                <PanelRightOpen className="w-[18px] h-[18px]" />
+                <PanelOpenIcon size={18} />
               ) : (
-                <PanelRightClose className="w-[18px] h-[18px]" />
+                <PanelCloseIcon size={18} />
               )}
             </button>
           )}
@@ -505,10 +504,9 @@ export const SideRail: React.FC<SideRailProps> = ({
                     }`}
                   >
                     <Icon
-                      className={`w-[16px] h-[16px] ${
-                        active ? 'nav-icon-svg-3d-active' : 'nav-icon-svg-3d'
-                      }`}
-                      strokeWidth={active ? 2.3 : 1.9}
+                      size={18}
+                      active={active}
+                      className={active ? 'nav-icon-svg-3d-active' : 'nav-icon-svg-3d'}
                     />
                     {showLiveEq && collapsed && (
                       <span
@@ -640,16 +638,11 @@ export const SideRail: React.FC<SideRailProps> = ({
                           : ''
                     }`}
                   >
-                    {to === '/books' ? (
-                      <Icon className="w-[20px] h-[20px] nav-icon-svg-3d-active" />
-                    ) : (
-                      <Icon
-                        className={`w-[16px] h-[16px] ${
-                          active ? 'nav-icon-svg-3d-active' : 'nav-icon-svg-3d'
-                        }`}
-                        strokeWidth={active ? 2.3 : 1.9}
-                      />
-                    )}
+                    <Icon
+                      size={18}
+                      active={active}
+                      className={active ? 'nav-icon-svg-3d-active' : 'nav-icon-svg-3d'}
+                    />
                   </span>
                   {!collapsed && (
                     <span className="text-[13.5px] whitespace-nowrap truncate">{label}</span>
@@ -679,7 +672,7 @@ export const SideRail: React.FC<SideRailProps> = ({
                   : 'bg-[var(--primary-tint)] border-[var(--line-strong)] text-[var(--primary)]'
               }`}
             >
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              {isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
             </button>
           ) : (
             <div
@@ -699,7 +692,7 @@ export const SideRail: React.FC<SideRailProps> = ({
                     : 'bg-[var(--primary)] text-[var(--on-primary)]'
                 }`}
               >
-                {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {isPlaying ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
               </button>
               <button
                 type="button"
@@ -781,7 +774,7 @@ export const SideRail: React.FC<SideRailProps> = ({
                 : 'bg-[var(--primary-tint)] text-[var(--primary)] border-[var(--line-strong)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)]'
             }`}
           >
-            <LogIn className="w-4 h-4 shrink-0" />
+            <LoginIcon size={16} className="shrink-0" />
             {!collapsed && <span>تسجيل الدخول</span>}
           </button>
         )}

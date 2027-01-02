@@ -18,6 +18,7 @@ import {
 import { getJuzMeta } from 'quran-meta/hafs';
 import type { Recitation, SurahMeta } from '../types';
 import { getSurahMeta, SURAHS_META } from '../data/quranData';
+import { requestDeleteConfirmation } from '../components/ConfirmSheet';
 import { searchQuranAyahs, type QuranAyahSearchResult } from '../services/quranSearch';
 import { checkWifiAllowed } from '../services/downloadManager';
 import {
@@ -570,14 +571,17 @@ export const QuranIndexPage: React.FC<QuranIndexPageProps> = ({
                 <Button
                   variant="danger"
                   size="sm"
-                  onClick={async () => {
-                    try {
-                      await clearAllDownloads();
-                      showToast('تم مسح جميع التنزيلات المحلية', 'info');
-                    } catch (err) {
-                      console.warn('[QuranIndexPage] clearAllDownloads failed:', err);
-                      showToast('تعذّر مسح بعض التنزيلات المحلية', 'danger');
-                    }
+                  onClick={() => {
+                    requestDeleteConfirmation({
+                      title: 'حذف جميع التنزيلات',
+                      itemName: `جميع التلاوات المحفوظة (${toArabicDigits(downloadedCount, settings.digitsMode)} تلاوة)`,
+                      freedBytes: totalBytes,
+                      confirmLabel: 'حذف الكل',
+                      onConfirm: async () => {
+                        await clearAllDownloads();
+                        showToast('تم مسح جميع التنزيلات المحلية', 'info');
+                      },
+                    });
                   }}
                 >
                   حذف الكل

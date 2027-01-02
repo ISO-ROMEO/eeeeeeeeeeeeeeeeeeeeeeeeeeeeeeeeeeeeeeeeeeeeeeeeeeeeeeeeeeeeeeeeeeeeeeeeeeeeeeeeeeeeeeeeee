@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { requestDeleteConfirmation } from '../components/ConfirmSheet';
 import {
   Check,
   Flame,
@@ -481,16 +482,23 @@ export const TasbeehPage: React.FC = () => {
 
   const handleDeletePhrase = async (phrase: TasbeehPhrase) => {
     if (!user) return;
-    try {
-      await deleteTasbeehPhrase(phrase.id, phrase.text, user.uid);
-      if (selectedPhraseId === phrase.id) {
-        setSelectedPhraseId(BUILT_IN_TASBEEH_PHRASES[0].id);
-      }
-      showToast('تم حذف الذكر بنجاح.', 'info');
-    } catch (err) {
-      console.warn('[TasbeehPage] deleteTasbeehPhrase failed:', err);
-      showToast('تعذر حذف الذكر.', 'danger');
-    }
+    const uid = user.uid;
+    requestDeleteConfirmation({
+      itemName: phrase.text,
+      description: 'سيُحذف هذا الذكر المخصّص من المسبحة.',
+      onConfirm: async () => {
+        try {
+          await deleteTasbeehPhrase(phrase.id, phrase.text, uid);
+          if (selectedPhraseId === phrase.id) {
+            setSelectedPhraseId(BUILT_IN_TASBEEH_PHRASES[0].id);
+          }
+          showToast('تم حذف الذكر بنجاح.', 'info');
+        } catch (err) {
+          console.warn('[TasbeehPage] deleteTasbeehPhrase failed:', err);
+          showToast('تعذر حذف الذكر.', 'danger');
+        }
+      },
+    });
   };
 
   const ringRadius = 74;

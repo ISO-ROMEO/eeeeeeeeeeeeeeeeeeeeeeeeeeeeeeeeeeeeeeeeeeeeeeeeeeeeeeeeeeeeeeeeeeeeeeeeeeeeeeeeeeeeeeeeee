@@ -55,11 +55,9 @@ export const SleepOverlay: React.FC<SleepOverlayProps> = ({ onCancelTimer }) => 
 
   return (
     <div
-      data-theme="sakina_oled"
-      data-theme-mode="dark"
       role="dialog"
       aria-modal="true"
-      aria-label="وضع النوم الليلي"
+      aria-label="وضع النوم الهادئ"
       className="fixed inset-0 z-50 bg-[var(--canvas)] text-[var(--ink)] flex flex-col items-center justify-between px-6 sm:px-8 pt-[max(2rem,var(--safe-top))] pb-[max(2rem,var(--safe-bottom))] text-center select-none"
     >
       <div className="w-full flex justify-end">

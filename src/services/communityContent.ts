@@ -16,6 +16,7 @@ import {
 import {
   appendAuditLog,
   db,
+  ensureAnonymousAuth,
   handleFirestoreError,
   OperationType,
 } from './firebase';
@@ -37,7 +38,6 @@ import type {
 } from '../types';
 import {
   getCachedLikedReelIds,
-  getDeviceId,
   hasCachedReelShare,
   hasCachedReelView,
   markCachedReelShare,
@@ -885,16 +885,17 @@ const inFlightViewIds = new Set<string>();
 const inFlightShareIds = new Set<string>();
 
 /**
- * Counts a single unique view per device using an atomic transaction guarded by
- * `reels/{reelId}/views/{deviceId}`. Works with zero sign-in and prevents duplicate views.
+ * Counts a single unique view per authenticated UID (including Anonymous Auth)
+ * using an atomic transaction guarded by `reels/{reelId}/views/{uid}` (S1).
  */
 export async function incrementReelView(reelId: string): Promise<boolean> {
   if (!reelId || hasCachedReelView(reelId) || inFlightViewIds.has(reelId)) {
     return false;
   }
-  const deviceId = getDeviceId();
+  const uid = await ensureAnonymousAuth();
+  if (!uid) return false;
   const reelRef = doc(db, 'reels', reelId);
-  const viewRef = doc(db, 'reels', reelId, 'views', deviceId);
+  const viewRef = doc(db, 'reels', reelId, 'views', uid);
 
   inFlightViewIds.add(reelId);
   try {
@@ -905,10 +906,9 @@ export async function incrementReelView(reelId: string): Promise<boolean> {
         markCachedReelView(reelId);
         return false;
       }
-      tx.set(viewRef, { deviceId, createdAt: Date.now() });
+      tx.set(viewRef, { userId: uid, createdAt: Date.now() });
       tx.update(reelRef, {
         viewCount: increment(1),
-        lastViewActor: deviceId,
       });
       return true;
     });
@@ -921,7 +921,6 @@ export async function incrementReelView(reelId: string): Promise<boolean> {
     if (code !== 'unavailable') {
       console.warn('[communityContent] incrementReelView failed:', code || err);
     }
-    // Non-blocking when offline or transient failure; do NOT mark cached so it can retry later
     return false;
   } finally {
     inFlightViewIds.delete(reelId);
@@ -929,16 +928,17 @@ export async function incrementReelView(reelId: string): Promise<boolean> {
 }
 
 /**
- * Counts a single unique share per device using an atomic transaction guarded by
- * `reels/{reelId}/shares/{deviceId}`. Works with zero sign-in and prevents inflation on retries.
+ * Counts a single unique share per authenticated UID (including Anonymous Auth)
+ * using an atomic transaction guarded by `reels/{reelId}/shares/{uid}` (S1).
  */
 export async function recordReelShare(reelId: string): Promise<boolean> {
   if (!reelId || hasCachedReelShare(reelId) || inFlightShareIds.has(reelId)) {
     return false;
   }
-  const deviceId = getDeviceId();
+  const uid = await ensureAnonymousAuth();
+  if (!uid) return false;
   const reelRef = doc(db, 'reels', reelId);
-  const shareRef = doc(db, 'reels', reelId, 'shares', deviceId);
+  const shareRef = doc(db, 'reels', reelId, 'shares', uid);
 
   inFlightShareIds.add(reelId);
   try {
@@ -949,10 +949,9 @@ export async function recordReelShare(reelId: string): Promise<boolean> {
         markCachedReelShare(reelId);
         return false;
       }
-      tx.set(shareRef, { deviceId, createdAt: Date.now() });
+      tx.set(shareRef, { userId: uid, createdAt: Date.now() });
       tx.update(reelRef, {
         shareCount: increment(1),
-        lastShareActor: deviceId,
       });
       return true;
     });
@@ -974,12 +973,13 @@ export async function recordReelShare(reelId: string): Promise<boolean> {
 export async function fetchDeviceReelLikedIds(reelIds: string[]): Promise<Set<string>> {
   const likedIds = new Set<string>(getCachedLikedReelIds());
   if (reelIds.length === 0) return likedIds;
-  const deviceId = getDeviceId();
+  const uid = await ensureAnonymousAuth();
+  if (!uid) return likedIds;
   const slice = reelIds.slice(0, 40);
   await Promise.all(
     slice.map(async (id) => {
       try {
-        const snap = await getDoc(doc(db, 'reels', id, 'likes', deviceId));
+        const snap = await getDoc(doc(db, 'reels', id, 'likes', uid));
         if (snap.exists()) {
           likedIds.add(id);
           setCachedReelLike(id, true);
@@ -1021,16 +1021,19 @@ export async function fetchUserReelInteractionFlags(
 const inFlightLikeIds = new Set<string>();
 
 /**
- * Device-bound like toggle — works identically for guests and signed-in users
- * so signing in or out on the same device never double-counts likes.
+ * UID-bound like toggle (via Firebase Auth or Anonymous Auth) — prevents spoofing or
+ * deleting other users' likes (S1).
  */
-export async function toggleReelLike(reelId: string, _userId?: string | null): Promise<boolean> {
+export async function toggleReelLike(reelId: string, explicitUserId?: string | null): Promise<boolean> {
   if (inFlightLikeIds.has(reelId)) {
     return getCachedLikedReelIds().has(reelId);
   }
-  const deviceId = getDeviceId();
+  const uid = explicitUserId || (await ensureAnonymousAuth());
+  if (!uid) {
+    throw new Error('تعذر التحقق من الهوية المؤقتة. تحقق من الاتصال وحاول مجددًا.');
+  }
   const reelRef = doc(db, 'reels', reelId);
-  const likeRef = doc(db, 'reels', reelId, 'likes', deviceId);
+  const likeRef = doc(db, 'reels', reelId, 'likes', uid);
   inFlightLikeIds.add(reelId);
   try {
     const nowLiked = await runTransaction(db, async (tx) => {
@@ -1044,22 +1047,20 @@ export async function toggleReelLike(reelId: string, _userId?: string | null): P
         if (currentLikes > 0) {
           tx.update(reelRef, {
             likeCount: increment(-1),
-            lastLikeActor: deviceId,
           });
         }
         return false;
       }
-      tx.set(likeRef, { userId: deviceId, createdAt: Date.now() });
+      tx.set(likeRef, { userId: uid, createdAt: Date.now() });
       tx.update(reelRef, {
         likeCount: increment(1),
-        lastLikeActor: deviceId,
       });
       return true;
     });
     setCachedReelLike(reelId, nowLiked);
     return nowLiked;
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `reels/${reelId}/likes/${deviceId}`);
+    handleFirestoreError(err, OperationType.WRITE, `reels/${reelId}/likes/${uid}`);
     throw err;
   } finally {
     inFlightLikeIds.delete(reelId);
@@ -1160,7 +1161,7 @@ export async function addReelComment(
         }
       }
       tx.set(commentRef, payload);
-      tx.update(reelRef, { commentCount: increment(1) });
+      tx.update(reelRef, { commentCount: increment(1), lastCommentId: commentId });
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `reels/${reelId}/comments/${commentId}`);
@@ -1241,7 +1242,7 @@ export async function deleteReelComment(reelId: string, commentId: string): Prom
       if (reelSnap.exists()) {
         const currentComments = Number(reelSnap.data()?.commentCount || 0);
         if (currentComments > 0) {
-          tx.update(reelRef, { commentCount: increment(-1) });
+          tx.update(reelRef, { commentCount: increment(-1), lastCommentId: commentId });
         }
       }
     });

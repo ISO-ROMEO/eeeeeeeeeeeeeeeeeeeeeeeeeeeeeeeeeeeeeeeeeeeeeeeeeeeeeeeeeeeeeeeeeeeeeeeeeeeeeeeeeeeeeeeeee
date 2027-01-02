@@ -29,7 +29,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import android.util.Base64;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
 import java.security.MessageDigest;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.Enumeration;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -47,9 +53,18 @@ public class DeltaUpdatePlugin extends Plugin {
     public static final String PREFS_NAME = "fareed_delta_update_v1";
     public static final String KEY_OTA_VERSION_CODE = "ota_version_code";
     public static final String KEY_OTA_VERSION_NAME = "ota_version_name";
+    public static final String KEY_OTA_PENDING_VERIFY = "ota_pending_verify";
+    public static final String KEY_OTA_PREV_VERSION_CODE = "ota_prev_version_code";
+    public static final String KEY_OTA_PREV_VERSION_NAME = "ota_prev_version_name";
     public static final String OTA_DIR_NAME = "ota_web_bundle";
+    private static final String CANONICAL_RELEASES_PREFIX =
+        "https://github.com/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/download/";
+    // Injected at release build time from UPDATE_PUBLIC_KEY (SPKI DER Base64 for ECDSA P-256).
+    private static final String UPDATE_PUBLIC_KEY_SPKI_B64 = "";
 
     private static final int MAX_REDIRECTS = 6;
+    private static Handler rollbackHandler;
+    private static Runnable rollbackRunnable;
 
     public static long getInstalledNativeVersionCode(Context context) {
         try {
@@ -64,11 +79,44 @@ public class DeltaUpdatePlugin extends Plugin {
         }
     }
 
+    public static void cleanupDownloadedApks(Context context) {
+        File updatesDir = new File(context.getCacheDir(), "updates");
+        if (!updatesDir.exists()) return;
+        File[] files = updatesDir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (f.getName().endsWith(".apk")) {
+                f.delete();
+            }
+        }
+    }
+
+    private static void rollbackToBackup(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        File liveDir = new File(context.getFilesDir(), OTA_DIR_NAME);
+        File backupDir = new File(context.getFilesDir(), OTA_DIR_NAME + "_backup");
+        deleteRecursive(liveDir);
+        if (backupDir.exists() && new File(backupDir, "index.html").exists()) {
+            backupDir.renameTo(liveDir);
+            int prevCode = prefs.getInt(KEY_OTA_PREV_VERSION_CODE, 0);
+            String prevName = prefs.getString(KEY_OTA_PREV_VERSION_NAME, "");
+            prefs.edit()
+                .putInt(KEY_OTA_VERSION_CODE, prevCode)
+                .putString(KEY_OTA_VERSION_NAME, prevName)
+                .putBoolean(KEY_OTA_PENDING_VERIFY, false)
+                .apply();
+        } else {
+            deleteRecursive(backupDir);
+            prefs.edit().clear().apply();
+        }
+    }
+
     public static String getActiveOtaPathIfValid(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         int otaCode = prefs.getInt(KEY_OTA_VERSION_CODE, 0);
         long nativeCode = getInstalledNativeVersionCode(context);
         File otaDir = new File(context.getFilesDir(), OTA_DIR_NAME);
+        File backupDir = new File(context.getFilesDir(), OTA_DIR_NAME + "_backup");
         File indexFile = new File(otaDir, "index.html");
 
         if (otaCode <= 0 || !indexFile.exists() || !indexFile.isFile()) {
@@ -76,10 +124,47 @@ public class DeltaUpdatePlugin extends Plugin {
         }
         if (nativeCode >= otaCode) {
             deleteRecursive(otaDir);
+            deleteRecursive(backupDir);
+            cleanupDownloadedApks(context);
             prefs.edit().clear().apply();
             return null;
         }
+        if (prefs.getBoolean(KEY_OTA_PENDING_VERIFY, false)) {
+            if (rollbackHandler == null) {
+                rollbackHandler = new Handler(Looper.getMainLooper());
+            }
+            if (rollbackRunnable != null) {
+                rollbackHandler.removeCallbacks(rollbackRunnable);
+            }
+            final Context appCtx = context.getApplicationContext();
+            rollbackRunnable = () -> {
+                SharedPreferences p = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                if (p.getBoolean(KEY_OTA_PENDING_VERIFY, false)) {
+                    Log.w(TAG, "Delta bundle did not confirm health within 10s — rolling back.");
+                    rollbackToBackup(appCtx);
+                }
+            };
+            rollbackHandler.postDelayed(rollbackRunnable, 10_000L);
+        }
         return otaDir.getAbsolutePath();
+    }
+
+    @PluginMethod
+    public void confirmDeltaUpdateHealthy(PluginCall call) {
+        Context context = getContext();
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        if (rollbackHandler != null && rollbackRunnable != null) {
+            rollbackHandler.removeCallbacks(rollbackRunnable);
+            rollbackRunnable = null;
+        }
+        if (prefs.getBoolean(KEY_OTA_PENDING_VERIFY, false)) {
+            prefs.edit().putBoolean(KEY_OTA_PENDING_VERIFY, false).apply();
+            deleteRecursive(new File(context.getFilesDir(), OTA_DIR_NAME + "_backup"));
+        }
+        cleanupDownloadedApks(context);
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
+        call.resolve(ret);
     }
 
     @PluginMethod
@@ -226,6 +311,12 @@ public class DeltaUpdatePlugin extends Plugin {
             call.reject("تعذر التحقق من سلامة حزمة التحديث (بصمة التحقق مفقودة أو غير صالحة).");
             return;
         }
+        String apkSignature = call.getString("signature", "");
+        String apkSignedPayload = call.getString("signedPayload", "");
+        if (!verifyUpdateSignatureIfConfigured(apkSignedPayload, apkSignature)) {
+            call.reject("تم رفض التحديث: توقيع الحزمة الرقمي غير صالح.");
+            return;
+        }
 
         Context context = getContext();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -333,8 +424,23 @@ public class DeltaUpdatePlugin extends Plugin {
             call.reject("رقم الإصدار غير صالح.");
             return;
         }
+        String deltaSignature = call.getString("signature", "");
+        String deltaSignedPayload = call.getString("signedPayload", "");
+        if (!verifyUpdateSignatureIfConfigured(deltaSignedPayload, deltaSignature)) {
+            call.reject("تم رفض التحديث: توقيع الحزمة الرقمي غير صالح.");
+            return;
+        }
 
         Context context = getContext();
+        SharedPreferences checkPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        long currentVersionCode = Math.max(
+            getInstalledNativeVersionCode(context),
+            checkPrefs.getInt(KEY_OTA_VERSION_CODE, 0)
+        );
+        if (targetVersionCode <= currentVersionCode) {
+            call.reject("تم رفض التحديث: لا يُسمح بالرجوع لإصدار أقدم أو مماثل.");
+            return;
+        }
         new Thread(() -> {
             File cacheDir = context.getCacheDir();
             File[] cachedFiles = cacheDir.listFiles();
@@ -390,13 +496,17 @@ public class DeltaUpdatePlugin extends Plugin {
                     if (backupDir.exists()) backupDir.renameTo(liveDir);
                     throw new IOException("Failed to activate new delta bundle.");
                 }
-                deleteRecursive(backupDir);
                 zipFile.delete();
 
                 SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                int prevCode = prefs.getInt(KEY_OTA_VERSION_CODE, 0);
+                String prevName = prefs.getString(KEY_OTA_VERSION_NAME, "");
                 prefs.edit()
+                    .putInt(KEY_OTA_PREV_VERSION_CODE, prevCode)
+                    .putString(KEY_OTA_PREV_VERSION_NAME, prevName)
                     .putInt(KEY_OTA_VERSION_CODE, targetVersionCode)
                     .putString(KEY_OTA_VERSION_NAME, targetVersionName)
+                    .putBoolean(KEY_OTA_PENDING_VERIFY, true)
                     .apply();
 
                 emitProgress(100, "done", "تم التحديث بنجاح — جاري إعادة تشغيل التطبيق...");
@@ -511,7 +621,7 @@ public class DeltaUpdatePlugin extends Plugin {
                     throw new IOException("Empty redirect location.");
                 }
                 String resolved = new URL(url, loc.trim()).toString();
-                if (!isTrustedHttpsUpdateUrl(resolved)) {
+                if (!isTrustedRedirectUpdateUrl(resolved)) {
                     throw new IOException("Untrusted or invalid HTTPS redirect.");
                 }
                 currentUrl = resolved;
@@ -562,19 +672,55 @@ public class DeltaUpdatePlugin extends Plugin {
         return value != null && value.matches("^[0-9a-f]{64}$");
     }
 
+    private static boolean verifyUpdateSignatureIfConfigured(String signedPayload, String signatureB64) {
+        String pubKeyB64 = UPDATE_PUBLIC_KEY_SPKI_B64.trim();
+        if (pubKeyB64.isEmpty()) {
+            // Keypair not yet injected into APK; caller must embed UPDATE_PUBLIC_KEY during CI release build.
+            return true;
+        }
+        if (signedPayload == null || signedPayload.isEmpty() || signatureB64 == null || signatureB64.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            byte[] keyBytes = Base64.decode(pubKeyB64, Base64.DEFAULT);
+            PublicKey publicKey = KeyFactory.getInstance("EC")
+                .generatePublic(new X509EncodedKeySpec(keyBytes));
+            byte[] sigBytes = Base64.decode(signatureB64.trim(), Base64.DEFAULT);
+            Signature verifier = Signature.getInstance("SHA256withECDSA");
+            verifier.initVerify(publicKey);
+            verifier.update(signedPayload.getBytes(StandardCharsets.UTF_8));
+            return verifier.verify(sigBytes);
+        } catch (Exception e) {
+            Log.w(TAG, "ECDSA signature verification failed", e);
+            return false;
+        }
+    }
+
     private static boolean isTrustedHttpsUpdateUrl(String rawUrl) {
+        if (rawUrl == null || !rawUrl.startsWith(CANONICAL_RELEASES_PREFIX)) return false;
+        try {
+            URL parsed = new URL(rawUrl);
+            String host = parsed.getHost() != null ? parsed.getHost().toLowerCase() : "";
+            return "https".equalsIgnoreCase(parsed.getProtocol())
+                && host.equals("github.com")
+                && parsed.getPath().startsWith("/ISO-ROMEO/FARIED-DOWNLOADER-APP/releases/download/");
+        } catch (Exception e) {
+            Log.w(TAG, "Invalid update URL rejected", e);
+            return false;
+        }
+    }
+
+    private static boolean isTrustedRedirectUpdateUrl(String rawUrl) {
+        if (isTrustedHttpsUpdateUrl(rawUrl)) return true;
         if (rawUrl == null || !rawUrl.startsWith("https://")) return false;
         try {
             URL parsed = new URL(rawUrl);
             String host = parsed.getHost() != null ? parsed.getHost().toLowerCase() : "";
-            return host.equals("github.com")
-                || host.equals("objects.githubusercontent.com")
-                || host.equals("release-assets.githubusercontent.com")
-                || host.equals("firebasestorage.googleapis.com")
-                || host.equals("storage.googleapis.com")
-                || host.endsWith(".run.app");
+            return "https".equalsIgnoreCase(parsed.getProtocol())
+                && (host.equals("objects.githubusercontent.com")
+                    || host.equals("release-assets.githubusercontent.com"));
         } catch (Exception e) {
-            Log.w(TAG, "Invalid update URL rejected", e);
+            Log.w(TAG, "Invalid update redirect URL rejected", e);
             return false;
         }
     }

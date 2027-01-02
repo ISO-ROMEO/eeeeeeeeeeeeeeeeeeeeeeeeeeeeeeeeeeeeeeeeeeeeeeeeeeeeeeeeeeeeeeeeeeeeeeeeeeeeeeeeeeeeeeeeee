@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
 import { useBodyScrollLock } from '../../utils/scrollLock';
 import { useBottomSheetDrag } from '../../utils/useBottomSheetDrag';
+import { pushOverlayClose } from '../../utils/overlayStack';
 
 export interface SheetProps {
   open: boolean;
@@ -25,6 +26,9 @@ export const Sheet: React.FC<SheetProps> = ({
   fullScreen = false,
 }) => {
   useBodyScrollLock(open);
+  const overlayId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const { scrollBodyRef, triggerAnimatedClose, backdropStyle, sheetStyle, dragHandleProps } =
     useBottomSheetDrag({
@@ -34,18 +38,47 @@ export const Sheet: React.FC<SheetProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const unregister = pushOverlayClose(`sheet:${overlayId}`, fullScreen ? onClose : triggerAnimatedClose);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') triggerAnimatedClose();
+      if (e.key === 'Escape') {
+        if (fullScreen) onClose();
+        else triggerAnimatedClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, triggerAnimatedClose]);
+    return () => {
+      unregister();
+      window.removeEventListener('keydown', onKey);
+      const prev = previousFocusRef.current;
+      if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+        prev.focus();
+      }
+    };
+  }, [open, overlayId, fullScreen, onClose, triggerAnimatedClose]);
 
   if (!open || typeof document === 'undefined') return null;
 
   if (fullScreen) {
     return createPortal(
       <div
+        ref={dialogRef}
         className="fixed inset-0 z-layer-fullscreen-sheet flex flex-col bg-[var(--canvas)] text-[var(--ink)] overscroll-none"
         role="dialog"
         aria-modal="true"
@@ -101,8 +134,9 @@ export const Sheet: React.FC<SheetProps> = ({
         aria-hidden="true"
       />
       <div
+        ref={dialogRef}
         style={sheetStyle}
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[86dvh] flex flex-col text-[var(--ink)] rounded-t-[26px] sheet-3d-frame sheet-3d-inner-rim overflow-hidden`}
+        className={`relative z-10 w-full ${maxWidthClass} max-h-[min(86dvh,calc(100dvh-24px))] flex flex-col text-[var(--ink)] rounded-t-[26px] sheet-3d-frame sheet-3d-inner-rim overflow-hidden`}
       >
         <div
           {...dragHandleProps}

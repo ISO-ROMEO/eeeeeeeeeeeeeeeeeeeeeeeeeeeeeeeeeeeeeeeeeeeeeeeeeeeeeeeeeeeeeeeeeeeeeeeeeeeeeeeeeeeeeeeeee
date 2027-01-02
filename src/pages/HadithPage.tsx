@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { requestDeleteConfirmation } from '../components/ConfirmSheet';
 import {
   BookOpen,
   Check,
@@ -249,17 +250,23 @@ export const HadithPage: React.FC = () => {
     }
   };
 
-  const handleDeleteBook = async (slug: string, title: string) => {
+  const handleDeleteBook = (slug: string, title: string) => {
     triggerHaptic('light', settings.hapticsEnabled);
-    try {
-      await deleteHadithBookOffline(slug);
-      await refreshBooksMeta();
-      if (openedBook?.slug === slug) setOpenedBook(null);
-      showToast(`حُذف ${title} من الجهاز.`, 'info');
-    } catch (err) {
-      console.warn('[HadithPage] deleteHadithBookOffline failed:', err);
-      showToast(`تعذّر حذف ${title} من الذاكرة المحلية.`, 'danger');
-    }
+    requestDeleteConfirmation({
+      itemName: title,
+      description: 'سيُحذف الكتاب من الذاكرة المحلية على جهازك فقط.',
+      onConfirm: async () => {
+        try {
+          await deleteHadithBookOffline(slug);
+          await refreshBooksMeta();
+          if (openedBook?.slug === slug) setOpenedBook(null);
+          showToast(`حُذف ${title} من الجهاز.`, 'info');
+        } catch (err) {
+          console.warn('[HadithPage] deleteHadithBookOffline failed:', err);
+          showToast(`تعذّر حذف ${title} من الذاكرة المحلية.`, 'danger');
+        }
+      },
+    });
   };
 
   const handleOpenBook = async (slug: string) => {

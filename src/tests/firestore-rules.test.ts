@@ -19,7 +19,7 @@ describe('Security, Unified RBAC Rules & Cross-Device Tombstone Sync', () => {
     expect(firebaseSrc).not.toContain('OWNER_EMAILS');
     expect(ownerSrc).not.toContain('OWNER_EMAILS');
     expect(moreSrc).not.toContain('OWNER_EMAILS');
-    expect(firebaseSrc).toContain('user.emailVerified === true');
+    expect(firebaseSrc).toContain('emailVerified: user.emailVerified');
     expect(rulesSrc).toContain('request.auth.token.email_verified == true');
     expect(storageSrc).toContain('request.auth.token.email_verified == true');
   });
@@ -76,7 +76,7 @@ describe('Security, Unified RBAC Rules & Cross-Device Tombstone Sync', () => {
     expect(firestoreRules).toContain('match /reels/{reelId}');
     expect(firestoreRules).toContain('isReelMetaEditOnly()');
     expect(firestoreRules).toContain(
-      "!request.resource.data.diff(resource.data).affectedKeys().hasAny(['viewCount', 'likeCount', 'saveCount', 'commentCount', 'authorUid', 'createdAt'])"
+      "!request.resource.data.diff(resource.data).affectedKeys().hasAny(['viewCount', 'likeCount', 'saveCount', 'commentCount', 'shareCount', 'lastCommentId', 'authorUid', 'createdAt'])"
     );
     expect(firestoreRules).toContain('existsAfter(/databases/$(database)/documents/reels/$(reelId)/likes/$(request.auth.uid))');
     expect(firestoreRules).toContain('existsAfter(/databases/$(database)/documents/reels/$(reelId)/saves/$(request.auth.uid))');
@@ -92,22 +92,24 @@ describe('Security, Unified RBAC Rules & Cross-Device Tombstone Sync', () => {
     expect(metaFnSlice).not.toContain('shareCount:');
   });
 
-  it('enforces device-bound guest views/likes/shares and locks Mishkah reel author name to the app brand', () => {
+  it('enforces UID-bound atomic views/likes/shares/listens/comments and rate-limited errorReports (S1)', () => {
     const firestoreRules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
     const communitySrc = fs.readFileSync(path.join(root, 'src/services/communityContent.ts'), 'utf8');
     const reelsPageSrc = fs.readFileSync(path.join(root, 'src/pages/ReelsPage.tsx'), 'utf8');
     const reelCardSrc = fs.readFileSync(path.join(root, 'src/features/reels/SingleReelCard.tsx'), 'utf8');
 
-    // No unguarded public viewCount increment remains
+    // No unguarded public counters or legacy device-key spoofing remains
     expect(firestoreRules).not.toContain("|| isReelCounterDelta('viewCount', 1)");
-    expect(firestoreRules).toContain('function isValidDeviceKey(k)');
-    expect(firestoreRules).toContain('match /views/{deviceId}');
-    expect(firestoreRules).toContain('match /shares/{deviceId}');
-    expect(firestoreRules).toContain("isReelActorDeltaCheck('viewCount', 'lastViewActor', 1)");
-    expect(firestoreRules).toContain("isReelActorDeltaCheck('shareCount', 'lastShareActor', 1)");
-    expect(firestoreRules).toContain("isReelActorDeltaCheck('likeCount', 'lastLikeActor', 1)");
-    expect(firestoreRules).toContain("isReelActorDeltaCheck('likeCount', 'lastLikeActor', -1)");
-    expect(firestoreRules).toContain("hasAny(['shareCount', 'lastViewActor', 'lastLikeActor', 'lastShareActor'])");
+    expect(firestoreRules).not.toContain('isValidDeviceKey');
+    expect(firestoreRules).not.toContain('lastViewActor');
+    expect(firestoreRules).not.toContain('lastLikeActor');
+    expect(firestoreRules).not.toContain('lastShareActor');
+    expect(firestoreRules).toContain('match /views/{userId}');
+    expect(firestoreRules).toContain('match /shares/{userId}');
+    expect(firestoreRules).toContain('match /listens/{listenKey}');
+    expect(firestoreRules).toContain('match /errorReportRate/{uid}');
+    expect(firestoreRules).toContain("isReelCommentCounterDelta(1)");
+    expect(firestoreRules).toContain("isReelCommentCounterDelta(-1)");
 
     // Brand-only author display in Mishkah
     expect(communitySrc).toContain("export const MISHKAH_APP_DISPLAY_NAME = 'القارئ فريد حسين'");

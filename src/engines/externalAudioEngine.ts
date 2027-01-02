@@ -1,6 +1,6 @@
 import { resolveExternalPlayableUrl } from '../services/externalAudioCache';
 import { setNativeMediaPlaying } from '../services/nativeAdhan';
-import { updateMediaSession } from '../platform';
+import { clearMediaSession, updateMediaSession } from '../platform';
 import { claimActiveAudioOwner, registerAudioOwner } from './audioCoordinator';
 
 export type ExternalAudioKind = 'nasheed' | 'reciter' | 'archive' | 'shared';
@@ -115,6 +115,7 @@ class ExternalAudioEngineSingleton {
     const track = this.state.track;
     if (!track) return;
     updateMediaSession({
+      owner: 'external',
       title: track.title,
       artist: track.artist,
       album:
@@ -131,7 +132,7 @@ class ExternalAudioEngineSingleton {
       playbackRate: this.state.playbackRate,
       onPlay: () => void this.resume(),
       onPause: () => this.pause(),
-      onStop: () => this.pause(),
+      onStop: () => this.stopAndClose(),
       onPrev: this.canStep(-1) ? () => this.step(-1) : undefined,
       onNext: this.canStep(1) ? () => this.step(1) : undefined,
       onSeekTo: (sec) => this.seek(sec),
@@ -439,6 +440,7 @@ class ExternalAudioEngineSingleton {
     };
     this.emitState();
     this.emitTime(true);
+    clearMediaSession('external');
     setNativeMediaPlaying(false);
   }
 }

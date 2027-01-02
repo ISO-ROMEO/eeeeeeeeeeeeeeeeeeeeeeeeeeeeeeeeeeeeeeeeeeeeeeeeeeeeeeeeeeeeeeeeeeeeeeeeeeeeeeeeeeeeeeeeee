@@ -27,7 +27,6 @@ import type {
   UserProfile,
 } from '../types';
 import {
-  BOOTSTRAP_READER_EMAIL,
   DEFAULT_APP_SHARE_LABEL,
   DEFAULT_APP_SHARE_MESSAGE,
   DEFAULT_APP_SHARE_URL,
@@ -92,7 +91,6 @@ import {
   Segmented,
   Select,
   Sheet,
-  Slider,
   Surface,
   Switch,
 } from '../design/ui';
@@ -544,11 +542,7 @@ export const OwnerPage: React.FC = () => {
       setUsersList((prev) => prev.filter((u) => u.uid !== deleteUserTarget.uid));
       setRoleDocsMap((prev) => {
         const next = { ...prev };
-        if ((deleteUserTarget.email || '').trim().toLowerCase() === BOOTSTRAP_READER_EMAIL) {
-          next[deleteUserTarget.uid] = 'listener';
-        } else {
-          delete next[deleteUserTarget.uid];
-        }
+        delete next[deleteUserTarget.uid];
         return next;
       });
       setDeleteUserTarget(null);
@@ -638,32 +632,7 @@ export const OwnerPage: React.FC = () => {
     }));
   };
 
-  const hasDedicationSubtextDraft = Boolean((makerDraft.dedicationSubtext || '').trim());
-  const totalSplashSec = (
-    ((makerDraft.dedicationEnabled !== false && (makerDraft.dedicationText || '').trim()
-      ? Math.round((makerDraft.dedicationDurationMs ?? 3600) * (hasDedicationSubtextDraft ? 0.88 : 1)) +
-        (hasDedicationSubtextDraft
-          ? 220 +
-            (makerDraft.dedicationSubtextDurationMs ?? 6400) +
-            (makerDraft.dedicationSubtextHoldMs ?? 1400)
-          : 750) +
-        650
-      : 0) +
-      (makerDraft.penWriteDurationMs ?? 4600) +
-      160 +
-      (makerDraft.makerHoldDurationMs ?? 700) +
-      (makerDraft.makerSlideDurationMs ?? 1350) +
-      (makerDraft.reciterDurationMs ?? 4400)) /
-    1000
-  ).toFixed(1);
-
-  const subtextWriteSec = (makerDraft.dedicationSubtextDurationMs ?? 6400) / 1000;
-  const subtextSpeedLabel =
-    subtextWriteSec >= 8
-      ? 'هادئة جدًا ومتأنية'
-      : subtextWriteSec >= 5
-        ? 'متوازنة ومريحة للقراءة'
-        : 'سريعة';
+  const totalSplashSec = '0.9';
 
   const handleUpdateRecStatus = async (
     rec: Recitation,
@@ -990,200 +959,9 @@ export const OwnerPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="space-y-3 pt-1">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink)]">
-                        زمن كتابة الإهداء الرئيسي
-                      </span>
-                      <span className="font-semibold text-[var(--primary)] tabular-nums">
-                        {toArabicDigits(
-                          ((makerDraft.dedicationDurationMs ?? 3600) / 1000).toFixed(1),
-                          settings.digitsMode
-                        )}{' '}
-                        ث
-                      </span>
-                    </div>
-                    <Slider
-                      ariaLabel="زمن كتابة الإهداء الرئيسي"
-                      min={1.0}
-                      max={12}
-                      step={0.1}
-                      value={(makerDraft.dedicationDurationMs ?? 3600) / 1000}
-                      onChange={(val) =>
-                        setMakerDraft((p) => ({
-                          ...p,
-                          dedicationDurationMs: Math.round(val * 1000),
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink)]">
-                        زمن وسرعة كتابة النص الفرعي (الدعاء)
-                      </span>
-                      <span className="font-semibold text-[var(--primary)] tabular-nums">
-                        {toArabicDigits(subtextWriteSec.toFixed(1), settings.digitsMode)} ث ·{' '}
-                        {subtextSpeedLabel}
-                      </span>
-                    </div>
-                    <Slider
-                      ariaLabel="زمن وسرعة كتابة النص الفرعي"
-                      min={1.5}
-                      max={16}
-                      step={0.2}
-                      value={subtextWriteSec}
-                      onChange={(val) =>
-                        setMakerDraft((p) => ({
-                          ...p,
-                          dedicationSubtextDurationMs: Math.round(val * 1000),
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink)]">
-                        وقفة قراءة الدعاء قبل الانتقال للتوقيع
-                      </span>
-                      <span className="font-semibold text-[var(--primary)] tabular-nums">
-                        {toArabicDigits(
-                          ((makerDraft.dedicationSubtextHoldMs ?? 1400) / 1000).toFixed(1),
-                          settings.digitsMode
-                        )}{' '}
-                        ث
-                      </span>
-                    </div>
-                    <Slider
-                      ariaLabel="وقفة قراءة الدعاء"
-                      min={0.5}
-                      max={6}
-                      step={0.1}
-                      value={(makerDraft.dedicationSubtextHoldMs ?? 1400) / 1000}
-                      onChange={(val) =>
-                        setMakerDraft((p) => ({
-                          ...p,
-                          dedicationSubtextHoldMs: Math.round(val * 1000),
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink)]">
-                        زمن كتابة «بقلم إسلام رمضان» بالريشة
-                      </span>
-                      <span className="font-semibold text-[var(--primary)] tabular-nums">
-                        {toArabicDigits(
-                          ((makerDraft.penWriteDurationMs ?? 4600) / 1000).toFixed(1),
-                          settings.digitsMode
-                        )}{' '}
-                        ث
-                      </span>
-                    </div>
-                    <Slider
-                      ariaLabel="زمن كتابة الاسم بالريشة"
-                      min={1.0}
-                      max={10}
-                      step={0.1}
-                      value={(makerDraft.penWriteDurationMs ?? 4600) / 1000}
-                      onChange={(val) =>
-                        setMakerDraft((p) => ({
-                          ...p,
-                          penWriteDurationMs: Math.round(val * 1000),
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink)]">
-                        وقفة قصيرة بالمنتصف بعد اكتمال الكتابة
-                      </span>
-                      <span className="font-semibold text-[var(--primary)] tabular-nums">
-                        {toArabicDigits(
-                          ((makerDraft.makerHoldDurationMs ?? 700) / 1000).toFixed(1),
-                          settings.digitsMode
-                        )}{' '}
-                        ث
-                      </span>
-                    </div>
-                    <Slider
-                      ariaLabel="وقفة قصيرة بعد اكتمال الكتابة"
-                      min={0.3}
-                      max={5}
-                      step={0.1}
-                      value={(makerDraft.makerHoldDurationMs ?? 700) / 1000}
-                      onChange={(val) =>
-                        setMakerDraft((p) => ({
-                          ...p,
-                          makerHoldDurationMs: Math.round(val * 1000),
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink)]">
-                        زمن سحب التوقيع للأسفل
-                      </span>
-                      <span className="font-semibold text-[var(--primary)] tabular-nums">
-                        {toArabicDigits(
-                          ((makerDraft.makerSlideDurationMs ?? 1350) / 1000).toFixed(1),
-                          settings.digitsMode
-                        )}{' '}
-                        ث
-                      </span>
-                    </div>
-                    <Slider
-                      ariaLabel="زمن سحب التوقيع للأسفل"
-                      min={0.5}
-                      max={3}
-                      step={0.1}
-                      value={(makerDraft.makerSlideDurationMs ?? 1350) / 1000}
-                      onChange={(val) =>
-                        setMakerDraft((p) => ({
-                          ...p,
-                          makerSlideDurationMs: Math.round(val * 1000),
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink)]">
-                        زمن تفتّح صورة القارئ وكتابة اسمه
-                      </span>
-                      <span className="font-semibold text-[var(--primary)] tabular-nums">
-                        {toArabicDigits(
-                          ((makerDraft.reciterDurationMs ?? 4400) / 1000).toFixed(1),
-                          settings.digitsMode
-                        )}{' '}
-                        ث
-                      </span>
-                    </div>
-                    <Slider
-                      ariaLabel="زمن تفتّح صورة القارئ وكتابة اسمه"
-                      min={1.8}
-                      max={10}
-                      step={0.1}
-                      value={(makerDraft.reciterDurationMs ?? 4400) / 1000}
-                      onChange={(val) =>
-                        setMakerDraft((p) => ({
-                          ...p,
-                          reciterDurationMs: Math.round(val * 1000),
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
+                <p className="text-xs text-[var(--ink-2)] rounded-md bg-[var(--surface-2)] border border-[var(--line)] p-3 leading-relaxed">
+                  الافتتاحية مرسومة بالكود وتعمل لمدة لا تتجاوز 900 مللي ثانية حتى لا تؤخّر تحميل التطبيق، وتعرض الإهداء والتوقيع تلقائيًا.
+                </p>
 
                 <div className="flex flex-wrap gap-2 pt-2">
                   <Button

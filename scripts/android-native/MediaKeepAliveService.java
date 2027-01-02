@@ -147,6 +147,19 @@ public class MediaKeepAliveService extends Service {
         return START_NOT_STICKY;
     }
 
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        try {
+            stopForeground(true);
+        } catch (Throwable t) {
+            Log.w(TAG, "stopForeground failed in onTaskRemoved", t);
+        }
+        isRunning = false;
+        releaseLocks();
+        stopSelf();
+        super.onTaskRemoved(rootIntent);
+    }
+
     private void createChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);

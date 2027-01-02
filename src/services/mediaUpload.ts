@@ -115,17 +115,6 @@ function sanitizeStorageFileName(rawName: string, category: MediaUploadCategory)
   return `${Date.now()}-${stem}${ext}`;
 }
 
-function isStaticOrNativeOrigin(): boolean {
-  if (typeof window === 'undefined') return false;
-  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-  if (cap?.isNativePlatform?.()) return true;
-  const proto = window.location.protocol;
-  if (proto === 'file:' || proto === 'tauri:' || proto === 'capacitor:') return true;
-  const host = window.location.hostname.toLowerCase();
-  if (host.endsWith('.github.io') || host === 'tauri.localhost') return true;
-  return false;
-}
-
 function getConfiguredApiBase(): string {
   try {
     const raw = (import.meta.env.VITE_MEDIA_API_BASE as string | undefined) || '';
@@ -135,93 +124,7 @@ function getConfiguredApiBase(): string {
   }
 }
 
-async function uploadViaServerEndpoint(
-  baseUrl: string,
-  file: File | Blob,
-  category: MediaUploadCategory,
-  rawName: string,
-  token: string,
-  opts?: {
-    onProgress?: (percent: number) => void;
-    absoluteHttps?: boolean;
-  }
-): Promise<MediaUploadResult> {
-  const endpoint = `${baseUrl}/api/media/upload?category=${encodeURIComponent(category)}&filename=${encodeURIComponent(rawName)}`;
 
-  return new Promise<MediaUploadResult>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', endpoint, true);
-    xhr.timeout = 5 * 60 * 1000;
-    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    xhr.setRequestHeader('Content-Type', inferMimeType(file, rawName, category));
-
-    xhr.upload.onprogress = (evt) => {
-      if (evt.lengthComputable && evt.total > 0) {
-        opts?.onProgress?.(Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
-      }
-    };
-
-    xhr.onerror = () => {
-      const err = new Error('BACKEND_UNAVAILABLE') as Error & { code?: string };
-      err.code = 'BACKEND_UNAVAILABLE';
-      reject(err);
-    };
-
-    xhr.ontimeout = () => {
-      reject(new Error('انتهت مهلة الاتصال أثناء رفع الملف. تحقق من الإنترنت وحاول مجددًا.'));
-    };
-
-    xhr.onabort = () => {
-      reject(new Error('تم إلغاء رفع الملف.'));
-    };
-
-    xhr.onload = () => {
-      const rawText = xhr.responseText || '';
-      let json: { error?: string } & Partial<MediaUploadResult> = {};
-      let parsedOk = false;
-      try {
-        json = JSON.parse(rawText || '{}');
-        parsedOk = true;
-      } catch {
-        parsedOk = false;
-      }
-
-      if (xhr.status >= 200 && xhr.status < 300 && json.url && json.path) {
-        opts?.onProgress?.(100);
-        const wantAbsolute = opts?.absoluteHttps !== false;
-        const resolvedUrl =
-          wantAbsolute && typeof window !== 'undefined' && json.url.startsWith('/')
-            ? `${baseUrl || window.location.origin}${json.url}`
-            : json.url;
-        resolve({
-          url: resolvedUrl,
-          path: json.path,
-          filename: json.filename || rawName,
-          size: Number(json.size || file.size || 0),
-          contentType: json.contentType || inferMimeType(file, rawName, category),
-          sha256: json.sha256 || '',
-        });
-        return;
-      }
-
-      const isMissingBackend =
-        xhr.status === 404 ||
-        xhr.status === 405 ||
-        (xhr.status >= 200 && xhr.status < 300 && (!parsedOk || /<!doctype|<html/i.test(rawText)));
-
-      if (isMissingBackend) {
-        const err = new Error('BACKEND_UNAVAILABLE') as Error & { code?: string };
-        err.code = 'BACKEND_UNAVAILABLE';
-        reject(err);
-        return;
-      }
-
-      reject(new Error(json.error || `فشل الرفع (${xhr.status})`));
-    };
-
-    xhr.send(file);
-  });
-}
 
 async function uploadViaFirebaseStorage(
   file: File | Blob,
@@ -338,25 +241,9 @@ export async function uploadMediaFile(
 
   notifyUploadProgress(uploadId, label, 0, 'start');
 
-  const configuredBase = getConfiguredApiBase();
-  const shouldTryServerFirst = Boolean(configuredBase) || !isStaticOrNativeOrigin();
-
   try {
-    let result: MediaUploadResult;
-    if (shouldTryServerFirst) {
-      try {
-        result = await uploadViaServerEndpoint(configuredBase, file, category, rawName, token, wrappedOpts);
-      } catch (err) {
-        const code = (err as { code?: string })?.code;
-        if (code !== 'BACKEND_UNAVAILABLE') {
-          throw err;
-        }
-        // Fall through cleanly to Firebase Storage when backend route isn't hosted here
-        result = await uploadViaFirebaseStorage(file, category, rawName, wrappedOpts);
-      }
-    } else {
-      result = await uploadViaFirebaseStorage(file, category, rawName, wrappedOpts);
-    }
+    // B12: Always upload directly from the client using resumable Firebase Storage.
+    const result = await uploadViaFirebaseStorage(file, category, rawName, wrappedOpts);
     notifyUploadProgress(uploadId, label, 100, 'done');
     return result;
   } catch (err) {

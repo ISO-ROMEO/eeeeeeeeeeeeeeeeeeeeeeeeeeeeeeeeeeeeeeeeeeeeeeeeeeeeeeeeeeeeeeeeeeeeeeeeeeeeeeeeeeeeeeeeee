@@ -79,32 +79,6 @@ export const DEFAULT_ADHAN_VOICES: AdhanVoice[] = [
     fajrOnly: false,
   },
   {
-    id: 'alafasy_fajr',
-    name: 'الشيخ مشاري راشد العفاسي — أذان الفجر',
-    muezzin: 'مشاري راشد العفاسي',
-    location: 'الكويت · خاص بالفجر (الصلاة خير من النوم)',
-    category: 'gulf',
-    audioUrl: localAssetUrl('audio/adhan/adhan_alafasy_fajr.mp3'),
-    localResName: 'adhan_alafasy_fajr',
-    isLocal: true,
-    enabled: true,
-    isBuiltIn: true,
-    fajrOnly: true,
-  },
-  {
-    id: 'qatami',
-    name: 'الشيخ ناصر القطامي',
-    muezzin: 'ناصر القطامي',
-    location: 'الرياض · أذان كامل محلي بدون نت',
-    category: 'gulf',
-    audioUrl: localAssetUrl('audio/adhan/adhan_qatami.mp3'),
-    localResName: 'adhan_qatami',
-    isLocal: true,
-    enabled: true,
-    isBuiltIn: true,
-    fajrOnly: false,
-  },
-  {
     id: 'makkah_fajr',
     name: 'المسجد الحرام — أذان الفجر',
     muezzin: 'أذان الحرم المكي',
@@ -116,54 +90,6 @@ export const DEFAULT_ADHAN_VOICES: AdhanVoice[] = [
     enabled: true,
     isBuiltIn: true,
     fajrOnly: true,
-  },
-  {
-    id: 'issam_bukhari',
-    name: 'الشيخ عصام البخاري — المسجد النبوي',
-    muezzin: 'عصام البخاري',
-    location: 'المدينة المنورة · محلي بدون نت',
-    category: 'haramain',
-    audioUrl: localAssetUrl('audio/adhan/adhan_issam_bukhari.mp3'),
-    localResName: 'adhan_issam_bukhari',
-    isLocal: true,
-    enabled: true,
-    isBuiltIn: true,
-  },
-  {
-    id: 'imadi',
-    name: 'الشيخ أحمد العمادي',
-    muezzin: 'أحمد العمادي',
-    location: 'قطر · أذان كامل محلي بدون نت',
-    category: 'gulf',
-    audioUrl: localAssetUrl('audio/adhan/adhan_imadi.mp3'),
-    localResName: 'adhan_imadi',
-    isLocal: true,
-    enabled: true,
-    isBuiltIn: true,
-  },
-  {
-    id: 'hamathani',
-    name: 'الشيخ ماجد الهمذاني',
-    muezzin: 'ماجد الهمذاني',
-    location: 'دبي · أذان كامل محلي بدون نت',
-    category: 'gulf',
-    audioUrl: localAssetUrl('audio/adhan/adhan_hamathani.mp3'),
-    localResName: 'adhan_hamathani',
-    isLocal: true,
-    enabled: true,
-    isBuiltIn: true,
-  },
-  {
-    id: 'slimane',
-    name: 'الشيخ مختار حاج سليمان',
-    muezzin: 'مختار حاج سليمان',
-    location: 'الجزائر · أذان كامل محلي بدون نت',
-    category: 'maghreb',
-    audioUrl: localAssetUrl('audio/adhan/adhan_slimane.mp3'),
-    localResName: 'adhan_slimane',
-    isLocal: true,
-    enabled: true,
-    isBuiltIn: true,
   },
   {
     id: 'farooq_hadrawi',
@@ -656,7 +582,7 @@ export function resolveActiveAdhanVoice(
 
 /**
  * Resolves the exact muezzin voice for a specific prayer:
- * - Fajr may use an explicitly assigned Fajr voice (defaults to alafasy_fajr if user hasn't picked one for Fajr).
+ * - Fajr may use an explicitly assigned Fajr voice (such as makkah_fajr).
  * - Dhuhr / Asr / Maghrib / Isha NEVER use a Fajr-only voice («الصلاة خير من النوم»).
  */
 export function resolveAdhanVoiceForPrayer(

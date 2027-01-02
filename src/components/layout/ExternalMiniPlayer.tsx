@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import {
-  ChevronUp,
-  Headphones,
-  Music2,
-  Pause,
-  Play,
-  SkipBack,
-  Volume2,
-  X,
-} from 'lucide-react';
+  ChevronUpIcon,
+  CloseIcon,
+  HeadphonesIcon,
+  MusicIcon,
+  PauseIcon,
+  PlayIcon,
+  SkipNextIcon,
+  VolumeIcon,
+} from '../../icons';
 import { externalAudioEngine, type ExternalAudioSnapshot } from '../../engines';
 import { formatArabicClock } from '../../utils/arabicNumbers';
 import { useUserDataStore } from '../../stores';
@@ -90,11 +90,11 @@ export const ExternalMiniPlayer: React.FC = () => {
   const canNext = externalAudioEngine.canStep(1);
   const kindIcon =
     track.kind === 'nasheed' ? (
-      <Music2 className="w-4.5 h-4.5" />
+      <MusicIcon size={18} active />
     ) : track.kind === 'reciter' ? (
-      <Volume2 className="w-4.5 h-4.5" />
+      <VolumeIcon size={18} />
     ) : (
-      <Headphones className="w-4.5 h-4.5" />
+      <HeadphonesIcon size={18} active />
     );
 
   const kindLabel =
@@ -160,8 +160,9 @@ export const ExternalMiniPlayer: React.FC = () => {
                     <span className="w-[2.5px] rounded-full bg-[var(--gold)] nav-eq-bar-3" />
                   </span>
                 )}
-                <ChevronUp
-                  className="w-3.5 h-3.5 text-[var(--gold)] shrink-0 opacity-80 group-hover:-translate-y-0.5 transition-transform"
+                <ChevronUpIcon
+                  size={14}
+                  className="text-[var(--gold)] shrink-0 opacity-80 group-hover:-translate-y-0.5 transition-transform"
                   aria-hidden="true"
                 />
               </span>
@@ -194,9 +195,9 @@ export const ExternalMiniPlayer: React.FC = () => {
               className="btn-3d-emerald w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer shrink-0"
             >
               {snap.isPlaying ? (
-                <Pause className="w-4.5 h-4.5 fill-current" />
+                <PauseIcon size={18} />
               ) : (
-                <Play className="w-4.5 h-4.5 fill-current ms-0.5" />
+                <PlayIcon size={18} className="ms-0.5" />
               )}
             </button>
 
@@ -207,7 +208,7 @@ export const ExternalMiniPlayer: React.FC = () => {
                 aria-label="المقطع التالي"
                 className="miniplayer-ctrl-btn hidden min-[300px]:flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[var(--ink)] hover:text-[var(--primary)] hover:border-[var(--primary)] items-center justify-center cursor-pointer shrink-0"
               >
-                <SkipBack className="w-4 h-4" />
+                <SkipNextIcon size={16} />
               </button>
             )}
 
@@ -218,7 +219,7 @@ export const ExternalMiniPlayer: React.FC = () => {
               title="إغلاق"
               className="miniplayer-ctrl-btn w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[var(--ink-2)] hover:text-[var(--danger)] hover:border-[var(--danger)]/45 flex items-center justify-center cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4" />
+              <CloseIcon size={16} />
             </button>
           </div>
         </div>

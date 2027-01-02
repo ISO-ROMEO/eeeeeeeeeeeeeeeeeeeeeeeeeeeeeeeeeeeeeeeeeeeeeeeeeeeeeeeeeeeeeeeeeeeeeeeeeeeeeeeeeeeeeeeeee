@@ -18,6 +18,7 @@ import type {
   TasbeehPhrase,
 } from '../types';
 import { AZKAR_CATEGORIES_LIST } from '../data/azkarDatabase';
+import { requestDeleteConfirmation } from './ConfirmSheet';
 import {
   TASBEEH_CATEGORY_META,
   deleteCustomDhikr,
@@ -202,26 +203,28 @@ export const ContentStudioManager: React.FC = () => {
     }
   };
 
-  const handleDeletePhrase = async (p: TasbeehPhrase) => {
+  const handleDeletePhrase = (p: TasbeehPhrase) => {
     if (!user) return;
-    try {
-      await deleteTasbeehPhrase(p.id, p.text, user.uid);
-      showToast('تم حذف الذكر من المسبحة.', 'info');
-    } catch (err) {
-      console.warn('[ContentStudioManager] deleteTasbeehPhrase failed:', err);
-      showToast('تعذر حذف الذكر — تأكد من الصلاحيات والاتصال.', 'danger');
-    }
+    requestDeleteConfirmation({
+      itemName: p.text,
+      confirmLabel: 'حذف الذكر',
+      onConfirm: async () => {
+        await deleteTasbeehPhrase(p.id, p.text, user.uid);
+        showToast('تم حذف الذكر من المسبحة.', 'info');
+      },
+    });
   };
 
-  const handleDeleteDhikr = async (z: CustomDhikrItem) => {
+  const handleDeleteDhikr = (z: CustomDhikrItem) => {
     if (!user) return;
-    try {
-      await deleteCustomDhikr(z.id, z.title, user.uid);
-      showToast('تم حذف الذكر.', 'info');
-    } catch (err) {
-      console.warn('[ContentStudioManager] deleteCustomDhikr failed:', err);
-      showToast('تعذر حذف الذكر — تأكد من الصلاحيات والاتصال.', 'danger');
-    }
+    requestDeleteConfirmation({
+      itemName: z.title,
+      confirmLabel: 'حذف الذكر',
+      onConfirm: async () => {
+        await deleteCustomDhikr(z.id, z.title, user.uid);
+        showToast('تم حذف الذكر.', 'info');
+      },
+    });
   };
 
   return (

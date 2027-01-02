@@ -43,7 +43,6 @@ import {
   type NotificationInboxItem,
 } from '../services/notificationPlanner';
 import {
-  BOOTSTRAP_OWNER_EMAIL,
   refreshCurrentUserProfile,
   resendCurrentUserVerification,
 } from '../services/firebase';
@@ -89,9 +88,7 @@ export const MorePage: React.FC = () => {
 
   const isOwner = user?.role === 'owner';
   const isReader = isOwner || user?.role === 'reader';
-  const normalizedEmail = (user?.email || '').trim().toLowerCase();
-  const isOwnerCandidate = isOwner || normalizedEmail === BOOTSTRAP_OWNER_EMAIL;
-  const showVerifyBanner = Boolean(user && user.emailVerified === false && isOwnerCandidate);
+  const showVerifyBanner = Boolean(user && user.emailVerified === false);
   const unreadCount = inboxItems.filter((i) => !i.read).length;
   const latestAlert = inboxItems[0] ?? null;
 

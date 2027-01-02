@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Button, Sheet } from '../design/ui';
 import { getResolvedPrayerTimesFromPrefs } from '../services/prayerTimes';
-import { requestAndSchedulePrayerNotifications } from '../platform';
+import { planRollingNotifications } from '../services/notificationPlanner';
 import type { SettingsState } from '../types';
 
 export type TourRole = 'user' | 'reader' | 'owner';
@@ -185,10 +185,9 @@ export const OnboardingSheet: React.FC<OnboardingSheetProps> = ({
 
   const handleEnableNotifications = async () => {
     try {
-      const { prefs, prayerTimes } = getResolvedPrayerTimesFromPrefs(settings.digitsMode);
-      const result = await requestAndSchedulePrayerNotifications({
+      const { prefs } = getResolvedPrayerTimesFromPrefs(settings.digitsMode);
+      const result = await planRollingNotifications({
         enabledPrayers: prefs.enabledPrayers,
-        prayerTimes,
         azkarMorning: true,
         azkarEvening: true,
       });

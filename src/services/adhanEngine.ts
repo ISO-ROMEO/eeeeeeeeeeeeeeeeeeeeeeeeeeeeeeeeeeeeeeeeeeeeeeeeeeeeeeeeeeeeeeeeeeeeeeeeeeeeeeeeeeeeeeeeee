@@ -3,6 +3,7 @@ import { DEFAULT_ADHAN_VOICES } from '../data/adhanVoices';
 import { audioEngine } from '../engines/audioEngine';
 import { externalAudioEngine } from '../engines/externalAudioEngine';
 import { stopNativeAdhan } from './nativeAdhan';
+import { clearMediaSession, updateMediaSession } from '../platform';
 
 export interface AdhanPlaybackState {
   visible: boolean;
@@ -126,50 +127,34 @@ class AdhanEngineSingleton {
   }
 
   private syncMediaSession() {
-    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     if (!this.state.visible || !this.state.voice) return;
-    try {
-      const artworkUrl = `${import.meta.env.BASE_URL || '/'}app-icon-512.png`;
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: this.state.label || 'حان وقت الأذان',
-        artist: this.state.voice.name,
-        album: 'القارئ فريد حسين — تنبيهات الصلاة والأذكار',
-        artwork: [
-          { src: artworkUrl, sizes: '512x512', type: 'image/png' },
-        ],
-      });
-      navigator.mediaSession.playbackState = this.state.isPlaying ? 'playing' : 'paused';
-      navigator.mediaSession.setActionHandler('play', () => {
+    const artworkUrl = `${import.meta.env.BASE_URL || '/'}app-icon-512.png`;
+    updateMediaSession({
+      owner: 'adhan',
+      title: this.state.label || 'حان وقت الأذان',
+      artist: this.state.voice.name,
+      album: 'القارئ فريد حسين — تنبيهات الصلاة والأذكار',
+      artworkUrl,
+      isPlaying: this.state.isPlaying,
+      durationSec: this.audio && Number.isFinite(this.audio.duration) ? this.audio.duration : 0,
+      currentSec: this.audio && Number.isFinite(this.audio.currentTime) ? this.audio.currentTime : 0,
+      playbackRate: 1,
+      onPlay: () => {
         void this.resume();
-      });
-      navigator.mediaSession.setActionHandler('pause', () => {
+      },
+      onPause: () => {
         this.pause();
-      });
-      navigator.mediaSession.setActionHandler('stop', () => {
+      },
+      onStop: () => {
         this.stop();
-      });
-      this.previousMediaHandlers = true;
-    } catch {
-      // ignore unsupported MediaSession actions
-    }
+      },
+    });
+    this.previousMediaHandlers = true;
   }
 
   private clearMediaSessionHandlers() {
-    if (
-      !this.previousMediaHandlers ||
-      typeof navigator === 'undefined' ||
-      !('mediaSession' in navigator)
-    ) {
-      return;
-    }
-    try {
-      navigator.mediaSession.setActionHandler('play', null);
-      navigator.mediaSession.setActionHandler('pause', null);
-      navigator.mediaSession.setActionHandler('stop', null);
-      navigator.mediaSession.playbackState = 'none';
-    } catch {
-      // ignore
-    }
+    if (!this.previousMediaHandlers) return;
+    clearMediaSession('adhan');
     this.previousMediaHandlers = false;
   }
 

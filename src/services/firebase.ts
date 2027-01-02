@@ -13,6 +13,7 @@ import {
   sendPasswordResetEmail,
   sendEmailVerification,
   deleteUser,
+  signInAnonymously,
   signOut,
   updateProfile,
   type ActionCodeSettings,
@@ -38,6 +39,9 @@ import {
   orderBy,
   limit,
   increment,
+  runTransaction,
+  serverTimestamp,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -56,7 +60,7 @@ import {
   isDeletedBundledTombstone,
   syncLocallyDeletedBundledIds,
 } from '../data/bundledRecitations';
-import { getShareableAppUrl, isNativePlatform } from '../platform';
+import { isNativePlatform } from '../platform';
 import { migrateLegacyTimings } from '../utils/quranSync';
 
 export const app = initializeApp(firebaseConfig);
@@ -138,29 +142,34 @@ if (typeof window !== 'undefined') {
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-function getAuthActionCodeSettings(): ActionCodeSettings | undefined {
-  if (typeof window === 'undefined') return undefined;
-  try {
-    const origin = window.location.origin;
-    if (/^https?:\/\//i.test(origin)) {
-      return {
-        url: `${origin}/auth/action`,
-        handleCodeInApp: false,
-      };
-    }
-    const url = getShareableAppUrl();
-    if (!/^https?:\/\//i.test(url)) return undefined;
-    return {
-      url,
-      handleCodeInApp: false,
-    };
-  } catch {
-    return undefined;
-  }
+function getAuthActionCodeSettings(): ActionCodeSettings {
+  return {
+    url: 'https://iso-romeo.github.io/FARIED-DOWNLOADER-APP/auth-action.html',
+    handleCodeInApp: false,
+  };
 }
 
-export const BOOTSTRAP_OWNER_EMAIL = 'iso84268e@gmail.com';
-export const BOOTSTRAP_READER_EMAIL = 'fareedhosiensinger@gmail.com';
+let anonAuthInFlight: Promise<string | null> | null = null;
+
+/**
+ * Ensures there is always an authenticated Firebase UID (via Anonymous Auth for guests)
+ * so security rules can enforce strict `request.auth.uid`-bound counters and rate limits (S1).
+ */
+export async function ensureAnonymousAuth(): Promise<string | null> {
+  if (auth.currentUser?.uid) return auth.currentUser.uid;
+  if (anonAuthInFlight) return anonAuthInFlight;
+  anonAuthInFlight = signInAnonymously(auth)
+    .then((cred) => cred.user?.uid ?? null)
+    .catch((err) => {
+      console.warn('[firebase] Anonymous auth unavailable:', err instanceof Error ? err.message : String(err));
+      return null;
+    })
+    .finally(() => {
+      anonAuthInFlight = null;
+    });
+  return anonAuthInFlight;
+}
+
 const MAKER_CONFIG_CACHE_KEY = 'fareed_maker_config_cache_v1';
 
 export const DEFAULT_APP_SHARE_URL =
@@ -384,20 +393,6 @@ export function handleFirestoreError(
     error: error instanceof Error ? error.message : String(error),
     operationType,
     path,
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData.map((provider) => ({
-          providerId: provider.providerId,
-          displayName: provider.displayName,
-          email: provider.email,
-          photoUrl: provider.photoURL,
-        })) || [],
-    },
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
@@ -412,22 +407,11 @@ async function resolveRoleFromSnapshot(
   user: User,
   roleSnap: { exists: () => boolean; data: () => Record<string, unknown> | undefined } | null
 ): Promise<UserRole> {
-  if (
-    user.emailVerified === true &&
-    user.email?.toLowerCase() === BOOTSTRAP_OWNER_EMAIL
-  ) {
-    return 'owner';
-  }
-
   if (roleSnap?.exists()) {
     const r = roleSnap.data()?.role;
     if (r === 'owner' || r === 'reader' || r === 'listener') {
       return r;
     }
-  }
-
-  if (user.emailVerified === true && user.email?.toLowerCase() === BOOTSTRAP_READER_EMAIL) {
-    return 'reader';
   }
 
   try {
@@ -444,13 +428,6 @@ async function resolveRoleFromSnapshot(
 }
 
 export async function resolveUserRole(user: User): Promise<UserRole> {
-  if (
-    user.emailVerified === true &&
-    user.email?.toLowerCase() === BOOTSTRAP_OWNER_EMAIL
-  ) {
-    return 'owner';
-  }
-
   let roleSnap: { exists: () => boolean; data: () => Record<string, unknown> | undefined } | null = null;
   try {
     roleSnap = await getDoc(doc(db, 'roles', user.uid));
@@ -682,35 +659,19 @@ export async function deleteUserByOwner(params: {
   targetName?: string | null;
   actorUid: string;
 }): Promise<void> {
-  const { targetUid, targetEmail, targetName, actorUid } = params;
+  const { targetUid, targetName, actorUid } = params;
   if (!targetUid || targetUid === actorUid) {
     throw Object.assign(new Error('لا يمكن حذف حسابك الحالي من هنا.'), {
       code: 'invalid-argument',
     });
   }
-  const normalizedEmail = (targetEmail || '').trim().toLowerCase();
-  const now = Date.now();
   try {
-    if (normalizedEmail === BOOTSTRAP_READER_EMAIL) {
-      // Keep an explicit listener override so the bootstrap reader email cannot re-activate reader access.
-      await setDoc(
-        doc(db, 'roles', targetUid),
-        {
-          uid: targetUid,
-          role: 'listener',
-          updatedAt: now,
-          updatedBy: actorUid,
-        },
-        { merge: true }
-      );
-    } else {
-      await deleteDoc(doc(db, 'roles', targetUid)).catch((err) => {
-        const code = (err as { code?: string })?.code;
-        if (code && code !== 'not-found') {
-          throw err;
-        }
-      });
-    }
+    await deleteDoc(doc(db, 'roles', targetUid)).catch((err) => {
+      const code = (err as { code?: string })?.code;
+      if (code && code !== 'not-found') {
+        throw err;
+      }
+    });
     await deleteDoc(doc(db, 'users', targetUid));
   } catch (err) {
     const code = (err as { code?: string })?.code || 'unknown';
@@ -728,7 +689,7 @@ export async function deleteUserByOwner(params: {
     actorUid,
     action: 'DELETE_USER_PROFILE',
     target: `users/${targetUid}`,
-    summary: `إزالة حساب ${targetName || targetEmail || targetUid} من قائمة المستخدمين وإلغاء صلاحياته`,
+    summary: `إزالة حساب ${targetName || targetUid} من قائمة المستخدمين وإلغاء صلاحياته`,
   });
 }
 
@@ -964,14 +925,23 @@ export const registerWithEmail = async (
   email: string,
   password: string,
   displayName: string
-) => {
+): Promise<UserProfile> => {
   const cleanName = deriveDisplayName(displayName, email);
   const result = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(result.user, { displayName: cleanName });
   await sendVerificationEmailSafe(result.user).catch((err) => {
     console.warn('[firebase] verification email send warning:', err instanceof Error ? err.message : String(err));
   });
-  return ensureUserProfile(result.user, cleanName);
+  return {
+    uid: result.user.uid,
+    email: result.user.email,
+    displayName: cleanName,
+    photoURL: result.user.photoURL,
+    role: 'listener',
+    emailVerified: false,
+    providerId: 'password',
+    createdAt: Date.now(),
+  };
 };
 
 export const resendCurrentUserVerification = async () => {
@@ -1150,8 +1120,18 @@ export async function saveMakerConfig(
 
 export async function incrementRecitationListenCount(recitationId: string): Promise<void> {
   try {
-    await updateDoc(doc(db, 'recitations', recitationId), {
-      listenCount: increment(1),
+    const uid = await ensureAnonymousAuth();
+    if (!uid || !recitationId) return;
+    const now = new Date();
+    const ymd = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`;
+    const listenKey = `${uid}_${ymd}`;
+    const recRef = doc(db, 'recitations', recitationId);
+    const listenRef = doc(db, 'recitations', recitationId, 'listens', listenKey);
+    await runTransaction(db, async (tx) => {
+      const [listenSnap, recSnap] = await Promise.all([tx.get(listenRef), tx.get(recRef)]);
+      if (!recSnap.exists() || listenSnap.exists()) return;
+      tx.set(listenRef, { userId: uid, dayKey: ymd, createdAt: Date.now() });
+      tx.update(recRef, { listenCount: increment(1), lastListenKey: listenKey });
     });
   } catch {
     // Silent if offline or rules reject
@@ -1356,4 +1336,6 @@ export {
   orderBy,
   limit,
   onSnapshot,
+  serverTimestamp,
+  writeBatch,
 };

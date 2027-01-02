@@ -631,20 +631,20 @@ export const ReelsPage: React.FC = () => {
     dynamicReflection || SANCTUARY_REFLECTIONS[reflectionIdx % SANCTUARY_REFLECTIONS.length];
 
   return (
-    <div className="fixed inset-0 lg:start-[var(--rail-width)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-10 flex flex-col bg-[#05100D] pb-[calc(var(--bottom-chrome)+var(--safe-bottom))] lg:pb-0">
+    <div className="fixed inset-0 lg:start-[var(--rail-width)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-10 flex flex-col bg-[var(--canvas)] pb-[calc(var(--bottom-chrome)+var(--safe-bottom))] lg:pb-0">
       {/* Top Floating Bar (auto-hides during distraction-free Khushoo mode) */}
       <header
-        className={`mishkah-header absolute top-0 inset-x-0 z-20 pt-[max(0.5rem,var(--safe-top))] sm:pt-[max(0.75rem,var(--safe-top))] px-2.5 sm:px-3.5 pb-2 sm:pb-3 space-y-1.5 sm:space-y-2 pointer-events-none bg-gradient-to-b from-[#04120E]/92 via-[#04120E]/68 to-transparent transition-opacity duration-200 ${
+        className={`mishkah-header absolute top-0 inset-x-0 z-20 pt-[max(0.5rem,var(--safe-top))] sm:pt-[max(0.75rem,var(--safe-top))] px-2.5 sm:px-3.5 pb-2 sm:pb-3 space-y-1.5 sm:space-y-2 pointer-events-none bg-gradient-to-b from-[var(--canvas)]/92 via-[var(--canvas)]/68 to-transparent transition-opacity duration-200 ${
           khushooMode ? 'opacity-0' : 'opacity-100'
         }`}
       >
         <div className="flex items-center justify-between gap-2 pointer-events-auto min-w-0">
           <div className="flex items-center gap-2 sm:gap-2.5 text-white min-w-0">
-            <span className="w-8 h-8 min-[360px]:w-10 min-[360px]:h-10 rounded-md bg-gradient-to-br from-[#0E5A4A]/92 to-[#06241D]/95 border border-[#E5BE62]/60 shadow-[0_6px_18px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(243,220,153,0.28)] flex items-center justify-center shrink-0 text-[#F3DC99]">
+            <span className="w-8 h-8 min-[360px]:w-10 min-[360px]:h-10 rounded-md bg-gradient-to-br from-[var(--primary)]/92 to-[var(--primary-deep)]/95 border border-[var(--light)]/60 shadow-[0_6px_18px_rgba(0,0,0,0.45),inset_0_1px_0_color-mix(in_srgb,var(--light)_28%,transparent)] flex items-center justify-center shrink-0 text-[var(--light-ink)]">
               <RubElHizbCrest className="w-5 h-5 min-[360px]:w-6 min-[360px]:h-6" />
             </span>
             <div className="min-w-0">
-              <h1 className="font-amiri text-xl min-[360px]:text-[23px] font-semibold leading-none text-[#F3DC99] truncate drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
+              <h1 className="font-amiri text-xl min-[360px]:text-[23px] font-semibold leading-none text-[var(--light-ink)] truncate drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
                 مِشكاة
               </h1>
               <p className="mishkah-header-sub hidden min-[360px]:block text-xs text-white/80 leading-tight mt-0.5 truncate">
@@ -655,7 +655,7 @@ export const ReelsPage: React.FC = () => {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {visibleReels.length > 0 && (
-              <div className="mishkah-sort-bar hidden sm:flex items-center gap-1 rounded-md bg-[#04120E]/75 backdrop-blur-md border border-[#E5BE62]/30 p-1">
+              <div className="mishkah-sort-bar hidden sm:flex items-center gap-1 rounded-md bg-[var(--canvas)]/75 backdrop-blur-md border border-[var(--light)]/30 p-1">
                 {([
                   { id: 'newest', label: 'الأحدث' },
                   { id: 'views', label: 'الأكثر مشاهدة' },
@@ -667,7 +667,7 @@ export const ReelsPage: React.FC = () => {
                     onClick={() => setSortMode(s.id)}
                     className={`min-h-[30px] px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                       sortMode === s.id
-                        ? 'bg-gradient-to-l from-[#177E67] to-[#0B4F3F] text-[#F3DC99] border border-[#E5BE62]/40 shadow-[0_2px_8px_rgba(0,0,0,0.35)]'
+                        ? 'bg-gradient-to-l from-[var(--primary)] to-[var(--primary-deep)] text-[var(--light-ink)] border border-[var(--light)]/40 shadow-[0_2px_8px_rgba(0,0,0,0.35)]'
                         : 'text-white/75 hover:text-white'
                     }`}
                   >
@@ -695,7 +695,7 @@ export const ReelsPage: React.FC = () => {
         </div>
 
         {/* Underline gilded category filter ribbon */}
-        <div className="mishkah-category-bar flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[#E5BE62]/22 pb-0.5">
+        <div className="mishkah-category-bar flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto border-b border-[var(--light)]/22 pb-0.5">
           {filters.map((f) => {
             const active = filter === f.id;
             return (
@@ -705,7 +705,7 @@ export const ReelsPage: React.FC = () => {
                 onClick={() => setFilter(f.id)}
                 className={`relative shrink-0 min-h-[32px] sm:min-h-[36px] px-2.5 sm:px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'text-[#F5DFA0] border-[#E5BE62] drop-shadow-[0_0_10px_rgba(229,190,98,0.45)]'
+                    ? 'text-[var(--light-ink)] border-[var(--light)] drop-shadow-[0_0_10px_color-mix(in_srgb,var(--light)_45%,transparent)]'
                     : 'text-white/75 border-transparent hover:text-white'
                 }`}
               >
@@ -726,12 +726,12 @@ export const ReelsPage: React.FC = () => {
             referrerPolicy="no-referrer"
             className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 animate-mishkah-sway"
           />
-          <div className="pointer-events-none absolute inset-0 bg-[#04110E]/72" />
+          <div className="pointer-events-none absolute inset-0 bg-[var(--video-frame-deep)]/72" />
           <div className="relative flex flex-col items-center gap-4 text-center text-white">
             <div className="relative w-20 h-20 rounded-full mishkah-action-jewel-emerald flex items-center justify-center animate-mishkah-ring">
-              <RubElHizbCrest className="w-9 h-9 text-[#F3DC99]" />
+              <RubElHizbCrest className="w-9 h-9 text-[var(--light-ink)]" />
             </div>
-            <p className="font-amiri text-2xl text-[#F3DC99] drop-shadow">تُضاء مِشكاة…</p>
+            <p className="font-amiri text-2xl text-[var(--light-ink)] drop-shadow">تُضاء مِشكاة…</p>
           </div>
         </div>
       ) : visibleReels.length === 0 ? (
@@ -753,32 +753,32 @@ export const ReelsPage: React.FC = () => {
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030D0A]/94 via-[#04110E]/58 to-[#04110E]/82"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--canvas)]/94 via-[var(--video-frame-deep)]/58 to-[var(--video-frame-deep)]/82"
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-1/3 h-64 blur-3xl animate-mishkah-candle"
-            style={{ background: 'radial-gradient(circle, #D9B45B 0%, transparent 65%)' }}
+            style={{ background: 'radial-gradient(circle, var(--light) 0%, transparent 65%)' }}
           />
 
           <div className="relative max-w-lg w-full rounded-lg mishkah-frame-arch p-5 sm:p-7 text-center text-white space-y-5 overflow-hidden">
             {/* Corner Arabesque Ornaments */}
-            <ArabesqueCorner className="absolute top-2.5 start-2.5 text-[#E5BE62]" />
-            <ArabesqueCorner className="absolute top-2.5 end-2.5 text-[#E5BE62] -scale-x-100" />
-            <ArabesqueCorner className="absolute bottom-2.5 start-2.5 text-[#E5BE62] -scale-y-100" />
-            <ArabesqueCorner className="absolute bottom-2.5 end-2.5 text-[#E5BE62] -scale-100" />
+            <ArabesqueCorner className="absolute top-2.5 start-2.5 text-[var(--light)]" />
+            <ArabesqueCorner className="absolute top-2.5 end-2.5 text-[var(--light)] -scale-x-100" />
+            <ArabesqueCorner className="absolute bottom-2.5 start-2.5 text-[var(--light)] -scale-y-100" />
+            <ArabesqueCorner className="absolute bottom-2.5 end-2.5 text-[var(--light)] -scale-100" />
 
             <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-center gap-2 text-[#F3DC99]/90">
-                <span className="h-px w-8 bg-gradient-to-l from-[#E5BE62]/70 to-transparent" aria-hidden="true" />
+              <div className="flex items-center justify-center gap-2 text-[var(--light-ink)]/90">
+                <span className="h-px w-8 bg-gradient-to-l from-[var(--light)]/70 to-transparent" aria-hidden="true" />
                 <RubElHizbCrest className="w-5 h-5" />
                 <span className="text-xs font-semibold">
                   {filter === 'saved' ? 'محفوظات مِشكاة' : 'تأمل اليوم · مِشكاة'}
                 </span>
                 <RubElHizbCrest className="w-5 h-5" />
-                <span className="h-px w-8 bg-gradient-to-r from-[#E5BE62]/70 to-transparent" aria-hidden="true" />
+                <span className="h-px w-8 bg-gradient-to-r from-[var(--light)]/70 to-transparent" aria-hidden="true" />
               </div>
-              <h2 className="font-amiri text-2xl sm:text-3xl font-semibold text-[#FFFDF6] text-balance">
+              <h2 className="font-amiri text-2xl sm:text-3xl font-semibold text-[var(--ink)] text-balance">
                 {filter === 'saved'
                   ? 'لا توجد مقاطع محفوظة بعد'
                   : 'مِشكاة بانتظار أول إشراقة'}
@@ -801,8 +801,8 @@ export const ReelsPage: React.FC = () => {
                         }}
                         className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                           activeMood
-                            ? 'bg-gradient-to-l from-[#F3DC99] to-[#C89B3C] text-[#091A14] border-[#FFF3CE]'
-                            : 'bg-white/[0.06] text-[#F3DC99]/88 border-[#E5BE62]/25 hover:border-[#E5BE62]/55 hover:bg-white/[0.1]'
+                            ? 'bg-gradient-to-l from-[var(--light)] to-[var(--light-ink)] text-[var(--on-primary)] border-[var(--light)]'
+                            : 'bg-white/[0.06] text-[var(--light-ink)]/88 border-[var(--light)]/25 hover:border-[var(--light)]/55 hover:bg-white/[0.1]'
                         }`}
                       >
                         {mood.label}
@@ -812,13 +812,13 @@ export const ReelsPage: React.FC = () => {
                 </div>
 
                 {/* Double-hairline Illuminated Ayah Arch */}
-                <div className="rounded-md border border-[#E5BE62]/32 bg-black/30 p-5 space-y-3 shadow-inner">
-                  <p className="font-quran text-xl sm:text-2xl leading-loose text-[#F5DFA0] text-balance drop-shadow">
+                <div className="rounded-md border border-[var(--light)]/32 bg-black/30 p-5 space-y-3 shadow-inner">
+                  <p className="font-quran text-xl sm:text-2xl leading-loose text-[var(--light-ink)] text-balance drop-shadow">
                     ﴿ {reflection.ayahText} ﴾
                   </p>
                   <div className="flex items-center justify-center gap-2 text-xs text-white/75">
                     <span>سورة {reflection.surahName}</span>
-                    <span className="w-1.5 h-1.5 rotate-45 bg-[#E5BE62]/70" aria-hidden="true" />
+                    <span className="w-1.5 h-1.5 rotate-45 bg-[var(--light)]/70" aria-hidden="true" />
                     <span className="tabular-nums">
                       آية {toArabicDigits(reflection.ayahNumber, settings.digitsMode)}
                     </span>
@@ -828,7 +828,7 @@ export const ReelsPage: React.FC = () => {
                     type="button"
                     disabled={loadingReflection}
                     onClick={() => void handleNextReflection()}
-                    className="text-xs font-semibold text-[#F3DC99] hover:text-[#FFF1C4] cursor-pointer inline-flex items-center gap-1.5 pt-1 disabled:opacity-60 transition-colors"
+                    className="text-xs font-semibold text-[var(--light-ink)] hover:text-[var(--primary)] cursor-pointer inline-flex items-center gap-1.5 pt-1 disabled:opacity-60 transition-colors"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${loadingReflection ? 'animate-spin' : ''}`} />
                     <span>آية أخرى للتأمل</span>
@@ -877,7 +877,7 @@ export const ReelsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/quran')}
-                    className="min-h-[46px] sm:w-auto px-5 rounded-md border border-[#E5BE62]/35 bg-[#0A261F]/70 text-[#F3DC99] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#0E5A4A]/70 transition-colors cursor-pointer"
+                    className="min-h-[46px] sm:w-auto px-5 rounded-md border border-[var(--light)]/35 bg-[var(--surface-2)]/70 text-[var(--light-ink)] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[var(--primary)]/70 transition-colors cursor-pointer"
                   >
                     <span>تصفّح المصحف</span>
                   </button>
@@ -945,7 +945,7 @@ export const ReelsPage: React.FC = () => {
                 onClick={() => scrollToReelByOffset(-1)}
                 disabled={activeIndex <= 0}
                 aria-label="المقطع السابق"
-                className="w-11 h-11 rounded-lg bg-black/50 border border-white/20 text-white flex items-center justify-center hover:bg-[#0E5A4A] hover:border-[#E5BE62]/45 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                className="w-11 h-11 rounded-lg bg-black/50 border border-white/20 text-white flex items-center justify-center hover:bg-[var(--primary)] hover:border-[var(--light)]/45 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ChevronUp className="w-5 h-5" />
               </button>
@@ -958,7 +958,7 @@ export const ReelsPage: React.FC = () => {
                 onClick={() => scrollToReelByOffset(1)}
                 disabled={activeIndex >= visibleReels.length - 1}
                 aria-label="المقطع التالي"
-                className="w-11 h-11 rounded-lg bg-black/50 border border-white/20 text-white flex items-center justify-center hover:bg-[#0E5A4A] hover:border-[#E5BE62]/45 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                className="w-11 h-11 rounded-lg bg-black/50 border border-white/20 text-white flex items-center justify-center hover:bg-[var(--primary)] hover:border-[var(--light)]/45 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ChevronDown className="w-5 h-5" />
               </button>
@@ -967,10 +967,10 @@ export const ReelsPage: React.FC = () => {
 
           {/* Desktop Companion Details & Controls Panel */}
           {activeReel && !khushooMode && (
-            <aside className="mishkah-companion-aside hidden xl:flex flex-col w-80 shrink-0 border-s border-[#E5BE62]/20 bg-[#061612]/94 backdrop-blur-md pt-28 pb-6 px-5 text-white justify-between gap-4 overflow-y-auto no-scrollbar">
+            <aside className="mishkah-companion-aside hidden xl:flex flex-col w-80 shrink-0 border-s border-[var(--light)]/20 bg-[var(--surface)]/94 backdrop-blur-md pt-28 pb-6 px-5 text-white justify-between gap-4 overflow-y-auto no-scrollbar">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <span className="w-11 h-11 rounded-md border border-[#E5BE62]/50 bg-[#0E5A4A]/60 flex items-center justify-center shrink-0 text-[#F3DC99]">
+                  <span className="w-11 h-11 rounded-md border border-[var(--light)]/50 bg-[var(--primary)]/60 flex items-center justify-center shrink-0 text-[var(--light-ink)]">
                     <RubElHizbCrest className="w-6 h-6" />
                   </span>
                   <div className="min-w-0">
@@ -989,14 +989,14 @@ export const ReelsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-[#E5BE62]/60" aria-hidden="true">
+                <div className="flex items-center gap-2 text-[var(--light-ink)]/60" aria-hidden="true">
                   <span className="flex-1 h-px bg-gradient-to-l from-current to-transparent" />
                   <span className="w-1.5 h-1.5 rotate-45 bg-current" />
                   <span className="flex-1 h-px bg-gradient-to-r from-current to-transparent" />
                 </div>
 
                 <div className="space-y-2">
-                  <h2 className="font-amiri text-2xl font-semibold text-[#F3DC99] leading-snug text-balance">
+                  <h2 className="font-amiri text-2xl font-semibold text-[var(--light-ink)] leading-snug text-balance">
                     {activeReel.title}
                   </h2>
                   {activeReel.caption && (
@@ -1013,13 +1013,13 @@ export const ReelsPage: React.FC = () => {
                     className="w-full min-h-[48px] px-4 rounded-md mishkah-action-jewel-emerald text-xs font-semibold flex items-center justify-between gap-2 hover:brightness-110 transition-all cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-[#F3DC99]" />
+                      <BookOpen className="w-4 h-4 text-[var(--light-ink)]" />
                       <span>
                         افتح سورة {activeSurahMeta.name}
                         {activeReel.ayahRange ? ` (${activeReel.ayahRange})` : ''}
                       </span>
                     </span>
-                    <span className="text-[#F3DC99]">←</span>
+                    <span className="text-[var(--light-ink)]">←</span>
                   </button>
                 )}
 
@@ -1046,26 +1046,26 @@ export const ReelsPage: React.FC = () => {
               <div className="space-y-3 border-t border-white/10 pt-4 text-xs text-white/70">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
-                    <Gauge className="w-3.5 h-3.5 text-[#F3DC99]" />
+                    <Gauge className="w-3.5 h-3.5 text-[var(--light-ink)]" />
                     سرعة العرض
                   </span>
                   <button
                     type="button"
                     onClick={handleCycleSpeed}
-                    className="text-[#F3DC99] font-semibold tabular-nums cursor-pointer hover:underline"
+                    className="text-[var(--light-ink)] font-semibold tabular-nums cursor-pointer hover:underline"
                   >
                     {toArabicDigits(playbackSpeed, settings.digitsMode)}×
                   </button>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
-                    <SkipForward className="w-3.5 h-3.5 text-[#F3DC99]" />
+                    <SkipForward className="w-3.5 h-3.5 text-[var(--light-ink)]" />
                     الانتقال التلقائي
                   </span>
                   <button
                     type="button"
                     onClick={handleToggleAutoAdvance}
-                    className="text-[#F3DC99] font-semibold cursor-pointer hover:underline"
+                    className="text-[var(--light-ink)] font-semibold cursor-pointer hover:underline"
                   >
                     {autoAdvance ? 'مفعّل' : 'متوقف'}
                   </button>

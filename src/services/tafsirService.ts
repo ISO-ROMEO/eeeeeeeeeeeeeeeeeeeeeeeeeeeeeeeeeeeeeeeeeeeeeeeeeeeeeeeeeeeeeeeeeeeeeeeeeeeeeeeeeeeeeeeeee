@@ -13,7 +13,7 @@ export interface TafsirAyahEntry {
   text: string;
 }
 
-const TAFSIR_CDN_BASE = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir';
+const TAFSIR_CDN_BASE = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@3dc9adbd08e899343a55ae1883fb32dc6fa2e480/tafsir';
 
 export const ARABIC_TAFSIR_EDITIONS: TafsirEdition[] = [
   {

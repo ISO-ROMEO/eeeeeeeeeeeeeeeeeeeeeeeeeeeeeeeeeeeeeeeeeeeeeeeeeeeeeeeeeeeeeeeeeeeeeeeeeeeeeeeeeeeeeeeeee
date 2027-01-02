@@ -181,7 +181,9 @@ async function persistResolvedCoords(options: {
  *  3) Browser/WebView high-accuracy GPS retry
  *  4) HTTPS approximate network city lookup (ONLY when permission wasn't explicitly denied)
  */
-export async function requestAndSaveCurrentLocation(): Promise<LocationRequestResult> {
+export async function requestAndSaveCurrentLocation(options?: {
+  allowIpLookup?: boolean;
+}): Promise<LocationRequestResult> {
   let deniedExplicitly = false;
   let locationSwitchOff = false;
 
@@ -256,17 +258,19 @@ export async function requestAndSaveCurrentLocation(): Promise<LocationRequestRe
     };
   }
 
-  // Tier 4: Approximate IP-based lookup when GPS hardware is off/indoors/unavailable
-  const approx = await fetchApproximateIpLocation();
-  if (approx) {
-    return persistResolvedCoords({
-      lat: approx.lat,
-      lng: approx.lng,
-      source: 'network_ip',
-      approximate: true,
-      fallbackCityName: approx.city,
-      fallbackTimeZone: approx.timeZone,
-    });
+  // Tier 4: Approximate IP-based lookup ONLY when the user explicitly opts in
+  if (options?.allowIpLookup) {
+    const approx = await fetchApproximateIpLocation();
+    if (approx) {
+      return persistResolvedCoords({
+        lat: approx.lat,
+        lng: approx.lng,
+        source: 'network_ip',
+        approximate: true,
+        fallbackCityName: approx.city,
+        fallbackTimeZone: approx.timeZone,
+      });
+    }
   }
 
   if (locationSwitchOff) {

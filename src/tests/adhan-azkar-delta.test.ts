@@ -24,26 +24,26 @@ describe('Adhan Fajr-only guard, silent Azkar, mistake-tolerant sync & delta upd
     expect(isFajrOnlyVoice(defaultVoice)).toBe(false);
 
     for (const prayer of ['dhuhr', 'asr', 'maghrib', 'isha']) {
-      // Even if user explicitly picked alafasy_fajr globally or per-prayer!
-      const v1 = resolveAdhanVoiceForPrayer(DEFAULT_ADHAN_VOICES, 'alafasy_fajr', prayer);
+      // Even if user explicitly picked makkah_fajr globally or per-prayer!
+      const v1 = resolveAdhanVoiceForPrayer(DEFAULT_ADHAN_VOICES, 'makkah_fajr', prayer);
       expect(isFajrOnlyVoice(v1)).toBe(false);
 
       const v2 = resolveAdhanVoiceForPrayer(DEFAULT_ADHAN_VOICES, 'makkah_fajr', prayer, {
-        [prayer]: 'alafasy_fajr',
+        [prayer]: 'makkah_fajr',
       });
       expect(isFajrOnlyVoice(v2)).toBe(false);
 
       const res = resolveLocalAdhanResNameForPrayer(
-        DEFAULT_ADHAN_VOICES.find((v) => v.id === 'alafasy_fajr'),
+        DEFAULT_ADHAN_VOICES.find((v) => v.id === 'makkah_fajr'),
         prayer
       );
       expect(res.includes('fajr')).toBe(false);
     }
 
     // Fajr itself CAN use Fajr voice
-    const fajrVoice = resolveAdhanVoiceForPrayer(DEFAULT_ADHAN_VOICES, 'alafasy_fajr', 'fajr');
-    expect(fajrVoice.id).toBe('alafasy_fajr');
-    expect(resolveLocalAdhanResNameForPrayer(fajrVoice, 'fajr')).toBe('adhan_alafasy_fajr');
+    const fajrVoice = resolveAdhanVoiceForPrayer(DEFAULT_ADHAN_VOICES, 'makkah_fajr', 'fajr');
+    expect(fajrVoice.id).toBe('makkah_fajr');
+    expect(resolveLocalAdhanResNameForPrayer(fajrVoice, 'fajr')).toBe('adhan_makkah_fajr');
   });
 
   it('removes spoken audio clips from all Azkar notifications', () => {

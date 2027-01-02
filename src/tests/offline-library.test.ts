@@ -11,38 +11,14 @@ import { buildUpdateManifest } from '../../scripts/build-update-pack.mjs';
 const root = process.cwd();
 
 describe('Bundled Recitations, Offline Shareable Library & Delta Update Pack', () => {
-  it('bundles Surah Al-Insan (#76) locally with compact studio MP3 size', () => {
-    const surah76 = BUNDLED_RECITATIONS.find((r) => r.surahNumber === 76);
-    expect(surah76).toBeTruthy();
-    expect(surah76?.surahName).toBe('الإنسان');
-    expect(surah76?.isBundled).toBe(true);
-    expect(surah76?.status).toBe('published');
-    expect(surah76?.duration).toBeGreaterThan(300);
-
+  it('no longer bundles surah-076.mp3 locally per F3 size budget', () => {
     const filePath = path.join(root, 'public/audio/recitations/surah-076.mp3');
-    expect(fs.existsSync(filePath)).toBe(true);
-    const size = fs.statSync(filePath).size;
-    expect(size).toBeGreaterThan(1_000_000);
-    // Compressed studio voice MP3 should stay compact (< 5 MB instead of 13 MB raw)
-    expect(size).toBeLessThan(5_000_000);
+    expect(fs.existsSync(filePath)).toBe(false);
   });
 
-  it('keeps bundled Surah Al-Insan offline and lets published cloud recordings override it', () => {
-    const emptyMerged = mergeRecitations([]);
-    expect(emptyMerged.some((r) => r.surahNumber === 76 && r.isBundled)).toBe(true);
-
-    const draftCloudMerged = mergeRecitations([
-      {
-        id: 'cloud-76-draft',
-        surahNumber: 76,
-        surahName: 'الإنسان',
-        rewaya: 'حفص عن عاصم',
-        audioUrl: 'https://example.com/surah-76.mp3',
-        duration: 340,
-        status: 'draft',
-      },
-    ]);
-    expect(draftCloudMerged.some((r) => r.id === 'bundled-surah-076')).toBe(true);
+  it('keeps BUNDLED_RECITATIONS empty per F3 while preserving published cloud recordings', () => {
+    expect(BUNDLED_RECITATIONS).toHaveLength(0);
+    expect(mergeRecitations([])).toHaveLength(0);
 
     const publishedOverrideMerged = mergeRecitations([
       {
@@ -61,7 +37,15 @@ describe('Bundled Recitations, Offline Shareable Library & Delta Update Pack', (
 
   it('exports shareable library packs strictly without user accounts and rejects unsafe URLs', () => {
     const pack = buildShareableLibraryPack([
-      ...BUNDLED_RECITATIONS,
+      {
+        id: 'safe-cloud-76',
+        surahNumber: 76,
+        surahName: 'الإنسان',
+        rewaya: 'حفص عن عاصم',
+        audioUrl: 'https://example.com/76.mp3',
+        duration: 331,
+        status: 'published',
+      },
       {
         id: 'unsafe-http',
         surahNumber: 1,
@@ -110,8 +94,6 @@ describe('Bundled Recitations, Offline Shareable Library & Delta Update Pack', (
     expect(manifest.signedForInPlaceUpdate).toBe(true);
     expect(manifest.updateStrategy.deltaUiOnly.excludes).toContain('audio/**');
     expect(manifest.updateStrategy.deltaUiOnly.excludes).toContain('assets/aistudio/**');
-    expect(manifest.bundledSurahs.some((s: { surahNumber: number }) => s.surahNumber === 76)).toBe(
-      true
-    );
+    expect(manifest.bundledSurahs).toHaveLength(0);
   });
 });

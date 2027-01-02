@@ -41,10 +41,10 @@ describe('Surah Al-Insan (76) acoustically verified timing', () => {
     expect(pass2Start?.wordIndex).toBe(0);
   });
 
-  it('is attached to bundled Surah 76 and matching cloud uploads without timing', () => {
-    const bundled = BUNDLED_RECITATIONS.find((r) => r.surahNumber === 76);
-    expect(bundled?.timing?.source).toBe('aligned');
-    expect(bundled?.timing?.segments).toHaveLength(32);
+  it('keeps verified Surah 76 timing for matching cloud uploads after F3 removed local MP3', () => {
+    expect(BUNDLED_RECITATIONS).toHaveLength(0);
+    expect(SURAH_076_VERIFIED_TIMING.source).toBe('aligned');
+    expect(SURAH_076_VERIFIED_TIMING.segments).toHaveLength(32);
 
     const merged = mergeRecitations([
       {

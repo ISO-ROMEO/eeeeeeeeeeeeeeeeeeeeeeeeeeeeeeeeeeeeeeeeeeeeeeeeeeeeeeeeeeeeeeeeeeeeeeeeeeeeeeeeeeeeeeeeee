@@ -35,13 +35,13 @@ jobs:
       tag: ${{ steps.ver.outputs.tag }}
       version_code: ${{ steps.ver.outputs.version_code }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
           sparse-checkout: |
             package.json
             scripts/set-version.mjs
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
       - id: ver
@@ -71,13 +71,13 @@ jobs:
     needs: [resolve_version]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
@@ -91,6 +91,8 @@ jobs:
         run: npm install --no-audit --no-fund --legacy-peer-deps
       - name: Verify Quran data
         run: npm run verify:quran
+      - name: Verify user-facing release notes
+        run: node scripts/check-release-notes.mjs
       - name: Check WCAG contrast
         run: npm run check:contrast
       - name: Lint design constraints
@@ -110,23 +112,23 @@ jobs:
     outputs:
       built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           cache-read-only: false
       - name: Build signed Android APK & update pack
@@ -311,7 +313,7 @@ jobs:
           node scripts/build-update-pack.mjs --out release-files
           ls -lh release-files/
       - id: upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-android
           path: release-files/*
@@ -327,19 +329,19 @@ jobs:
     outputs:
       built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/Library/Caches/org.swift.swiftpm
           key: ${{ runner.os }}-spm-${{ hashFiles('package.json') }}
@@ -467,7 +469,7 @@ jobs:
           (cd build && zip -ry "../../../release-files/${IPA_NAME}" Payload)
           ls -lh ../../release-files/
       - id: upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-ios
           path: release-files/FareedHusseinQuran-v*.ipa
@@ -486,19 +488,19 @@ jobs:
         run: |
           git config --system core.longpaths true
           try { Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -Type DWord -Force } catch { Write-Warning $_ }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: x86_64-pc-windows-msvc
       - name: Configure short Cargo target dir on Windows
@@ -511,7 +513,7 @@ jobs:
             mkdir -p /c/t
             echo "CARGO_TARGET_DIR=C:/t" >> "$GITHUB_ENV"
           fi
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: 'src-tauri -> target'
           key: x86_64-pc-windows-msvc
@@ -567,7 +569,7 @@ jobs:
           cp "$SRC" "release-files/FareedHusseinQuran-Setup-v${APP_VER}.exe"
           ls -lh release-files/
       - id: upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-windows
           path: release-files/*
@@ -581,13 +583,13 @@ jobs:
     outputs:
       built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
@@ -598,10 +600,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev libxdo-dev libglib2.0-dev libgdk-pixbuf-2.0-dev libpango1.0-dev libcairo2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev curl wget file
           sudo apt-get install -y --no-install-recommends libfuse2t64 || sudo apt-get install -y --no-install-recommends libfuse2
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: x86_64-unknown-linux-gnu
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: 'src-tauri -> target'
           key: x86_64-unknown-linux-gnu
@@ -655,7 +657,7 @@ jobs:
           cp "$SRC" "release-files/FareedHusseinQuran-v${APP_VER}.AppImage"
           ls -lh release-files/
       - id: upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-linux
           path: release-files/*
@@ -671,22 +673,22 @@ jobs:
     outputs:
       built: ${{ steps.upload_artifact.outcome == 'success' && 'true' || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: 'src-tauri -> target'
           key: universal-apple-darwin
@@ -800,7 +802,7 @@ jobs:
           cp "$SRC" "release-files/FareedHusseinQuran-v${APP_VER}.dmg"
           ls -lh release-files/
       - id: upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-macos
           path: release-files/*
@@ -812,13 +814,14 @@ jobs:
     if: ${{ always() && needs.verify.result == 'success' && needs.android.outputs.built == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
           sparse-checkout: |
             package.json
             scripts/set-version.mjs
             scripts/publish-release-asset.mjs
+            release-notes
             public/download.html
             public/.well-known
             public/app-icon-512.png
@@ -828,10 +831,10 @@ jobs:
             public/assets/images/screens
             public/assets/images/showcase
             public/assets/images/gallery
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-android
           path: installers-only
@@ -855,13 +858,14 @@ jobs:
     if: ${{ always() && needs.verify.result == 'success' && needs.windows.outputs.built == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
           sparse-checkout: |
             package.json
             scripts/set-version.mjs
             scripts/publish-release-asset.mjs
+            release-notes
             public/download.html
             public/.well-known
             public/app-icon-512.png
@@ -871,10 +875,10 @@ jobs:
             public/assets/images/screens
             public/assets/images/showcase
             public/assets/images/gallery
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-windows
           path: installers-only
@@ -897,13 +901,14 @@ jobs:
     if: ${{ always() && needs.verify.result == 'success' && needs.linux.outputs.built == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
           sparse-checkout: |
             package.json
             scripts/set-version.mjs
             scripts/publish-release-asset.mjs
+            release-notes
             public/download.html
             public/.well-known
             public/app-icon-512.png
@@ -913,10 +918,10 @@ jobs:
             public/assets/images/screens
             public/assets/images/showcase
             public/assets/images/gallery
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-linux
           path: installers-only
@@ -939,13 +944,14 @@ jobs:
     if: ${{ always() && needs.verify.result == 'success' && needs.ios.outputs.built == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
           sparse-checkout: |
             package.json
             scripts/set-version.mjs
             scripts/publish-release-asset.mjs
+            release-notes
             public/download.html
             public/.well-known
             public/app-icon-512.png
@@ -955,10 +961,10 @@ jobs:
             public/assets/images/screens
             public/assets/images/showcase
             public/assets/images/gallery
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-ios
           path: installers-only
@@ -981,13 +987,14 @@ jobs:
     if: ${{ always() && needs.verify.result == 'success' && needs.macos.outputs.built == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
           sparse-checkout: |
             package.json
             scripts/set-version.mjs
             scripts/publish-release-asset.mjs
+            release-notes
             public/download.html
             public/.well-known
             public/app-icon-512.png
@@ -997,10 +1004,10 @@ jobs:
             public/assets/images/screens
             public/assets/images/showcase
             public/assets/images/gallery
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-macos
           path: installers-only

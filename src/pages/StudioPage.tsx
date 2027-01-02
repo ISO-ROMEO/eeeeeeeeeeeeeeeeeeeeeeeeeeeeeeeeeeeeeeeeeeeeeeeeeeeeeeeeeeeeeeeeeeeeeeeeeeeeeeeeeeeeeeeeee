@@ -106,8 +106,8 @@ export const StudioPage: React.FC = () => {
   const [driveDeleteTarget, setDriveDeleteTarget] = useState<GoogleDriveFileItem | null>(null);
   const [deletingDriveFile, setDeletingDriveFile] = useState(false);
 
-  // Upload state (Google Drive or Free Direct Firestore)
-  const [storageTarget, setStorageTarget] = useState<StudioAudioStorageTarget>('firestore');
+  // Upload state (B11: default to streaming cloud storage instead of Firestore base64 chunks)
+  const [storageTarget, setStorageTarget] = useState<StudioAudioStorageTarget>('gdrive');
   const [surahQuery, setSurahQuery] = useState('');
   const [selectedSurah, setSelectedSurah] = useState<number>(1);
   const [rewaya, setRewaya] = useState('حفص عن عاصم');
@@ -133,7 +133,7 @@ export const StudioPage: React.FC = () => {
 
   const [replaceTarget, setReplaceTarget] = useState<Recitation | null>(null);
   const [replaceStorageTarget, setReplaceStorageTarget] =
-    useState<StudioAudioStorageTarget>('firestore');
+    useState<StudioAudioStorageTarget>('gdrive');
   const [replaceConfirmOpen, setReplaceConfirmOpen] = useState(false);
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
   const [replaceUrl, setReplaceUrl] = useState('');
@@ -353,7 +353,7 @@ export const StudioPage: React.FC = () => {
     setDriveFiles([]);
     setDriveFilesOpen(false);
     setDriveFilesError(null);
-    setStorageTarget('firestore');
+    setStorageTarget('gdrive');
     showToast('تم فصل جلسة المساحة السحابية مؤقتًا.', 'info');
   };
 
@@ -460,9 +460,8 @@ export const StudioPage: React.FC = () => {
   };
 
   const openReplaceSheet = (rec: Recitation) => {
-    const isDriveRec = isGoogleDriveAudio(rec.storagePath || rec.audioUrl);
     setReplaceTarget(rec);
-    setReplaceStorageTarget(isDriveRec || driveState.connected ? 'gdrive' : 'firestore');
+    setReplaceStorageTarget(isFirestoreAudioUrl(rec.storagePath || rec.audioUrl) && !driveState.connected ? 'firestore' : 'gdrive');
     setReplaceConfirmOpen(false);
     setReplaceFile(null);
     setReplaceUrl('');

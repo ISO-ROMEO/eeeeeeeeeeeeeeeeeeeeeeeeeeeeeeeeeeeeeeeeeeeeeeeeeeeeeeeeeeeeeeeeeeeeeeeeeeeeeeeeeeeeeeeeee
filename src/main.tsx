@@ -1,18 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
-import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
-import '@fontsource/amiri/400.css';
-import '@fontsource/amiri/700.css';
 import '@fontsource/amiri-quran/400.css';
-import '@fontsource/aref-ruqaa/400.css';
-import '@fontsource/aref-ruqaa/700.css';
-import '@fontsource/reem-kufi/400.css';
 import '@fontsource/reem-kufi/600.css';
-import '@fontsource/tajawal/400.css';
-import '@fontsource/tajawal/500.css';
-import '@fontsource/tajawal/700.css';
 import App from './App.tsx';
 import './design/tokens.css';
 

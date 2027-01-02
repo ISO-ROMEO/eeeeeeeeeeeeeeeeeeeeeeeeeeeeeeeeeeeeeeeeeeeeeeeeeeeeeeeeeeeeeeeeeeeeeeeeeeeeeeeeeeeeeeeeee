@@ -22,6 +22,7 @@ import { audioEngine, syncEngine } from '../engines';
 import { cacheAudioFile, isAudioCached, removeCachedAudio } from '../services/audioCache';
 import { isWifiConnectionAvailable, triggerHaptic } from '../platform';
 import { formatArabicClock, toArabicDigits } from '../utils/arabicNumbers';
+import { requestDeleteConfirmation } from '../components/ConfirmSheet';
 import {
   Button,
   EmptyState,
@@ -223,12 +224,19 @@ export const NowPlayingPage: React.FC<NowPlayingPageProps> = ({
     triggerHaptic('light', settings.hapticsEnabled);
 
     if (isCached) {
-      await removeCachedAudio(currentRecitation.audioUrl);
-      setIsCached(false);
-      showToast('تم حذف التلاوة من التنزيلات المحلية', 'info');
-      refreshDownloadStats(
-        recitations.filter((r) => r.status !== 'draft' && r.audioUrl).map((r) => r.audioUrl)
-      );
+      requestDeleteConfirmation({
+        itemName: `تنزيل سورة ${surahMeta.name}`,
+        description: 'يمكنك إعادة تنزيل التلاوة لاحقًا في أي وقت.',
+        confirmLabel: 'حذف التنزيل',
+        onConfirm: async () => {
+          await removeCachedAudio(currentRecitation.audioUrl);
+          setIsCached(false);
+          showToast('تم حذف التلاوة من التنزيلات المحلية', 'info');
+          refreshDownloadStats(
+            recitations.filter((r) => r.status !== 'draft' && r.audioUrl).map((r) => r.audioUrl)
+          );
+        },
+      });
       return;
     }
 

@@ -263,9 +263,7 @@
         "shareCount": { "type": "number" },
         "saveCount": { "type": "number" },
         "commentCount": { "type": "number" },
-        "lastViewActor": { "type": "string", "maxLength": 52, "pattern": "^dev_[a-zA-Z0-9]+$" },
-        "lastLikeActor": { "type": "string", "maxLength": 52, "pattern": "^dev_[a-zA-Z0-9]+$" },
-        "lastShareActor": { "type": "string", "maxLength": 52, "pattern": "^dev_[a-zA-Z0-9]+$" },
+        "lastCommentId": { "type": "string", "maxLength": 128 },
         "authorUid": { "type": "string" },
         "authorName": { "type": "string", "maxLength": 120 },
         "authorRole": { "type": "string", "enum": ["owner", "reader"] },
@@ -301,15 +299,35 @@
       },
       "required": ["userId", "createdAt"]
     },
-    "ReelDeviceMarker": {
-      "title": "ReelDeviceMarker",
-      "description": "Per-device deduplication marker for Mishkah views and shares (no sign-in required)",
+    "ReelUidMarker": {
+      "title": "ReelUidMarker",
+      "description": "Authenticated UID-bound deduplication marker for Mishkah views, likes, and shares",
       "type": "object",
       "properties": {
-        "deviceId": { "type": "string", "minLength": 20, "maxLength": 52, "pattern": "^dev_[a-zA-Z0-9]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "number" }
       },
-      "required": ["deviceId", "createdAt"]
+      "required": ["userId", "createdAt"]
+    },
+    "RecitationListenMarker": {
+      "title": "RecitationListenMarker",
+      "description": "Daily per-user listen marker ({uid}_{YYYYMMDD}) preventing inflation",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "day": { "type": "string", "maxLength": 12 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "day", "createdAt"]
+    },
+    "ErrorReportRate": {
+      "title": "ErrorReportRate",
+      "description": "Per-UID server-timestamp rate limit marker (1 report per 60s)",
+      "type": "object",
+      "properties": {
+        "lastAt": { "type": "object" }
+      },
+      "required": ["lastAt"]
     },
     "RecitationAudioChunk": {
       "title": "RecitationAudioChunk",
@@ -353,7 +371,8 @@
     "/users/{userId}/data/{docId}": { "schema": "UserCloudData", "description": "Synced prefs, bookmarks, and history" },
     "/recitations/{recitationId}": { "schema": "Recitation", "description": "Quran recitations" },
     "/recitations/{recitationId}/timings/{versionId}": { "schema": "RecitationTiming", "description": "Versioned sync timings" },
-    "/recitations/{recitationId}/audioChunks/{chunkId}": { "schema": "RecitationAudioChunk", "description": "Chunked Base64 audio payloads" },
+    "/recitations/{recitationId}/listens/{listenKey}": { "schema": "RecitationListenMarker", "description": "Daily per-user listen marker" },
+    "/recitations/{recitationId}/audioChunks/{chunkId}": { "schema": "RecitationAudioChunk", "description": "Legacy chunked Base64 audio payloads" },
     "/settings/{settingId}": { "schema": "ReciterProfile", "description": "Reciter public profile" },
     "/appConfig/{configId}": { "schema": "AppMakerConfig", "description": "Dynamic maker identity, appUpdate metadata, and legal documents (appConfig/legal)" },
     "/orphans/{orphanId}": { "schema": "OrphanAsset", "description": "Orphaned Storage cleanup queue" },
@@ -361,15 +380,16 @@
     "/notifications/{notifId}": { "schema": "object", "description": "Follower notifications" },
     "/auditLogs/{logId}": { "schema": "AuditLog", "description": "Admin audit trail" },
     "/errorReports/{reportId}": { "schema": "ErrorReport", "description": "Urgent sanitized runtime error alerts (Owner-only read/manage)" },
+    "/errorReportRate/{userId}": { "schema": "ErrorReportRate", "description": "Per-UID 60s server-timestamp rate limit" },
     "/adhanVoices/{voiceId}": { "schema": "AdhanVoice", "description": "Curated and owner-uploaded Adhan voices" },
     "/tasbeehPhrases/{phraseId}": { "schema": "TasbeehPhrase", "description": "Custom Tasbeeh phrases managed by Owner/Reader" },
     "/azkarCustom/{dhikrId}": { "schema": "CustomDhikr", "description": "Custom Azkar items managed by Owner/Reader" },
-    "/reels/{reelId}": { "schema": "Reel", "description": "Mishkah vertical reels with protected device-bound engagement counters" },
+    "/reels/{reelId}": { "schema": "Reel", "description": "Mishkah vertical reels with UID-bound atomic engagement counters" },
     "/reels/{reelId}/comments/{commentId}": { "schema": "ReelComment", "description": "Comments and replies on Mishkah reels" },
     "/reels/{reelId}/comments/{commentId}/likes/{userId}": { "schema": "ReelInteraction", "description": "Per-user likes on Mishkah reel comments" },
-    "/reels/{reelId}/likes/{userId}": { "schema": "ReelInteraction", "description": "Per-device or per-user likes for Mishkah reels" },
-    "/reels/{reelId}/views/{deviceId}": { "schema": "ReelDeviceMarker", "description": "Per-device unique view markers for Mishkah reels" },
-    "/reels/{reelId}/shares/{deviceId}": { "schema": "ReelDeviceMarker", "description": "Per-device unique share markers for Mishkah reels" },
+    "/reels/{reelId}/likes/{userId}": { "schema": "ReelUidMarker", "description": "Authenticated UID-bound likes for Mishkah reels" },
+    "/reels/{reelId}/views/{userId}": { "schema": "ReelUidMarker", "description": "Authenticated UID-bound view markers for Mishkah reels" },
+    "/reels/{reelId}/shares/{userId}": { "schema": "ReelUidMarker", "description": "Authenticated UID-bound share markers for Mishkah reels" },
     "/reels/{reelId}/saves/{userId}": { "schema": "ReelInteraction", "description": "Per-user saved reels for Mishkah" }
   }
 }

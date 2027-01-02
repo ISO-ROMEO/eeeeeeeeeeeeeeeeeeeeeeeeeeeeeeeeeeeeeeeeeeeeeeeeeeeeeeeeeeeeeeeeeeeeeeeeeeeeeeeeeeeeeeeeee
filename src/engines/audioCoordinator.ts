@@ -10,8 +10,8 @@ function ensureCommandListener(): void {
   if (globalListenerAttached || typeof window === 'undefined') return;
   globalListenerAttached = true;
   window.addEventListener('fareed:media-command', (evt) => {
-    const detail = (evt as CustomEvent<{ command?: string }>).detail;
-    const cmd = detail?.command;
+    const detail = (evt as CustomEvent<string | { command?: string }>).detail;
+    const cmd = typeof detail === 'string' ? detail : detail?.command;
     if (!cmd) return;
     const handler = commandHandlers[activeOwner];
     if (handler) handler(cmd);

@@ -352,7 +352,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
   return (
     <div
       data-reel-id={reel.id}
-      className="relative w-full h-full snap-start snap-always flex items-center justify-center bg-[#05100D] overflow-hidden select-none"
+      className="relative w-full h-full snap-start snap-always flex items-center justify-center bg-[var(--canvas)] overflow-hidden select-none"
     >
       {/* Ambient blurred backdrop so landscape or loading clips never sit in a harsh void */}
       <img
@@ -364,24 +364,24 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[#04110E]/45"
+        className="pointer-events-none absolute inset-0 bg-[var(--video-frame-deep)]/45"
       />
 
       {/* Centered cinema archway frame on tall desktop, full-width theater stage on mobile/short/keyboard viewports */}
       <div
         ref={frameRef}
         onClick={handleStageClick}
-        className="relative mishkah-stage-frame overflow-hidden bg-[#061310] flex items-center justify-center cursor-pointer touch-manipulation"
+        className="relative mishkah-stage-frame overflow-hidden bg-[var(--video-frame-bg)] flex items-center justify-center cursor-pointer touch-manipulation"
       >
         {/* Delicate gilded corner filigree on desktop theater frame */}
-        <ArabesqueCorner className="mishkah-filigree absolute top-2.5 start-2.5 z-20 text-[#E5BE62]" />
-        <ArabesqueCorner className="mishkah-filigree absolute top-2.5 end-2.5 z-20 text-[#E5BE62] -scale-x-100" />
+        <ArabesqueCorner className="mishkah-filigree absolute top-2.5 start-2.5 z-20 text-[var(--light)]" />
+        <ArabesqueCorner className="mishkah-filigree absolute top-2.5 end-2.5 z-20 text-[var(--light)] -scale-x-100" />
         {mediaError ? (
           <div className="relative z-10 w-full h-full flex flex-col items-center justify-center text-center ps-4 pe-14 min-[360px]:pe-16 lg:px-6 pt-20 pb-20 sm:pt-24 sm:pb-28 gap-2 sm:gap-3 text-white/90 [@media(max-height:460px)]:gap-1.5 [@media(max-height:460px)]:pt-16 [@media(max-height:460px)]:pb-16">
-            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg bg-[#0E5A4A]/50 border border-[#E5BE62]/35 flex items-center justify-center shrink-0 [@media(max-height:460px)]:hidden">
-              <Sparkles className="w-5 h-5 sm:w-7 sm:h-7 text-[#E5BE62]" />
+            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg bg-[var(--primary)]/50 border border-[var(--light)]/35 flex items-center justify-center shrink-0 [@media(max-height:460px)]:hidden">
+              <Sparkles className="w-5 h-5 sm:w-7 sm:h-7 text-[var(--light)]" />
             </div>
-            <h2 className="font-amiri text-base sm:text-lg font-semibold text-[#F5DFA0] line-clamp-2 max-w-[210px] sm:max-w-xs leading-snug">
+            <h2 className="font-amiri text-base sm:text-lg font-semibold text-[var(--light-ink)] line-clamp-2 max-w-[210px] sm:max-w-xs leading-snug">
               {reel.title}
             </h2>
             <p className="text-xs text-white/80 max-w-[210px] sm:max-w-xs leading-relaxed">
@@ -391,7 +391,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               <button
                 type="button"
                 onClick={handleRetryVideo}
-                className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 rounded-lg bg-[#0E5A4A] border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-[#126B58] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="min-h-[40px] sm:min-h-[44px] px-4 sm:px-5 rounded-lg bg-[var(--primary)] border border-[var(--light)]/45 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-[var(--primary-deep)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="w-4 h-4 shrink-0" />
                 <span>إعادة المحاولة</span>
@@ -410,7 +410,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             </div>
           </div>
         ) : useDriveEmbed && driveEmbedUrl ? (
-          <div className="relative z-10 w-full h-full flex items-center justify-center bg-[#04110E]">
+          <div className="relative z-10 w-full h-full flex items-center justify-center bg-[var(--video-frame-bg)]">
             {isActive ? (
               <iframe
                 key={`${reel.id}-embed-${retryToken}`}
@@ -419,7 +419,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
                 allow="autoplay; fullscreen; picture-in-picture"
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"
-                className="w-full h-full border-0 bg-[#04110E]"
+                className="w-full h-full border-0 bg-[var(--video-frame-bg)]"
                 onLoad={() => setBuffering(false)}
                 onError={() => {
                   setBuffering(false);
@@ -513,21 +513,21 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
         {/* Measured emerald-ink scrims (fade out during distraction-free Khushoo mode or Drive embed) */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#04110E]/85 via-[#04110E]/35 to-transparent transition-opacity duration-200 ${
+          className={`pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[var(--video-frame-deep)]/85 via-[var(--video-frame-deep)]/35 to-transparent transition-opacity duration-200 ${
             khushooMode || useDriveEmbed ? 'opacity-0' : 'opacity-100'
           }`}
         />
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#04110E]/92 via-[#04110E]/50 to-transparent transition-opacity duration-200 ${
+          className={`pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[var(--video-frame-deep)]/92 via-[var(--video-frame-deep)]/50 to-transparent transition-opacity duration-200 ${
             khushooMode || useDriveEmbed ? 'opacity-0' : 'opacity-100'
           }`}
         />
 
         {/* Subtle golden buffering spinner */}
         {buffering && !pausedByUser && !mediaError && !useDriveEmbed && isActive && (
-          <div className="pointer-events-none absolute z-10 flex items-center justify-center w-14 h-14 mishkah-spinner rounded-full bg-[#04110E]/65 backdrop-blur-md border border-[#E5BE62]/35">
-            <Loader2 className="w-6 h-6 text-[#F3DC99] animate-spin" />
+          <div className="pointer-events-none absolute z-10 flex items-center justify-center w-14 h-14 mishkah-spinner rounded-full bg-[var(--video-frame-deep)]/65 backdrop-blur-md border border-[var(--light)]/35">
+            <Loader2 className="w-6 h-6 text-[var(--light-ink)] animate-spin" />
           </div>
         )}
 
@@ -540,7 +540,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               setPausedByUser(false);
             }}
             aria-label="تشغيل المقطع"
-            className="absolute z-10 w-16 h-16 rounded-full bg-[#0E5A4A]/80 backdrop-blur-md border border-[#E5BE62]/55 text-white flex items-center justify-center shadow-lg cursor-pointer transition-transform active:scale-95"
+            className="absolute z-10 w-16 h-16 rounded-full bg-[var(--primary)]/80 backdrop-blur-md border border-[var(--light)]/55 text-white flex items-center justify-center shadow-lg cursor-pointer transition-transform active:scale-95"
           >
             <Play className="w-8 h-8 ms-0.5" />
           </button>
@@ -558,7 +558,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
                 void vid.play().catch(() => {});
               }
             }}
-            className="absolute top-[max(5.75rem,calc(var(--safe-top)+5.25rem))] start-3 z-20 min-h-[36px] px-3 rounded-lg bg-[#04110E]/82 backdrop-blur-md border border-[#E5BE62]/45 text-[#F5DFA0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
+            className="absolute top-[max(5.75rem,calc(var(--safe-top)+5.25rem))] start-3 z-20 min-h-[36px] px-3 rounded-lg bg-[var(--video-frame-deep)]/82 backdrop-blur-md border border-[var(--light)]/45 text-[var(--light-ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
           >
             <VolumeX className="w-3.5 h-3.5 shrink-0" />
             <span>انقر لتشغيل الصوت</span>
@@ -570,7 +570,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
           <React.Fragment key={burst.id}>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute z-20 w-24 h-24 rounded-full border-2 border-[#E5BE62]/85 animate-mishkah-heart-ring"
+              className="pointer-events-none absolute z-20 w-24 h-24 rounded-full border-2 border-[var(--light)]/85 animate-mishkah-heart-ring"
               style={{
                 left: burst.x,
                 top: burst.y,
@@ -591,8 +591,8 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               <Heart
                 className="w-24 h-24"
                 style={{
-                  color: '#E55C63',
-                  fill: '#E55C63',
+                  color: 'var(--danger)',
+                  fill: 'var(--danger)',
                   filter: 'drop-shadow(0 12px 28px rgba(229, 92, 99, 0.55)) drop-shadow(0 0 12px rgba(245, 223, 160, 0.45))',
                 }}
               />
@@ -606,9 +606,9 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             type="button"
             onClick={onToggleKhushoo}
             aria-label="إظهار عناصر التحكم"
-            className="absolute bottom-8 start-4 z-20 min-h-[44px] px-4 rounded-lg bg-[#04110E]/75 backdrop-blur-md border border-[#E5BE62]/40 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+            className="absolute bottom-8 start-4 z-20 min-h-[44px] px-4 rounded-lg bg-[var(--video-frame-deep)]/75 backdrop-blur-md border border-[var(--light)]/40 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
-            <Eye className="w-4 h-4 text-[#F3DC99]" />
+            <Eye className="w-4 h-4 text-[var(--light-ink)]" />
             <span>إظهار التحكم</span>
           </button>
         )}
@@ -729,7 +729,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
         {toolsOpen && !khushooMode && (
           <div
             data-no-stage-tap="true"
-            className="absolute end-14 min-[360px]:end-16 bottom-12 sm:bottom-14 z-30 w-52 max-w-[calc(100%-4.5rem)] rounded-lg bg-[#041410]/96 backdrop-blur-md border border-[#E5BE62]/40 p-2 text-white shadow-2xl space-y-1 max-h-[calc(100%-8.5rem)] overflow-y-auto no-scrollbar"
+            className="absolute end-14 min-[360px]:end-16 bottom-12 sm:bottom-14 z-30 w-52 max-w-[calc(100%-4.5rem)] rounded-lg bg-[var(--surface)]/96 backdrop-blur-md border border-[var(--light)]/40 p-2 text-white shadow-2xl space-y-1 max-h-[calc(100%-8.5rem)] overflow-y-auto no-scrollbar"
           >
             <button
               type="button"
@@ -737,7 +737,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
             >
               <span>سرعة التشغيل</span>
-              <span className="text-[#F3DC99] tabular-nums">
+              <span className="text-[var(--light-ink)] tabular-nums">
                 {toArabicDigits(playbackSpeed, digitsMode)}×
               </span>
             </button>
@@ -748,10 +748,10 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
             >
               <span className="inline-flex items-center gap-1.5">
-                <SkipForward className="w-3.5 h-3.5 text-[#F3DC99]" />
+                <SkipForward className="w-3.5 h-3.5 text-[var(--light-ink)]" />
                 انتقال تلقائي
               </span>
-              <span className={autoAdvance ? 'text-[#5CE2BF]' : 'text-white/60'}>
+              <span className={autoAdvance ? 'text-[var(--primary)]' : 'text-white/60'}>
                 {autoAdvance ? 'مفعّل' : 'إيقاف'}
               </span>
             </button>
@@ -763,13 +763,13 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             >
               <span className="inline-flex items-center gap-1.5">
                 {shouldCover ? (
-                  <Minimize2 className="w-3.5 h-3.5 text-[#F3DC99]" />
+                  <Minimize2 className="w-3.5 h-3.5 text-[var(--light-ink)]" />
                 ) : (
-                  <Maximize2 className="w-3.5 h-3.5 text-[#F3DC99]" />
+                  <Maximize2 className="w-3.5 h-3.5 text-[var(--light-ink)]" />
                 )}
                 أبعاد العرض
               </span>
-              <span className="text-[#F3DC99]">
+              <span className="text-[var(--light-ink)]">
                 {coverMode === 'auto' ? 'تلقائي' : coverMode === 'cover' ? 'ملء' : 'كامل'}
               </span>
             </button>
@@ -782,12 +782,12 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               }}
               className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
             >
-              <EyeOff className="w-3.5 h-3.5 text-[#F3DC99]" />
+              <EyeOff className="w-3.5 h-3.5 text-[var(--light-ink)]" />
               <span>وضع الخشوع</span>
             </button>
 
             {canManage && (
-              <div className="pt-1 mt-1 border-t border-[#E5BE62]/20 space-y-1">
+              <div className="pt-1 mt-1 border-t border-[var(--light)]/20 space-y-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -796,7 +796,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
                   }}
                   className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-white/10 flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-[#F3DC99]" />
+                  <Edit3 className="w-3.5 h-3.5 text-[var(--light-ink)]" />
                   <span>تعديل البيانات</span>
                 </button>
                 <button
@@ -805,7 +805,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
                     setToolsOpen(false);
                     onDelete(reel);
                   }}
-                  className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-[#D6645F]/20 text-[#F7A3A0] flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                  className="w-full min-h-[38px] px-2.5 rounded-md hover:bg-[var(--danger)]/20 text-[var(--danger)] flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>حذف المقطع</span>
@@ -828,7 +828,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               src={reciterAvatar}
               alt={MISHKAH_APP_DISPLAY_NAME}
               referrerPolicy="no-referrer"
-              className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg object-cover border border-[#E5BE62]/55 shrink-0"
+              className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg object-cover border border-[var(--light)]/55 shrink-0"
             />
             <div className="min-w-0">
               <div className="text-xs sm:text-sm font-semibold truncate">{MISHKAH_APP_DISPLAY_NAME}</div>
@@ -841,7 +841,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
                 {reel.status === 'draft' && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-[#F3DC99] font-semibold">مسودة</span>
+                    <span className="text-[var(--light-ink)] font-semibold">مسودة</span>
                   </>
                 )}
               </div>
@@ -871,9 +871,9 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenSurah(surahMeta.number)}
-                className="mishkah-surah-btn pointer-events-auto min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-[#0E5A4A]/85 backdrop-blur-md border border-[#E5BE62]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#0E5A4A] transition-colors whitespace-nowrap"
+                className="mishkah-surah-btn pointer-events-auto min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg bg-[var(--primary)]/85 backdrop-blur-md border border-[var(--light)]/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--primary)] transition-colors whitespace-nowrap"
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#F3DC99]" />
+                <BookOpen className="w-3.5 h-3.5 text-[var(--light-ink)]" />
                 <span>
                   سورة {surahMeta.name}
                   {reel.ayahRange ? ` (${reel.ayahRange})` : ''}
@@ -903,7 +903,7 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
           }`}
         >
           {isScrubbing && durSec > 0 && (
-            <div className="pointer-events-none absolute -top-6 inset-x-0 mx-auto w-fit px-3 py-1 rounded-full bg-[#04110E]/92 border border-[#E5BE62]/55 text-[#F3DC99] text-xs font-semibold tabular-nums whitespace-nowrap shadow-lg">
+            <div className="pointer-events-none absolute -top-6 inset-x-0 mx-auto w-fit px-3 py-1 rounded-full bg-[var(--video-frame-deep)]/92 border border-[var(--light)]/55 text-[var(--light-ink)] text-xs font-semibold tabular-nums whitespace-nowrap shadow-lg">
               {formatArabicClock(curTimeSec, digitsMode)} / {formatArabicClock(durSec, digitsMode)}
             </div>
           )}
@@ -913,12 +913,12 @@ export const SingleReelCard: React.FC<SingleReelCardProps> = ({
             }`}
           >
             <div
-              className="relative h-full bg-gradient-to-l from-[#F5DFA0] via-[#E5BE62] to-[#1E9D80] transition-[width] duration-75"
+              className="relative h-full bg-gradient-to-l from-[var(--light)] via-[var(--light)] to-[var(--primary)] transition-[width] duration-75"
               style={{ width: `${progressPct}%` }}
             >
               <span
                 aria-hidden="true"
-                className={`absolute end-0 top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-[#FFF7DC] border-2 border-[#C8992E] shadow-[0_0_12px_rgba(243,220,153,0.9)] transition-all duration-150 ${
+                className={`absolute end-0 top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-[var(--surface)] border-2 border-[var(--light-ink)] shadow-[0_0_12px_color-mix(in_srgb,var(--light)_80%,transparent)] transition-all duration-150 ${
                   isScrubbing ? 'w-5 h-5 opacity-100 scale-100' : 'w-3 h-3 opacity-80 scale-75'
                 }`}
               />

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_ID, computeVersionCode } from './configure-android-release.mjs';
+import { signManifest } from './sign-update-manifest.mjs';
 
 function sha256File(filePath) {
   const hash = crypto.createHash('sha256');
@@ -94,6 +95,17 @@ export function buildUpdateManifest({
     .filter((f) => f.rel.startsWith('audio/'))
     .reduce((sum, f) => sum + f.size, 0);
 
+  const notesPath = path.join(rootDir, 'release-notes', `v${versionName}.md`);
+  const forbiddenRe = /(?:ثغرة|ثغرات|أمان|امان|اختراق|security|vulnerability|vulnerabilities|cve-\d+)/i;
+  let releaseNotes = 'تحسينات وإصلاح بعض الأخطاء';
+  if (fs.existsSync(notesPath)) {
+    const rawNotes = fs.readFileSync(notesPath, 'utf8').trim();
+    if (rawNotes && !forbiddenRe.test(rawNotes)) {
+      const noteLines = rawNotes.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 3);
+      if (noteLines.length > 0) releaseNotes = noteLines.join('\n');
+    }
+  }
+
   return {
     schemaVersion: 1,
     appId: APP_ID,
@@ -101,6 +113,7 @@ export function buildUpdateManifest({
     versionCode,
     minNativeVersionCode: Number(env.MIN_NATIVE_VERSION_CODE) || 2000,
     builtAt: new Date().toISOString(),
+    releaseNotes,
     signedForInPlaceUpdate: Boolean(signedForInPlaceUpdate),
     includesUserAccounts: false,
     updateStrategy: {
@@ -248,9 +261,14 @@ function main() {
     fullApkSha256,
   });
 
+  const rawSigningKey = String(process.env.UPDATE_SIGNING_KEY || '')
+    .replace(/\\n/g, '\n')
+    .trim();
+  const finalManifest = rawSigningKey ? signManifest(manifest, rawSigningKey) : manifest;
+
   fs.writeFileSync(
     path.join(outDir, 'update-manifest.json'),
-    JSON.stringify(manifest, null, 2),
+    JSON.stringify(finalManifest, null, 2),
     'utf8'
   );
 
@@ -275,7 +293,7 @@ function main() {
   if (fs.existsSync(distDir)) {
     fs.writeFileSync(
       path.join(distDir, 'update-manifest.json'),
-      JSON.stringify(manifest, null, 2),
+      JSON.stringify(finalManifest, null, 2),
       'utf8'
     );
   }

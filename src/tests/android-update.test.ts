@@ -111,15 +111,24 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
 
     const manifest = patchAndroidManifest(SAMPLE_MANIFEST);
     expect(manifest).toContain('android:installLocation="auto"');
-    expect(manifest).toContain('android:allowBackup="true"');
+    expect(manifest).toContain('android:allowBackup="false"');
+    expect(manifest).toContain('android:usesCleartextTraffic="false"');
     expect(manifest).not.toContain('android:extractNativeLibs');
     expect(manifest).not.toContain('android.permission.USE_EXACT_ALARM');
     expect(manifest).toContain('android.hardware.sensor.compass');
     expect(manifest).toContain('android:required="false"');
     expect(patchAndroidManifest(manifest)).toBe(manifest);
 
+    const r8Gradle = patchBuildGradle(SAMPLE_GRADLE, {
+      versionCode: 2001,
+      versionName: '2.0.0',
+      enableReleaseSigning: false,
+    });
+    expect(r8Gradle).toContain('minifyEnabled true');
+    expect(r8Gradle).toContain('shrinkResources true');
+
     const styles = patchAndroidStyles('', false);
-    expect(styles).toContain('#E4ECE5');
+    expect(styles).toContain('#EEF3EC');
     expect(patchAndroidStyles(styles, false)).toBe(styles);
   });
 
@@ -185,7 +194,6 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
     expect(pluginJava).toContain('openLocationSettings');
 
     for (const rel of [
-      'public/audio/adhan/adhan_alafasy_fajr.mp3',
       'public/audio/adhan/adhan_makkah_fajr.mp3',
       'public/audio/adhan/adhan_minshawi.mp3',
       'public/audio/azkar/azkar_evening.mp3',
@@ -195,6 +203,7 @@ describe('Android In-Place Update, Maximum Device Compatibility & Portrait Icon 
       expect(fs.existsSync(full)).toBe(true);
       expect(fs.statSync(full).size).toBeGreaterThan(40_000);
     }
+    expect(fs.existsSync(path.join(root, 'public/audio/adhan/adhan_alafasy_fajr.mp3'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'public/audio/azkar/azkar_morning.mp3'))).toBe(false);
   });
 

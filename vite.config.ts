@@ -205,14 +205,20 @@ export default defineConfig(() => {
           short_name: 'فريد حسين',
           description:
             'تطبيق تلاوات قرآنية للقارئ فريد حسين برواية حفص عن عاصم، مع المصحف الكامل، التزامن الصوتي الدقيق، مواقيت الصلاة، وحصن المسلم.',
-          theme_color: '#E4ECE5',
-          background_color: '#E4ECE5',
+          theme_color: '#EEF3EC',
+          background_color: '#EEF3EC',
           display: 'standalone',
           dir: 'rtl',
           lang: 'ar',
           start_url: basePath,
           scope: basePath,
           icons: [
+            {
+              src: 'icon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any maskable',
+            },
             {
               src: 'pwa-192x192.png',
               sizes: '192x192',
@@ -224,12 +230,6 @@ export default defineConfig(() => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
-            },
-            {
-              src: 'pwa-maskable-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
             },
           ],
         },
