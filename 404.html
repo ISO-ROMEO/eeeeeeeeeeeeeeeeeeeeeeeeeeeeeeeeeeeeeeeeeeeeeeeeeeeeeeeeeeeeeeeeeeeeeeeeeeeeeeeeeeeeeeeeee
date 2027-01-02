@@ -1,22 +1,21 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="emerald_garden" data-theme-mode="light">
+<html lang="ar" dir="rtl" data-theme="rawda" data-theme-mode="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>القارئ فريد حسين</title>
     <meta name="description" content="تطبيق تلاوات قرآنية للقارئ فريد حسين برواية حفص عن عاصم، مع المصحف الكامل، التزامن الصوتي الدقيق، مواقيت الصلاة، وحصن المسلم." />
     <meta property="og:title" content="القارئ فريد حسين" />
     <meta property="og:description" content="تطبيق تلاوات قرآنية للقارئ فريد حسين برواية حفص عن عاصم، مع المصحف الكامل، التزامن الصوتي الدقيق، مواقيت الصلاة، وحصن المسلم." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="app-icon-512.png" />
+    <meta property="og:image" content="icon.svg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#E4ECE5" />
+    <meta name="theme-color" content="#EEF3EC" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="فريد حسين" />
-    <link rel="icon" type="image/png" sizes="192x192" href="pwa-192x192.png" />
-    <link rel="icon" href="favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <script>
       (function () {
@@ -29,70 +28,53 @@
           } else {
             theme = localStorage.getItem('fareed_theme');
           }
-          var resolved = 'emerald_garden';
-          if (theme === 'mihrab_night' || theme === 'dark' || theme === 'sakina_dark') {
-            resolved = 'sakina_dark';
-          } else if (theme === 'sakina_oled' || theme === 'oled') {
-            resolved = 'sakina_oled';
-          } else if (theme === 'sakina_sunset' || theme === 'sunset') {
-            resolved = 'sakina_sunset';
-          } else if (theme === 'dawn_manuscript' || theme === 'light' || theme === 'sakina_light') {
-            resolved = 'sakina_light';
-          } else if (theme === 'emerald_garden' || theme === 'emerald') {
-            resolved = 'emerald_garden';
-          } else if (theme === 'system' || theme === 'living_horizon') {
-            var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            resolved = sysDark ? 'sakina_dark' : 'emerald_garden';
+          var resolved = 'rawda';
+          if (theme === 'raqq' || theme === 'light' || theme === 'dawn_manuscript' || theme === 'sakina_light') {
+            resolved = 'raqq';
+          } else if (theme === 'fajr') {
+            resolved = 'fajr';
+          } else if (theme === 'sama') {
+            resolved = 'sama';
+          } else if (theme === 'ward') {
+            resolved = 'ward';
           }
-          var isDark = resolved === 'sakina_dark' || resolved === 'sakina_oled' || resolved === 'sakina_sunset';
-          var canvasColor = resolved === 'sakina_oled' ? '#000000' : resolved === 'sakina_dark' ? '#0D1110' : resolved === 'sakina_sunset' ? '#160F12' : resolved === 'emerald_garden' ? '#E4ECE5' : '#EDE7DA';
+          var canvasMap = {
+            rawda: '#EEF3EC',
+            raqq: '#F3EBDD',
+            fajr: '#F2EEF6',
+            sama: '#EAF3F6',
+            ward: '#F8EEF0'
+          };
+          var canvasColor = canvasMap[resolved] || '#EEF3EC';
           var root = document.documentElement;
           root.setAttribute('data-theme', resolved);
-          root.setAttribute('data-theme-mode', isDark ? 'dark' : 'light');
+          root.setAttribute('data-theme-mode', 'light');
           root.style.backgroundColor = canvasColor;
-          root.style.colorScheme = isDark ? 'dark' : 'light';
+          root.style.colorScheme = 'light';
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) {
-            meta.setAttribute('content', canvasColor);
-          }
+          if (meta) meta.setAttribute('content', canvasColor);
           var apple = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-          if (apple) {
-            apple.setAttribute('content', isDark ? 'black-translucent' : 'default');
-          }
-          var iconKey = resolved === 'sakina_oled' ? 'oled' : resolved === 'sakina_dark' ? 'dark' : resolved === 'sakina_sunset' ? 'sunset' : resolved === 'emerald_garden' ? 'emerald' : 'light';
-          var iconHref = 'assets/icons/app-icon-' + iconKey + '-192.png';
-          var iconLinks = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
-          for (var i = 0; i < iconLinks.length; i++) {
-            iconLinks[i].setAttribute('href', iconHref);
-            iconLinks[i].setAttribute('type', 'image/png');
-          }
-          var ogImg = document.querySelector('meta[property="og:image"]');
-          if (ogImg) {
-            ogImg.setAttribute('content', 'assets/icons/app-icon-' + iconKey + '-512.webp');
-          }
+          if (apple) apple.setAttribute('content', 'default');
         } catch (e) {
-          if (typeof console !== 'undefined' && console.warn) {
-            console.warn('[theme-init] failed to apply saved theme:', e);
-          }
+          /* ignore */
         }
       })();
     </script>
-    <script type="module" crossorigin src="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-DmEvRUgg.js"></script>
+    <script type="module" crossorigin src="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-CVUS_90R.js"></script>
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/rolldown-runtime-BLXQ4ufn.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/vendor-firebase-DwlvBtCq.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/vendor-react-CpKPdPWe.js">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/vendor-firebase-pZUAfQtH.js">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/vendor-react-B8d2CIYP.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/dist-jMc1Tukw.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/preload-helper-AyAPlWzL.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/prayerTimes-DaPLJEw8.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/nativeAdhan-AW9FZ_83.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/mediaUpload-CrBh57eM.js">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/mediaUpload-CoRpjJpk.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/76-CpzKxdIT.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/definitions-Prio7EsU.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/firebase-CqpQyGgK.js">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/firebase-BUGeNZ5y.js">
     <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/definitions-DgTxxctV.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/audioCache-9RvWrZWo.js">
-    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/ui-BnMN67zi.js">
-    <link rel="stylesheet" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-Dk3f2ZS1.css">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/audioCache-C5pf3P87.js">
+    <link rel="modulepreload" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/ui-BxiwtcnN.js">
+    <link rel="stylesheet" crossorigin href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/assets/index-B3yH2w98.css">
   <link rel="manifest" href="/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/manifest.webmanifest"></head>
   <body class="antialiased">
     <div id="root"></div>
